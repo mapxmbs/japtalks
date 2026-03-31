@@ -52,7 +52,7 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
   };
 
   return (
-    <div className="min-h-screen bg-japhub-gray-light px-0 pb-8 pt-0">
+    <div className="bg-japhub-gray-light px-0 pb-6 pt-0">
       <div className="mb-6">
         {onBack && (
           <button
@@ -69,7 +69,7 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
             <h1 className="text-xl font-bold text-japhub-black">Colaboradores</h1>
             <p className="text-sm text-japhub-gray-medium mt-0.5">Desempenho dos cobradores em tempo real</p>
           </div>
-          <div className="flex items-center gap-2 bg-white rounded-lg px-3 py-2 border border-neutral-200">
+          <div className="flex items-center gap-2 bg-white rounded-lg px-3 py-2 border border-japhub-gray-medium/15">
             <Users className="w-4 h-4 text-japhub-gray-medium" />
             <span className="text-sm font-semibold text-japhub-black">{loading ? '—' : collaborators.length}</span>
           </div>
@@ -90,7 +90,7 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
               type="button"
               key={collaborator.id}
               onClick={() => setSelectedCollaborator(collaborator)}
-              className="bg-white rounded-xl border border-neutral-200 px-4 py-3.5 hover:shadow-md hover:border-neutral-300 transition-all duration-150 cursor-pointer group text-left"
+              className="bg-white rounded-xl border border-japhub-gray-medium/15 px-4 py-3.5 hover:border-japhub-gray-medium/30 transition-all duration-150 cursor-pointer group text-left"
             >
               {/* Header: avatar + nome + desempenho */}
               <div className="flex items-center gap-3 mb-3">
@@ -119,37 +119,37 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
                   <span className="text-sm font-medium text-japhub-gray-medium">Meta</span>
                   <span className="text-sm font-semibold text-japhub-black tabular-nums">{metaPct.toFixed(0)}%</span>
                 </div>
-                <div className="h-1.5 bg-neutral-100 rounded-full overflow-hidden">
+                <div className="h-1.5 bg-japhub-gray-light rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full ${getProgressBarColor(collaborator.performance)} transition-all duration-500`}
                     style={{ width: `${metaPctClamped}%` }}
                   />
                 </div>
                 <div className="flex justify-between mt-0.5">
-                  <span className="text-sm text-neutral-400 tabular-nums">
+                  <span className="text-sm text-japhub-gray-medium/30 tabular-nums">
                     R$ {collaborator.collected.toLocaleString('pt-BR')}
                   </span>
-                  <span className="text-sm text-neutral-400 tabular-nums">
+                  <span className="text-sm text-japhub-gray-medium/30 tabular-nums">
                     R$ {collaborator.meta.toLocaleString('pt-BR')}
                   </span>
                 </div>
               </div>
 
               {/* Stats inline */}
-              <div className="flex items-center gap-4 pt-2.5 border-t border-neutral-100 text-sm">
+              <div className="flex items-center gap-4 pt-2.5 border-t border-japhub-gray-light text-sm">
                 <div>
-                  <span className="text-neutral-400">Ligações</span>
+                  <span className="text-japhub-gray-medium/30">Ligações</span>
                   <span className="ml-1 font-semibold text-japhub-black tabular-nums">{collaborator.totalCalls}</span>
                 </div>
                 <div>
-                  <span className="text-neutral-400">Sucesso</span>
+                  <span className="text-japhub-gray-medium/30">Sucesso</span>
                   <span className="ml-1 font-semibold text-japhub-black tabular-nums">{collaborator.successRate}%</span>
                 </div>
                 <div>
-                  <span className="text-neutral-400">Pendentes</span>
+                  <span className="text-japhub-gray-medium/30">Pendentes</span>
                   <span className="ml-1 font-semibold text-japhub-black tabular-nums">{collaborator.pendingTitles}</span>
                 </div>
-                <span className="ml-auto text-neutral-300 group-hover:text-neutral-500 transition-colors">→</span>
+                <span className="ml-auto text-japhub-gray-medium/30 group-hover:text-japhub-gray-medium transition-colors">→</span>
               </div>
             </button>
           );

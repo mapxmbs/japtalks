@@ -31,7 +31,7 @@ function getMesAnoAtual(): string {
 const calcularPercentual = (realizado: number, meta: number) => (meta > 0 ? (realizado / meta) * 100 : 0);
 
 export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) {
-  const pagePad = hideInlineBack ? 'px-6 sm:px-8 pb-8 pt-0' : 'p-8';
+  const pagePad = hideInlineBack ? 'px-6 sm:px-6 pb-6 pt-0' : 'p-6';
   const [detalhe, setDetalhe] = useState<CobradorDetalhe | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -119,7 +119,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
           <h2 className="text-2xl font-semibold text-japhub-black">MINHAS METAS</h2>
           <p className="mt-2 text-japhub-gray-medium">Acompanhe seu desempenho e metas atribuídas • {mesAnoLabel}</p>
         </div>
-        <div className="flex items-center gap-3 rounded-xl border-2 border-japhub-gray-light bg-white p-4 shadow-sm">
+        <div className="flex items-center gap-3 rounded-xl border-2 border-japhub-gray-light bg-white p-4">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-japhub-gray-dark text-xl font-semibold text-white">{detalhe.avatar}</div>
           <div>
             <p className="font-semibold text-japhub-black">{detalhe.name}</p>
@@ -129,7 +129,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
       </div>
 
       <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-4">
-        <div className="rounded-xl border-2 border-neutral-200 bg-white p-6 shadow-sm">
+        <div className="rounded-xl border-2 border-japhub-gray-medium/15 bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-light">
               <Target className="h-5 w-5 text-japhub-gray-dark" />
@@ -138,7 +138,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
           <p className="mb-1 text-sm text-japhub-gray-medium">Meta Mensal</p>
           <p className="text-2xl font-bold text-japhub-black">R$ {metaMensal.toLocaleString('pt-BR')}</p>
         </div>
-        <div className="rounded-xl border-2 border-neutral-200 bg-white p-6 shadow-sm">
+        <div className="rounded-xl border-2 border-japhub-gray-medium/15 bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-light">
               <DollarSign className="h-5 w-5 text-japhub-gray-dark" />
@@ -147,7 +147,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
           <p className="mb-1 text-sm text-japhub-gray-medium">Realizado</p>
           <p className="text-2xl font-bold text-japhub-black">R$ {realizadoMensal.toLocaleString('pt-BR')}</p>
         </div>
-        <div className="rounded-xl border-2 border-neutral-200 bg-white p-6 shadow-sm">
+        <div className="rounded-xl border-2 border-japhub-gray-medium/15 bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-light">
               <TrendingUp className="h-5 w-5 text-japhub-gray-dark" />
@@ -156,7 +156,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
           <p className="mb-1 text-sm text-japhub-gray-medium">Atingido</p>
           <p className="text-2xl font-bold text-japhub-black">{percentualMensal.toFixed(1)}%</p>
         </div>
-        <div className="rounded-xl border-2 border-neutral-200 bg-white p-6 shadow-sm">
+        <div className="rounded-xl border-2 border-japhub-gray-medium/15 bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-light">
               <AlertCircle className="h-5 w-5 text-japhub-gray-dark" />
@@ -167,7 +167,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
         </div>
       </div>
 
-      <div className="mb-8 rounded-xl border-2 border-japhub-gray-light bg-white p-6 shadow-sm">
+      <div className="mb-8 rounded-xl border-2 border-japhub-gray-light bg-white p-6">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-xl font-semibold text-japhub-black">Progresso Geral da Meta</h3>
           <span className="text-2xl font-bold text-japhub-black">{percentualMensal.toFixed(1)}%</span>
@@ -181,7 +181,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
         </div>
       </div>
 
-      <div className="mb-8 rounded-xl border-2 border-japhub-gray-light bg-white shadow-sm">
+      <div className="mb-8 rounded-xl border-2 border-japhub-gray-light bg-white">
         <div className="rounded-t-[20px] bg-japhub-gray-dark p-6 text-white">
           <h3 className="flex items-center gap-2 text-xl font-semibold">
             <BarChart3 className="h-5 w-5" />
@@ -189,7 +189,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
           </h3>
         </div>
         <div className="p-6">
-          <div className="rounded-xl border-2 border-neutral-200 bg-white p-6 shadow-sm">
+          <div className="rounded-xl border-2 border-japhub-gray-medium/15 bg-white p-6">
             <h4 className="mb-4 text-xl font-semibold text-japhub-black">Meta mensal</h4>
             <div className="mb-2 flex items-center justify-between">
               <span className="text-sm text-japhub-gray-medium">Progresso</span>
@@ -206,7 +206,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
         </div>
       </div>
 
-      <div className="mb-8 rounded-xl border-2 border-japhub-gray-light bg-white shadow-sm">
+      <div className="mb-8 rounded-xl border-2 border-japhub-gray-light bg-white">
         <div className="rounded-t-[20px] bg-japhub-gray-dark p-6 text-white">
           <h3 className="flex items-center gap-2 text-xl font-semibold">
             <Calendar className="h-5 w-5" />
@@ -257,7 +257,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
         </div>
       </div>
 
-      <div className="rounded-xl border-2 border-japhub-gray-light bg-white shadow-sm">
+      <div className="rounded-xl border-2 border-japhub-gray-light bg-white">
         <div className="rounded-t-[20px] bg-japhub-gray-dark p-6 text-white">
           <h3 className="flex items-center gap-2 text-xl font-semibold">
             <Award className="h-5 w-5" />
@@ -266,7 +266,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
         </div>
         <div className="p-6">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            <div className="rounded-lg border-2 border-neutral-200 bg-japhub-gray-light p-5">
+            <div className="rounded-lg border-2 border-japhub-gray-medium/15 bg-japhub-gray-light p-5">
               <div className="mb-3 flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-light">
                   <Phone className="h-5 w-5 text-japhub-gray-dark" />
@@ -276,7 +276,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
               <p className="text-2xl font-bold text-japhub-black">{detalhe.totalCalls}</p>
               <p className="text-sm text-japhub-gray-medium mt-1">Atendimentos finalizados no período</p>
             </div>
-            <div className="rounded-lg border-2 border-neutral-200 bg-japhub-gray-light p-5">
+            <div className="rounded-lg border-2 border-japhub-gray-medium/15 bg-japhub-gray-light p-5">
               <div className="mb-3 flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-light">
                   <CheckCircle className="h-5 w-5 text-japhub-gray-dark" />
@@ -286,7 +286,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
               <p className="text-2xl font-bold text-japhub-black">{detalhe.successRate}%</p>
               <p className="text-sm text-japhub-gray-medium mt-1">Títulos pagos / concluídos</p>
             </div>
-            <div className="rounded-lg border-2 border-neutral-200 bg-japhub-gray-light p-5">
+            <div className="rounded-lg border-2 border-japhub-gray-medium/15 bg-japhub-gray-light p-5">
               <div className="mb-3 flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-light">
                   <Users className="h-5 w-5 text-japhub-gray-dark" />

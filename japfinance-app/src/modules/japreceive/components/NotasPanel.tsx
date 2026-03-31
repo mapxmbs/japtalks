@@ -9,7 +9,7 @@ interface NotasPanelProps {
 }
 
 export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) {
-  const pagePad = hideInlineBack ? 'px-6 sm:px-8 pb-8 pt-0' : 'p-8';
+  const pagePad = hideInlineBack ? 'px-6 sm:px-6 pb-6 pt-0' : 'p-6';
   const [notas, setNotas] = useState<JapReceiveNotaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -131,7 +131,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-neutral-400 px-3 py-1 text-sm font-medium text-white">
+          <span className="inline-flex items-center gap-1 rounded-full bg-japhub-gray-medium/30 px-3 py-1 text-sm font-medium text-white">
             <AlertCircle className="h-3 w-3" />
             Pendente
           </span>
@@ -163,7 +163,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
           type="button"
           onClick={() => setShowAddForm(!showAddForm)}
           disabled={saving}
-          className="flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-6 py-3 h-11 font-medium text-white shadow-sm transition-colors hover:bg-japhub-black disabled:opacity-50"
+          className="flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-6 py-3 h-11 font-medium text-white transition-colors hover:bg-japhub-black disabled:opacity-50"
         >
           <Plus className="h-5 w-5" />
           Nova Nota
@@ -171,7 +171,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
       </div>
 
       <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-5">
-        <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6 shadow-sm">
+        <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
               <StickyNote className="h-5 w-5 text-white" />
@@ -180,7 +180,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
           <p className="mb-1 text-sm text-japhub-gray-medium">Total</p>
           <p className="text-2xl font-bold text-japhub-black">{totalNotas}</p>
         </div>
-        <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6 shadow-sm">
+        <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
               <AlertCircle className="h-5 w-5 text-white" />
@@ -189,7 +189,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
           <p className="mb-1 text-sm text-japhub-gray-medium">Pendentes</p>
           <p className="text-2xl font-bold text-japhub-gray-medium">{notasPendentes}</p>
         </div>
-        <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6 shadow-sm">
+        <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
               <Clock className="h-5 w-5 text-white" />
@@ -198,7 +198,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
           <p className="mb-1 text-sm text-japhub-gray-medium">Em Andamento</p>
           <p className="text-2xl font-bold text-japhub-black">{notasAndamento}</p>
         </div>
-        <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6 shadow-sm">
+        <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
               <CheckCircle className="h-5 w-5 text-white" />
@@ -207,7 +207,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
           <p className="mb-1 text-sm text-japhub-gray-medium">Concluídas</p>
           <p className="text-2xl font-bold text-japhub-black">{notasConcluidas}</p>
         </div>
-        <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6 shadow-sm">
+        <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
               <Send className="h-5 w-5 text-white" />
@@ -219,7 +219,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
       </div>
 
       {showAddForm && (
-        <div className="mb-8 rounded-xl border-2 border-neutral-200 bg-white p-6 shadow-sm">
+        <div className="mb-8 rounded-xl border-2 border-japhub-gray-medium/15 bg-white p-6">
           <h3 className="mb-4 flex items-center gap-2 text-xl font-semibold text-japhub-black">
             <Plus className="h-5 w-5" />
             Adicionar Nova Nota
@@ -231,7 +231,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
                 type="text"
                 value={newNota.data}
                 onChange={(e) => setNewNota({ ...newNota, data: e.target.value })}
-                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 h-11 focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-neutral-400"
+                className="w-full rounded-lg border border-japhub-gray-medium/20 px-3 py-2 h-11 bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
                 placeholder="DD/MM/AAAA"
               />
             </div>
@@ -241,7 +241,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
                 type="text"
                 value={newNota.horario}
                 onChange={(e) => setNewNota({ ...newNota, horario: e.target.value })}
-                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 h-11 focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-neutral-400"
+                className="w-full rounded-lg border border-japhub-gray-medium/20 px-3 py-2 h-11 bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
                 placeholder="HH:MM"
               />
             </div>
@@ -250,7 +250,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
               <select
                 value={newNota.status}
                 onChange={(e) => setNewNota({ ...newNota, status: e.target.value as 'pendente' | 'em_andamento' | 'concluido' })}
-                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 h-11 focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-neutral-400"
+                className="w-full rounded-lg border border-japhub-gray-medium/20 px-3 py-2 h-11 bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option value="pendente">Pendente</option>
                 <option value="em_andamento">Em Andamento</option>
@@ -263,7 +263,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
             <textarea
               value={newNota.descricao}
               onChange={(e) => setNewNota({ ...newNota, descricao: e.target.value })}
-              className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-neutral-400"
+              className="w-full rounded-lg border border-japhub-gray-medium/20 px-3 py-2 bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               rows={3}
               placeholder="Descreva a tarefa secundária que está realizando..."
             />
@@ -288,7 +288,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
         </div>
       )}
 
-      <div className="rounded-xl border-2 border-japhub-gray-light bg-white shadow-sm">
+      <div className="rounded-xl border-2 border-japhub-gray-light bg-white">
         <div className="flex items-center gap-3 rounded-t-[20px] bg-japhub-gray-dark p-4 text-white">
           <User className="h-5 w-5" />
           <div>
@@ -310,13 +310,13 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
             <tbody className="divide-y divide-[#F0EFEE]">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-japhub-gray-medium">
+                  <td colSpan={5} className="px-4 py-6 text-center text-japhub-gray-medium">
                     Carregando notas...
                   </td>
                 </tr>
               ) : notas.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-japhub-gray-medium">
+                  <td colSpan={5} className="px-4 py-6 text-center text-japhub-gray-medium">
                     Nenhuma nota registrada. Clique em &quot;Nova Nota&quot; para começar.
                   </td>
                 </tr>
@@ -333,7 +333,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
                             value={nota.status}
                             onChange={(e) => handleUpdateStatus(nota.id, e.target.value as 'pendente' | 'em_andamento' | 'concluido')}
                             disabled={saving}
-                            className="rounded-lg border border-japhub-gray-light px-3 py-1 text-sm font-medium focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-neutral-400 disabled:opacity-50"
+                            className="rounded-lg border border-japhub-gray-medium/20 px-3 py-1 text-sm font-medium bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 disabled:opacity-50"
                           >
                             <option value="pendente">Pendente</option>
                             <option value="em_andamento">Em Andamento</option>

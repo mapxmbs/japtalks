@@ -54,10 +54,10 @@ const MODULOS_USER = [
 
 function getCorClasseUser(cor: RelatorioUser['cor'], tipo: 'bg' | 'text' | 'border' | 'borderCard' | 'bgCard' | 'fromGradient'): string {
   const grayscale: Record<string, string> = {
-    bg: 'bg-neutral-500',
+    bg: 'bg-japhub-gray-medium',
     text: 'text-japhub-gray-medium',
-    border: 'border-neutral-200',
-    borderCard: 'border-neutral-200',
+    border: 'border-japhub-gray-medium/15',
+    borderCard: 'border-japhub-gray-medium/15',
     bgCard: 'bg-white',
     fromGradient: 'bg-white',
   };
@@ -163,7 +163,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
   // ---------- Variante USER: tela de Relatórios do usuário/cobrador ----------
   if (variant === 'user') {
     return (
-      <div className={hideInlineBack ? 'px-6 sm:px-8 pb-8 pt-0' : 'p-8'}>
+      <div className={hideInlineBack ? 'px-6 sm:px-6 pb-6 pt-0' : 'p-6'}>
         <div className={`flex items-center gap-4 ${hideInlineBack ? 'mb-6' : 'mb-8'}`}>
           {!hideInlineBack && (
             <button type="button" onClick={onBack} className="p-2 hover:bg-japhub-gray-light rounded-lg transition-colors">
@@ -174,7 +174,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             <h2 className="text-2xl font-semibold text-japhub-black">RELATÓRIOS</h2>
             <p className="text-japhub-gray-medium mt-2">Gere e baixe relatórios detalhados de todos os módulos</p>
           </div>
-          <div className="flex items-center gap-3 bg-white rounded-xl border-2 border-japhub-gray-light p-4 shadow-sm">
+          <div className="flex items-center gap-3 bg-white rounded-xl border-2 border-japhub-gray-light p-4">
             <div className="w-10 h-10 bg-japhub-gray-dark rounded-lg flex items-center justify-center">
               <FileText className="w-5 h-5 text-white" />
             </div>
@@ -186,7 +186,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200 transition-all">
+          <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 duration-200 transition-all">
             <div className="flex items-center justify-between mb-4">
               <div className="w-10 h-10 bg-japhub-gray-dark rounded-lg flex items-center justify-center">
                 <FileText className="w-5 h-5 text-white" />
@@ -195,7 +195,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             <p className="text-sm text-japhub-gray-medium mb-1">Total de Relatórios</p>
             <p className="text-2xl font-bold text-japhub-black">{historicoUser.length}</p>
           </div>
-          <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200 transition-all">
+          <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 duration-200 transition-all">
             <div className="flex items-center justify-between mb-4">
               <div className="w-10 h-10 bg-japhub-gray-dark rounded-lg flex items-center justify-center">
                 <Download className="w-5 h-5 text-white" />
@@ -204,7 +204,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             <p className="text-sm text-japhub-gray-medium mb-1">Downloads este Mês</p>
             <p className="text-2xl font-bold text-japhub-black">12</p>
           </div>
-          <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200 transition-all">
+          <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 duration-200 transition-all">
             <div className="flex items-center justify-between mb-4">
               <div className="w-10 h-10 bg-japhub-gray-dark rounded-lg flex items-center justify-center">
                 <Calendar className="w-5 h-5 text-white" />
@@ -213,7 +213,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             <p className="text-sm text-japhub-gray-medium mb-1">Último Relatório</p>
             <p className="text-xl font-bold text-japhub-black">Hoje</p>
           </div>
-          <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200 transition-all">
+          <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 duration-200 transition-all">
             <div className="flex items-center justify-between mb-4">
               <div className="w-10 h-10 bg-japhub-gray-dark rounded-lg flex items-center justify-center">
                 <TrendingUp className="w-5 h-5 text-white" />
@@ -224,7 +224,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
           </div>
         </div>
 
-        <div className="bg-japhub-gray-light rounded-xl border-2 border-neutral-200 p-8 shadow-sm mb-8">
+        <div className="bg-japhub-gray-light rounded-xl border-2 border-japhub-gray-medium/15 p-6 mb-8">
           <h3 className="text-2xl font-semibold text-japhub-black mb-6 flex items-center gap-2">
             <Filter className="w-6 h-6 text-japhub-gray-medium" />
             Gerar Novo Relatório
@@ -242,7 +242,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                     type="button"
                     onClick={() => setModuloSelecionadoUser(modulo.id)}
                     className={`p-4 rounded-xl border-2 transition-all flex flex-col items-center gap-2 ${
-                      selected ? `${getCorClasseUser(modulo.cor, 'border')} shadow-md scale-105 ${getCorClasseUser(modulo.cor, 'bgCard')}` : 'border-japhub-gray-light bg-white hover:border-japhub-gray-medium'
+                      selected ? `${getCorClasseUser(modulo.cor, 'border')} scale-105 ${getCorClasseUser(modulo.cor, 'bgCard')}` : 'border-japhub-gray-light bg-white hover:border-japhub-gray-medium'
                     }`}
                   >
                     <div className={`w-10 h-10 ${selected ? 'bg-japhub-gray-dark' : 'bg-japhub-gray-light'} rounded-lg flex items-center justify-center`}>
@@ -270,7 +270,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                   type="button"
                   onClick={() => setTipoFiltroUser(id)}
                   className={`p-4 rounded-xl border-2 transition-all text-left flex items-center gap-3 ${
-                    tipoFiltroUser === id ? 'border-neutral-300 bg-japhub-gray-light shadow-md' : 'border-japhub-gray-light bg-white hover:border-japhub-gray-medium'
+                    tipoFiltroUser === id ? 'border-japhub-gray-medium/30 bg-japhub-gray-light' : 'border-japhub-gray-light bg-white hover:border-japhub-gray-medium'
                   }`}
                 >
                   <div className={`w-10 h-10 ${tipoFiltroUser === id ? 'bg-japhub-gray-dark' : 'bg-japhub-gray-light'} rounded-lg flex items-center justify-center shrink-0`}>
@@ -293,7 +293,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                   type="month"
                   value={mesSelecionadoUser}
                   onChange={(e) => setMesSelecionadoUser(e.target.value)}
-                  className="w-full md:w-1/2 px-4 py-3 h-11 border-2 border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-base"
+                  className="w-full md:w-1/2 px-4 py-3 h-11 border border-japhub-gray-medium/20 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 text-base"
                 />
               </div>
             )}
@@ -305,7 +305,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                     type="date"
                     value={dataInicioUser}
                     onChange={(e) => setDataInicioUser(e.target.value)}
-                    className="w-full px-4 py-3 h-11 border-2 border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent"
+                    className="w-full px-4 py-3 h-11 border border-japhub-gray-medium/20 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
                   />
                 </div>
                 <div>
@@ -314,7 +314,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                     type="date"
                     value={dataFimUser}
                     onChange={(e) => setDataFimUser(e.target.value)}
-                    className="w-full px-4 py-3 h-11 border-2 border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent"
+                    className="w-full px-4 py-3 h-11 border border-japhub-gray-medium/20 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
                   />
                 </div>
               </div>
@@ -326,7 +326,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                   type="date"
                   value={dataEspecificaUser}
                   onChange={(e) => setDataEspecificaUser(e.target.value)}
-                  className="w-full md:w-1/2 px-4 py-3 h-11 border-2 border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent"
+                  className="w-full md:w-1/2 px-4 py-3 h-11 border border-japhub-gray-medium/20 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
                 />
               </div>
             )}
@@ -336,7 +336,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             <button
               type="button"
               onClick={handleGerarRelatorioUser}
-              className="px-8 py-3 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center gap-2 font-semibold shadow-sm transition-colors text-sm"
+              className="px-6 py-3 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center gap-2 font-semibold transition-colors text-sm"
             >
               <FileText className="w-5 h-5" />
               Gerar Relatório
@@ -344,14 +344,14 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border-2 border-japhub-gray-light shadow-sm">
+        <div className="bg-white rounded-xl border-2 border-japhub-gray-light">
           <div className="bg-japhub-gray-dark text-white p-6 rounded-t-[20px] flex items-center justify-between">
             <div>
               <h3 className="text-xl font-semibold flex items-center gap-2">
                 <Clock className="w-6 h-6" />
                 Histórico de Relatórios
               </h3>
-              <p className="text-sm text-neutral-300 mt-1">
+              <p className="text-sm text-japhub-gray-medium/30 mt-1">
                 {relatoriosFiltradosUser.length} {relatoriosFiltradosUser.length === 1 ? 'relatório' : 'relatórios'}
                 {moduloSelecionadoUser !== 'todos' && ` de ${MODULOS_USER.find((m) => m.id === moduloSelecionadoUser)?.nome}`}
               </p>
@@ -373,7 +373,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                   return (
                     <div
                       key={relatorio.id}
-                      className={`border-2 ${getCorClasseUser(relatorio.cor, 'borderCard')} ${getCorClasseUser(relatorio.cor, 'fromGradient')} rounded-xl p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200 transition-all`}
+                      className={`border-2 ${getCorClasseUser(relatorio.cor, 'borderCard')} ${getCorClasseUser(relatorio.cor, 'fromGradient')} rounded-xl p-5 duration-200 transition-all`}
                     >
                       <div className="flex items-start gap-4">
                         <div className="w-14 h-14 bg-japhub-gray-dark rounded-lg flex items-center justify-center flex-shrink-0">
@@ -425,12 +425,12 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
 
         {showPreviewUser && relatorioPreviewUser && (
           <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setShowPreviewUser(false)}>
-            <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
+            <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
               <div className="bg-japhub-gray-dark text-white p-6 rounded-t-[24px] sticky top-0 z-10">
                 <h2 className="text-2xl font-semibold mb-2">Visualização do Relatório</h2>
-                <p className="text-neutral-300">{relatorioPreviewUser.titulo}</p>
+                <p className="text-japhub-gray-medium/30">{relatorioPreviewUser.titulo}</p>
               </div>
-              <div className="p-8">
+              <div className="p-6">
                 <div className="bg-japhub-gray-light rounded-xl p-6 mb-6">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div>
@@ -451,7 +451,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                     </div>
                   </div>
                 </div>
-                <div className="border-2 border-japhub-gray-light rounded-xl p-8 bg-white mb-6">
+                <div className="border-2 border-japhub-gray-light rounded-xl p-6 bg-white mb-6">
                   <div className="text-center mb-8">
                     <div className="w-20 h-20 bg-japhub-gray-dark rounded-lg flex items-center justify-center mx-auto mb-4">
                       <FileText className="w-10 h-10 text-white" />
@@ -488,7 +488,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
 
   // ---------- Variante ADMIN: Relatórios de Cobrança (tabela/gráfico) ----------
   return (
-    <div className="min-h-screen bg-japhub-gray-light px-6 sm:px-8 pb-8 pt-0">
+    <div className="bg-japhub-gray-light px-6 sm:px-6 pb-6 pt-0">
       <div className="mb-6">
         {!hideInlineBack && (
           <button
@@ -527,14 +527,14 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
       </div>
 
       {showFilters && (
-        <div className="bg-white rounded-xl shadow-sm border-2 border-japhub-gray-light p-6 mb-6">
+        <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 mb-6">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
               <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Período</label>
               <select
                 value={periodo}
                 onChange={(e) => setPeriodo(e.target.value)}
-                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
+                className="w-full px-4 py-2 h-11 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option>2024</option>
                 <option>2023</option>
@@ -546,7 +546,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <select
                 value={cliente}
                 onChange={(e) => setCliente(e.target.value)}
-                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
+                className="w-full px-4 py-2 h-11 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option>Todos</option>
                 <option>Transportadora XYZ</option>
@@ -559,7 +559,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <select
                 value={filial}
                 onChange={(e) => setFilial(e.target.value)}
-                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
+                className="w-full px-4 py-2 h-11 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option>Todos</option>
                 <option>Filial 01</option>
@@ -572,7 +572,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <select
                 value={empresa}
                 onChange={(e) => setEmpresa(e.target.value)}
-                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
+                className="w-full px-4 py-2 h-11 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option>Todos</option>
                 <option>Japurá Pneus</option>
@@ -583,7 +583,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm border-2 border-japhub-gray-light p-6 mb-6">
+      <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 mb-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-wrap items-end gap-6">
             <div>
@@ -591,7 +591,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <select
                 value={agruparPor}
                 onChange={(e) => setAgruparPor(e.target.value)}
-                className="px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
+                className="px-4 py-2 h-11 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option value="Usuario">Usuário</option>
                 <option value="Cliente">Cliente</option>
@@ -645,7 +645,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
 
       {/* Cards de resumo */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-        <div className="bg-info-50 rounded-xl border-2 border-info-200 p-6 shadow-sm">
+        <div className="bg-info-50 rounded-xl border-2 border-info-200 p-6">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-lg bg-info-100 flex items-center justify-center">
               <DollarSign className="w-5 h-5 text-info-700" />
@@ -656,7 +656,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             {formatSaldo(saldoTotal) === '-' ? 'R$ 0,00' : formatSaldo(saldoTotal)}
           </p>
         </div>
-        <div className="bg-warning-50 rounded-xl border-2 border-warning-200 p-6 shadow-sm">
+        <div className="bg-warning-50 rounded-xl border-2 border-warning-200 p-6">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-lg bg-warning-100 flex items-center justify-center">
               <Hourglass className="w-5 h-5 text-warning-700" />
@@ -665,7 +665,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
           </div>
           <p className="text-2xl font-bold text-warning-800">{pendentes}</p>
         </div>
-        <div className="bg-error-50 rounded-xl border-2 border-error-200 p-6 shadow-sm">
+        <div className="bg-error-50 rounded-xl border-2 border-error-200 p-6">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-lg bg-error-100 flex items-center justify-center">
               <AlertTriangle className="w-5 h-5 text-error-700" />
@@ -674,7 +674,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
           </div>
           <p className="text-2xl font-bold text-error-800">{vencidos}</p>
         </div>
-        <div className="bg-success-50 rounded-xl border-2 border-success-200 p-6 shadow-sm">
+        <div className="bg-success-50 rounded-xl border-2 border-success-200 p-6">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-lg bg-success-100 flex items-center justify-center">
               <CheckCircle className="w-5 h-5 text-success-700" />
@@ -686,7 +686,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
       </div>
 
       {viewMode === 'table' ? (
-        <div className="bg-white rounded-xl shadow-sm border-2 border-japhub-gray-light overflow-hidden">
+        <div className="bg-white rounded-xl border-2 border-japhub-gray-light overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px]">
               <thead className="bg-japhub-gray-light border-b border-japhub-gray-light">
@@ -747,7 +747,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-xl shadow-sm border-2 border-japhub-gray-light p-8">
+        <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6">
           <h3 className="text-xl font-semibold text-japhub-black mb-6">Desempenho por Cobrador - Saldo</h3>
           <div className="space-y-6">
             {EMPTY_CHART_DATA.map((item, index) => {
@@ -760,7 +760,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                   </div>
                   <div className="w-full bg-japhub-gray-light rounded-full h-8 overflow-hidden">
                     <div
-                      className="bg-neutral-500 h-8 rounded-full flex items-center justify-end px-3 transition-all duration-500 min-w-[4rem]"
+                      className="bg-japhub-gray-medium h-8 rounded-full flex items-center justify-end px-3 transition-all duration-500 min-w-[4rem]"
                       style={{ width: `${Math.max(pct, 4)}%` }}
                     >
                       <span className="text-white text-sm font-semibold">{pct.toFixed(1)}%</span>

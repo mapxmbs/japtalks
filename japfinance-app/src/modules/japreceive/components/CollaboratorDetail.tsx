@@ -112,7 +112,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
       case 'Ruim':
         return 'bg-error-500';
       default:
-        return 'bg-neutral-500';
+        return 'bg-japhub-gray-medium';
     }
   };
 
@@ -130,7 +130,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
   };
 
   return (
-    <div className="min-h-screen bg-japhub-gray-light p-8">
+    <div className="bg-japhub-gray-light p-6">
       <div className="mb-8">
         <button
           type="button"
@@ -141,7 +141,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
           Voltar ao Painel
         </button>
 
-        <div className="bg-white rounded-xl shadow-sm border-2 border-japhub-gray-light p-8">
+        <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6">
           <div className="flex items-start justify-between flex-wrap gap-4">
             <div className="flex items-center gap-6">
               <div className="w-24 h-24 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-bold text-2xl">
@@ -160,7 +160,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
             <button
               type="button"
               onClick={handleExportReport}
-              className="flex items-center gap-2 px-4 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black transition-colors font-medium shadow-sm"
+              className="flex items-center gap-2 px-4 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black transition-colors font-medium"
             >
               <Download className="w-4 h-4" />
               Exportar Relatório
@@ -170,7 +170,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 shadow-sm">
+        <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center">
               <DollarSign className="w-5 h-5 text-white" />
@@ -182,7 +182,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
           <p className="text-sm text-japhub-gray-medium mt-1">Meta: R$ {collaborator.meta.toLocaleString('pt-BR')}</p>
         </div>
 
-        <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 shadow-sm">
+        <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center">
               <Phone className="w-5 h-5 text-white" />
@@ -193,7 +193,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
           <p className="text-sm text-japhub-gray-medium mt-1">Últimos 30 dias</p>
         </div>
 
-        <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 shadow-sm">
+        <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center">
               <CheckCircle className="w-5 h-5 text-white" />
@@ -207,7 +207,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
 
       {/* Status da Meta */}
       <div className="mb-6">
-        <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 shadow-sm">
+        <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6">
           <h2 className="text-xl font-bold text-japhub-black mb-4 flex items-center gap-2">
             <Target className="w-5 h-5 text-japhub-gray-medium" />
             Status da Meta
@@ -247,7 +247,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
       </div>
 
       {/* Notas enviadas ao supervisor */}
-      <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 shadow-sm mb-6">
+      <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 mb-6">
         <h2 className="text-xl font-bold text-japhub-black mb-4 flex items-center gap-2">
           <StickyNote className="w-5 h-5 text-japhub-gray-medium" />
           Notas enviadas ao supervisor
@@ -259,7 +259,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
         ) : (
           <div className="space-y-3 max-h-[280px] overflow-y-auto">
             {notasEnviadas.map((nota) => (
-              <div key={nota.id} className="rounded-lg border border-neutral-200 bg-japhub-gray-light p-4">
+              <div key={nota.id} className="rounded-lg border border-japhub-gray-medium/15 bg-japhub-gray-light p-4">
                 <p className="text-sm text-japhub-black whitespace-pre-wrap">{nota.descricao}</p>
                 <p className="text-sm text-japhub-gray-medium mt-2">
                   {nota.data} {nota.horario}
@@ -272,7 +272,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
       </div>
 
       {/* Regras de Desempenho */}
-      <div className="bg-white rounded-xl shadow-sm border-2 border-japhub-gray-light p-6 mb-6">
+      <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 mb-6">
         <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
           <div>
             <h2 className="text-xl font-bold text-japhub-black">Regras de Desempenho</h2>
@@ -308,7 +308,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                   max={100}
                   value={performanceRules.ruim}
                   onChange={(e) => setPerformanceRules((r) => ({ ...r, ruim: Number(e.target.value) || 0 }))}
-                  className="w-full px-3 py-2 h-11 border border-error-300 rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
+                  className="w-full px-3 py-2 h-11 border border-error-300 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-transparent bg-white"
                 />
                 <p className="text-sm text-error-700 mt-2">Desempenho inferior ou igual a este valor</p>
               </div>
@@ -321,7 +321,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                   max={100}
                   value={performanceRules.bom}
                   onChange={(e) => setPerformanceRules((r) => ({ ...r, bom: Number(e.target.value) || 0 }))}
-                  className="w-full px-3 py-2 h-11 border border-warning-300 rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
+                  className="w-full px-3 py-2 h-11 border border-warning-300 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-transparent bg-white"
                 />
                 <p className="text-sm text-warning-700 mt-2">Desempenho superior ou igual a este valor</p>
               </div>
@@ -334,7 +334,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                   max={100}
                   value={performanceRules.otimo}
                   onChange={(e) => setPerformanceRules((r) => ({ ...r, otimo: Number(e.target.value) || 0 }))}
-                  className="w-full px-3 py-2 h-11 border border-info-300 rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
+                  className="w-full px-3 py-2 h-11 border border-info-300 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-transparent bg-white"
                 />
                 <p className="text-sm text-info-700 mt-2">Desempenho superior ou igual a este valor</p>
               </div>
@@ -347,7 +347,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                   max={100}
                   value={performanceRules.excelente}
                   onChange={(e) => setPerformanceRules((r) => ({ ...r, excelente: Number(e.target.value) || 0 }))}
-                  className="w-full px-3 py-2 h-11 border border-success-300 rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
+                  className="w-full px-3 py-2 h-11 border border-success-300 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-transparent bg-white"
                 />
                 <p className="text-sm text-success-700 mt-2">Desempenho superior ou igual a este valor</p>
               </div>
@@ -357,7 +357,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
               <button
                 type="button"
                 onClick={() => setIsEditingRules(false)}
-                className="px-6 py-2 h-11 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-neutral-200 transition-colors font-medium"
+                className="px-6 py-2 h-11 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-japhub-gray-light transition-colors font-medium"
               >
                 Cancelar
               </button>
@@ -413,7 +413,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl shadow-sm border-2 border-japhub-gray-light p-6">
+        <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6">
           <h2 className="text-xl font-bold text-japhub-black mb-6 flex items-center gap-2">
             <Calendar className="w-5 h-5" />
             Desempenho Mensal
@@ -454,11 +454,11 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm border-2 border-japhub-gray-light p-6">
+        <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6">
           <h2 className="text-xl font-bold text-japhub-black mb-6">Atividades Recentes</h2>
           <div className="space-y-4">
             {recentActivitiesData.map((activity, index) => (
-              <div key={index} className="border-l-4 border-neutral-300 bg-japhub-gray-light rounded-r-[12px] p-4">
+              <div key={index} className="border-l-4 border-japhub-gray-medium/30 bg-japhub-gray-light rounded-r-[12px] p-4">
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex-1">
                     <p className="font-semibold text-japhub-black">{activity.action}</p>
@@ -476,7 +476,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
       {/* Modal: Metas por Semana (ao clicar em um mês) */}
       {selectedMonthWeeks && semanalPorMes[selectedMonthWeeks] && (
         <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-xl border-2 border-japhub-gray-light max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-xl border-2 border-japhub-gray-light max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-white border-b border-japhub-gray-light px-6 py-4 flex items-center justify-between">
               <h2 className="text-xl font-bold text-japhub-black flex items-center gap-2">
                 <Calendar className="w-5 h-5" />

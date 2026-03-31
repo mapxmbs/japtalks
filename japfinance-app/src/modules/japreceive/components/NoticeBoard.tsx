@@ -150,7 +150,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
               {sortedNotices.map((notice) => (
                 <div
                   key={notice.id}
-                  className={`bg-white rounded-xl border p-5 shadow-sm ${notice.pinned ? 'border-neutral-300' : 'border-japhub-gray-light'}`}
+                  className={`bg-white rounded-xl border p-5 ${notice.pinned ? 'border-japhub-gray-medium/30' : 'border-japhub-gray-light'}`}
                 >
                   <div className="flex items-center gap-2 mb-2">
                     {notice.pinned && <Pin className="w-5 h-5 text-japhub-gray-medium fill-japhub-gray-medium shrink-0" />}
@@ -173,7 +173,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                 {EMPTY_UPDATE_HISTORY.map((entry) => (
                   <div
                     key={entry.id}
-                    className="bg-white rounded-xl border border-japhub-gray-light p-5 shadow-sm"
+                    className="bg-white rounded-xl border border-japhub-gray-light p-5"
                   >
                     <p className="text-japhub-black font-medium">{entry.description}</p>
                     <p className="text-sm text-japhub-gray-medium mt-2">
@@ -191,7 +191,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
 
   // ---------- Modo admin: Mural de Avisos (criar, fixar, excluir) ----------
   return (
-    <div className="px-6 sm:px-8 pb-8 pt-0">
+    <div className="px-6 sm:px-6 pb-6 pt-0">
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-semibold text-japhub-black">Mural de Avisos</h2>
@@ -218,7 +218,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                 type="text"
                 value={newNotice.title}
                 onChange={(e) => setNewNotice({ ...newNotice, title: e.target.value })}
-                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
+                className="w-full px-4 py-2 h-11 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
                 placeholder="Digite o título do aviso"
               />
             </div>
@@ -228,7 +228,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                 value={newNotice.content}
                 onChange={(e) => setNewNotice({ ...newNotice, content: e.target.value })}
                 rows={4}
-                className="w-full px-4 py-2 border border-japhub-gray-light rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
+                className="w-full px-4 py-2 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
                 placeholder="Digite o conteúdo do aviso"
               />
             </div>
@@ -248,7 +248,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                   setNewNotice({ title: '', content: '' });
                 }}
                 disabled={saving}
-                className="px-4 py-2 h-11 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-neutral-200 disabled:opacity-50"
+                className="px-4 py-2 h-11 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-japhub-gray-light disabled:opacity-50"
               >
                 Cancelar
               </button>
@@ -264,7 +264,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
           <p className="text-japhub-gray-medium">Nenhum aviso. Clique em &quot;Novo Aviso&quot; para publicar.</p>
         ) : (
           sortedNotices.map((notice) => (
-            <div key={notice.id} className={`bg-white rounded-xl border p-6 ${notice.pinned ? 'border-neutral-300 shadow-md' : 'border-japhub-gray-light'}`}>
+            <div key={notice.id} className={`bg-white rounded-xl border p-6 ${notice.pinned ? 'border-japhub-gray-medium/30' : 'border-japhub-gray-light'}`}>
               <div className="flex items-start justify-between mb-3">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
@@ -283,7 +283,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                     type="button"
                     onClick={() => togglePin(notice.id)}
                     disabled={saving}
-                    className={`p-2 rounded-lg disabled:opacity-50 ${notice.pinned ? 'bg-japhub-gray-light text-japhub-gray-dark' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-neutral-200'}`}
+                    className={`p-2 rounded-lg disabled:opacity-50 ${notice.pinned ? 'bg-japhub-gray-light text-japhub-gray-dark' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-light'}`}
                     title={notice.pinned ? 'Desafixar' : 'Fixar'}
                   >
                     <Pin className="w-5 h-5" />

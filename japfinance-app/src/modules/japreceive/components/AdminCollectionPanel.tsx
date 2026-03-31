@@ -6,12 +6,12 @@ import {
   Target,
   Calendar,
   AlertTriangle,
-  CheckSquare,
   CheckCircle,
   Trash2,
   Zap,
 } from 'lucide-react';
-import { FilterTabs, type FilterTab } from '../../../components/ui/FilterTabs';
+import { PageToolbar, type PageToolbarFilterOption } from '@japhub/shared';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import { AdminCollectionDashboard } from './AdminCollectionDashboard';
 import { CollaboratorsPanel } from './CollaboratorsPanel';
@@ -241,8 +241,8 @@ export function AdminCollectionPanel() {
 
   const activeTab: AdminTabId = (collectionView as AdminTabId) || 'cobradores';
 
-  const adminTabs: FilterTab[] = useMemo(() => [
-    { id: 'cobradores', label: 'Cobradores', count: collectors.length || undefined },
+  const adminFilters: PageToolbarFilterOption[] = useMemo(() => [
+    { id: 'cobradores', label: 'Cobradores', badge: collectors.length || undefined },
     { id: 'admin-dashboard', label: 'Dashboard' },
     { id: 'admin-relatorios', label: 'Relatórios' },
     { id: 'admin-colaboradores', label: 'Colaboradores' },
@@ -259,78 +259,76 @@ export function AdminCollectionPanel() {
     }
   }, [clearAdminSubview, openAdminSubview]);
 
+  const eptEpuActions = (
+    <div className="flex gap-2 flex-wrap">
+      <button
+        type="button"
+        onClick={() => setShowEPTModal(true)}
+        className="px-4 py-2.5 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center gap-2 font-medium transition-colors"
+      >
+        <Users className="w-5 h-5" />
+        EPT
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setSelectedCollector(null);
+          setShowEPUModal(true);
+        }}
+        className="px-4 py-2.5 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center gap-2 font-medium transition-colors"
+      >
+        <User className="w-5 h-5" />
+        EPU
+      </button>
+    </div>
+  );
+
   return (
-    <div className="p-8">
-      {/* Header — botões de ação */}
-      <div className="mb-6 flex items-center justify-end flex-wrap gap-4">
-        <div className="flex gap-3 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setShowEPTModal(true)}
-            className="px-4 py-2.5 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center gap-2 font-medium shadow-sm transition-colors"
-          >
-            <Users className="w-5 h-5" />
-            EPT - Editar Para Todos
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedCollector(null);
-              setShowEPUModal(true);
-            }}
-            className="px-4 py-2.5 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center gap-2 font-medium shadow-sm transition-colors"
-          >
-            <User className="w-5 h-5" />
-            EPU - Editar Por Usuário
-          </button>
-        </div>
-      </div>
-
-      {/* Tab bar — navegação por seções */}
-      <div className="overflow-x-auto -mx-8 px-8 mb-6">
-        <FilterTabs
-          tabs={adminTabs}
-          activeTab={activeTab}
-          onChange={handleTabChange}
-          stretch={false}
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          filters={adminFilters}
+          activeFilter={activeTab}
+          onFilterChange={handleTabChange}
+          rightActions={eptEpuActions}
         />
-      </div>
+      }
+    >
 
-      {/* Tab: Cobradores (default) */}
       {activeTab === 'cobradores' && (
         <>
           {loading && (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mb-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
               {[...Array(6)].map((_, i) => (
-                <div key={i} className="bg-white rounded-xl border border-neutral-200 px-4 py-3.5 animate-pulse">
+                <div key={i} className="bg-white rounded-xl border border-japhub-gray-light px-4 py-3.5 animate-pulse">
                   <div className="flex items-center gap-3 mb-2.5">
-                    <div className="w-9 h-9 rounded-full bg-neutral-200" />
+                    <div className="w-9 h-9 rounded-full bg-japhub-gray-light" />
                     <div className="flex-1 space-y-1.5">
-                      <div className="h-3.5 bg-neutral-200 rounded w-24" />
-                      <div className="h-2.5 bg-neutral-100 rounded w-36" />
+                      <div className="h-3.5 bg-japhub-gray-light rounded w-24" />
+                      <div className="h-2.5 bg-japhub-gray-light rounded w-36" />
                     </div>
-                    <div className="h-5 bg-neutral-200 rounded w-10" />
+                    <div className="h-5 bg-japhub-gray-light rounded w-10" />
                   </div>
-                  <div className="h-1 bg-neutral-100 rounded-full mb-3" />
-                  <div className="flex gap-4 pt-2.5 border-t border-neutral-100">
-                    <div className="h-3 bg-neutral-100 rounded w-16" />
-                    <div className="h-3 bg-neutral-100 rounded w-16" />
-                    <div className="h-3 bg-neutral-100 rounded w-16" />
+                  <div className="h-1 bg-japhub-gray-light rounded-full mb-3" />
+                  <div className="flex gap-4 pt-2.5 border-t border-japhub-gray-light">
+                    <div className="h-3 bg-japhub-gray-light rounded w-16" />
+                    <div className="h-3 bg-japhub-gray-light rounded w-16" />
+                    <div className="h-3 bg-japhub-gray-light rounded w-16" />
                   </div>
                 </div>
               ))}
             </div>
           )}
           {error && (
-            <div className="py-4 px-4 rounded-lg bg-error-50 text-error-700 mb-6">{error}</div>
+            <div className="py-4 px-4 rounded-lg bg-error-50 text-error-700">{error}</div>
           )}
           {!loading && !error && collectors.length === 0 && (
             <div className="py-12 text-center text-japhub-gray-medium">
-              <Users className="w-10 h-10 mx-auto mb-2 text-neutral-300" />
+              <Users className="w-10 h-10 mx-auto mb-2 text-japhub-gray-medium/30" />
               <p>Nenhum cobrador encontrado.</p>
             </div>
           )}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mb-6 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
             {!loading && collectors.map((collector) => {
               const percentage = collector.meta > 0 ? (collector.collected / collector.meta) * 100 : null;
               const pctClamped = percentage !== null ? Math.min(percentage, 100) : 0;
@@ -344,109 +342,97 @@ export function AdminCollectionPanel() {
                   type="button"
                   key={collector.id}
                   onClick={() => viewCollectorDetails(collector)}
-                  className="bg-white rounded-xl border border-neutral-200 px-4 py-3.5 hover:shadow-md hover:border-neutral-300 transition-all duration-150 cursor-pointer group text-left w-full"
+                  className="bg-white rounded-xl border border-japhub-gray-medium/15 px-4 py-3.5 hover:border-japhub-gray-medium/30 transition-all duration-150 cursor-pointer group text-left w-full"
                 >
-                  {/* Header: avatar + nome + percentual */}
                   <div className="flex items-center gap-3 mb-2.5">
                     <div className="w-9 h-9 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
                       {collector.avatar}
                     </div>
                     <div className="min-w-0 flex-1">
                       <h3 className="text-sm font-semibold text-japhub-black truncate">{collector.name}</h3>
-                      <p className="text-sm text-neutral-400">
+                      <p className="text-sm text-japhub-gray-medium">
                         Última atualização: {collector.lastUpdate}
                       </p>
                     </div>
                   </div>
 
-                  {/* Meta de Cobrança */}
                   <div className="flex justify-between items-center mb-1">
-                    <span className="text-sm text-neutral-400">Meta de Cobrança</span>
+                    <span className="text-sm text-japhub-gray-medium">Meta de Cobrança</span>
                     <span className={`text-sm font-bold tabular-nums flex-shrink-0 ${percentage !== null && percentage >= 100 ? 'text-success-500' : 'text-japhub-black'}`}>
                       {displayPct}
                     </span>
                   </div>
 
-                  {/* Progress bar */}
-                  <div className="h-1.5 bg-neutral-100 rounded-full overflow-hidden mb-1.5">
+                  <div className="h-1.5 bg-japhub-gray-light rounded-full overflow-hidden mb-1.5">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
-                        percentage !== null && percentage >= 100 ? 'bg-success-500' : percentage !== null && percentage >= 70 ? 'bg-neutral-800' : 'bg-warning-500'
+                        percentage !== null && percentage >= 100 ? 'bg-success-500' : percentage !== null && percentage >= 70 ? 'bg-japhub-gray-dark' : 'bg-warning-500'
                       }`}
                       style={{ width: `${pctClamped}%` }}
                     />
                   </div>
-                  <div className="flex justify-between text-sm text-neutral-400 mb-3">
+                  <div className="flex justify-between text-sm text-japhub-gray-medium mb-3">
                     <span>R$ {fmtCurrency(collector.collected)}</span>
                     <span>R$ {fmtCurrency(collector.meta)}</span>
                   </div>
 
-                  {/* Stats inline do focoDia */}
-                  <div className="flex items-center gap-4 pt-2.5 border-t border-neutral-100 text-sm">
+                  <div className="flex items-center gap-4 pt-2.5 border-t border-japhub-gray-light text-sm">
                     <div>
-                      <span className="text-neutral-400">Ligações</span>
+                      <span className="text-japhub-gray-medium">Ligações</span>
                       <span className="ml-1 font-semibold text-japhub-black tabular-nums">{foco.metaLigacoes}</span>
                     </div>
                     <div>
-                      <span className="text-neutral-400">Revisitas</span>
+                      <span className="text-japhub-gray-medium">Revisitas</span>
                       <span className="ml-1 font-semibold text-japhub-black tabular-nums">{foco.revisitasPendentes}</span>
                     </div>
                     <div>
-                      <span className="text-neutral-400">Acordos</span>
+                      <span className="text-japhub-gray-medium">Acordos</span>
                       <span className="ml-1 font-semibold text-japhub-black tabular-nums">{foco.acordosConfirmar}</span>
                     </div>
-                    <span className="ml-auto text-neutral-300 group-hover:text-neutral-500 transition-colors">→</span>
+                    <span className="ml-auto text-japhub-gray-medium/30 group-hover:text-japhub-gray-medium transition-colors">→</span>
                   </div>
                 </button>
               );
             })}
           </div>
-
         </>
       )}
 
-      {/* Tab: Dashboard */}
       {activeTab === 'admin-dashboard' && (
-        <div className="pb-8 pt-0">
+        <div className="pb-6">
           <AdminCollectionDashboard />
         </div>
       )}
 
-      {/* Tab: Relatórios */}
       {activeTab === 'admin-relatorios' && (
         <RelatorioPanel onBack={() => handleTabChange('cobradores')} hideInlineBack />
       )}
 
-      {/* Tab: Colaboradores */}
       {activeTab === 'admin-colaboradores' && (
-        <div className="pb-8 pt-0">
+        <div className="pb-6">
           <CollaboratorsPanel />
         </div>
       )}
 
-      {/* Tab: Fila do Cobrador */}
       {activeTab === 'admin-regua' && (
         <CollectionRulerPanel onBack={() => handleTabChange('cobradores')} hideHeaderBack />
       )}
 
-      {/* Tab: Solute */}
       {activeTab === 'solute-cobcloud' && (
         <SoluteCobCloudPanel onBack={() => handleTabChange('cobradores')} hideInlineBack />
       )}
 
-      {/* Tab: Avisos */}
       {activeTab === 'avisos' && (
         <NoticeBoard mode="admin" />
       )}
 
-      {/* Modal Visualização Detalhada das Atividades */}
       {showViewModal && viewedCollector && (
         <div
           className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4"
           onClick={() => { setShowViewModal(false); setViewedCollector(null); }}
         >
           <div
-            className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col"
+            className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="bg-japhub-gray-dark text-white px-5 py-4 rounded-t-xl flex-shrink-0">
@@ -462,23 +448,22 @@ export function AdminCollectionPanel() {
             </div>
 
             <div className="p-4 space-y-4 overflow-y-auto flex-1 min-h-0">
-              {/* Foco do Dia — container único com divisores internos */}
               <div>
                 <h3 className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide mb-2 flex items-center gap-1.5">
                   <Target className="w-3.5 h-3.5" />
                   Foco do Dia
                 </h3>
-                <div className="rounded-lg border border-gray-200 overflow-hidden">
+                <div className="rounded-lg border border-japhub-gray-medium/15 overflow-hidden">
                   <div className="grid grid-cols-2">
-                    <div className="p-3 border-r border-b border-gray-200">
+                    <div className="p-3 border-r border-b border-japhub-gray-medium/15">
                       <div className="text-sm text-japhub-gray-medium">Tipo de Cobrança</div>
                       <div className="text-sm font-semibold text-japhub-black mt-0.5">{viewedCollector.focoDia.tipoCobranca || '—'}</div>
                     </div>
-                    <div className="p-3 border-b border-gray-200">
+                    <div className="p-3 border-b border-japhub-gray-medium/15">
                       <div className="text-sm text-japhub-gray-medium">Meta de Ligações</div>
                       <div className="text-sm font-semibold text-japhub-black mt-0.5">{viewedCollector.focoDia.metaLigacoes} clientes</div>
                     </div>
-                    <div className="p-3 border-r border-gray-200">
+                    <div className="p-3 border-r border-japhub-gray-medium/15">
                       <div className="text-sm text-japhub-gray-medium">Revisitas Pendentes</div>
                       <div className="text-sm font-semibold text-japhub-black mt-0.5">{viewedCollector.focoDia.revisitasPendentes}</div>
                     </div>
@@ -490,7 +475,6 @@ export function AdminCollectionPanel() {
                 </div>
               </div>
 
-              {/* Agenda do Dia */}
               <div>
                 <h3 className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide mb-2 flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5" />
@@ -499,7 +483,7 @@ export function AdminCollectionPanel() {
                 {viewedCollector.agendaDia.length === 0 ? (
                   <p className="text-sm text-japhub-gray-medium py-1">Nenhum item na agenda.</p>
                 ) : (
-                  <div className="rounded-lg border border-gray-200 overflow-hidden divide-y divide-gray-200">
+                  <div className="rounded-lg border border-japhub-gray-medium/15 overflow-hidden divide-y divide-japhub-gray-medium/15">
                     {viewedCollector.agendaDia.map((item, idx) => (
                       <div key={idx} className="px-3 py-2 flex items-center gap-2">
                         <span className="bg-japhub-gray-dark text-white px-2 py-0.5 rounded text-sm font-medium min-w-[90px] text-center">
@@ -512,8 +496,7 @@ export function AdminCollectionPanel() {
                 )}
               </div>
 
-              {/* Pontos de Atenção + Ações — agrupados em container único */}
-              <div className="rounded-lg border border-gray-200 overflow-hidden divide-y divide-gray-200">
+              <div className="rounded-lg border border-japhub-gray-medium/15 overflow-hidden divide-y divide-japhub-gray-medium/15">
                 <div className="p-3">
                   <div className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide flex items-center gap-1.5 mb-1">
                     <AlertTriangle className="w-3 h-3" />
@@ -530,15 +513,14 @@ export function AdminCollectionPanel() {
                 </div>
               </div>
 
-              {/* Meta de Cobrança */}
-              <div className="rounded-lg border border-gray-200 p-4">
+              <div className="rounded-lg border border-japhub-gray-medium/15 p-4">
                 <div className="flex justify-between items-center mb-2">
                   <h3 className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">Meta de Cobrança</h3>
                   <span className="text-xl font-bold text-japhub-black">
                     {viewedCollector.meta > 0 ? `${Math.min(((viewedCollector.collected / viewedCollector.meta) * 100), 999).toFixed(0)}%` : (viewedCollector.collected > 0 ? 'Sem meta' : '—')}
                   </span>
                 </div>
-                <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden mb-2">
+                <div className="h-2.5 bg-japhub-gray-light rounded-full overflow-hidden mb-2">
                   <div
                     className="h-full bg-japhub-gray-dark rounded-full transition-all"
                     style={{ width: `${viewedCollector.meta > 0 ? Math.min((viewedCollector.collected / viewedCollector.meta) * 100, 100) : 0}%` }}
@@ -551,7 +533,7 @@ export function AdminCollectionPanel() {
               </div>
             </div>
 
-            <div className="px-5 py-3 border-t border-gray-200 flex justify-end flex-shrink-0 rounded-b-xl">
+            <div className="px-5 py-3 border-t border-japhub-gray-medium/15 flex justify-end flex-shrink-0 rounded-b-xl">
               <button
                 type="button"
                 onClick={() => { setShowViewModal(false); setViewedCollector(null); }}
@@ -564,14 +546,13 @@ export function AdminCollectionPanel() {
         </div>
       )}
 
-      {/* Modal EPT - Editar Para Todos */}
       {showEPTModal && (
         <div
           className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4"
           onClick={() => setShowEPTModal(false)}
         >
           <div
-            className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col"
+            className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="bg-japhub-gray-dark text-white px-5 py-4 rounded-t-xl flex-shrink-0">
@@ -584,19 +565,19 @@ export function AdminCollectionPanel() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-sm text-japhub-gray-medium mb-1">Tipo de Cobrança</label>
-                    <input type="text" value={eptFocoDia.tipoCobranca} onChange={(e) => setEptFocoDia((f) => ({ ...f, tipoCobranca: e.target.value }))} placeholder="Ex: Proativa" className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
+                    <input type="text" value={eptFocoDia.tipoCobranca} onChange={(e) => setEptFocoDia((f) => ({ ...f, tipoCobranca: e.target.value }))} placeholder="Ex: Proativa" className="w-full h-9 px-3 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark" />
                   </div>
                   <div>
                     <label className="block text-sm text-japhub-gray-medium mb-1">Meta de Ligações</label>
-                    <input type="number" value={eptFocoDia.metaLigacoes} onChange={(e) => setEptFocoDia((f) => ({ ...f, metaLigacoes: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
+                    <input type="number" value={eptFocoDia.metaLigacoes} onChange={(e) => setEptFocoDia((f) => ({ ...f, metaLigacoes: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark" />
                   </div>
                   <div>
                     <label className="block text-sm text-japhub-gray-medium mb-1">Revisitas Pendentes</label>
-                    <input type="number" value={eptFocoDia.revisitasPendentes} onChange={(e) => setEptFocoDia((f) => ({ ...f, revisitasPendentes: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
+                    <input type="number" value={eptFocoDia.revisitasPendentes} onChange={(e) => setEptFocoDia((f) => ({ ...f, revisitasPendentes: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark" />
                   </div>
                   <div>
                     <label className="block text-sm text-japhub-gray-medium mb-1">Acordos a Confirmar</label>
-                    <input type="number" value={eptFocoDia.acordosConfirmar} onChange={(e) => setEptFocoDia((f) => ({ ...f, acordosConfirmar: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
+                    <input type="number" value={eptFocoDia.acordosConfirmar} onChange={(e) => setEptFocoDia((f) => ({ ...f, acordosConfirmar: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark" />
                   </div>
                 </div>
               </div>
@@ -605,49 +586,48 @@ export function AdminCollectionPanel() {
                 <div className="space-y-2">
                   {eptAgendaDia.map((item, idx) => (
                     <div key={idx} className="grid grid-cols-[1fr_2fr_auto] gap-2 items-center">
-                      <input type="text" value={item.horario} onChange={(e) => updateEptAgendaSlot(idx, 'horario', applyDateMask(e.target.value))} placeholder="dd/mm/aaaa" inputMode="numeric" maxLength={10} className="h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
-                      <input type="text" value={item.atividade} onChange={(e) => updateEptAgendaSlot(idx, 'atividade', e.target.value)} placeholder="Atividade" className="h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
+                      <input type="text" value={item.horario} onChange={(e) => updateEptAgendaSlot(idx, 'horario', applyDateMask(e.target.value))} placeholder="dd/mm/aaaa" inputMode="numeric" maxLength={10} className="h-9 px-3 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark" />
+                      <input type="text" value={item.atividade} onChange={(e) => updateEptAgendaSlot(idx, 'atividade', e.target.value)} placeholder="Atividade" className="h-9 px-3 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark" />
                       <button type="button" onClick={() => removeEptAgendaSlot(idx)} className="p-1.5 text-error-600 hover:bg-error-50 rounded" title="Remover"><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
                   ))}
-                  <button type="button" onClick={addEptAgendaSlot} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-gray-200 bg-white text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light">+ Adicionar horário</button>
+                  <button type="button" onClick={addEptAgendaSlot} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-japhub-gray-medium/15 bg-white text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light">+ Adicionar horário</button>
                 </div>
               </div>
               <div>
                 <label className="block text-sm text-japhub-gray-medium mb-1">Pontos de Atenção / Gargalos</label>
-                <textarea rows={3} value={eptPontosAtencao} onChange={(e) => setEptPontosAtencao(e.target.value)} placeholder="Descreva situações gerais..." className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark resize-y" />
+                <textarea rows={3} value={eptPontosAtencao} onChange={(e) => setEptPontosAtencao(e.target.value)} placeholder="Descreva situações gerais..." className="w-full px-3 py-2 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark resize-y" />
               </div>
               <div>
                 <label className="block text-sm text-japhub-gray-medium mb-1">Ações para Amanhã</label>
-                <textarea rows={3} value={eptAcoesAmanha} onChange={(e) => setEptAcoesAmanha(e.target.value)} placeholder="Planeje o foco do próximo dia..." className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark resize-y" />
+                <textarea rows={3} value={eptAcoesAmanha} onChange={(e) => setEptAcoesAmanha(e.target.value)} placeholder="Planeje o foco do próximo dia..." className="w-full px-3 py-2 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark resize-y" />
               </div>
               <div>
                 <label className="block text-sm text-japhub-gray-medium mb-1">Meta Mensal (R$) — aplicada a todos</label>
-                <input type="number" value={eptMeta} onChange={(e) => setEptMeta(Number(e.target.value) || 0)} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
+                <input type="number" value={eptMeta} onChange={(e) => setEptMeta(Number(e.target.value) || 0)} className="w-full h-9 px-3 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark" />
               </div>
             </div>
-            <div className="flex-shrink-0 border-t border-gray-200 px-4 py-3 flex items-center justify-between gap-3 rounded-b-xl">
+            <div className="flex-shrink-0 border-t border-japhub-gray-medium/15 px-4 py-3 flex items-center justify-between gap-3 rounded-b-xl">
               <p className="text-sm text-japhub-gray-medium hidden sm:block">Revise e clique em <strong>Aplicar Para Todos</strong>.</p>
               <div className="flex gap-2 w-full sm:w-auto">
                 <button type="button" onClick={applyEPT} className="flex-1 sm:flex-none px-4 py-2 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black text-sm font-medium flex items-center justify-center gap-1.5">
                   <CheckCircle className="w-4 h-4" />
                   Aplicar Para Todos
                 </button>
-                <button type="button" onClick={() => setShowEPTModal(false)} className="px-4 py-2 bg-gray-100 text-japhub-gray-medium rounded-lg hover:bg-gray-200 text-sm font-medium">Fechar</button>
+                <button type="button" onClick={() => setShowEPTModal(false)} className="px-4 py-2 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-japhub-gray-light/80 text-sm font-medium">Fechar</button>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Modal EPU - Editar Por Usuário */}
       {showEPUModal && (
         <div
           className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4"
           onClick={() => { setShowEPUModal(false); setSelectedCollector(null); }}
         >
           <div
-            className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col"
+            className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="bg-japhub-gray-dark text-white px-5 py-4 rounded-t-xl flex-shrink-0">
@@ -665,7 +645,7 @@ export function AdminCollectionPanel() {
                       key={collector.id}
                       type="button"
                       onClick={() => openEPUForCollector(collector)}
-                      className="w-full px-3 py-2.5 border border-gray-200 rounded-lg hover:bg-japhub-gray-light hover:border-japhub-gray-medium flex items-center gap-2.5 transition-colors"
+                      className="w-full px-3 py-2.5 border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light hover:border-japhub-gray-medium/30 flex items-center gap-2.5 transition-colors"
                     >
                       <div className="w-8 h-8 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white text-sm font-semibold flex-shrink-0">
                         {collector.avatar}
@@ -681,19 +661,19 @@ export function AdminCollectionPanel() {
                     <div className="grid grid-cols-2 gap-3">
                       <div>
                         <label className="block text-sm text-japhub-gray-medium mb-1">Tipo de Cobrança</label>
-                        <input type="text" value={epuFocoDia.tipoCobranca} onChange={(e) => setEpuFocoDia((f) => ({ ...f, tipoCobranca: e.target.value }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
+                        <input type="text" value={epuFocoDia.tipoCobranca} onChange={(e) => setEpuFocoDia((f) => ({ ...f, tipoCobranca: e.target.value }))} className="w-full h-9 px-3 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark" />
                       </div>
                       <div>
                         <label className="block text-sm text-japhub-gray-medium mb-1">Meta de Ligações</label>
-                        <input type="number" value={epuFocoDia.metaLigacoes} onChange={(e) => setEpuFocoDia((f) => ({ ...f, metaLigacoes: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
+                        <input type="number" value={epuFocoDia.metaLigacoes} onChange={(e) => setEpuFocoDia((f) => ({ ...f, metaLigacoes: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark" />
                       </div>
                       <div>
                         <label className="block text-sm text-japhub-gray-medium mb-1">Revisitas Pendentes</label>
-                        <input type="number" value={epuFocoDia.revisitasPendentes} onChange={(e) => setEpuFocoDia((f) => ({ ...f, revisitasPendentes: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
+                        <input type="number" value={epuFocoDia.revisitasPendentes} onChange={(e) => setEpuFocoDia((f) => ({ ...f, revisitasPendentes: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark" />
                       </div>
                       <div>
                         <label className="block text-sm text-japhub-gray-medium mb-1">Acordos a Confirmar</label>
-                        <input type="number" value={epuFocoDia.acordosConfirmar} onChange={(e) => setEpuFocoDia((f) => ({ ...f, acordosConfirmar: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
+                        <input type="number" value={epuFocoDia.acordosConfirmar} onChange={(e) => setEpuFocoDia((f) => ({ ...f, acordosConfirmar: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark" />
                       </div>
                     </div>
                   </div>
@@ -702,25 +682,25 @@ export function AdminCollectionPanel() {
                     <div className="space-y-2">
                       {epuAgendaDia.map((item, idx) => (
                         <div key={idx} className="grid grid-cols-[1fr_2fr_auto] gap-2 items-center">
-                          <input type="text" value={item.horario} onChange={(e) => updateEpuAgendaSlot(idx, 'horario', applyDateMask(e.target.value))} placeholder="dd/mm/aaaa" inputMode="numeric" maxLength={10} className="h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
-                          <input type="text" value={item.atividade} onChange={(e) => updateEpuAgendaSlot(idx, 'atividade', e.target.value)} placeholder="Atividade" className="h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
+                          <input type="text" value={item.horario} onChange={(e) => updateEpuAgendaSlot(idx, 'horario', applyDateMask(e.target.value))} placeholder="dd/mm/aaaa" inputMode="numeric" maxLength={10} className="h-9 px-3 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark" />
+                          <input type="text" value={item.atividade} onChange={(e) => updateEpuAgendaSlot(idx, 'atividade', e.target.value)} placeholder="Atividade" className="h-9 px-3 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark" />
                           <button type="button" onClick={() => removeEpuAgendaSlot(idx)} className="p-1.5 text-error-600 hover:bg-error-50 rounded" title="Remover"><Trash2 className="w-3.5 h-3.5" /></button>
                         </div>
                       ))}
-                      <button type="button" onClick={addEpuAgendaSlot} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-gray-200 bg-white text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light">+ Adicionar horário</button>
+                      <button type="button" onClick={addEpuAgendaSlot} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-japhub-gray-medium/15 bg-white text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light">+ Adicionar horário</button>
                     </div>
                   </div>
                   <div>
                     <label className="block text-sm text-japhub-gray-medium mb-1">Pontos de Atenção / Gargalos</label>
-                    <textarea rows={3} value={epuPontosAtencao} onChange={(e) => setEpuPontosAtencao(e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark resize-y" />
+                    <textarea rows={3} value={epuPontosAtencao} onChange={(e) => setEpuPontosAtencao(e.target.value)} className="w-full px-3 py-2 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark resize-y" />
                   </div>
                   <div>
                     <label className="block text-sm text-japhub-gray-medium mb-1">Ações para Amanhã</label>
-                    <textarea rows={3} value={epuAcoesAmanha} onChange={(e) => setEpuAcoesAmanha(e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark resize-y" />
+                    <textarea rows={3} value={epuAcoesAmanha} onChange={(e) => setEpuAcoesAmanha(e.target.value)} className="w-full px-3 py-2 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark resize-y" />
                   </div>
                   <div>
                     <label className="block text-sm text-japhub-gray-medium mb-1">Meta Mensal (R$)</label>
-                    <input type="number" value={epuMeta} onChange={(e) => setEpuMeta(Number(e.target.value) || 0)} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
+                    <input type="number" value={epuMeta} onChange={(e) => setEpuMeta(Number(e.target.value) || 0)} className="w-full h-9 px-3 text-sm border border-japhub-gray-medium/15 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-japhub-gray-dark" />
                   </div>
                 </div>
               )}
@@ -731,7 +711,7 @@ export function AdminCollectionPanel() {
                     Salvar Alterações
                   </button>
                 )}
-                <button type="button" onClick={() => { setShowEPUModal(false); setSelectedCollector(null); }} className="px-4 py-2 bg-gray-100 text-japhub-gray-medium rounded-lg hover:bg-gray-200 text-sm font-medium">
+                <button type="button" onClick={() => { setShowEPUModal(false); setSelectedCollector(null); }} className="px-4 py-2 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-japhub-gray-light/80 text-sm font-medium">
                   {selectedCollector ? 'Cancelar' : 'Fechar'}
                 </button>
               </div>
@@ -739,6 +719,6 @@ export function AdminCollectionPanel() {
           </div>
         </div>
       )}
-    </div>
+    </JappayPageScaffold>
   );
 }
