@@ -1,8 +1,9 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, Upload, FolderPlus, FileText, FileImage, FileCode, FileArchive, Folder, MoreHorizontal, Download, Trash2, Grid, List, ChevronRight, Edit, X, Save, History } from 'lucide-react';
+import { Search, Upload, FolderPlus, FileText, FileImage, FileCode, FileArchive, Folder, MoreHorizontal, Download, Trash2, Grid, List, ChevronRight, Edit, X, Save, History, Loader2 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
+import toast from 'react-hot-toast';
 import { Avatar } from '@/components/ui/Avatar';
 import { DesignTokens } from '@/constants/designTokens';
 import {
@@ -10,6 +11,7 @@ import {
   ProjectTabToolbar,
   projectTabPillClass,
 } from '@/components/layout/ProjectTabToolbar';
+import { filesService, type JapFileItem } from '@/services/files.service';
 
 const STYLES = {
   section: clsx(DesignTokens.border.radiusLarge, 'border-0', DesignTokens.bg.primary, DesignTokens.card.padding, 'shadow-xl', DesignTokens.animation.transition),
@@ -28,7 +30,19 @@ interface FileItem {
   tamanho?: string;
   autor: { id: string; name: string };
   criadoEm: string;
-  pasta?: string;
+  pastaId?: string | null;
+}
+
+function apiToFileItem(f: JapFileItem): FileItem {
+  return {
+    id: f.id,
+    nome: f.nome,
+    tipo: f.tipo as FileType,
+    tamanho: f.tamanho ?? undefined,
+    autor: f.autor,
+    criadoEm: f.criadoEm,
+    pastaId: f.pastaId,
+  };
 }
 
 
@@ -61,10 +75,11 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
   
   const [search, setSearch] = useState('');
   const [view, setView] = useState<ViewMode>('grid');
-  const [currentFolder, setCurrentFolder] = useState<string | null>(null);
+  const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
   const [files, setFiles] = useState<FileItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [draggedItem, setDraggedItem] = useState<FileItem | null>(null);
-  const [dragOverFolder, setDragOverFolder] = useState<string | null>(null); // ID da pasta sobre a qual está arrastando
+  const [dragOverFolder, setDragOverFolder] = useState<string | null>(null);
   const [showNewFolderModal, setShowNewFolderModal] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [editingFile, setEditingFile] = useState<string | null>(null);
@@ -72,18 +87,32 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Aplicar filtro de autor quando vier da URL
   useEffect(() => {
-    if (autorFilter) {
-      // O filtro será aplicado no filteredFiles
-    }
-  }, [autorFilter]);
+    let cancelled = false;
+    setLoading(true);
+    filesService
+      .listar(projectId)
+      .then((data) => {
+        if (!cancelled) setFiles(data.map(apiToFileItem));
+      })
+      .catch(() => {
+        if (!cancelled) toast.error('Erro ao carregar arquivos');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [projectId]);
+
+  const currentFolderName = currentFolderId
+    ? files.find((f) => f.id === currentFolderId)?.nome ?? null
+    : null;
 
   const filteredFiles = files.filter((f) => {
     const matchSearch = f.nome.toLowerCase().includes(search.toLowerCase());
-    const matchFolder = currentFolder === null
-      ? !f.pasta || f.tipo === 'pasta'
-      : f.pasta === currentFolder;
+    const matchFolder = currentFolderId === null
+      ? !f.pastaId || f.tipo === 'pasta'
+      : f.pastaId === currentFolderId;
     const matchAutor = !autorFilter || f.autor.id === autorFilter;
     return matchSearch && matchFolder && matchAutor;
   });
@@ -106,57 +135,31 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
     setDragOverFolder(null);
   };
 
-  const handleDrop = (e: React.DragEvent, targetFolderId?: string) => {
+  const handleDrop = async (e: React.DragEvent, targetFolderId?: string) => {
     e.preventDefault();
     e.stopPropagation();
     
     if (draggedItem && targetFolderId && draggedItem.id !== targetFolderId) {
-      // Encontrar a pasta de destino pelo ID
       const targetFolder = files.find(f => f.id === targetFolderId && f.tipo === 'pasta');
       
       if (targetFolder) {
-        // Prevenir loops: verificar se a pasta de destino é uma subpasta da pasta que está sendo arrastada
-        const isSubfolder = (parentFolderName: string, checkFolderId: string): boolean => {
-          const checkFolder = files.find(f => f.id === checkFolderId && f.tipo === 'pasta');
-          if (!checkFolder) return false;
-          
-          // Se está diretamente dentro da pasta pai
-          if (checkFolder.pasta === parentFolderName) return true;
-          
-          // Verificar recursivamente se está dentro de alguma subpasta
-          if (checkFolder.pasta) {
-            const parent = files.find(f => f.nome === checkFolder.pasta && f.tipo === 'pasta');
-            return parent ? isSubfolder(parentFolderName, parent.id) : false;
-          }
-          
-          return false;
-        };
-        
-        // Se estiver arrastando uma pasta, verificar se não está tentando colocar dentro de si mesma ou subpasta
-        if (draggedItem.tipo === 'pasta') {
-          // Não pode mover para dentro de si mesma
-          if (targetFolderId === draggedItem.id) {
-            alert('Não é possível mover uma pasta para dentro de si mesma.');
-            setDraggedItem(null);
-            setDragOverFolder(null);
-            return;
-          }
-          
-          // Não pode mover para dentro de uma subpasta
-          if (isSubfolder(draggedItem.nome, targetFolderId)) {
-            alert('Não é possível mover uma pasta para dentro de suas subpastas.');
-            setDraggedItem(null);
-            setDragOverFolder(null);
-            return;
-          }
+        if (draggedItem.tipo === 'pasta' && targetFolderId === draggedItem.id) {
+          toast.error('Não é possível mover uma pasta para dentro de si mesma.');
+          setDraggedItem(null);
+          setDragOverFolder(null);
+          return;
         }
         
-        // Mover arquivo/pasta para dentro de outra pasta
-        setFiles(files.map(f => 
-          f.id === draggedItem.id 
-            ? { ...f, pasta: targetFolder.nome }
-            : f
-        ));
+        try {
+          await filesService.atualizar(projectId, draggedItem.id, { pastaId: targetFolderId });
+          setFiles(files.map(f => 
+            f.id === draggedItem.id 
+              ? { ...f, pastaId: targetFolderId }
+              : f
+          ));
+        } catch {
+          toast.error('Erro ao mover arquivo');
+        }
       }
     }
     
@@ -164,24 +167,31 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
     setDragOverFolder(null);
   };
 
-  const handleCreateFolder = () => {
+  const handleCreateFolder = async () => {
     if (!newFolderName.trim()) return;
-    const newFolder: FileItem = {
-      id: `folder-${Date.now()}`,
-      nome: newFolderName.trim(),
-      tipo: 'pasta',
-      autor: { id: 'u1', name: 'Você' },
-      criadoEm: new Date().toISOString(),
-      pasta: currentFolder || undefined,
-    };
-    setFiles([...files, newFolder]);
-    setNewFolderName('');
-    setShowNewFolderModal(false);
+    try {
+      const created = await filesService.criar(projectId, {
+        nome: newFolderName.trim(),
+        tipo: 'pasta',
+        pastaId: currentFolderId,
+      });
+      setFiles([...files, apiToFileItem(created)]);
+      setNewFolderName('');
+      setShowNewFolderModal(false);
+      toast.success('Pasta criada');
+    } catch {
+      toast.error('Erro ao criar pasta');
+    }
   };
 
-  const handleDelete = (fileId: string) => {
-    if (confirm('Tem certeza que deseja excluir este item?')) {
+  const handleDelete = async (fileId: string) => {
+    if (!confirm('Tem certeza que deseja excluir este item?')) return;
+    try {
+      await filesService.excluir(projectId, fileId);
       setFiles(files.filter(f => f.id !== fileId));
+      toast.success('Arquivo removido');
+    } catch {
+      toast.error('Erro ao excluir');
     }
   };
 
@@ -190,39 +200,45 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
     setEditFileName(file.nome);
   };
 
-  const handleSaveEdit = () => {
+  const handleSaveEdit = async () => {
     if (!editingFile || !editFileName.trim()) return;
-    setFiles(files.map(f => 
-      f.id === editingFile 
-        ? { ...f, nome: editFileName.trim() }
-        : f
-    ));
+    try {
+      await filesService.atualizar(projectId, editingFile, { nome: editFileName.trim() });
+      setFiles(files.map(f => 
+        f.id === editingFile 
+          ? { ...f, nome: editFileName.trim() }
+          : f
+      ));
+    } catch {
+      toast.error('Erro ao renomear');
+    }
     setEditingFile(null);
     setEditFileName('');
   };
 
-  const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement> | React.DragEvent) => {
+  const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement> | React.DragEvent) => {
     const fileList = 'dataTransfer' in e ? e.dataTransfer.files : e.target.files;
     if (!fileList || fileList.length === 0) return;
 
-    Array.from(fileList).forEach((file) => {
+    for (const file of Array.from(fileList)) {
       const fileType: FileType = file.type.startsWith('image/') ? 'imagem' :
         file.type === 'application/pdf' ? 'documento' :
         file.name.endsWith('.md') || file.name.endsWith('.js') || file.name.endsWith('.ts') ? 'codigo' :
         'arquivo';
       
-      const newFile: FileItem = {
-        id: `file-${Date.now()}-${Math.random()}`,
-        nome: file.name,
-        tipo: fileType,
-        tamanho: `${(file.size / 1024).toFixed(1)} KB`,
-        autor: { id: 'u1', name: 'Você' },
-        criadoEm: new Date().toISOString(),
-        pasta: currentFolder || undefined,
-      };
-      setFiles(prev => [...prev, newFile]);
-    });
-  }, [currentFolder]);
+      try {
+        const created = await filesService.criar(projectId, {
+          nome: file.name,
+          tipo: fileType,
+          tamanho: `${(file.size / 1024).toFixed(1)} KB`,
+          pastaId: currentFolderId,
+        });
+        setFiles(prev => [...prev, apiToFileItem(created)]);
+      } catch {
+        toast.error(`Erro ao registrar ${file.name}`);
+      }
+    }
+  }, [projectId, currentFolderId]);
 
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -246,16 +262,16 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
   return (
     <div className={clsx(DesignTokens.spacing.section)}>
       {/* Breadcrumb */}
-      {currentFolder && (
+      {currentFolderId && (
         <div className={clsx('flex items-center gap-1', DesignTokens.typography.bodySmall, 'mb-2')}>
           <button
-            onClick={() => setCurrentFolder(null)}
+            onClick={() => setCurrentFolderId(null)}
             className={clsx(DesignTokens.text.secondary, 'hover:text-zinc-900 font-medium', DesignTokens.animation.transition)}
           >
             Arquivos
           </button>
           <ChevronRight className="h-4 w-4 text-zinc-400" />
-          <span className={clsx(DesignTokens.text.primary, 'font-semibold')}>{currentFolder}</span>
+          <span className={clsx(DesignTokens.text.primary, 'font-semibold')}>{currentFolderName}</span>
         </div>
       )}
 
@@ -363,7 +379,11 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
       </div>
 
       {/* Grid ou Lista de arquivos */}
-      {filteredFiles.length === 0 ? (
+      {loading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-6 w-6 animate-spin text-zinc-400" />
+        </div>
+      ) : filteredFiles.length === 0 ? (
         <div className="text-center py-12">
           <Folder className={clsx('h-12 w-12', DesignTokens.text.muted, 'mx-auto mb-3')} />
           <p className={STYLES.muted}>Nenhum arquivo encontrado.</p>
@@ -374,7 +394,7 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
             <FileCard
               key={file.id}
               file={file}
-              onClick={() => file.tipo === 'pasta' && setCurrentFolder(file.nome)}
+              onClick={() => file.tipo === 'pasta' && setCurrentFolderId(file.id)}
               onDragStart={(e) => handleDragStart(e, file)}
               onDragOver={(e) => file.tipo === 'pasta' && handleDragOver(e, file.id)}
               onDragLeave={handleDragLeave}
@@ -413,7 +433,7 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
                   <tr
                     key={file.id}
                     className="border-b border-zinc-100 hover:bg-zinc-50 transition-all duration-200 cursor-pointer group"
-                    onClick={() => file.tipo === 'pasta' && setCurrentFolder(file.nome)}
+                    onClick={() => file.tipo === 'pasta' && setCurrentFolderId(file.id)}
                   >
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-3">

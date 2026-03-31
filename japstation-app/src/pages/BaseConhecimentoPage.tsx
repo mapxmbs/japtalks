@@ -12,6 +12,7 @@ import {
   Calendar,
   Tag,
   Eye,
+  Loader2,
 } from 'lucide-react';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
@@ -22,8 +23,7 @@ import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import type { ConhecimentoCategoria, ConhecimentoMaterial } from '@/types/conhecimento';
-import { buildSeedConhecimento } from '@/data/mockConhecimento';
-import { loadConhecimentoMateriais, saveConhecimentoMateriais } from '@/lib/conhecimentoStorage';
+import { knowledgeService, type KnowledgeMaterial } from '@/services/knowledge.service';
 
 function canManageMateriais(user: { role?: string | null } | null): boolean {
   if (!user) return true;
@@ -85,8 +85,16 @@ const ICON_COLORS: Record<ConhecimentoCategoria, { bg: string; text: string }> =
   link: { bg: 'bg-sky-100', text: 'text-sky-700' },
 };
 
-function nextId() {
-  return `bc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+function toConhecimento(km: KnowledgeMaterial): ConhecimentoMaterial {
+  return {
+    id: km.id,
+    categoria: km.categoria as ConhecimentoCategoria,
+    titulo: km.titulo,
+    resumo: km.resumo,
+    url: km.url,
+    atualizadoEm: km.atualizadoEm,
+    tags: km.tags ?? [],
+  };
 }
 
 function parseTags(raw: string): string[] {
@@ -421,19 +429,32 @@ const emptyForm = (): {
 export function BaseConhecimentoPage() {
   const { user } = useAuthGuard();
   const podeEditar = canManageMateriais(user);
-  const [items, setItems] = useState<ConhecimentoMaterial[]>(() =>
-    loadConhecimentoMateriais(buildSeedConhecimento()),
-  );
+  const [items, setItems] = useState<ConhecimentoMaterial[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filtro, setFiltro] = useState<FiltroId>('todos');
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [removeTarget, setRemoveTarget] = useState<ConhecimentoMaterial | null>(null);
   const [viewItem, setViewItem] = useState<ConhecimentoMaterial | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    saveConhecimentoMateriais(items);
-  }, [items]);
+    let cancelled = false;
+    setLoading(true);
+    knowledgeService
+      .listar()
+      .then((data) => {
+        if (!cancelled) setItems(data.map(toConhecimento));
+      })
+      .catch(() => {
+        if (!cancelled) toast.error('Erro ao carregar materiais');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   const filtrados = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -473,12 +494,17 @@ export function BaseConhecimentoPage() {
     [],
   );
 
-  const confirmRemove = useCallback(() => {
+  const confirmRemove = useCallback(async () => {
     if (!removeTarget) return;
     const titulo = removeTarget.titulo;
-    setItems((prev) => prev.filter((x) => x.id !== removeTarget.id));
+    try {
+      await knowledgeService.excluir(removeTarget.id);
+      setItems((prev) => prev.filter((x) => x.id !== removeTarget.id));
+      toast.success(`"${titulo}" removido.`);
+    } catch {
+      toast.error('Erro ao remover material');
+    }
     setRemoveTarget(null);
-    toast.success(`"${titulo}" removido.`);
   }, [removeTarget]);
 
   const openModal = () => {
@@ -486,7 +512,7 @@ export function BaseConhecimentoPage() {
     setModalOpen(true);
   };
 
-  const salvarNovo = () => {
+  const salvarNovo = async () => {
     const titulo = form.titulo.trim();
     const url = form.url.trim();
     if (!titulo) {
@@ -497,19 +523,24 @@ export function BaseConhecimentoPage() {
       toast.error('Informe o link ou URL do arquivo.');
       return;
     }
-    const novo: ConhecimentoMaterial = {
-      id: nextId(),
-      categoria: form.categoria,
-      titulo,
-      resumo: form.resumo.trim() || 'Sem descrição.',
-      url,
-      atualizadoEm: new Date().toISOString(),
-      tags: parseTags(form.tags),
-    };
-    setItems((prev) => [novo, ...prev]);
-    setModalOpen(false);
-    setForm(emptyForm());
-    toast.success('Material adicionado.');
+    setSaving(true);
+    try {
+      const created = await knowledgeService.criar({
+        categoria: form.categoria,
+        titulo,
+        resumo: form.resumo.trim() || 'Sem descrição.',
+        url,
+        tags: parseTags(form.tags),
+      });
+      setItems((prev) => [toConhecimento(created), ...prev]);
+      setModalOpen(false);
+      setForm(emptyForm());
+      toast.success('Material adicionado.');
+    } catch {
+      toast.error('Erro ao salvar material');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const filterOptions = FILTROS.map((f) => ({ id: f.id, label: f.label }));
@@ -532,8 +563,12 @@ export function BaseConhecimentoPage() {
         primaryActionIcon={Plus}
       />
 
-      {/* ── Empty state ── */}
-      {filtrados.length === 0 ? (
+      {/* ── Loading state ── */}
+      {loading ? (
+        <div className={clsx(DesignTokens.card.container, 'flex items-center justify-center py-14')}>
+          <Loader2 className="h-6 w-6 animate-spin text-zinc-400" />
+        </div>
+      ) : filtrados.length === 0 ? (
         <div
           className={clsx(
             DesignTokens.card.container,
@@ -744,8 +779,8 @@ export function BaseConhecimentoPage() {
           <button type="button" onClick={() => setModalOpen(false)} className={clsx(DesignTokens.button.secondary)}>
             Cancelar
           </button>
-          <button type="button" onClick={salvarNovo} className={clsx(DesignTokens.button.primary)}>
-            Salvar
+          <button type="button" onClick={salvarNovo} disabled={saving} className={clsx(DesignTokens.button.primary, 'disabled:opacity-50')}>
+            {saving ? 'Salvando...' : 'Salvar'}
           </button>
         </div>
       </Modal>

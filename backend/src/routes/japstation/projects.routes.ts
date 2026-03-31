@@ -6,6 +6,7 @@ import { JapProjectStatus, JapProjectSaude, JapPrioridade, JapVisibilidade, JapM
 import { logger } from '../../utils/logger';
 import { isJapStationTableMissingError, warnJapStationSchemaMissing } from '../../utils/japstationDb';
 import { japStationNotesRoutes } from './notes.routes';
+import { japStationFilesRoutes } from './files.routes';
 
 const router = Router();
 
@@ -444,7 +445,8 @@ router.delete('/:id/members/:userId', async (req: AuthRequest, res: Response) =>
   }
 });
 
-// Mount nested notes routes
+// Mount nested routes
 router.use('/:projectId/notes', japStationNotesRoutes);
+router.use('/:projectId/files', japStationFilesRoutes);
 
 export const japStationProjectsRoutes = router;
