@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { TrendingUp, DollarSign, Calendar, CreditCard, FileText, Building, Download, Eye, BarChart3, PieChart, Filter, CheckCircle, HelpCircle, X, AlertTriangle, CheckSquare, Search, RefreshCw, ChevronDown, Info, Edit2, Save } from 'lucide-react';
 import { BarChart, Bar, PieChart as RePieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { UnidentifiedCard } from './UnidentifiedCard';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { PageToolbar } from '@japhub/shared';
 
 interface Receivable {
   id: number;
@@ -14,7 +16,6 @@ interface Receivable {
   nossoNumero?: string;
   txid?: string;
   status: 'Previsto' | 'Recebido' | 'Atrasado' | 'Conciliado';
-  // Dados do Boleto
   empresa?: string;
   estabelecimento?: string;
   tipoDoc?: string;
@@ -23,19 +24,16 @@ interface Receivable {
   vlNominal?: number;
   vlTitulo?: number;
   saldoTitulo?: number;
-  // Dados Cliente
   doc?: string;
   tipoPessoa?: string;
   razaoSocial?: string;
   endereco?: string;
   bairro?: string;
   cep?: string;
-  // Dados Contato
   telefone?: string;
   email?: string;
 }
 
-// Dados expandidos dos recebíveis com informações completas
 const mockReceivablesDetailed = [
   { 
     id: 1, 
@@ -234,9 +232,9 @@ export function RecebiveisPanel() {
       case 'Atrasado':
         return 'bg-error-100 text-error-800';
       case 'Conciliado':
-        return 'bg-neutral-100 text-neutral-800';
+        return 'bg-japhub-gray-light text-japhub-gray-dark';
       default:
-        return 'bg-neutral-100 text-neutral-800';
+        return 'bg-japhub-gray-light text-japhub-gray-dark';
     }
   };
 
@@ -256,159 +254,18 @@ export function RecebiveisPanel() {
   };
 
   return (
-    <div className="min-h-screen bg-japhub-gray-light px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
-      <div className="max-w-[1440px] mx-auto">
-        <div className="mb-5 flex justify-end">
-            <button
-              type="button"
-              onClick={() => setShowTypesInfo(!showTypesInfo)}
-              className="px-4 py-2 h-11 shrink-0 bg-white border border-japhub-gray-light hover:bg-japhub-gray-light text-japhub-gray-medium rounded-lg transition-colors flex items-center gap-2 text-sm font-medium shadow-sm"
-            >
-              <Info className="w-4 h-4" />
-              Sobre Tipos de Recebíveis
-            </button>
-        </div>
-
-        {/* Info Tipos de Recebíveis (Colapsável) */}
-        {showTypesInfo && (
-          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm mb-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold text-japhub-black">Tipos de Recebíveis</h2>
-              <button onClick={() => setShowTypesInfo(false)} className="text-japhub-gray-medium hover:text-japhub-gray-medium">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-japhub-gray-dark text-white rounded-lg p-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <CreditCard className="w-5 h-5" />
-                  <h3 className="font-bold text-sm">Cartão</h3>
-                </div>
-                <ul className="text-sm space-y-1 text-neutral-300">
-                  <li>• Parcelas futuras</li>
-                  <li>• Datas previstas</li>
-                  <li>• Taxas e antecipações</li>
-                </ul>
-              </div>
-
-              <div className="bg-japhub-gray-dark text-white rounded-lg p-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <FileText className="w-5 h-5" />
-                  <h3 className="font-bold text-sm">Boleto / Pix</h3>
-                </div>
-                <ul className="text-sm space-y-1 text-neutral-300">
-                  <li>• Emissão e retorno bancário</li>
-                  <li>• Identificação automática</li>
-                  <li>• Título baixado automaticamente</li>
-                </ul>
-              </div>
-
-              <div className="bg-japhub-gray-dark text-white rounded-lg p-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <TrendingUp className="w-5 h-5" />
-                  <h3 className="font-bold text-sm">Crédito Fornecedor</h3>
-                </div>
-                <ul className="text-sm space-y-1 text-neutral-300">
-                  <li>• Rebates e bonificações</li>
-                  <li>• Notas de crédito</li>
-                  <li>• Não gera cobrança</li>
-                </ul>
-              </div>
-
-              <div className="bg-japhub-gray-dark text-white rounded-lg p-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <Building className="w-5 h-5" />
-                  <h3 className="font-bold text-sm">Transferência</h3>
-                </div>
-                <ul className="text-sm space-y-1 text-neutral-300">
-                  <li>• Lançamento manual</li>
-                  <li>• Vinculação ao extrato</li>
-                  <li>• Link com título</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Cards de Métricas - Previsão do Dia */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          {/* Previsão Pix/Boleto */}
-          <div className="bg-white rounded-xl border border-japhub-gray-light p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center">
-                <FileText className="w-5 h-5 text-japhub-gray-dark" />
-              </div>
-              <span className="text-sm font-medium text-japhub-gray-dark bg-japhub-gray-light px-2 py-1 rounded">Hoje</span>
-            </div>
-            <p className="text-2xl font-bold text-japhub-black">R$ {previsaoDiaPixBoleto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
-            <p className="text-sm text-japhub-gray-medium mt-1">Previsão Pix/Boleto</p>
-          </div>
-
-          {/* Previsão Cartão */}
-          <div className="bg-white rounded-xl border border-japhub-gray-light p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center">
-                <CreditCard className="w-5 h-5 text-japhub-gray-dark" />
-              </div>
-              <span className="text-sm font-medium text-japhub-gray-dark bg-japhub-gray-light px-2 py-1 rounded">Hoje</span>
-            </div>
-            <p className="text-2xl font-bold text-japhub-black">R$ {previsaoDiaCartao.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
-            <p className="text-sm text-japhub-gray-medium mt-1">Previsão Cartão</p>
-          </div>
-
-          {/* Previsão TED */}
-          <div className="bg-white rounded-xl border border-japhub-gray-light p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center">
-                <Building className="w-5 h-5 text-japhub-gray-dark" />
-              </div>
-              <span className="text-sm font-medium text-japhub-gray-dark bg-japhub-gray-light px-2 py-1 rounded">Hoje</span>
-            </div>
-            <p className="text-2xl font-bold text-japhub-black">R$ {previsaoDiaTed.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
-            <p className="text-sm text-japhub-gray-medium mt-1">Previsão TED</p>
-          </div>
-
-          {/* Total Geral */}
-          <div className="bg-japhub-gray-dark rounded-xl border border-japhub-gray-light p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center">
-                <DollarSign className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-sm font-medium text-white bg-white/10 px-2 py-1 rounded">Total</span>
-            </div>
-            <p className="text-2xl font-bold text-white">R$ {totalGeral.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
-            <p className="text-sm text-neutral-300 mt-1">Todos os recebíveis</p>
-          </div>
-        </div>
-
-        {/* Card Não Identificados - Destaque */}
-        <div className="mb-6">
-          <UnidentifiedCard />
-        </div>
-
-        {/* Barra de Ferramentas de Consulta */}
-        <div className="bg-white rounded-xl border border-japhub-gray-light p-4 shadow-sm mb-6">
-          <div className="flex flex-col lg:flex-row gap-4">
-            {/* Busca */}
-            <div className="flex-1">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-japhub-gray-medium" />
-                <input
-                  type="text"
-                  placeholder="Buscar por descrição, banco, identificação..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full h-11 pl-10 pr-4 py-2.5 border border-japhub-gray-light rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 text-sm"
-                />
-              </div>
-            </div>
-
-            {/* Filtros */}
-            <div className="flex gap-2 flex-wrap lg:flex-nowrap">
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          searchPlaceholder="Buscar por descrição, banco, identificação..."
+          searchValue={searchTerm}
+          onSearchChange={setSearchTerm}
+          customActions={
+            <>
               <select
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
-                className="h-11 px-4 py-2.5 border border-japhub-gray-light rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 text-sm bg-white min-w-[180px]"
+                className="h-8 px-3 border border-japhub-gray-medium/15 rounded-lg text-sm bg-white text-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option value="todos">Todos os Tipos</option>
                 <option value="Cartão">Cartão</option>
@@ -420,7 +277,7 @@ export function RecebiveisPanel() {
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="h-11 px-4 py-2.5 border border-japhub-gray-light rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 text-sm bg-white min-w-[160px]"
+                className="h-8 px-3 border border-japhub-gray-medium/15 rounded-lg text-sm bg-white text-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option value="todos">Todos Status</option>
                 <option value="Previsto">Previsto</option>
@@ -428,204 +285,304 @@ export function RecebiveisPanel() {
                 <option value="Atrasado">Atrasado</option>
                 <option value="Conciliado">Conciliado</option>
               </select>
-
+            </>
+          }
+          rightActions={
+            <>
+              <button
+                type="button"
+                onClick={() => setShowTypesInfo(!showTypesInfo)}
+                className="px-3 py-1.5 h-8 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-medium rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+              >
+                <Info className="w-4 h-4" />
+                Tipos
+              </button>
               <button
                 onClick={() => setShowAuditModal(true)}
-                className="h-11 px-4 py-2.5 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium whitespace-nowrap"
+                className="h-8 px-3 bg-japhub-gray-dark hover:bg-japhub-black text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium whitespace-nowrap"
               >
                 <Download className="w-4 h-4" />
                 Exportar
               </button>
-
-              <button
-                className="h-11 px-4 py-2.5 bg-japhub-gray-light hover:bg-japhub-gray-light text-japhub-gray-medium rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
-              >
+              <button className="h-8 px-3 bg-japhub-gray-light hover:bg-japhub-gray-light text-japhub-gray-medium rounded-lg transition-colors flex items-center gap-2 text-sm font-medium">
                 <RefreshCw className="w-4 h-4" />
+              </button>
+            </>
+          }
+        />
+      }
+    >
+      {/* Info Tipos de Recebíveis */}
+      {showTypesInfo && (
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-bold text-japhub-black">Tipos de Recebíveis</h2>
+            <button onClick={() => setShowTypesInfo(false)} className="text-japhub-gray-medium hover:text-japhub-gray-dark">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-japhub-gray-dark text-white rounded-lg p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <CreditCard className="w-5 h-5" />
+                <h3 className="font-bold text-sm">Cartão</h3>
+              </div>
+              <ul className="text-sm space-y-1 text-japhub-gray-medium/60">
+                <li>• Parcelas futuras</li>
+                <li>• Datas previstas</li>
+                <li>• Taxas e antecipações</li>
+              </ul>
+            </div>
+            <div className="bg-japhub-gray-dark text-white rounded-lg p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <FileText className="w-5 h-5" />
+                <h3 className="font-bold text-sm">Boleto / Pix</h3>
+              </div>
+              <ul className="text-sm space-y-1 text-japhub-gray-medium/60">
+                <li>• Emissão e retorno bancário</li>
+                <li>• Identificação automática</li>
+                <li>• Título baixado automaticamente</li>
+              </ul>
+            </div>
+            <div className="bg-japhub-gray-dark text-white rounded-lg p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <TrendingUp className="w-5 h-5" />
+                <h3 className="font-bold text-sm">Crédito Fornecedor</h3>
+              </div>
+              <ul className="text-sm space-y-1 text-japhub-gray-medium/60">
+                <li>• Rebates e bonificações</li>
+                <li>• Notas de crédito</li>
+                <li>• Não gera cobrança</li>
+              </ul>
+            </div>
+            <div className="bg-japhub-gray-dark text-white rounded-lg p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <Building className="w-5 h-5" />
+                <h3 className="font-bold text-sm">Transferência</h3>
+              </div>
+              <ul className="text-sm space-y-1 text-japhub-gray-medium/60">
+                <li>• Lançamento manual</li>
+                <li>• Vinculação ao extrato</li>
+                <li>• Link com título</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cards de Métricas */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-colors">
+          <div className="flex items-center justify-between mb-3">
+            <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center">
+              <FileText className="w-5 h-5 text-japhub-gray-dark" />
+            </div>
+            <span className="text-sm font-medium text-japhub-gray-dark bg-japhub-gray-light px-2 py-1 rounded">Hoje</span>
+          </div>
+          <p className="text-2xl font-bold text-japhub-black">R$ {previsaoDiaPixBoleto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+          <p className="text-sm text-japhub-gray-medium mt-1">Previsão Pix/Boleto</p>
+        </div>
+
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-colors">
+          <div className="flex items-center justify-between mb-3">
+            <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center">
+              <CreditCard className="w-5 h-5 text-japhub-gray-dark" />
+            </div>
+            <span className="text-sm font-medium text-japhub-gray-dark bg-japhub-gray-light px-2 py-1 rounded">Hoje</span>
+          </div>
+          <p className="text-2xl font-bold text-japhub-black">R$ {previsaoDiaCartao.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+          <p className="text-sm text-japhub-gray-medium mt-1">Previsão Cartão</p>
+        </div>
+
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-colors">
+          <div className="flex items-center justify-between mb-3">
+            <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center">
+              <Building className="w-5 h-5 text-japhub-gray-dark" />
+            </div>
+            <span className="text-sm font-medium text-japhub-gray-dark bg-japhub-gray-light px-2 py-1 rounded">Hoje</span>
+          </div>
+          <p className="text-2xl font-bold text-japhub-black">R$ {previsaoDiaTed.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+          <p className="text-sm text-japhub-gray-medium mt-1">Previsão TED</p>
+        </div>
+
+        <div className="bg-japhub-gray-dark rounded-xl border border-japhub-gray-medium/15 p-5 transition-colors">
+          <div className="flex items-center justify-between mb-3">
+            <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center">
+              <DollarSign className="w-5 h-5 text-white" />
+            </div>
+            <span className="text-sm font-medium text-white bg-white/10 px-2 py-1 rounded">Total</span>
+          </div>
+          <p className="text-2xl font-bold text-white">R$ {totalGeral.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+          <p className="text-sm text-japhub-gray-medium/60 mt-1">Todos os recebíveis</p>
+        </div>
+      </div>
+
+      {/* Card Não Identificados */}
+      <UnidentifiedCard />
+
+      {/* Gráficos */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-bold text-japhub-black flex items-center gap-2">
+              <BarChart3 className="w-4 h-4" />
+              Previsão de Recebimentos
+            </h3>
+            <div className="flex gap-1">
+              {(['dia', 'semana', 'mes'] as const).map((p) => (
+                <button
+                  key={p}
+                  onClick={() => setSelectedPeriod(p)}
+                  className={`px-3 py-1 rounded text-sm font-medium transition-all ${
+                    selectedPeriod === p ? 'bg-japhub-gray-dark text-white' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-light'
+                  }`}
+                >
+                  {p === 'dia' ? 'Dia' : p === 'semana' ? 'Semana' : 'Mês'}
+                </button>
+              ))}
+            </div>
+          </div>
+          <ResponsiveContainer width="100%" height={250} key="receivables-bar-container">
+            <BarChart data={barChartData} key="receivables-bar-chart">
+              <CartesianGrid key="receivables-bar-grid" strokeDasharray="3 3" stroke="#E5E7EB" />
+              <XAxis key="receivables-bar-xaxis" dataKey="name" stroke="#6B7280" style={{ fontSize: '11px' }} />
+              <YAxis key="receivables-bar-yaxis" stroke="#6B7280" style={{ fontSize: '11px' }} />
+              <Tooltip key="receivables-bar-tooltip" />
+              <Bar key="receivables-bar-data" dataKey="valor" fill="#000000" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5">
+          <h3 className="text-sm font-bold text-japhub-black mb-4 flex items-center gap-2">
+            <PieChart className="w-4 h-4" />
+            Distribuição por Tipo
+          </h3>
+          <ResponsiveContainer width="100%" height={250} key="receivables-pie-container">
+            <RePieChart key="receivables-pie-chart">
+              <Pie
+                key="receivables-pie-data"
+                data={pieChartData}
+                cx="50%"
+                cy="50%"
+                labelLine={false}
+                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                outerRadius={85}
+                fill="#8884d8"
+                dataKey="value"
+                isAnimationActive={false}
+              >
+                {pieChartData.map((entry, index) => (
+                  <Cell key={`receivables-pie-cell-${index}`} fill={entry.color} />
+                ))}
+              </Pie>
+              <Tooltip key="receivables-pie-tooltip" />
+            </RePieChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Tabela de Recebíveis */}
+      <div className="bg-white rounded-xl border border-japhub-gray-medium/15 overflow-hidden">
+        <div className="px-6 py-4 bg-japhub-gray-light border-b border-japhub-gray-medium/15">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-bold text-japhub-black">
+              Lista de Recebíveis
+              <span className="ml-3 text-sm font-normal text-japhub-gray-medium">
+                {mockReceivables.length} registros
+              </span>
+            </h2>
+            <div className="flex gap-2">
+              <button className="px-3 py-1.5 bg-white border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium text-japhub-gray-medium">
+                Visualização: Tabela
               </button>
             </div>
           </div>
         </div>
 
-        {/* Gráficos - Layout Horizontal Compacto */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          {/* Gráfico de Barras */}
-          <div className="bg-white rounded-xl border border-japhub-gray-light p-5 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-bold text-japhub-black flex items-center gap-2">
-                <BarChart3 className="w-4 h-4" />
-                Previsão de Recebimentos
-              </h3>
-              <div className="flex gap-1">
-                <button
-                  onClick={() => setSelectedPeriod('dia')}
-                  className={`px-3 py-1 rounded text-sm font-medium transition-all ${
-                    selectedPeriod === 'dia' ? 'bg-japhub-gray-dark text-white' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-light'
-                  }`}
-                >
-                  Dia
-                </button>
-                <button
-                  onClick={() => setSelectedPeriod('semana')}
-                  className={`px-3 py-1 rounded text-sm font-medium transition-all ${
-                    selectedPeriod === 'semana' ? 'bg-japhub-gray-dark text-white' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-light'
-                  }`}
-                >
-                  Semana
-                </button>
-                <button
-                  onClick={() => setSelectedPeriod('mes')}
-                  className={`px-3 py-1 rounded text-sm font-medium transition-all ${
-                    selectedPeriod === 'mes' ? 'bg-japhub-gray-dark text-white' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-light'
-                  }`}
-                >
-                  Mês
-                </button>
-              </div>
-            </div>
-            <ResponsiveContainer width="100%" height={250} key="receivables-bar-container">
-              <BarChart data={barChartData} key="receivables-bar-chart">
-                <CartesianGrid key="receivables-bar-grid" strokeDasharray="3 3" stroke="#E5E7EB" />
-                <XAxis key="receivables-bar-xaxis" dataKey="name" stroke="#6B7280" style={{ fontSize: '11px' }} />
-                <YAxis key="receivables-bar-yaxis" stroke="#6B7280" style={{ fontSize: '11px' }} />
-                <Tooltip key="receivables-bar-tooltip" />
-                <Bar key="receivables-bar-data" dataKey="valor" fill="#000000" radius={[6, 6, 0, 0]} isAnimationActive={false} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Gráfico de Pizza */}
-          <div className="bg-white rounded-xl border border-japhub-gray-light p-5 shadow-sm">
-            <h3 className="text-sm font-bold text-japhub-black mb-4 flex items-center gap-2">
-              <PieChart className="w-4 h-4" />
-              Distribuição por Tipo
-            </h3>
-            <ResponsiveContainer width="100%" height={250} key="receivables-pie-container">
-              <RePieChart key="receivables-pie-chart">
-                <Pie
-                  key="receivables-pie-data"
-                  data={pieChartData}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                  outerRadius={85}
-                  fill="#8884d8"
-                  dataKey="value"
-                  isAnimationActive={false}
-                >
-                  {pieChartData.map((entry, index) => (
-                    <Cell key={`receivables-pie-cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip key="receivables-pie-tooltip" />
-              </RePieChart>
-            </ResponsiveContainer>
-          </div>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-japhub-gray-light border-b border-japhub-gray-medium/15">
+              <tr>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Tipo</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Descrição</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Valor</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Previsão</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Banco</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Identificação</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Status</th>
+                <th className="px-6 py-3 text-center text-sm font-semibold text-japhub-gray-medium uppercase">Ações</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F0EFEE]">
+              {mockReceivables.map((item) => (
+                <tr key={item.id} className="hover:bg-japhub-gray-light transition-colors">
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-2">
+                      <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center text-white">
+                        {getTipoIcon(item.tipo)}
+                      </div>
+                      <span className="text-sm font-medium text-japhub-black">{item.tipo}</span>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4">
+                    <span className="text-sm text-japhub-gray-medium">{item.descricao}</span>
+                  </td>
+                  <td className="px-6 py-4">
+                    <span className="text-sm font-bold text-japhub-black">
+                      R$ {item.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4">
+                    <span className="text-sm text-japhub-gray-medium">{item.dataPrevisao}</span>
+                  </td>
+                  <td className="px-6 py-4">
+                    <span className="text-sm text-japhub-gray-medium">{item.banco}</span>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="text-sm text-japhub-gray-medium font-sans tabular-nums">
+                      {item.nsu && <div>NSU: {item.nsu}</div>}
+                      {item.nossoNumero && <div>NN: {item.nossoNumero}</div>}
+                      {item.txid && <div>TXID: {item.txid.substring(0, 15)}...</div>}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4">
+                    <span className={`px-2.5 py-1 text-sm font-semibold rounded-md ${getStatusColor(item.status)}`}>
+                      {item.status}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="flex items-center justify-center gap-2">
+                      <button 
+                        onClick={() => openDetailsModal(item)}
+                        className="p-2 bg-japhub-gray-dark hover:bg-japhub-black rounded-lg transition-colors"
+                        title="Visualizar detalhes"
+                      >
+                        <Eye className="w-4 h-4 text-white" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
 
-        {/* Tabela de Recebíveis */}
-        <div className="bg-white rounded-xl border border-japhub-gray-light shadow-sm overflow-hidden">
-          <div className="px-6 py-4 bg-japhub-gray-light border-b border-japhub-gray-light">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold text-japhub-black">
-                Lista de Recebíveis
-                <span className="ml-3 text-sm font-normal text-japhub-gray-medium">
-                  {mockReceivables.length} registros
-                </span>
-              </h2>
-              <div className="flex gap-2">
-                <button className="px-3 py-1.5 bg-white border border-japhub-gray-light rounded-lg hover:bg-japhub-gray-light text-sm font-medium text-japhub-gray-medium">
-                  Visualização: Tabela
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-japhub-gray-light border-b border-japhub-gray-light">
-                <tr>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Tipo</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Descrição</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Valor</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Previsão</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Banco</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Identificação</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Status</th>
-                  <th className="px-6 py-3 text-center text-sm font-semibold text-japhub-gray-medium uppercase">Ações</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F0EFEE]">
-                {mockReceivables.map((item) => (
-                  <tr key={item.id} className="hover:bg-japhub-gray-light transition-colors">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center text-white">
-                          {getTipoIcon(item.tipo)}
-                        </div>
-                        <span className="text-sm font-medium text-japhub-black">{item.tipo}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="text-sm text-japhub-gray-medium">{item.descricao}</span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="text-sm font-bold text-japhub-black">
-                        R$ {item.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="text-sm text-japhub-gray-medium">{item.dataPrevisao}</span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="text-sm text-japhub-gray-medium">{item.banco}</span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-japhub-gray-medium font-sans tabular-nums">
-                        {item.nsu && <div>NSU: {item.nsu}</div>}
-                        {item.nossoNumero && <div>NN: {item.nossoNumero}</div>}
-                        {item.txid && <div>TXID: {item.txid.substring(0, 15)}...</div>}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`px-2.5 py-1 text-sm font-semibold rounded-md ${getStatusColor(item.status)}`}>
-                        {item.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center justify-center gap-2">
-                        <button 
-                          onClick={() => openDetailsModal(item)}
-                          className="p-2 bg-japhub-gray-dark hover:bg-japhub-gray-dark rounded-lg transition-colors shadow-sm"
-                          title="Visualizar detalhes"
-                        >
-                          <Eye className="w-4 h-4 text-white" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Footer com Paginação */}
-          <div className="px-6 py-4 bg-japhub-gray-light border-t border-japhub-gray-light">
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-japhub-gray-medium">
-                Mostrando <span className="font-medium">1</span> a <span className="font-medium">5</span> de <span className="font-medium">5</span> resultados
-              </p>
-              <div className="flex gap-2">
-                <button className="px-3 py-1.5 border border-japhub-gray-light rounded-lg text-sm font-medium text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed" disabled>
-                  Anterior
-                </button>
-                <button className="px-3 py-1.5 bg-japhub-gray-dark text-white rounded-lg text-sm font-medium">
-                  1
-                </button>
-                <button className="px-3 py-1.5 border border-japhub-gray-light rounded-lg text-sm font-medium text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed" disabled>
-                  Próxima
-                </button>
-              </div>
+        <div className="px-6 py-4 bg-japhub-gray-light border-t border-japhub-gray-medium/15">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-japhub-gray-medium">
+              Mostrando <span className="font-medium">1</span> a <span className="font-medium">5</span> de <span className="font-medium">5</span> resultados
+            </p>
+            <div className="flex gap-2">
+              <button className="px-3 py-1.5 border border-japhub-gray-medium/15 rounded-lg text-sm font-medium text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                Anterior
+              </button>
+              <button className="px-3 py-1.5 bg-japhub-gray-dark text-white rounded-lg text-sm font-medium">
+                1
+              </button>
+              <button className="px-3 py-1.5 border border-japhub-gray-medium/15 rounded-lg text-sm font-medium text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                Próxima
+              </button>
             </div>
           </div>
         </div>
@@ -634,13 +591,12 @@ export function RecebiveisPanel() {
       {/* Modal de Detalhes do Título */}
       {showDetailsModal && selectedReceivable && (
         <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setShowDetailsModal(false)}>
-          <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            {/* Header */}
-            <div className="bg-japhub-gray-dark text-white p-6 rounded-t-[24px] sticky top-0 z-10">
+          <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="bg-japhub-gray-dark text-white p-6 rounded-t-xl sticky top-0 z-10">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-2xl font-bold">Detalhes do Título</h2>
-                  <p className="text-neutral-300 text-sm mt-1">{selectedReceivable.descricao}</p>
+                  <p className="text-japhub-gray-medium/60 text-sm mt-1">{selectedReceivable.descricao}</p>
                 </div>
                 <button
                   onClick={() => setShowDetailsModal(false)}
@@ -653,45 +609,45 @@ export function RecebiveisPanel() {
 
             <div className="p-6 space-y-6">
               {/* Dados do Boleto */}
-              <div className="bg-white rounded-xl border-2 border-neutral-200 p-5">
+              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5">
                 <h3 className="text-xl font-bold text-japhub-black mb-4 flex items-center gap-2">
                   <FileText className="w-5 h-5" />
                   Dados do Boleto
                 </h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                  <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-1">Empresa</p>
                     <p className="text-sm font-bold text-japhub-black">{selectedReceivable.empresa}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                  <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-1">Estab</p>
                     <p className="text-sm font-bold text-japhub-black">{selectedReceivable.estabelecimento}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                  <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-1">Tipo Doc</p>
                     <p className="text-sm font-bold text-japhub-black">{selectedReceivable.tipoDoc}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                  <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-1">NM Título</p>
                     <p className="text-sm font-bold text-japhub-black">{selectedReceivable.nmTitulo}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                  <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-1">Sit de Cobrança</p>
                     <p className="text-sm font-bold text-japhub-black">{selectedReceivable.sitCobranca}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                  <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-1">VL Nominal</p>
                     <p className="text-sm font-bold text-success-600">R$ {selectedReceivable.vlNominal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                  <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-1">VL Título</p>
                     <p className="text-sm font-bold text-success-600">R$ {selectedReceivable.vlTitulo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                  <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-1">Saldo Título</p>
                     <p className="text-sm font-bold text-success-600">R$ {selectedReceivable.saldoTitulo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                  <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-1">Banco</p>
                     <p className="text-sm font-bold text-japhub-black">{selectedReceivable.banco}</p>
                   </div>
@@ -699,41 +655,41 @@ export function RecebiveisPanel() {
               </div>
 
               {/* Dados Cliente */}
-              <div className="bg-white rounded-xl border-2 border-neutral-200 p-5">
+              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5">
                 <h3 className="text-xl font-bold text-japhub-black mb-4 flex items-center gap-2">
                   <Building className="w-5 h-5" />
                   Dados do Cliente
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                  <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-1">CPF/CNPJ</p>
                     <p className="text-sm font-bold text-japhub-black">{selectedReceivable.doc}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                  <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-1">Tipo Pessoa</p>
                     <p className="text-sm font-bold text-japhub-black">{selectedReceivable.tipoPessoa}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-neutral-200 md:col-span-2">
+                  <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15 md:col-span-2">
                     <p className="text-sm text-japhub-gray-medium mb-1">Razão Social</p>
                     <p className="text-sm font-bold text-japhub-black">{selectedReceivable.razaoSocial}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-neutral-200 md:col-span-2">
+                  <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15 md:col-span-2">
                     <p className="text-sm text-japhub-gray-medium mb-1">Endereço</p>
                     <p className="text-sm font-bold text-japhub-black">{selectedReceivable.endereco}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                  <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-1">Bairro</p>
                     <p className="text-sm font-bold text-japhub-black">{selectedReceivable.bairro}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                  <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-1">CEP</p>
                     <p className="text-sm font-bold text-japhub-black">{selectedReceivable.cep}</p>
                   </div>
                 </div>
               </div>
 
-              {/* Dados Contato - Editável */}
-              <div className="bg-white rounded-xl border-2 border-neutral-200 p-5">
+              {/* Dados Contato */}
+              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-xl font-bold text-japhub-black flex items-center gap-2">
                     <CreditCard className="w-5 h-5" />
@@ -742,7 +698,7 @@ export function RecebiveisPanel() {
                   {!isEditingContact ? (
                     <button
                       onClick={() => setIsEditingContact(true)}
-                      className="px-4 py-2 h-11 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+                      className="px-4 py-2 h-9 bg-japhub-gray-dark hover:bg-japhub-black text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
                     >
                       <Edit2 className="w-4 h-4" />
                       Editar
@@ -751,7 +707,7 @@ export function RecebiveisPanel() {
                     <div className="flex gap-2">
                       <button
                         onClick={saveContactChanges}
-                        className="px-4 py-2 h-11 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+                        className="px-4 py-2 h-9 bg-japhub-gray-dark hover:bg-japhub-black text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
                       >
                         <Save className="w-4 h-4" />
                         Salvar
@@ -762,7 +718,7 @@ export function RecebiveisPanel() {
                           setEditedPhone(selectedReceivable.telefone || '');
                           setEditedEmail(selectedReceivable.email || '');
                         }}
-                        className="px-4 py-2 h-11 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-colors text-sm font-medium"
+                        className="px-4 py-2 h-9 bg-japhub-gray-dark hover:bg-japhub-black text-white rounded-lg transition-colors text-sm font-medium"
                       >
                         Cancelar
                       </button>
@@ -770,7 +726,7 @@ export function RecebiveisPanel() {
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                  <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-2">Telefone</p>
                     {!isEditingContact ? (
                       <p className="text-sm font-bold text-japhub-black">{selectedReceivable.telefone}</p>
@@ -779,12 +735,12 @@ export function RecebiveisPanel() {
                         type="text"
                         value={editedPhone}
                         onChange={(e) => setEditedPhone(e.target.value)}
-                        className="w-full h-11 px-3 py-2 border border-neutral-200 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 text-sm"
+                        className="w-full rounded-lg px-3 py-2 border border-japhub-gray-medium/20 bg-white text-japhub-gray-dark placeholder:text-japhub-gray-medium focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15 text-sm"
                         placeholder="(00) 00000-0000"
                       />
                     )}
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                  <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-2">E-mail</p>
                     {!isEditingContact ? (
                       <p className="text-sm font-bold text-japhub-black">{selectedReceivable.email}</p>
@@ -793,7 +749,7 @@ export function RecebiveisPanel() {
                         type="email"
                         value={editedEmail}
                         onChange={(e) => setEditedEmail(e.target.value)}
-                        className="w-full h-11 px-3 py-2 border border-neutral-200 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 text-sm"
+                        className="w-full rounded-lg px-3 py-2 border border-japhub-gray-medium/20 bg-white text-japhub-gray-dark placeholder:text-japhub-gray-medium focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15 text-sm"
                         placeholder="email@exemplo.com"
                       />
                     )}
@@ -802,11 +758,10 @@ export function RecebiveisPanel() {
               </div>
             </div>
 
-            {/* Footer */}
-            <div className="bg-japhub-gray-light border-t border-japhub-gray-light p-6 rounded-b-[24px] flex justify-end">
+            <div className="bg-japhub-gray-light border-t border-japhub-gray-medium/15 p-6 rounded-b-xl flex justify-end">
               <button
                 onClick={() => setShowDetailsModal(false)}
-                className="px-6 py-3 h-11 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-colors font-medium"
+                className="px-6 py-3 h-11 bg-japhub-gray-dark hover:bg-japhub-black text-white rounded-lg transition-colors font-medium"
               >
                 Fechar
               </button>
@@ -814,6 +769,6 @@ export function RecebiveisPanel() {
           </div>
         </div>
       )}
-    </div>
+    </JappayPageScaffold>
   );
 }

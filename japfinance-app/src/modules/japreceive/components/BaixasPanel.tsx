@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { CheckCircle, FileText, Download, Eye, X, Bot, Hand, Split, AlertCircle, Clock } from 'lucide-react';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { PageToolbar } from '@japhub/shared';
 
 interface TituloBaixa {
   id: number;
@@ -88,20 +90,20 @@ export function BaixasPanel() {
       case 'Baixado':
         return 'bg-success-100 text-success-800';
       default:
-        return 'bg-neutral-100 text-neutral-800';
+        return 'bg-japhub-gray-light text-japhub-gray-dark';
     }
   };
 
   const getTipoBaixaColor = (tipo: string) => {
     switch (tipo) {
       case 'Automática':
-        return 'bg-neutral-100 text-neutral-700 border-neutral-300';
+        return 'bg-japhub-gray-light text-japhub-gray-dark border-japhub-gray-medium/30';
       case 'Manual':
-        return 'bg-neutral-50 text-neutral-600 border-neutral-200';
+        return 'bg-japhub-gray-light text-japhub-gray-medium border-japhub-gray-medium/15';
       case 'Parcial':
         return 'bg-warning-100 text-warning-700 border-warning-300';
       default:
-        return 'bg-neutral-100 text-neutral-800 border-neutral-300';
+        return 'bg-japhub-gray-light text-japhub-gray-dark border-japhub-gray-medium/30';
     }
   };
 
@@ -110,11 +112,20 @@ export function BaixasPanel() {
   };
 
   return (
-    <div className="min-h-screen bg-japhub-gray-light px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
-      <div className="max-w-[1440px] mx-auto">
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          rightActions={
+            <button className="px-4 py-2 h-9 border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2">
+              <Download className="w-4 h-4" />
+              Exportar
+            </button>
+          }
+        />
+      }
+      metrics={
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Aguardando Validação</p>
@@ -126,7 +137,7 @@ export function BaixasPanel() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
+          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Aprovados</p>
@@ -138,7 +149,7 @@ export function BaixasPanel() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
+          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Baixados</p>
@@ -150,7 +161,7 @@ export function BaixasPanel() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
+          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Valor Baixado</p>
@@ -162,161 +173,157 @@ export function BaixasPanel() {
             </div>
           </div>
         </div>
-
-        {/* Tipos de Baixa */}
-        <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm mb-6">
-          <h2 className="text-xl font-bold text-japhub-black mb-4">Tipos de Baixa</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-japhub-gray-dark text-white rounded-lg p-5">
-              <div className="flex items-center gap-3 mb-3">
-                <Bot className="w-6 h-6" />
-                <h3 className="font-bold text-base">Automática</h3>
-              </div>
-              <p className="text-sm text-neutral-300 mb-3">boleto, pix, cartão, crédito fornecedor</p>
-              <div className="text-sm space-y-1 text-neutral-400">
-                <div>• Identificação automática do pagamento</div>
-                <div>• Baixa imediata após conciliação</div>
-                <div>• Sem necessidade de aprovação manual</div>
-              </div>
+      }
+    >
+      {/* Tipos de Baixa */}
+      <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
+        <h2 className="text-xl font-bold text-japhub-black mb-4">Tipos de Baixa</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-japhub-gray-dark text-white rounded-lg p-5">
+            <div className="flex items-center gap-3 mb-3">
+              <Bot className="w-6 h-6" />
+              <h3 className="font-bold text-base">Automática</h3>
             </div>
-
-            <div className="bg-japhub-gray-dark text-white rounded-lg p-5">
-              <div className="flex items-center gap-3 mb-3">
-                <Hand className="w-6 h-6" />
-                <h3 className="font-bold text-base">Manual</h3>
-              </div>
-              <p className="text-sm text-neutral-300 mb-3">ajustes, acordos especiais (com alçada)</p>
-              <div className="text-sm space-y-1 text-neutral-400">
-                <div>• Requer aprovação do responsável</div>
-                <div>• Documentação obrigatória do motivo</div>
-                <div>• Auditoria completa da operação</div>
-              </div>
+            <p className="text-sm text-japhub-gray-medium/60 mb-3">boleto, pix, cartão, crédito fornecedor</p>
+            <div className="text-sm space-y-1 text-japhub-gray-medium/50">
+              <div>• Identificação automática do pagamento</div>
+              <div>• Baixa imediata após conciliação</div>
+              <div>• Sem necessidade de aprovação manual</div>
             </div>
+          </div>
 
-            <div className="bg-japhub-gray-dark text-white rounded-lg p-5">
-              <div className="flex items-center gap-3 mb-3">
-                <Split className="w-6 h-6" />
-                <h3 className="font-bold text-base">Parcial</h3>
-              </div>
-              <p className="text-sm text-neutral-300 mb-3">pagamentos parciais ou entrada de acordo</p>
-              <div className="text-sm space-y-1 text-neutral-400">
-                <div>• Sistema recalcula saldo automaticamente</div>
-                <div>• Título permanece ativo</div>
-                <div>• Reposicionamento na régua de cobrança</div>
-              </div>
+          <div className="bg-japhub-gray-dark text-white rounded-lg p-5">
+            <div className="flex items-center gap-3 mb-3">
+              <Hand className="w-6 h-6" />
+              <h3 className="font-bold text-base">Manual</h3>
+            </div>
+            <p className="text-sm text-japhub-gray-medium/60 mb-3">ajustes, acordos especiais (com alçada)</p>
+            <div className="text-sm space-y-1 text-japhub-gray-medium/50">
+              <div>• Requer aprovação do responsável</div>
+              <div>• Documentação obrigatória do motivo</div>
+              <div>• Auditoria completa da operação</div>
+            </div>
+          </div>
+
+          <div className="bg-japhub-gray-dark text-white rounded-lg p-5">
+            <div className="flex items-center gap-3 mb-3">
+              <Split className="w-6 h-6" />
+              <h3 className="font-bold text-base">Parcial</h3>
+            </div>
+            <p className="text-sm text-japhub-gray-medium/60 mb-3">pagamentos parciais ou entrada de acordo</p>
+            <div className="text-sm space-y-1 text-japhub-gray-medium/50">
+              <div>• Sistema recalcula saldo automaticamente</div>
+              <div>• Título permanece ativo</div>
+              <div>• Reposicionamento na régua de cobrança</div>
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Lista de Títulos */}
-        <div className="bg-white rounded-xl border border-japhub-gray-light shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-japhub-gray-light flex items-center justify-between">
-            <h2 className="text-xl font-bold text-japhub-black">
-              Títulos Aguardando Baixa
-              <span className="ml-3 text-sm font-medium text-japhub-gray-medium">
-                ({mockTitulos.length} {mockTitulos.length === 1 ? 'título' : 'títulos'})
-              </span>
-            </h2>
-            <button className="px-4 py-2 h-11 border border-japhub-gray-light rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2">
-              <Download className="w-4 h-4" />
-              Exportar
-            </button>
-          </div>
+      {/* Lista de Títulos */}
+      <div className="bg-white rounded-xl border border-japhub-gray-medium/15 overflow-hidden">
+        <div className="px-6 py-4 border-b border-japhub-gray-medium/15 flex items-center justify-between">
+          <h2 className="text-xl font-bold text-japhub-black">
+            Títulos Aguardando Baixa
+            <span className="ml-3 text-sm font-medium text-japhub-gray-medium">
+              ({mockTitulos.length} {mockTitulos.length === 1 ? 'título' : 'títulos'})
+            </span>
+          </h2>
+        </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-japhub-gray-light border-b border-japhub-gray-light">
-                <tr>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Valor Original</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Valor Pago</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Vencimento</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Dt. Pagamento</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Tipo Baixa</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Status</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Ações</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F0EFEE]">
-                {mockTitulos.map((titulo) => (
-                  <tr key={titulo.id} className="hover:bg-japhub-gray-light transition-colors">
-                    <td className="px-6 py-4">
-                      <div>
-                        <p className="text-sm font-semibold text-japhub-black">{titulo.cliente}</p>
-                        <p className="text-sm text-japhub-gray-medium">{titulo.doc}</p>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-sm font-bold text-japhub-black">
-                      R$ {titulo.valorOriginal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                    </td>
-                    <td className="px-6 py-4">
-                      <div>
-                        <p className="text-sm font-bold text-success-600">
-                          R$ {titulo.valorPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-japhub-gray-light border-b border-japhub-gray-medium/15">
+              <tr>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Valor Original</th>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Valor Pago</th>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Vencimento</th>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Dt. Pagamento</th>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Tipo Baixa</th>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Status</th>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Ações</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F0EFEE]">
+              {mockTitulos.map((titulo) => (
+                <tr key={titulo.id} className="hover:bg-japhub-gray-light transition-colors">
+                  <td className="px-6 py-4">
+                    <div>
+                      <p className="text-sm font-semibold text-japhub-black">{titulo.cliente}</p>
+                      <p className="text-sm text-japhub-gray-medium">{titulo.doc}</p>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 text-sm font-bold text-japhub-black">
+                    R$ {titulo.valorOriginal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  </td>
+                  <td className="px-6 py-4">
+                    <div>
+                      <p className="text-sm font-bold text-success-600">
+                        R$ {titulo.valorPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                      </p>
+                      {titulo.valorPago < titulo.valorOriginal && (
+                        <p className="text-sm text-error-600">
+                          Saldo: R$ {(titulo.valorOriginal - titulo.valorPago).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                         </p>
-                        {titulo.valorPago < titulo.valorOriginal && (
-                          <p className="text-sm text-error-600">
-                            Saldo: R$ {(titulo.valorOriginal - titulo.valorPago).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                          </p>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-japhub-black">{titulo.vencimento}</td>
-                    <td className="px-6 py-4 text-sm text-japhub-black">{titulo.dataPagamento}</td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        {titulo.tipoBaixa === 'Automática' && <Bot className="w-4 h-4 text-neutral-700" />}
-                        {titulo.tipoBaixa === 'Manual' && <Hand className="w-4 h-4 text-neutral-600" />}
-                        {titulo.tipoBaixa === 'Parcial' && <Split className="w-4 h-4 text-warning-700" />}
-                        <span className={`px-2 py-1 text-sm font-semibold rounded border ${getTipoBaixaColor(titulo.tipoBaixa)}`}>
-                          {titulo.tipoBaixa}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`px-3 py-1 text-sm font-semibold rounded-md ${getStatusColor(titulo.status)}`}>
-                        {titulo.status}
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 text-sm text-japhub-black">{titulo.vencimento}</td>
+                  <td className="px-6 py-4 text-sm text-japhub-black">{titulo.dataPagamento}</td>
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-2">
+                      {titulo.tipoBaixa === 'Automática' && <Bot className="w-4 h-4 text-japhub-gray-dark" />}
+                      {titulo.tipoBaixa === 'Manual' && <Hand className="w-4 h-4 text-japhub-gray-medium" />}
+                      {titulo.tipoBaixa === 'Parcial' && <Split className="w-4 h-4 text-warning-700" />}
+                      <span className={`px-2 py-1 text-sm font-semibold rounded border ${getTipoBaixaColor(titulo.tipoBaixa)}`}>
+                        {titulo.tipoBaixa}
                       </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
+                    </div>
+                  </td>
+                  <td className="px-6 py-4">
+                    <span className={`px-3 py-1 text-sm font-semibold rounded-md ${getStatusColor(titulo.status)}`}>
+                      {titulo.status}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => {
+                          setSelectedTitulo(titulo);
+                          setShowDetailModal(true);
+                        }}
+                        className="p-2 bg-japhub-gray-dark hover:bg-japhub-black rounded-lg transition-colors"
+                        title="Visualizar"
+                      >
+                        <Eye className="w-4 h-4 text-white" />
+                      </button>
+                      {titulo.status === 'Aguardando Validação' && (
                         <button
                           onClick={() => {
                             setSelectedTitulo(titulo);
-                            setShowDetailModal(true);
+                            setShowBaixaModal(true);
                           }}
-                          className="p-2 bg-japhub-gray-dark hover:bg-japhub-gray-dark rounded-lg transition-all duration-200 shadow-sm"
-                          title="Visualizar"
+                          className="p-2 bg-success-600 hover:bg-success-700 rounded-lg transition-colors"
+                          title="Dar Baixa"
                         >
-                          <Eye className="w-4 h-4 text-white" />
+                          <CheckCircle className="w-4 h-4 text-white" />
                         </button>
-                        {titulo.status === 'Aguardando Validação' && (
-                          <button
-                            onClick={() => {
-                              setSelectedTitulo(titulo);
-                              setShowBaixaModal(true);
-                            }}
-                            className="p-2 bg-success-600 hover:bg-success-700 rounded-lg transition-all duration-200 shadow-md"
-                            title="Dar Baixa"
-                          >
-                            <CheckCircle className="w-4 h-4 text-white" />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
       {/* Modal Detalhes */}
       {showDetailModal && selectedTitulo && (
         <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4" onClick={() => setShowDetailModal(false)}>
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="px-6 py-4 border-b border-japhub-gray-light flex items-center justify-between">
+          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="px-6 py-4 border-b border-japhub-gray-medium/15 flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-bold text-japhub-black">Detalhes do Título</h2>
                 <p className="text-sm text-japhub-gray-medium">{selectedTitulo.cliente}</p>
@@ -328,17 +335,17 @@ export function BaixasPanel() {
 
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
-                <div className="border border-japhub-gray-light rounded-lg p-4">
+                <div className="border border-japhub-gray-medium/15 rounded-lg p-4">
                   <p className="text-sm text-japhub-gray-medium mb-1">Valor Original</p>
                   <p className="text-2xl font-bold text-japhub-black">R$ {selectedTitulo.valorOriginal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                 </div>
-                <div className="border border-japhub-gray-light rounded-lg p-4">
+                <div className="border border-japhub-gray-medium/15 rounded-lg p-4">
                   <p className="text-sm text-japhub-gray-medium mb-1">Valor Pago</p>
                   <p className="text-2xl font-bold text-success-600">R$ {selectedTitulo.valorPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                 </div>
               </div>
 
-              <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-light">
+              <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-medium/15">
                 <h3 className="text-sm font-bold text-japhub-black mb-3">Informações de Pagamento</h3>
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
@@ -382,10 +389,10 @@ export function BaixasPanel() {
               )}
             </div>
 
-            <div className="px-6 py-4 border-t border-japhub-gray-light flex gap-3 justify-end">
+            <div className="px-6 py-4 border-t border-japhub-gray-medium/15 flex gap-3 justify-end">
               <button
                 onClick={() => setShowDetailModal(false)}
-                className="px-6 py-2.5 h-11 bg-transparent border border-japhub-gray-light hover:bg-japhub-gray-light text-japhub-black text-sm font-medium rounded-lg transition-all duration-200"
+                className="px-6 py-2.5 h-11 bg-transparent border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-black text-sm font-medium rounded-lg transition-colors"
               >
                 Fechar
               </button>
@@ -397,8 +404,8 @@ export function BaixasPanel() {
       {/* Modal Dar Baixa */}
       {showBaixaModal && selectedTitulo && (
         <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4" onClick={() => setShowBaixaModal(false)}>
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="px-6 py-4 border-b border-japhub-gray-light">
+          <div className="bg-white rounded-xl max-w-lg w-full" onClick={(e) => e.stopPropagation()}>
+            <div className="px-6 py-4 border-b border-japhub-gray-medium/15">
               <h2 className="text-xl font-bold text-japhub-black">Confirmar Baixa do Título</h2>
               <p className="text-sm text-japhub-gray-medium mt-1">{selectedTitulo.cliente}</p>
             </div>
@@ -444,10 +451,10 @@ export function BaixasPanel() {
               </div>
             </div>
 
-            <div className="px-6 py-4 border-t border-japhub-gray-light flex gap-3 justify-end">
+            <div className="px-6 py-4 border-t border-japhub-gray-medium/15 flex gap-3 justify-end">
               <button
                 onClick={() => setShowBaixaModal(false)}
-                className="px-6 py-2.5 h-11 bg-transparent border border-japhub-gray-light hover:bg-japhub-gray-light text-japhub-black text-sm font-medium rounded-lg transition-all duration-200"
+                className="px-6 py-2.5 h-11 bg-transparent border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-black text-sm font-medium rounded-lg transition-colors"
               >
                 Cancelar
               </button>
@@ -456,7 +463,7 @@ export function BaixasPanel() {
                   handleDarBaixa(selectedTitulo);
                   setShowBaixaModal(false);
                 }}
-                className="px-6 py-2.5 h-11 bg-success-600 hover:bg-success-700 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2"
+                className="px-6 py-2.5 h-11 bg-success-600 hover:bg-success-700 text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2"
               >
                 <CheckCircle className="w-4 h-4" />
                 Confirmar Baixa
@@ -465,6 +472,6 @@ export function BaixasPanel() {
           </div>
         </div>
       )}
-    </div>
+    </JappayPageScaffold>
   );
 }

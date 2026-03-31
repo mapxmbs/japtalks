@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { Filter, ChevronLeft, ChevronRight, Eye, X, ChevronUp, ChevronDown } from 'lucide-react';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { JapReceiveTituloListItem } from '../../../services/japreceive/types';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { PageToolbar } from '@japhub/shared';
 
 const DEFAULT_PAGE_SIZE = 15;
 const STATUS_OPTIONS = [
@@ -22,7 +24,7 @@ const SITUACAO_OPTIONS = [
   { value: 'PROTES', label: 'PROTES' },
 ];
 
-const INPUT_CLS = 'h-9 rounded-lg border border-gray-200 bg-white px-3 text-sm text-japhub-black placeholder:text-japhub-gray-medium/60 focus-visible:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20';
+const INPUT_CLS = 'h-9 rounded-lg border border-japhub-gray-medium/20 bg-white px-3 text-sm text-japhub-black placeholder:text-japhub-gray-medium/60 focus-visible:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15';
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
@@ -69,7 +71,6 @@ export function TitulosPanel() {
   const [tipoDocumentoCodigo, setTipoDocumentoCodigo] = useState('');
   const [tipoDocumentoCodigoOptions, setTipoDocumentoCodigoOptions] = useState<string[]>([]);
   const [loadingTipoDocumentoCodigoOptions, setLoadingTipoDocumentoCodigoOptions] = useState(false);
-  /** Central de filtros inicia recolhida (menos ruído na listagem). */
   const [filtersCollapsed, setFiltersCollapsed] = useState(true);
   const [debouncedClienteNome, setDebouncedClienteNome] = useState('');
   const [debouncedEstabelecimento, setDebouncedEstabelecimento] = useState('');
@@ -165,56 +166,51 @@ export function TitulosPanel() {
   };
 
   return (
-    <div className="min-h-screen bg-japhub-gray-light px-4 sm:px-6 lg:px-8 py-4">
-      <div className="max-w-[1440px] mx-auto">
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-
-        {/* ── Header filtros ── */}
-        <div className="border-b border-gray-200 bg-japhub-gray-light px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-japhub-gray-dark text-white">
-                <Filter className="w-3.5 h-3.5" />
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          searchPlaceholder="Buscar por nome do cliente..."
+          searchValue={clienteNome}
+          onSearchChange={(v) => { setClienteNome(v); setPage(1); }}
+          customActions={
+            <button
+              type="button"
+              onClick={() => setFiltersCollapsed((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-japhub-gray-medium/15 bg-white text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light"
+            >
+              <Filter className="w-3.5 h-3.5" />
+              Filtros
+              {activeFiltersCount > 0 && (
+                <span className="ml-1 inline-flex items-center justify-center h-5 min-w-5 rounded-full bg-japhub-gray-dark text-white text-xs font-semibold px-1">
+                  {activeFiltersCount}
+                </span>
+              )}
+              {filtersCollapsed ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
+            </button>
+          }
+          rightActions={
+            total > 0 ? (
+              <span className="text-sm text-japhub-gray-medium tabular-nums">
+                <span className="font-semibold text-japhub-gray-dark">{total.toLocaleString('pt-BR')}</span> registros
               </span>
-              <h2 className="text-sm font-semibold text-japhub-gray-dark">Filtros</h2>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <div className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1 text-sm text-japhub-gray-medium">
-                <span><span className="font-semibold text-japhub-gray-dark">{activeFiltersCount}</span> ativos</span>
-                {total > 0 && (
-                  <span className="border-l border-gray-200 pl-2">
-                    <span className="font-semibold text-japhub-gray-dark">{total.toLocaleString('pt-BR')}</span> registros
-                  </span>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setFiltersCollapsed((prev) => !prev)}
-                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border border-gray-200 bg-white text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light"
-              >
-                {filtersCollapsed ? 'Expandir' : 'Recolher'}
-                {filtersCollapsed ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Painel de filtros expandido ── */}
-        {!filtersCollapsed && (
-          <div className="px-4 py-3 bg-white border-b border-gray-200 space-y-3">
+            ) : undefined
+          }
+        />
+      }
+      filters={
+        !filtersCollapsed ? (
+          <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-sm text-japhub-gray-medium">Filtros aplicados automaticamente</span>
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="h-6 px-2 rounded border border-gray-200 bg-japhub-gray-dark text-sm font-medium text-white hover:bg-japhub-black"
+                className="h-6 px-2 rounded border border-japhub-gray-medium/15 bg-japhub-gray-dark text-sm font-medium text-white hover:bg-japhub-black"
               >
                 Limpar filtros
               </button>
             </div>
 
-            {/* Status e Situação */}
             <div>
               <h3 className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider mb-2">Status e Situação</h3>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -248,10 +244,9 @@ export function TitulosPanel() {
               </div>
             </div>
 
-            {/* Identificação do Cliente */}
             <div>
               <h3 className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider mb-2">Identificação do Cliente</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                 <div className="flex flex-col gap-0.5">
                   <label className="text-sm text-japhub-gray-medium">Documento (CPF/CNPJ)</label>
                   <input
@@ -268,17 +263,12 @@ export function TitulosPanel() {
                   />
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-sm text-japhub-gray-medium">Nome do cliente</label>
-                  <input type="text" value={clienteNome} onChange={(e) => { setClienteNome(e.target.value); setPage(1); }} placeholder="Nome" className={INPUT_CLS} />
-                </div>
-                <div className="flex flex-col gap-0.5">
                   <label className="text-sm text-japhub-gray-medium">Estabelecimento</label>
                   <input type="text" value={estabelecimento} onChange={(e) => { setEstabelecimento(e.target.value); setPage(1); }} placeholder="Ex.: 16" className={INPUT_CLS} />
                 </div>
               </div>
             </div>
 
-            {/* Período */}
             <div>
               <h3 className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider mb-2">Período de Vencimento</h3>
               <div className="grid grid-cols-2 gap-2">
@@ -293,18 +283,19 @@ export function TitulosPanel() {
               </div>
             </div>
           </div>
-        )}
-
-        {/* ── Tabela ── */}
+        ) : undefined
+      }
+    >
+      <div className="bg-white rounded-xl border border-japhub-gray-medium/15 overflow-hidden">
         <div className="overflow-x-auto bg-white">
           {loading ? (
-            <div className="p-10 text-center text-sm text-japhub-gray-medium">Carregando títulos...</div>
+            <div className="p-6 text-center text-sm text-japhub-gray-medium">Carregando títulos...</div>
           ) : items.length === 0 ? (
-            <div className="p-10 text-center text-sm text-japhub-gray-medium">Nenhum título encontrado.</div>
+            <div className="p-6 text-center text-sm text-japhub-gray-medium">Nenhum título encontrado.</div>
           ) : (
             <table className="w-full text-left min-w-[900px]">
               <thead>
-                <tr className="border-b border-gray-200 bg-japhub-gray-light">
+                <tr className="border-b border-japhub-gray-medium/15 bg-japhub-gray-light">
                   <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
                   <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">Documento</th>
                   <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">Vencimento</th>
@@ -315,7 +306,7 @@ export function TitulosPanel() {
                   <th className="px-3 py-2.5 w-10" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-japhub-gray-light">
                 {items.map((t) => (
                   <tr key={t.id} className="hover:bg-japhub-gray-light/50 transition-colors cursor-pointer" onClick={() => setSelectedTitulo(t)}>
                     <td className="px-3 py-2.5 text-sm font-medium text-japhub-black max-w-[200px] truncate" title={t.cliente?.nome ?? '—'}>
@@ -333,7 +324,7 @@ export function TitulosPanel() {
                           ? 'bg-success-100 text-success-800'
                           : t.status === 'ABERTO'
                             ? 'bg-warning-100 text-warning-800'
-                            : 'bg-gray-100 text-japhub-gray-dark'
+                            : 'bg-japhub-gray-light text-japhub-gray-dark'
                       }`}>
                         {t.status}
                       </span>
@@ -343,7 +334,7 @@ export function TitulosPanel() {
                       <button
                         type="button"
                         onClick={() => setSelectedTitulo(t)}
-                        className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-gray-200 bg-white hover:bg-japhub-gray-light transition-colors"
+                        className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-japhub-gray-medium/15 bg-white hover:bg-japhub-gray-light transition-colors"
                         aria-label={`Ver detalhes do título ${t.externalId ?? t.id}`}
                         title="Ver detalhes"
                       >
@@ -357,9 +348,8 @@ export function TitulosPanel() {
           )}
         </div>
 
-        {/* ── Paginação ── */}
         {!loading && total > 0 && (
-          <div className="px-3 py-2 border-t border-gray-200 bg-japhub-gray-light">
+          <div className="px-3 py-2 border-t border-japhub-gray-medium/15 bg-japhub-gray-light">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
               <span className="text-sm text-japhub-gray-medium">
                 <span className="font-medium text-japhub-black">{start}–{end}</span> de{' '}
@@ -369,7 +359,7 @@ export function TitulosPanel() {
                 <select
                   value={pageSize}
                   onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
-                  className="h-7 rounded border border-gray-200 bg-white px-1.5 text-sm text-japhub-gray-dark focus-visible:outline-none"
+                  className="h-7 rounded border border-japhub-gray-medium/15 bg-white px-1.5 text-sm text-japhub-gray-dark focus-visible:outline-none"
                   aria-label="Linhas por página"
                 >
                   <option value={10}>10</option>
@@ -381,7 +371,7 @@ export function TitulosPanel() {
                   type="button"
                   onClick={() => setPage(page - 1)}
                   disabled={page <= 1}
-                  className="inline-flex items-center h-7 px-2 rounded border border-gray-200 bg-white text-sm text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-40 disabled:pointer-events-none"
+                  className="inline-flex items-center h-7 px-2 rounded border border-japhub-gray-medium/15 bg-white text-sm text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-40 disabled:pointer-events-none"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
@@ -392,7 +382,7 @@ export function TitulosPanel() {
                   type="button"
                   onClick={() => setPage(page + 1)}
                   disabled={page >= totalPages}
-                  className="inline-flex items-center h-7 px-2 rounded border border-gray-200 bg-white text-sm text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-40 disabled:pointer-events-none"
+                  className="inline-flex items-center h-7 px-2 rounded border border-japhub-gray-medium/15 bg-white text-sm text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-40 disabled:pointer-events-none"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -405,7 +395,7 @@ export function TitulosPanel() {
                     value={goToPageInput}
                     onChange={(e) => setGoToPageInput(e.target.value.replace(/\D/g, ''))}
                     placeholder="Ir p/"
-                    className="h-7 w-14 rounded border border-gray-200 bg-white px-1.5 text-sm text-center text-japhub-gray-dark focus-visible:outline-none focus-visible:border-japhub-gray-dark"
+                    className="h-7 w-14 rounded border border-japhub-gray-medium/15 bg-white px-1.5 text-sm text-center text-japhub-gray-dark focus-visible:outline-none focus-visible:border-japhub-gray-dark"
                     aria-label="Ir para página"
                   />
                 </form>
@@ -413,62 +403,60 @@ export function TitulosPanel() {
             </div>
           </div>
         )}
+      </div>
 
-        {/* ── Modal detalhes ── */}
-        {selectedTitulo && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <button type="button" aria-label="Fechar detalhes" className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setSelectedTitulo(null)} />
-            <div className="relative w-full max-w-3xl bg-white rounded-xl shadow-2xl overflow-hidden">
-              <div className="px-5 py-4 bg-japhub-gray-light border-b border-gray-200 flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <h3 className="text-base font-bold text-japhub-black truncate">Detalhes do Título</h3>
-                  <p className="text-sm text-japhub-gray-medium truncate">ID: {selectedTitulo.externalId ?? selectedTitulo.id}</p>
-                </div>
-                <button type="button" onClick={() => setSelectedTitulo(null)} className="w-8 h-8 rounded-lg border border-gray-200 bg-white hover:bg-japhub-gray-light flex items-center justify-center" aria-label="Fechar">
-                  <X className="w-4 h-4 text-japhub-gray-medium" />
-                </button>
+      {selectedTitulo && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <button type="button" aria-label="Fechar detalhes" className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setSelectedTitulo(null)} />
+          <div className="relative w-full max-w-3xl bg-white rounded-xl overflow-hidden">
+            <div className="px-5 py-4 bg-japhub-gray-light border-b border-japhub-gray-medium/15 flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-japhub-black truncate">Detalhes do Título</h3>
+                <p className="text-sm text-japhub-gray-medium truncate">ID: {selectedTitulo.externalId ?? selectedTitulo.id}</p>
               </div>
-              <div className="p-5 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="rounded-lg border border-gray-200 p-3">
-                    <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider">Cliente</p>
-                    <p className="text-sm font-semibold text-japhub-black mt-1">{selectedTitulo.cliente?.nome ?? '—'}</p>
-                    <p className="text-sm text-japhub-gray-medium mt-0.5">Doc: {selectedTitulo.cliente?.doc ?? selectedTitulo.numeroDocumento ?? '—'}</p>
-                  </div>
-                  <div className="rounded-lg border border-gray-200 p-3">
-                    <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider">Situação</p>
-                    <p className="text-sm font-semibold text-japhub-black mt-1">{selectedTitulo.status}</p>
-                    <p className="text-sm text-japhub-gray-medium mt-0.5">Cobrança: {selectedTitulo.situacaoCobranca ?? '—'}</p>
-                  </div>
-                  <div className="rounded-lg border border-gray-200 p-3">
-                    <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider">Vencimento</p>
-                    <p className="text-sm font-semibold text-japhub-black mt-1">{formatDate(selectedTitulo.vencimento)}</p>
-                    <p className="text-sm text-japhub-gray-medium mt-0.5">Dias em atraso: {selectedTitulo.diasAtraso ?? '—'}</p>
-                  </div>
-                  <div className="rounded-lg border border-gray-200 p-3">
-                    <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider">Valores</p>
-                    <p className="text-sm font-semibold text-japhub-black mt-1">Valor: {formatCurrency(selectedTitulo.valor)}</p>
-                    <p className="text-sm text-japhub-gray-medium mt-0.5">Saldo: {formatCurrency(selectedTitulo.saldo)}</p>
-                  </div>
+              <button type="button" onClick={() => setSelectedTitulo(null)} className="w-8 h-8 rounded-lg border border-japhub-gray-medium/15 bg-white hover:bg-japhub-gray-light flex items-center justify-center" aria-label="Fechar">
+                <X className="w-4 h-4 text-japhub-gray-medium" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="rounded-lg border border-japhub-gray-medium/15 p-3">
+                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider">Cliente</p>
+                  <p className="text-sm font-semibold text-japhub-black mt-1">{selectedTitulo.cliente?.nome ?? '—'}</p>
+                  <p className="text-sm text-japhub-gray-medium mt-0.5">Doc: {selectedTitulo.cliente?.doc ?? selectedTitulo.numeroDocumento ?? '—'}</p>
                 </div>
-                <div className="rounded-lg border border-gray-200 p-3">
-                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider mb-2">Contato & Identificadores</p>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
-                    <div><span className="font-medium text-japhub-black">Tipo Doc:</span> <span className="text-japhub-gray-medium">{selectedTitulo.tipoDocumento ?? '—'}</span></div>
-                    <div><span className="font-medium text-japhub-black">Empresa:</span> <span className="text-japhub-gray-medium">{selectedTitulo.nomeEmpresa ?? '—'}</span></div>
-                    <div><span className="font-medium text-japhub-black">Estab:</span> <span className="text-japhub-gray-medium">{selectedTitulo.estabelecimento ?? '—'}</span></div>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm mt-2">
-                    <div><span className="font-medium text-japhub-black">E-mail:</span> <span className="text-japhub-gray-medium">{selectedTitulo.contato?.email ?? '—'}</span></div>
-                    <div><span className="font-medium text-japhub-black">Telefone:</span> <span className="text-japhub-gray-medium">{selectedTitulo.contato?.telefone ?? '—'}</span></div>
-                  </div>
+                <div className="rounded-lg border border-japhub-gray-medium/15 p-3">
+                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider">Situação</p>
+                  <p className="text-sm font-semibold text-japhub-black mt-1">{selectedTitulo.status}</p>
+                  <p className="text-sm text-japhub-gray-medium mt-0.5">Cobrança: {selectedTitulo.situacaoCobranca ?? '—'}</p>
+                </div>
+                <div className="rounded-lg border border-japhub-gray-medium/15 p-3">
+                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider">Vencimento</p>
+                  <p className="text-sm font-semibold text-japhub-black mt-1">{formatDate(selectedTitulo.vencimento)}</p>
+                  <p className="text-sm text-japhub-gray-medium mt-0.5">Dias em atraso: {selectedTitulo.diasAtraso ?? '—'}</p>
+                </div>
+                <div className="rounded-lg border border-japhub-gray-medium/15 p-3">
+                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider">Valores</p>
+                  <p className="text-sm font-semibold text-japhub-black mt-1">Valor: {formatCurrency(selectedTitulo.valor)}</p>
+                  <p className="text-sm text-japhub-gray-medium mt-0.5">Saldo: {formatCurrency(selectedTitulo.saldo)}</p>
+                </div>
+              </div>
+              <div className="rounded-lg border border-japhub-gray-medium/15 p-3">
+                <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider mb-2">Contato & Identificadores</p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
+                  <div><span className="font-medium text-japhub-black">Tipo Doc:</span> <span className="text-japhub-gray-medium">{selectedTitulo.tipoDocumento ?? '—'}</span></div>
+                  <div><span className="font-medium text-japhub-black">Empresa:</span> <span className="text-japhub-gray-medium">{selectedTitulo.nomeEmpresa ?? '—'}</span></div>
+                  <div><span className="font-medium text-japhub-black">Estab:</span> <span className="text-japhub-gray-medium">{selectedTitulo.estabelecimento ?? '—'}</span></div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm mt-2">
+                  <div><span className="font-medium text-japhub-black">E-mail:</span> <span className="text-japhub-gray-medium">{selectedTitulo.contato?.email ?? '—'}</span></div>
+                  <div><span className="font-medium text-japhub-black">Telefone:</span> <span className="text-japhub-gray-medium">{selectedTitulo.contato?.telefone ?? '—'}</span></div>
                 </div>
               </div>
             </div>
           </div>
-        )}
-      </div>
-      </div>
-    </div>
+        </div>
+      )}
+    </JappayPageScaffold>
   );
 }

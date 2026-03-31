@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, FileText, Download, Eye, CheckCircle, X, TrendingDown, UserX, RefreshCw, DollarSign, Clock, Ban, HandshakeIcon } from 'lucide-react';
 import { japreceiveApi } from '@/services/japreceive/japreceiveApi';
 import type { JapReceiveSerasaTituloItem } from '@/services/japreceive/types';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { PageToolbar } from '@japhub/shared';
 
 type TituloSerasa = JapReceiveSerasaTituloItem;
 
@@ -55,11 +57,11 @@ export function SerasaPanel() {
       case 'Em Negociação':
         return 'bg-info-100 text-info-800 border-info-300';
       case 'Aguardando Retirada':
-        return 'bg-neutral-100 text-neutral-800 border-neutral-300';
+        return 'bg-japhub-gray-light text-japhub-gray-dark border-japhub-gray-medium/30';
       case 'Retirado':
         return 'bg-success-100 text-success-800 border-success-300';
       default:
-        return 'bg-neutral-100 text-neutral-800 border-neutral-300';
+        return 'bg-japhub-gray-light text-japhub-gray-dark border-japhub-gray-medium/30';
     }
   };
 
@@ -92,11 +94,60 @@ export function SerasaPanel() {
   }
 
   return (
-    <div className="min-h-screen bg-japhub-gray-light px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
-      <div className="max-w-[1440px] mx-auto">
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          searchPlaceholder="Buscar por nome do cliente..."
+          searchValue={filterCliente}
+          onSearchChange={setFilterCliente}
+          customActions={
+            <>
+              <button
+                onClick={() => setActiveTab('hibernacao')}
+                className={`h-8 px-3 rounded-lg text-sm font-semibold transition-colors ${
+                  activeTab === 'hibernacao'
+                    ? 'bg-japhub-gray-dark text-white'
+                    : 'bg-white border border-japhub-gray-medium/15 text-japhub-gray-medium hover:bg-japhub-gray-light'
+                }`}
+              >
+                <span className="flex items-center gap-1.5">
+                  <Clock className="w-4 h-4" />
+                  Hibernação ({emHibernacao})
+                </span>
+              </button>
+              <button
+                onClick={() => setActiveTab('negativados')}
+                className={`h-8 px-3 rounded-lg text-sm font-semibold transition-colors ${
+                  activeTab === 'negativados'
+                    ? 'bg-japhub-gray-dark text-white'
+                    : 'bg-white border border-japhub-gray-medium/15 text-japhub-gray-medium hover:bg-japhub-gray-light'
+                }`}
+              >
+                <span className="flex items-center gap-1.5">
+                  <UserX className="w-4 h-4" />
+                  Negativados ({negativados})
+                </span>
+              </button>
+            </>
+          }
+          rightActions={
+            <button
+              onClick={() => {
+                setFilterCliente('');
+                setFilterDoc('');
+                setFilterStatus('Todos');
+                setFilterNegociacao('Todos');
+              }}
+              className="h-8 px-3 bg-white border border-japhub-gray-medium/15 rounded-lg text-sm font-medium text-japhub-gray-medium hover:bg-japhub-gray-light transition-colors"
+            >
+              Limpar Filtros
+            </button>
+          }
+        />
+      }
+      metrics={
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Em Hibernação</p>
@@ -109,7 +160,7 @@ export function SerasaPanel() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
+          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Negativados</p>
@@ -122,7 +173,7 @@ export function SerasaPanel() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
+          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Em Negociação</p>
@@ -135,7 +186,7 @@ export function SerasaPanel() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
+          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Valor Total</p>
@@ -147,266 +198,214 @@ export function SerasaPanel() {
             </div>
           </div>
         </div>
-
-        {/* Tabs */}
-        <div className="rounded-xl border border-japhub-gray-light shadow-sm mb-6">
-          <div className="border-b border-japhub-gray-light">
-            <div className="flex">
-              <button
-                onClick={() => setActiveTab('hibernacao')}
-                className={`flex-1 px-6 py-4 text-sm font-semibold transition-all ${
-                  activeTab === 'hibernacao'
-                    ? 'border-b-2 border-black text-japhub-black bg-japhub-gray-light'
-                    : 'text-japhub-gray-medium hover:text-japhub-black hover:bg-japhub-gray-light'
-                }`}
-              >
-                <div className="flex items-center justify-center gap-2">
-                  <Clock className="w-5 h-5" />
-                  <span>Hibernação ({emHibernacao})</span>
-                </div>
-                <p className="text-sm text-japhub-gray-medium mt-1">Títulos fora da régua, aguardando negativação</p>
-              </button>
-              <button
-                onClick={() => setActiveTab('negativados')}
-                className={`flex-1 px-6 py-4 text-sm font-semibold transition-all ${
-                  activeTab === 'negativados'
-                    ? 'border-b-2 border-black text-japhub-black bg-japhub-gray-light'
-                    : 'text-japhub-gray-medium hover:text-japhub-black hover:bg-japhub-gray-light'
-                }`}
-              >
-                <div className="flex items-center justify-center gap-2">
-                  <UserX className="w-5 h-5" />
-                  <span>Negativados ({negativados})</span>
-                </div>
-                <p className="text-sm text-japhub-gray-medium mt-1">Títulos já incluídos no Serasa/SPC</p>
-              </button>
-            </div>
+      }
+      filters={
+        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4">
+          <h3 className="text-sm font-bold text-japhub-black mb-4">Filtros - SERASA</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <input
+              type="text"
+              placeholder="CPF/CNPJ"
+              value={filterDoc}
+              onChange={(e) => setFilterDoc(e.target.value)}
+              className="h-9 px-3 bg-white border border-japhub-gray-medium/20 rounded-lg text-sm text-japhub-gray-dark placeholder:text-japhub-gray-medium focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15"
+            />
+            <select
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
+              className="h-9 px-3 bg-white border border-japhub-gray-medium/20 rounded-lg text-sm text-japhub-gray-dark focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15"
+            >
+              <option>Todos</option>
+              <option>Em Hibernação</option>
+              <option>Negativado</option>
+              <option>Em Negociação</option>
+              <option>Aguardando Retirada</option>
+              <option>Retirado</option>
+            </select>
+            <select
+              value={filterNegociacao}
+              onChange={(e) => setFilterNegociacao(e.target.value)}
+              className="h-9 px-3 bg-white border border-japhub-gray-medium/20 rounded-lg text-sm text-japhub-gray-dark focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15"
+            >
+              <option>Todos</option>
+              <option>Com Negociação</option>
+              <option>Sem Negociação</option>
+            </select>
+            <input
+              type="date"
+              placeholder="Data de entrada"
+              className="h-9 px-3 bg-white border border-japhub-gray-medium/20 rounded-lg text-sm text-japhub-gray-dark focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15"
+            />
           </div>
-
-          {/* Filtros */}
-          <div className="p-6 bg-japhub-gray-light border-b border-japhub-gray-light">
-            <h3 className="text-sm font-bold text-japhub-black mb-4">Filtros - SERASA</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              <input
-                type="text"
-                placeholder="Nome do cliente"
-                value={filterCliente}
-                onChange={(e) => setFilterCliente(e.target.value)}
-                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
-              />
-              <input
-                type="text"
-                placeholder="CPF/CNPJ"
-                value={filterDoc}
-                onChange={(e) => setFilterDoc(e.target.value)}
-                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
-              />
-              <select
-                value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
-                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
-              >
-                <option>Todos</option>
-                <option>Em Hibernação</option>
-                <option>Negativado</option>
-                <option>Em Negociação</option>
-                <option>Aguardando Retirada</option>
-                <option>Retirado</option>
-              </select>
-              <select
-                value={filterNegociacao}
-                onChange={(e) => setFilterNegociacao(e.target.value)}
-                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
-              >
-                <option>Todos</option>
-                <option>Com Negociação</option>
-                <option>Sem Negociação</option>
-              </select>
-              <input
-                type="date"
-                placeholder="Data de entrada"
-                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
-              />
-            </div>
-          </div>
-
-          {/* Tabela */}
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-japhub-gray-light border-b border-japhub-gray-light">
+        </div>
+      }
+    >
+      {/* Tabela */}
+      <div className="bg-white rounded-xl border border-japhub-gray-medium/15 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-japhub-gray-light border-b border-japhub-gray-medium/15">
+              <tr>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Valor Original</th>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Saldo Devedor</th>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Vencimento</th>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Data Entrada</th>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Dias Serasa</th>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Protocolo</th>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Status</th>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Negociação</th>
+                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Ações</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F0EFEE] bg-white">
+              {loading ? (
                 <tr>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Valor Original</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Saldo Devedor</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Vencimento</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Data Entrada</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Dias Serasa</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Protocolo</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Status</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Negociação</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Ações</th>
+                  <td colSpan={10} className="px-6 py-12 text-center text-sm text-japhub-gray-medium">
+                    Sincronizando dados do Serasa/SPC...
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F0EFEE] bg-white">
-                {loading ? (
-                  <tr>
-                    <td colSpan={10} className="px-6 py-12 text-center text-sm text-japhub-gray-medium">
-                      Sincronizando dados do Serasa/SPC...
+              ) : filteredTitulos.length === 0 ? (
+                <tr>
+                  <td colSpan={10} className="px-6 py-12 text-center">
+                    <FileText className="w-12 h-12 text-japhub-gray-medium mx-auto mb-3" />
+                    <p className="text-sm text-japhub-gray-medium">Nenhum título encontrado</p>
+                  </td>
+                </tr>
+              ) : (
+                filteredTitulos.map((titulo) => (
+                  <tr key={titulo.id} className="hover:bg-japhub-gray-light transition-colors">
+                    <td className="px-6 py-4">
+                      <div>
+                        <p className="text-sm font-semibold text-japhub-black">{titulo.cliente}</p>
+                        <p className="text-sm text-japhub-gray-medium">{titulo.doc}</p>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-sm font-bold text-japhub-black">
+                      R$ {titulo.valorOriginal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    </td>
+                    <td className="px-6 py-4 text-sm font-bold text-error-600">
+                      R$ {titulo.saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    </td>
+                    <td className="px-6 py-4 text-sm text-japhub-black">{titulo.vencimento}</td>
+                    <td className="px-6 py-4 text-sm text-japhub-black">{titulo.dataEntrada}</td>
+                    <td className="px-6 py-4">
+                      <span className={`px-2 py-1 text-sm font-bold rounded ${
+                        titulo.diasSerasa > 15 ? 'bg-error-100 text-error-800' :
+                        titulo.diasSerasa > 7 ? 'bg-warning-100 text-warning-800' :
+                        'bg-info-100 text-info-800'
+                      }`}>
+                        {titulo.diasSerasa} dias
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      {titulo.protocolo ? (
+                        <span className="text-sm font-sans tabular-nums text-japhub-gray-medium">{titulo.protocolo}</span>
+                      ) : (
+                        <span className="text-sm text-japhub-gray-medium">-</span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className={`px-3 py-1 text-sm font-semibold rounded-md border ${getStatusColor(titulo.status)}`}>
+                        {titulo.status}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      {titulo.temNegociacao ? (
+                        <span className="flex items-center gap-1 text-sm font-semibold text-info-700">
+                          <HandshakeIcon className="w-4 h-4" />
+                          Sim
+                        </span>
+                      ) : (
+                        <span className="text-sm text-japhub-gray-medium">Não</span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4">
+                      <button
+                        onClick={() => {
+                          setSelectedTitulo(titulo);
+                          setShowDetailModal(true);
+                        }}
+                        className="p-2 bg-japhub-gray-dark hover:bg-japhub-black rounded-lg transition-colors"
+                        title="Visualizar"
+                      >
+                        <Eye className="w-4 h-4 text-white" />
+                      </button>
                     </td>
                   </tr>
-                ) : filteredTitulos.length === 0 ? (
-                  <tr>
-                    <td colSpan={10} className="px-6 py-12 text-center">
-                      <FileText className="w-12 h-12 text-japhub-gray-medium mx-auto mb-3" />
-                      <p className="text-sm text-japhub-gray-medium">Nenhum título encontrado</p>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredTitulos.map((titulo) => (
-                    <tr key={titulo.id} className="hover:bg-japhub-gray-light transition-colors">
-                      <td className="px-6 py-4">
-                        <div>
-                          <p className="text-sm font-semibold text-japhub-black">{titulo.cliente}</p>
-                          <p className="text-sm text-japhub-gray-medium">{titulo.doc}</p>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-sm font-bold text-japhub-black">
-                        R$ {titulo.valorOriginal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                      </td>
-                      <td className="px-6 py-4 text-sm font-bold text-error-600">
-                        R$ {titulo.saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-japhub-black">{titulo.vencimento}</td>
-                      <td className="px-6 py-4 text-sm text-japhub-black">{titulo.dataEntrada}</td>
-                      <td className="px-6 py-4">
-                        <span className={`px-2 py-1 text-sm font-bold rounded ${
-                          titulo.diasSerasa > 15 ? 'bg-error-100 text-error-800' :
-                          titulo.diasSerasa > 7 ? 'bg-warning-100 text-warning-800' :
-                          'bg-info-100 text-info-800'
-                        }`}>
-                          {titulo.diasSerasa} dias
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        {titulo.protocolo ? (
-                          <span className="text-sm font-sans tabular-nums text-japhub-gray-medium">{titulo.protocolo}</span>
-                        ) : (
-                          <span className="text-sm text-japhub-gray-medium">-</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className={`px-3 py-1 text-sm font-semibold rounded-md border ${getStatusColor(titulo.status)}`}>
-                          {titulo.status}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        {titulo.temNegociacao ? (
-                          <span className="flex items-center gap-1 text-sm font-semibold text-info-700">
-                            <HandshakeIcon className="w-4 h-4" />
-                            Sim
-                          </span>
-                        ) : (
-                          <span className="text-sm text-japhub-gray-medium">Não</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4">
-                        <button
-                          onClick={() => {
-                            setSelectedTitulo(titulo);
-                            setShowDetailModal(true);
-                          }}
-                          className="p-2 bg-japhub-gray-dark hover:bg-japhub-gray-dark rounded-lg transition-all duration-200 shadow-sm"
-                          title="Visualizar"
-                        >
-                          <Eye className="w-4 h-4 text-white" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Credit Bureau Integration */}
+      <div className="bg-japhub-gray-dark rounded-xl p-6 text-white">
+        <div className="flex items-start justify-between mb-4">
+          <div>
+            <h2 className="text-xl font-bold flex items-center gap-2">
+              <RefreshCw className="w-5 h-5" />
+              Credit Bureau Integration
+            </h2>
+            <p className="text-sm text-japhub-gray-medium/50 mt-1">Integração automática com Serasa/SPC</p>
+          </div>
+          <div className={`px-3 py-1 rounded-md text-sm font-bold ${syncError ? 'bg-error-600' : 'bg-success-600'}`}>
+            {syncError ? 'Com erro' : 'Conectado'}
           </div>
         </div>
 
-        {/* Credit Bureau Integration */}
-        <div className="bg-japhub-gray-dark rounded-xl p-6 shadow-xl text-white">
-          <div className="flex items-start justify-between mb-4">
-            <div>
-              <h2 className="text-xl font-bold flex items-center gap-2">
-                <RefreshCw className="w-5 h-5" />
-                Credit Bureau Integration
-              </h2>
-              <p className="text-sm text-neutral-400 mt-1">Integração automática com Serasa/SPC</p>
-            </div>
-            <div className={`px-3 py-1 rounded-md text-sm font-bold ${syncError ? 'bg-error-600' : 'bg-success-600'}`}>
-              {syncError ? 'Com erro' : 'Conectado'}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
+            <p className="text-sm text-japhub-gray-medium/50 mb-1">Última Sincronização</p>
+            <p className="text-sm font-bold">{new Date().toLocaleString('pt-BR')}</p>
+          </div>
+          <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
+            <p className="text-sm text-japhub-gray-medium/50 mb-1">Status API</p>
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-success-400 animate-pulse"></div>
+              <p className="text-sm font-bold">{loading ? 'Sincronizando' : syncError ? 'Instável' : 'Operacional'}</p>
             </div>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
-              <p className="text-sm text-neutral-400 mb-1">Última Sincronização</p>
-              <p className="text-sm font-bold">{new Date().toLocaleString('pt-BR')}</p>
-            </div>
-            <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
-              <p className="text-sm text-neutral-400 mb-1">Status API</p>
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-success-400 animate-pulse"></div>
-                <p className="text-sm font-bold">{loading ? 'Sincronizando' : syncError ? 'Instável' : 'Operacional'}</p>
-              </div>
-            </div>
-            <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
-              <p className="text-sm text-neutral-400 mb-1">Próxima Atualização</p>
-              <p className="text-sm font-bold">Sob demanda</p>
-            </div>
+          <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
+            <p className="text-sm text-japhub-gray-medium/50 mb-1">Próxima Atualização</p>
+            <p className="text-sm font-bold">Sob demanda</p>
           </div>
+        </div>
 
-          {syncError && (
-            <div className="mt-4 rounded-lg border border-error-400 bg-error-900/40 px-4 py-3 text-sm text-error-100">
-              {syncError}
-            </div>
-          )}
-
-          <div className="mt-4 flex gap-3">
-            <button
-              onClick={async () => {
-                try {
-                  setLoading(true);
-                  const status = activeTab === 'hibernacao' ? 'hibernacao' : 'negativado';
-                  const data = await japreceiveApi.getSerasaTitulos({ status });
-                  setTitulos(data);
-                  setSyncError(null);
-                } catch (error: any) {
-                  setSyncError(error?.response?.data?.message ?? error?.message ?? 'Falha na sincronização');
-                } finally {
-                  setLoading(false);
-                }
-              }}
-              className="flex-1 px-4 py-2 h-11 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-semibold transition-colors backdrop-blur-sm"
-            >
-              Sincronizar Agora
-            </button>
-            <button
-              onClick={() => {
-                setFilterCliente('');
-                setFilterDoc('');
-                setFilterStatus('Todos');
-                setFilterNegociacao('Todos');
-              }}
-              className="flex-1 px-4 py-2 h-11 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-semibold transition-colors backdrop-blur-sm"
-            >
-              Limpar Filtros
-            </button>
+        {syncError && (
+          <div className="mt-4 rounded-lg border border-error-400 bg-error-900/40 px-4 py-3 text-sm text-error-100">
+            {syncError}
           </div>
+        )}
+
+        <div className="mt-4 flex gap-3">
+          <button
+            onClick={async () => {
+              try {
+                setLoading(true);
+                const status = activeTab === 'hibernacao' ? 'hibernacao' : 'negativado';
+                const data = await japreceiveApi.getSerasaTitulos({ status });
+                setTitulos(data);
+                setSyncError(null);
+              } catch (error: any) {
+                setSyncError(error?.response?.data?.message ?? error?.message ?? 'Falha na sincronização');
+              } finally {
+                setLoading(false);
+              }
+            }}
+            className="flex-1 px-4 py-2 h-9 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-semibold transition-colors backdrop-blur-sm"
+          >
+            Sincronizar Agora
+          </button>
         </div>
       </div>
 
       {/* Modal Detalhes */}
       {showDetailModal && selectedTitulo && (
         <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4" onClick={() => setShowDetailModal(false)}>
-          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="px-6 py-4 border-b border-japhub-gray-light flex items-center justify-between">
+          <div className="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="px-6 py-4 border-b border-japhub-gray-medium/15 flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-bold text-japhub-black">Detalhes do Título em Serasa</h2>
                 <p className="text-sm text-japhub-gray-medium">{selectedTitulo.cliente}</p>
@@ -417,7 +416,6 @@ export function SerasaPanel() {
             </div>
 
             <div className="p-6 space-y-6">
-              {/* Status Badge */}
               <div className="flex items-center justify-between">
                 <span className={`px-4 py-2 text-sm font-semibold rounded-lg border ${getStatusColor(selectedTitulo.status)}`}>
                   {selectedTitulo.status}
@@ -428,7 +426,6 @@ export function SerasaPanel() {
                 </div>
               </div>
 
-              {/* Valores */}
               <div className="bg-error-50 rounded-xl p-5 border border-error-200">
                 <h3 className="text-sm font-bold text-japhub-black mb-4">Informações Financeiras</h3>
                 <div className="grid grid-cols-2 gap-4">
@@ -443,13 +440,12 @@ export function SerasaPanel() {
                 </div>
               </div>
 
-              {/* Protocolo Serasa */}
               {selectedTitulo.protocolo && (
-                <div className="border border-japhub-gray-light rounded-xl p-5 bg-japhub-gray-light">
+                <div className="border border-japhub-gray-medium/15 rounded-xl p-5 bg-japhub-gray-light">
                   <h3 className="text-sm font-bold text-japhub-black mb-3">Protocolo Serasa</h3>
                   <div className="flex items-center justify-between">
                     <span className="font-sans tabular-nums text-sm font-bold text-japhub-black">{selectedTitulo.protocolo}</span>
-                    <button className="px-3 py-1 h-11 bg-japhub-gray-dark text-white rounded-lg text-sm font-semibold hover:bg-japhub-gray-dark transition-colors">
+                    <button className="px-3 py-1 h-8 bg-japhub-gray-dark text-white rounded-lg text-sm font-semibold hover:bg-japhub-black transition-colors">
                       Copiar
                     </button>
                   </div>
@@ -457,8 +453,7 @@ export function SerasaPanel() {
                 </div>
               )}
 
-              {/* Cronologia */}
-              <div className="border border-japhub-gray-light rounded-xl p-5">
+              <div className="border border-japhub-gray-medium/15 rounded-xl p-5">
                 <h3 className="text-sm font-bold text-japhub-black mb-4">Cronologia</h3>
                 <div className="space-y-3">
                   <div className="flex items-start gap-3">
@@ -491,7 +486,6 @@ export function SerasaPanel() {
                 </div>
               </div>
 
-              {/* Negociação */}
               {selectedTitulo.temNegociacao && (
                 <div className="bg-info-50 border border-info-200 rounded-xl p-5">
                   <div className="flex items-start gap-3">
@@ -504,8 +498,7 @@ export function SerasaPanel() {
                 </div>
               )}
 
-              {/* Informações Adicionais */}
-              <div className="border border-japhub-gray-light rounded-xl p-5">
+              <div className="border border-japhub-gray-medium/15 rounded-xl p-5">
                 <h3 className="text-sm font-bold text-japhub-black mb-3">Informações Adicionais</h3>
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
@@ -520,15 +513,15 @@ export function SerasaPanel() {
               </div>
             </div>
 
-            <div className="px-6 py-4 border-t border-japhub-gray-light flex gap-3 justify-end">
+            <div className="px-6 py-4 border-t border-japhub-gray-medium/15 flex gap-3 justify-end">
               <button
                 onClick={() => setShowDetailModal(false)}
-                className="px-6 py-2.5 h-11 bg-transparent border border-japhub-gray-light hover:bg-japhub-gray-light text-japhub-black text-sm font-medium rounded-lg transition-all duration-200"
+                className="px-6 py-2.5 h-11 bg-transparent border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-black text-sm font-medium rounded-lg transition-colors"
               >
                 Fechar
               </button>
               {selectedTitulo.status === 'Em Negociação' && (
-                <button className="px-6 py-2.5 h-11 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
+                <button className="px-6 py-2.5 h-11 bg-japhub-gray-dark hover:bg-japhub-black text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2">
                   <HandshakeIcon className="w-4 h-4" />
                   Gerenciar Negociação
                 </button>
@@ -536,13 +529,13 @@ export function SerasaPanel() {
               {(selectedTitulo.saldoDevedor === 0 || selectedTitulo.status === 'Aguardando Retirada') && (
                 <button
                   onClick={() => { void handleSolicitarRetirada(); }}
-                  className="px-6 py-2.5 h-11 bg-success-600 hover:bg-success-700 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2"
+                  className="px-6 py-2.5 h-11 bg-success-600 hover:bg-success-700 text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2"
                 >
                   <CheckCircle className="w-4 h-4" />
                   Solicitar Retirada
                 </button>
               )}
-              <button className="px-6 py-2.5 h-11 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
+              <button className="px-6 py-2.5 h-11 bg-japhub-gray-dark hover:bg-japhub-black text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2">
                 <Download className="w-4 h-4" />
                 Baixar Comprovante
               </button>
@@ -550,6 +543,6 @@ export function SerasaPanel() {
           </div>
         </div>
       )}
-    </div>
+    </JappayPageScaffold>
   );
 }
