@@ -154,8 +154,8 @@ export function SerasaPanel() {
                 <p className="text-xl font-bold text-warning-600">{emHibernacao}</p>
                 <p className="text-sm text-japhub-gray-medium mt-1">Aguardando negativação</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-warning-600 flex items-center justify-center">
-                <Clock className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 rounded-lg bg-warning-100 flex items-center justify-center">
+                <Clock className="w-5 h-5 text-warning-700" />
               </div>
             </div>
           </div>
@@ -167,8 +167,8 @@ export function SerasaPanel() {
                 <p className="text-xl font-bold text-error-600">{negativados}</p>
                 <p className="text-sm text-japhub-gray-medium mt-1">No Serasa/SPC</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-error-600 flex items-center justify-center">
-                <UserX className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 rounded-lg bg-error-100 flex items-center justify-center">
+                <UserX className="w-5 h-5 text-error-700" />
               </div>
             </div>
           </div>
@@ -180,8 +180,8 @@ export function SerasaPanel() {
                 <p className="text-xl font-bold text-info-600">{emNegociacao}</p>
                 <p className="text-sm text-japhub-gray-medium mt-1">Com proposta ativa</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-info-600 flex items-center justify-center">
-                <HandshakeIcon className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 rounded-lg bg-info-100 flex items-center justify-center">
+                <HandshakeIcon className="w-5 h-5 text-info-700" />
               </div>
             </div>
           </div>

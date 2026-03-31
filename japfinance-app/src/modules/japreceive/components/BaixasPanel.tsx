@@ -148,8 +148,8 @@ export function BaixasPanel() {
                 <p className="text-sm text-japhub-gray-medium mb-2">Aguardando Validação</p>
                 <p className="text-xl font-bold text-warning-600">{aguardandoValidacao}</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-warning-600 flex items-center justify-center">
-                <Clock className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 rounded-lg bg-warning-100 flex items-center justify-center">
+                <Clock className="w-5 h-5 text-warning-700" />
               </div>
             </div>
           </div>
@@ -160,8 +160,8 @@ export function BaixasPanel() {
                 <p className="text-sm text-japhub-gray-medium mb-2">Aprovados</p>
                 <p className="text-xl font-bold text-info-600">{aprovados}</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-info-600 flex items-center justify-center">
-                <FileText className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 rounded-lg bg-info-100 flex items-center justify-center">
+                <FileText className="w-5 h-5 text-info-700" />
               </div>
             </div>
           </div>
@@ -172,8 +172,8 @@ export function BaixasPanel() {
                 <p className="text-sm text-japhub-gray-medium mb-2">Baixados</p>
                 <p className="text-xl font-bold text-success-600">{baixados}</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-success-600 flex items-center justify-center">
-                <CheckCircle className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 rounded-lg bg-success-100 flex items-center justify-center">
+                <CheckCircle className="w-5 h-5 text-success-700" />
               </div>
             </div>
           </div>

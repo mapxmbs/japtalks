@@ -208,7 +208,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
               type="button"
               onClick={() => setIsAddingNotice(true)}
               disabled={saving}
-              className="px-4 py-2 h-10 bg-info-600 text-white rounded-lg hover:bg-info-700 flex items-center gap-2 disabled:opacity-50"
+              className="px-4 py-2 h-10 bg-japhub-gray-dark hover:bg-japhub-gray-dark/90 text-white rounded-lg flex items-center gap-2 disabled:opacity-50"
             >
               <Plus className="w-5 h-5" />
               Novo Aviso

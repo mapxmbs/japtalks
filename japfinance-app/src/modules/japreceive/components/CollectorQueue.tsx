@@ -636,7 +636,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                   subtitle={
                     <>
                       <span>Vencimento: {formatDate(cobranca.vencimento)}</span>
-                      <span className="text-red-600"> • {cobranca.diasAtraso} dias em atraso</span>
+                      <span className="text-error-600"> • {cobranca.diasAtraso} dias em atraso</span>
                     </>
                   }
                   valorLabel={formatCurrency(cobranca.valor)}
@@ -765,7 +765,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                     subtitle={
                       <>
                         <span>Vencimento: {formatDate(h.vencimento)}</span>
-                        <span className="text-red-600"> • {h.diasAtraso} dias em atraso</span>
+                        <span className="text-error-600"> • {h.diasAtraso} dias em atraso</span>
                       </>
                     }
                     valorLabel={formatCurrency(h.valor)}

@@ -203,8 +203,8 @@ export function JuridicoPanel() {
                 <p className="text-xl font-bold text-info-600">{emAndamento}</p>
                 <p className="text-sm text-japhub-gray-medium mt-1">Processos ativos</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-info-600 flex items-center justify-center">
-                <Briefcase className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 rounded-lg bg-info-100 flex items-center justify-center">
+                <Briefcase className="w-5 h-5 text-info-700" />
               </div>
             </div>
           </div>
@@ -523,8 +523,8 @@ export function JuridicoPanel() {
                 </h3>
                 <div className="space-y-4">
                   <div className="flex gap-3">
-                    <div className="w-8 h-8 rounded-full bg-info-600 flex items-center justify-center flex-shrink-0">
-                      <Briefcase className="w-4 h-4 text-white" />
+                    <div className="w-8 h-8 rounded-full bg-info-100 flex items-center justify-center flex-shrink-0">
+                      <Briefcase className="w-4 h-4 text-info-700" />
                     </div>
                     <div className="flex-1">
                       <p className="text-sm font-semibold text-japhub-black">Processo em andamento</p>

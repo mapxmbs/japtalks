@@ -217,8 +217,8 @@ export function ConciliacaoBancariaPanel() {
               <p className="text-sm text-japhub-gray-medium mb-1">Total Divergências</p>
               <p className="text-2xl font-bold text-error-600">{ultimoRelatorio?.resumo?.divergentes ?? 0}</p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-error-600 flex items-center justify-center">
-              <AlertCircle className="w-5 h-5 text-white" />
+            <div className="w-10 h-10 rounded-lg bg-error-100 flex items-center justify-center">
+              <AlertCircle className="w-5 h-5 text-error-700" />
             </div>
           </div>
           <p className="text-sm text-japhub-gray-medium">Última semana processada</p>
@@ -230,8 +230,8 @@ export function ConciliacaoBancariaPanel() {
               <p className="text-sm text-japhub-gray-medium mb-1">Valores Divergentes</p>
               <p className="text-2xl font-bold text-warning-600">{ultimoRelatorio?.resumo?.pendentes ?? 0}</p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-warning-600 flex items-center justify-center">
-              <TrendingUp className="w-5 h-5 text-white" />
+            <div className="w-10 h-10 rounded-lg bg-warning-100 flex items-center justify-center">
+              <TrendingUp className="w-5 h-5 text-warning-700" />
             </div>
           </div>
           <p className="text-sm text-japhub-gray-medium">Linhas com match parcial</p>
@@ -243,8 +243,8 @@ export function ConciliacaoBancariaPanel() {
               <p className="text-sm text-japhub-gray-medium mb-1">Não Encontrados</p>
               <p className="text-2xl font-bold text-warning-500">{ultimoRelatorio?.resumo?.totalLancamentos ?? 0}</p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-warning-500 flex items-center justify-center">
-              <XCircle className="w-5 h-5 text-white" />
+            <div className="w-10 h-10 rounded-lg bg-warning-100 flex items-center justify-center">
+              <XCircle className="w-5 h-5 text-warning-700" />
             </div>
           </div>
           <p className="text-sm text-japhub-gray-medium">Apenas no extrato bancário</p>
@@ -260,8 +260,8 @@ export function ConciliacaoBancariaPanel() {
                 )}
               </p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-info-600 flex items-center justify-center">
-              <FileText className="w-5 h-5 text-white" />
+            <div className="w-10 h-10 rounded-lg bg-info-100 flex items-center justify-center">
+              <FileText className="w-5 h-5 text-info-700" />
             </div>
           </div>
           <p className="text-sm text-japhub-gray-medium">Entrada total divergente</p>
@@ -411,7 +411,7 @@ export function ConciliacaoBancariaPanel() {
           className={`w-full h-11 py-3 rounded-lg font-bold text-base flex items-center justify-center gap-2 transition-all ${
             !arquivoBancarioFile || !arquivoSistemaFile || processando
               ? 'bg-japhub-gray-light text-japhub-gray-medium cursor-not-allowed'
-              : 'bg-success-600 hover:bg-success-700 text-white'
+              : 'bg-japhub-gray-dark hover:bg-japhub-gray-dark/90 text-white'
           }`}
         >
           {processando ? (
@@ -528,7 +528,7 @@ export function ConciliacaoBancariaPanel() {
                         className={`px-3 py-1.5 rounded-lg text-sm font-semibold ${
                           acaoRapidaEmAndamento !== null || relatorio.resumo.pendentes === 0
                             ? 'bg-success-200 text-success-800 cursor-not-allowed'
-                            : 'bg-success-600 text-white'
+                            : 'bg-japhub-gray-dark hover:bg-japhub-gray-dark/90 text-white'
                         }`}
                       >
                         Marcar pendentes como Confirmado

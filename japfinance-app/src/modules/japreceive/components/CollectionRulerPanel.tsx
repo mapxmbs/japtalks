@@ -1566,7 +1566,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                     subtitle={
                       <>
                         <span>Vencimento: {safeFormatDateBR(historico.vencimento)}</span>
-                        <span className="text-red-600"> • {historico.diasAtraso} dias em atraso</span>
+                        <span className="text-error-600"> • {historico.diasAtraso} dias em atraso</span>
                       </>
                     }
                     valorLabel={formatCurrency(historico.valor)}
