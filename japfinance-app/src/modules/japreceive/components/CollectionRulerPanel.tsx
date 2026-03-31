@@ -863,7 +863,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             </div>
             <div className="flex-1 min-w-0">
               <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Pendentes</p>
-              <p className="text-xl sm:text-2xl lg:text-2xl font-semibold text-error-600 mt-1">{cobrancasPendentes}</p>
+              <p className="text-xl sm:text-xl lg:text-xl font-semibold text-error-600 mt-1">{cobrancasPendentes}</p>
             </div>
           </div>
         </button>
