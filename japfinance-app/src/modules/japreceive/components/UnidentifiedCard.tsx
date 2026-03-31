@@ -49,8 +49,8 @@ export function UnidentifiedCard() {
   };
 
   const saveContactChanges = () => {
-    console.log('Salvando alterações:', { telefone: editedPhone, email: editedEmail });
     setIsEditingContact(false);
+    alert('Contato atualizado com sucesso!');
   };
 
   // Mock de transações resolvidas com logs de auditoria

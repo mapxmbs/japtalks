@@ -334,6 +334,8 @@ export function AuditoriaPanel() {
                 return (
                   <button
                     key={item.label}
+                    type="button"
+                    onClick={() => alert(`Cadastro de ${item.label} em desenvolvimento.`)}
                     className="p-6 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-dark rounded-lg transition-colors text-left group"
                   >
                     <div className="flex items-center justify-between mb-3">
@@ -345,7 +347,11 @@ export function AuditoriaPanel() {
                 );
               })}
 
-              <button className="p-6 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-dark rounded-lg transition-colors text-left group col-span-1 sm:col-span-2 lg:col-span-3">
+              <button
+                type="button"
+                onClick={() => alert('Gestão de scripts em desenvolvimento.')}
+                className="p-6 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-dark rounded-lg transition-colors text-left group col-span-1 sm:col-span-2 lg:col-span-3"
+              >
                 <div className="flex items-center justify-between mb-3">
                   <MessageSquare className="w-8 h-8" />
                   <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -428,7 +434,24 @@ export function AuditoriaPanel() {
           <div className="bg-white rounded-xl border border-japhub-gray-medium/15 overflow-hidden">
             <div className="px-6 py-4 border-b border-japhub-gray-medium/15 flex items-center justify-between">
               <h2 className="text-xl font-bold text-japhub-black">Trilha de Auditoria</h2>
-              <button className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-japhub-gray-medium/20 text-japhub-gray-dark hover:bg-japhub-gray-light/50 text-sm font-medium transition-colors">
+              <button
+                type="button"
+                onClick={() => {
+                  const rows = [
+                    ['ID', 'Usuário', 'Ação', 'Título', 'Cliente', 'Data/Hora', 'Detalhes'],
+                    ...filteredAuditLogs.map(l => [String(l.id), l.usuario, l.acao, l.titulo, l.cliente, l.dataHora, l.detalhes]),
+                  ];
+                  const csv = rows.map(r => r.join(';')).join('\n');
+                  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `auditoria-${new Date().toISOString().slice(0, 10)}.csv`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-japhub-gray-medium/20 text-japhub-gray-dark hover:bg-japhub-gray-light/50 text-sm font-medium transition-colors"
+              >
                 <Download className="w-4 h-4" />
                 Exportar
               </button>
