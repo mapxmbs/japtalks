@@ -1530,16 +1530,17 @@ export class JAPFinanceService {
       }
       
       // Validação do número do documento: obrigatório quando há fornecedor preenchido,
-      // exceto para despesa não contabilizada, RPA, ISS, ou departamentos DP Japurá/MSM e Fiscal Japurá/MSM
+      // exceto para despesa não contabilizada, RPA, ISS, ALUGUEL, ou departamentos DP Japurá/MSM e Fiscal Japurá/MSM
       if (!isDraft && !isDPJapuraGlobal && !isDPMSMGlobal && !isFiscalJapura && !isFiscalMSM) {
         const itemNormalizedForDoc = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
         const isRPAForDoc = itemNormalizedForDoc.includes('RPA');
         const isPensaoForDoc = itemNormalizedForDoc.includes('PENSAO');
         const isPhysicalPersonForDoc = isRPAForDoc || isPensaoForDoc;
         const isISSForDoc = (itemNormalizedForDoc.includes('ISS') && itemNormalizedForDoc.includes('PROPRIO')) || (itemNormalizedForDoc.includes('ISS') && itemNormalizedForDoc.includes('RETIDO'));
+        const isAluguelForDoc = itemNormalizedForDoc.includes('ALUGUEL');
         const hasSupplierForDoc = data.supplierName && typeof data.supplierName === 'string' && data.supplierName.trim().length > 0;
         
-        if (hasSupplierForDoc && (!data.documentNumber || (typeof data.documentNumber === 'string' && !data.documentNumber.trim())) && !data.isUnaccountedExpense && !isPhysicalPersonForDoc && !isISSForDoc) {
+        if (hasSupplierForDoc && (!data.documentNumber || (typeof data.documentNumber === 'string' && !data.documentNumber.trim())) && !data.isUnaccountedExpense && !isPhysicalPersonForDoc && !isISSForDoc && !isAluguelForDoc) {
           throw new Error('Número do documento é obrigatório quando há fornecedor.');
         }
       }
