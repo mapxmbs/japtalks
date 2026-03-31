@@ -8,6 +8,10 @@ import { TableEmptyState } from './TableEmptyState';
 import { TablePagination } from './TablePagination';
 import { TableExpandedRowContent } from './TableExpandedRowContent';
 import { tableChrome } from './tableChrome';
+import {
+  DEFAULT_PAYMENT_REQUEST_COLUMN_WIDTHS,
+  usePaymentRequestsColumnWidths,
+} from './usePaymentRequestsColumnWidths';
 
 interface Column {
   id: string;
@@ -17,38 +21,19 @@ interface Column {
   visible: boolean;
 }
 
-const COLUMN_WIDTHS: Record<string, string> = {
-  id: '88px',
-  requester: '200px',
-  createdAt: '118px',
-  type: '140px',
-  status: '168px',
-  amount: '124px',
-  dueDate: '124px',
-  supplier: '220px',
-  costCenter: '140px',
-  attachments: '72px',
-};
-
 const CHECK_COL = 44;
 const EXPAND_COL = 40;
 const ACTIONS_COL = 52;
 
-function parseColWidth(cssWidth: string): number {
-  const n = parseInt(cssWidth.replace('px', '').trim(), 10);
-  return Number.isFinite(n) ? n : 120;
+function columnWidthPx(
+  columnWidths: Record<string, number>,
+  columnId: string
+): number {
+  const w = columnWidths[columnId];
+  if (typeof w === 'number' && Number.isFinite(w)) return w;
+  const d = DEFAULT_PAYMENT_REQUEST_COLUMN_WIDTHS[columnId];
+  return typeof d === 'number' ? d : 120;
 }
-
-const TableColGroup = ({ visibleColumns }: { visibleColumns: Column[] }) => (
-  <colgroup>
-    <col style={{ width: CHECK_COL }} />
-    <col style={{ width: EXPAND_COL }} />
-    {visibleColumns.map((col) => (
-      <col key={col.id} style={{ width: COLUMN_WIDTHS[col.id] || '120px' }} />
-    ))}
-    <col style={{ width: ACTIONS_COL }} />
-  </colgroup>
-);
 
 interface PaymentRequestsTableProps {
   requests: PaymentRequest[];
@@ -90,6 +75,7 @@ export const PaymentRequestsTable = ({
   onLimitChange,
 }: PaymentRequestsTableProps) => {
   const [expandedRequestId, setExpandedRequestId] = useState<string | null>(null);
+  const { columnWidths, beginColumnResize } = usePaymentRequestsColumnWidths();
 
   const allSelected = requests.length > 0 && requests.every((r) => selectedIds.has(r.id));
   const someSelected = requests.some((r) => selectedIds.has(r.id));
@@ -99,10 +85,10 @@ export const PaymentRequestsTable = ({
   const minTableWidth = useMemo(() => {
     let w = CHECK_COL + EXPAND_COL + ACTIONS_COL;
     for (const col of visibleColumns) {
-      w += parseColWidth(COLUMN_WIDTHS[col.id] || '120px');
+      w += columnWidthPx(columnWidths, col.id);
     }
     return w;
-  }, [visibleColumns]);
+  }, [visibleColumns, columnWidths]);
 
   const toggleExpand = (id: string) => {
     setExpandedRequestId((prev) => (prev === id ? null : id));
@@ -119,8 +105,8 @@ export const PaymentRequestsTable = ({
   return (
     <div
       className={clsx(
-        'flex max-h-[min(72vh,880px)] min-h-[360px] flex-col overflow-hidden rounded-2xl border border-japhub-gray-light bg-white',
-        'shadow-[0_1px_3px_rgba(0,0,0,0.06)]'
+        'flex max-h-[min(72vh,880px)] min-h-[360px] flex-col overflow-hidden',
+        tableChrome.card
       )}
     >
       {/* Uma única tabela: cabeçalho e corpo compartilham colunas e scroll horizontal */}
@@ -129,7 +115,14 @@ export const PaymentRequestsTable = ({
           className="w-full border-separate border-spacing-0 font-sans"
           style={{ tableLayout: 'fixed', minWidth: minTableWidth }}
         >
-          <TableColGroup visibleColumns={visibleColumns} />
+          <colgroup>
+            <col style={{ width: CHECK_COL }} />
+            <col style={{ width: EXPAND_COL }} />
+            {visibleColumns.map((col) => (
+              <col key={col.id} style={{ width: columnWidthPx(columnWidths, col.id) }} />
+            ))}
+            <col style={{ width: ACTIONS_COL }} />
+          </colgroup>
           <thead>
             <tr>
               <th
@@ -161,6 +154,7 @@ export const PaymentRequestsTable = ({
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={onSort}
+                  onColumnResizeStart={beginColumnResize}
                 />
               ))}
               <th
