@@ -15,6 +15,7 @@ import {
   ListPaymentRequestsQuery,
 } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
@@ -519,26 +520,24 @@ export const ComplianceReviewPage = () => {
           ) : undefined
         }
       >
-        {requests.length === 0 ? (
+        {isLoading && requests.length === 0 ? (
+          <PaymentRequestCardSkeleton count={5} />
+        ) : requests.length === 0 ? (
           <EmptyState
             icon={ShieldCheck}
             title={
-              isLoading
-                ? 'Carregando'
-                : tabFilter === 'pending'
-                  ? 'Nenhuma revisão pendente'
-                  : completedListFocus === 'rejected'
-                    ? 'Nenhuma reprovação em compliance'
-                    : 'Nada na aba Concluído'
+              tabFilter === 'pending'
+                ? 'Nenhuma revisão pendente'
+                : completedListFocus === 'rejected'
+                  ? 'Nenhuma reprovação em compliance'
+                  : 'Nada na aba Concluído'
             }
             description={
-              isLoading
-                ? 'Buscando solicitações.'
-                : tabFilter === 'pending'
-                  ? 'Todas as solicitações foram revisadas ou não há itens nesta aba.'
-                  : completedListFocus === 'rejected'
-                    ? 'Não há solicitações com status reprovado em compliance no momento.'
-                    : 'Não há registros com os filtros atuais na aba Concluído.'
+              tabFilter === 'pending'
+                ? 'Todas as solicitações foram revisadas ou não há itens nesta aba.'
+                : completedListFocus === 'rejected'
+                  ? 'Não há solicitações com status reprovado em compliance no momento.'
+                  : 'Não há registros com os filtros atuais na aba Concluído.'
             }
           />
         ) : (

@@ -25,6 +25,7 @@ import {
   PaymentRequestStatus,
 } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -719,10 +720,12 @@ export const CardExpensesPage = () => {
           </section>
         }
       >
-        {requests.length === 0 ? (
+        {isLoading && requests.length === 0 ? (
+          <PaymentRequestCardSkeleton count={5} />
+        ) : requests.length === 0 ? (
           <EmptyState
             icon={CreditCard}
-            title={isLoading ? 'Carregando despesas...' : 'Nenhuma despesa de cartão encontrada'}
+            title="Nenhuma despesa de cartão encontrada"
             description={emptyDescription}
           />
         ) : (
