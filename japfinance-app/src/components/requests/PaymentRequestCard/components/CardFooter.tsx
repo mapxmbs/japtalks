@@ -99,6 +99,7 @@ export const CardFooter = memo(({
     !!onEditPayment;
 
   const attachmentsCount = request.attachments?.length ?? 0;
+  const denseFooter = viewContext === 'compliance';
 
   const menuItemClass = clsx(
     'w-full px-3 py-2 text-left text-sm font-medium flex items-center gap-2 transition-colors rounded-lg',
@@ -106,8 +107,19 @@ export const CardFooter = memo(({
   );
 
   return (
-    <footer className="flex items-center justify-between gap-4 pt-2 mt-2 border-t border-japhub-gray-light">
-      <div className={clsx('flex items-center gap-3 min-w-0 text-xs', DesignTokens.japhub.text.secondary)}>
+    <footer
+      className={clsx(
+        'flex items-center justify-between border-t border-japhub-gray-medium/15',
+        denseFooter ? 'mt-1.5 gap-2 pt-1.5' : 'mt-2 gap-4 pt-2',
+      )}
+    >
+      <div
+        className={clsx(
+          'flex min-w-0 items-center',
+          denseFooter ? 'gap-2 text-[11px]' : 'gap-3 text-xs',
+          DesignTokens.japhub.text.secondary,
+        )}
+      >
         <span className="tabular-nums font-medium">{display.createdAt}</span>
         {attachmentsCount > 0 && (
           <>

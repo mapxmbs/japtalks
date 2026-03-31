@@ -73,7 +73,8 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
   // Se estamos na tela de compliance (analista) e a solicitação foi editada,
   // mostrar uma mensagem específica para o analista
   const isComplianceView = viewContext === 'compliance';
-  
+  const dense = isComplianceView;
+
   const isRejected = request.status === 'COMPLIANCE_REJECTED';
 
   const borderColor = wasEditedAfterReview
@@ -91,7 +92,6 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
     : isRejected
       ? 'text-error-600'
       : 'text-warning-600';
-  const titleColor = 'text-japhub-gray-dark';
   const Icon = wasEditedAfterReview
     ? isComplianceView
       ? RefreshCw
@@ -117,24 +117,31 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
   return (
     <div
       className={clsx(
-        'mt-3 overflow-hidden border-t border-japhub-gray-medium/20 pt-3',
+        'overflow-hidden border-t border-japhub-gray-medium/20',
+        dense ? 'mt-2 pt-2' : 'mt-3 pt-3',
         complianceCardFrame,
         'border-l-4 shadow-sm',
         borderColor
       )}
     >
-      <div className={clsx('h-1 w-full', accentBar)} aria-hidden />
-      <div className="space-y-4 p-4">
-        <div className="flex items-start gap-3">
+      <div className={clsx(dense ? 'h-0.5' : 'h-1', 'w-full', accentBar)} aria-hidden />
+      <div className={clsx(dense ? 'space-y-2 p-2.5' : 'space-y-4 p-4')}>
+        <div className={clsx('flex items-start', dense ? 'gap-2' : 'gap-3')}>
           <span
             className={clsx(
-              'flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light ring-1 ring-japhub-gray-medium/15'
+              'flex flex-shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light ring-1 ring-japhub-gray-medium/15',
+              dense ? 'h-8 w-8' : 'h-9 w-9'
             )}
           >
-            <Icon className={clsx('h-5 w-5', iconColor)} strokeWidth={2} />
+            <Icon className={clsx(dense ? 'h-4 w-4' : 'h-5 w-5', iconColor)} strokeWidth={2} />
           </span>
           <div className="min-w-0 flex-1">
-            <h4 className={clsx('text-sm font-semibold leading-snug', titleColor)}>
+            <h4
+              className={clsx(
+                'font-semibold leading-snug text-japhub-gray-dark',
+                dense ? 'text-xs' : 'text-sm',
+              )}
+            >
               {wasEditedAfterReview
                 ? isComplianceView
                   ? 'Reeditada — verificar correções'
@@ -155,9 +162,16 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
           </div>
         </div>
 
-        <div className={clsx(compliancePanelMuted, '!p-3')}>
-          <p className="mb-2 text-xs font-semibold text-japhub-gray-dark">Checklist</p>
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <div className={clsx(compliancePanelMuted, dense ? '!p-2' : '!p-3')}>
+          <p
+            className={clsx(
+              'font-semibold text-japhub-gray-dark',
+              dense ? 'mb-1 text-[11px] uppercase tracking-wide' : 'mb-2 text-xs',
+            )}
+          >
+            Checklist
+          </p>
+          <div className={clsx('grid grid-cols-1 md:grid-cols-2', dense ? 'gap-1' : 'gap-2')}>
             {CHECKLIST_ITEMS.map((item) => {
               const isChecked = lastReview[item.field] === true;
               const isUnchecked = lastReview[item.field] === false;
@@ -165,14 +179,17 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
               return (
                 <div
                   key={item.field}
-                  className="flex items-center gap-2 rounded-md border border-japhub-gray-medium/15 bg-white/80 px-2.5 py-1.5 text-sm"
+                  className={clsx(
+                    'flex items-center gap-1.5 rounded-md border border-japhub-gray-medium/15 bg-white/80 text-japhub-gray-dark',
+                    dense ? 'px-2 py-1 text-xs' : 'px-2.5 py-1.5 text-sm',
+                  )}
                 >
                   {isChecked ? (
-                    <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-success-600" />
+                    <CheckCircle2 className={clsx('flex-shrink-0 text-success-600', dense ? 'h-3.5 w-3.5' : 'h-4 w-4')} />
                   ) : isUnchecked ? (
-                    <XCircle className="h-4 w-4 flex-shrink-0 text-error-600" />
+                    <XCircle className={clsx('flex-shrink-0 text-error-600', dense ? 'h-3.5 w-3.5' : 'h-4 w-4')} />
                   ) : (
-                    <Circle className="h-4 w-4 flex-shrink-0 text-japhub-gray-medium/60" />
+                    <Circle className={clsx('flex-shrink-0 text-japhub-gray-medium/60', dense ? 'h-3.5 w-3.5' : 'h-4 w-4')} />
                   )}
                   <span
                     className={
@@ -199,8 +216,9 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
             </div>
             <div
               className={clsx(
-                'whitespace-pre-wrap rounded-lg border bg-white p-3 text-sm text-japhub-gray-dark',
-                isRejected ? 'border-error-200/80' : 'border-japhub-gray-medium/25'
+                'whitespace-pre-wrap rounded-lg border bg-white text-japhub-gray-dark',
+                dense ? 'p-2 text-xs' : 'p-3 text-sm',
+                isRejected ? 'border-error-200/80' : 'border-japhub-gray-medium/25',
               )}
             >
               {notes}
@@ -223,12 +241,12 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
             <p className="mb-2 text-xs font-medium text-japhub-gray-dark">Ação necessária</p>
             <Button
               variant="primary"
-              size="md"
+              size={dense ? 'sm' : 'md'}
               onClick={onEdit}
               className="w-full font-semibold"
               aria-label="Editar solicitação para corrigir itens pendentes"
             >
-              <Edit className="h-5 w-5" />
+              <Edit className={dense ? 'h-4 w-4' : 'h-5 w-5'} />
               Editar solicitação
             </Button>
           </div>
@@ -237,7 +255,12 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
         {wasEditedAfterReview ? (
           <div className="border-t border-japhub-gray-medium/15 pt-3">
             {isComplianceView ? (
-              <div className="flex items-start gap-3 rounded-lg border border-info-200/80 bg-info-50/50 p-3">
+              <div
+                className={clsx(
+                  'flex items-start rounded-lg border border-info-200/80 bg-info-50/50',
+                  dense ? 'gap-2 p-2' : 'gap-3 p-3',
+                )}
+              >
                 <RefreshCw className="mt-0.5 h-4 w-4 flex-shrink-0 text-info-600" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold text-info-900">Solicitação editada pelo solicitante</p>
@@ -247,7 +270,12 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
                 </div>
               </div>
             ) : (
-              <div className="flex items-start gap-3 rounded-lg border border-success-200/80 bg-success-50/40 p-3">
+              <div
+                className={clsx(
+                  'flex items-start rounded-lg border border-success-200/80 bg-success-50/40',
+                  dense ? 'gap-2 p-2' : 'gap-3 p-3',
+                )}
+              >
                 <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-success-600" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold text-success-900">Correção enviada</p>
@@ -261,7 +289,12 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
         ) : (
           !isComplianceView && (
             <div className="border-t border-japhub-gray-medium/15 pt-3">
-              <div className="flex items-start gap-3 rounded-lg border border-japhub-gray-medium/25 bg-japhub-gray-light/60 p-3">
+              <div
+                className={clsx(
+                  'flex items-start rounded-lg border border-japhub-gray-medium/25 bg-japhub-gray-light/60',
+                  dense ? 'gap-2 p-2' : 'gap-3 p-3',
+                )}
+              >
                 <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-japhub-gray-dark" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold text-japhub-gray-dark">Como corrigir</p>

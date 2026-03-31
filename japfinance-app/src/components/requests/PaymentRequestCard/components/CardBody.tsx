@@ -30,9 +30,11 @@ interface CardBodyProps {
   onEdit?: () => void;
 }
 
-const pillClass = 'inline-flex items-center rounded-md bg-japhub-gray-light px-2 py-0.5 text-xs font-medium text-japhub-gray-medium truncate max-w-[180px]';
-
 export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBodyProps) => {
+  const dense = viewContext === 'compliance';
+  const pillClass = dense
+    ? 'inline-flex max-w-[160px] items-center truncate rounded bg-japhub-gray-light px-1.5 py-0.5 text-[11px] font-medium text-japhub-gray-medium'
+    : 'inline-flex max-w-[180px] items-center truncate rounded-md bg-japhub-gray-light px-2 py-0.5 text-xs font-medium text-japhub-gray-medium';
   const [showInstallments, setShowInstallments] = useState(false);
   const installmentInfo = useInstallmentInfo(request);
 
@@ -60,7 +62,7 @@ export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBod
   return (
     <section className="flex-1 min-w-0">
       {pills.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className={clsx('flex flex-wrap items-center', dense ? 'gap-1' : 'gap-1.5')}>
           {pills.map((pill, i) => (
             <span key={i} className={pillClass} title={pill}>
               {pill}
@@ -70,8 +72,13 @@ export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBod
       )}
 
       {installmentInfo && installmentInfo.total > 1 && (
-        <div className="flex items-center gap-3 mt-2 pt-2 border-t border-japhub-gray-light">
-          <CreditCard className="h-4 w-4 text-info-500 flex-shrink-0" />
+        <div
+          className={clsx(
+            'flex items-center border-t border-japhub-gray-medium/15',
+            dense ? 'mt-1.5 gap-2 pt-1.5' : 'mt-2 gap-3 pt-2',
+          )}
+        >
+          <CreditCard className={clsx('flex-shrink-0 text-info-500', dense ? 'h-3.5 w-3.5' : 'h-4 w-4')} />
           <span className={clsx(DesignTokens.typography.bodySmall, 'font-semibold', DesignTokens.japhub.text.primary)}>
             {installmentInfo.paid}/{installmentInfo.total} parcelas
           </span>

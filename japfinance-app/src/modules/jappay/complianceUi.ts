@@ -25,7 +25,3 @@ export const complianceLabel = clsx(
   'font-medium text-japhub-gray-dark'
 );
 
-export const complianceListShell = clsx(
-  'rounded-2xl border border-japhub-gray-medium/20 bg-japhub-gray-light/40 p-3 sm:p-4 space-y-3',
-  'shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]'
-);

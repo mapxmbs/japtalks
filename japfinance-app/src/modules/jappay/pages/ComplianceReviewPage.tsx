@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -7,7 +7,6 @@ import clsx from 'clsx';
 import { PageToolbar, DesignTokens } from '@japhub/shared';
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { formatDateLocal } from '../../../utils/transformers';
-import { useModulePermissions } from '../../../contexts/ModulePermissionContext';
 import {
   ComplianceReviewPayload,
   PaymentComplianceStatus,
@@ -26,13 +25,7 @@ import { CardPagination } from '../../../components/ui/CardPagination';
 import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
 import { ReportGenerator } from '../../../components/reports/ReportGenerator';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
-import {
-  complianceInput,
-  complianceLabel,
-  complianceListShell,
-  compliancePanel,
-  compliancePanelMuted,
-} from '../complianceUi';
+import { complianceInput, complianceLabel, compliancePanel, compliancePanelMuted } from '../complianceUi';
 
 const TARGET_STATUSES: PaymentRequestStatus[] = [
   'COMPLIANCE_PENDING',
@@ -379,7 +372,7 @@ export const ComplianceReviewPage = () => {
   }, [summaryData]);
 
   return (
-    <div className="space-y-6">
+    <div className={clsx('space-y-5', DesignTokens.typography.body, 'text-japhub-gray-dark antialiased')}>
       <PageToolbar
         filters={complianceTabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
         activeFilter={tabFilter}
@@ -422,24 +415,27 @@ export const ComplianceReviewPage = () => {
         onClose={() => setShowAdvancedFilters(false)}
       />
 
-      <section className="grid gap-3 sm:gap-4 md:grid-cols-3">
+      <section className="grid gap-2 sm:grid-cols-3 sm:gap-3">
         <MetricCard
+          layout="compact"
           title="Revisões pendentes"
           value={`${summary.pending}`}
-          caption="Solicitações aguardando checklist de compliance."
-          icon={<ShieldCheck className="h-8 w-8" />}
+          caption="Aguardando checklist."
+          icon={<ShieldCheck className="h-5 w-5" strokeWidth={2} />}
         />
         <MetricCard
+          layout="compact"
           title="Aguardando programação"
           value={`${summary.awaitingSchedule}`}
-          caption="Solicitações aprovadas em compliance aguardando etapa de pagamento."
-          icon={<FileCheck2 className="h-8 w-8" />}
+          caption="Aprovadas em compliance."
+          icon={<FileCheck2 className="h-5 w-5" strokeWidth={2} />}
         />
         <MetricCard
+          layout="compact"
           title="Checklist crítico"
           value={`${summary.rejected}`}
-          caption="Solicitações com não conformidades ou pendências severas."
-          icon={<AlertTriangle className="h-8 w-8" />}
+          caption="Reprovadas / não conformes."
+          icon={<AlertTriangle className="h-5 w-5" strokeWidth={2} />}
         />
       </section>
 
@@ -471,26 +467,31 @@ export const ComplianceReviewPage = () => {
           Atualizando lista…
         </div>
       )}
-      <div className={clsx(complianceListShell, isLoading && 'pointer-events-none opacity-50')}>
+      <div
+        className={clsx(
+          'flex flex-col gap-2',
+          isLoading && requests.length > 0 && 'pointer-events-none opacity-50'
+        )}
+      >
         {sortedRequests.map((request) => {
           const isExpanded = expandedCards.has(request.id);
           return (
-              <PaymentRequestCard
-                key={request.id}
-                request={request}
-                expanded={isExpanded}
-                onToggle={() => {
-                  setExpandedCards((prev) => {
-                    const next = new Set(prev);
-                    if (next.has(request.id)) next.delete(request.id);
-                    else next.add(request.id);
-                    return next;
-                  });
-                }}
-                onCompliance={openComplianceModal}
-                onOpenDetails={() => setSelectedRequestForDetails(request)}
-                viewContext="compliance"
-              />
+            <PaymentRequestCard
+              key={request.id}
+              request={request}
+              expanded={isExpanded}
+              onToggle={() => {
+                setExpandedCards((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(request.id)) next.delete(request.id);
+                  else next.add(request.id);
+                  return next;
+                });
+              }}
+              onCompliance={openComplianceModal}
+              onOpenDetails={() => setSelectedRequestForDetails(request)}
+              viewContext="compliance"
+            />
           );
         })}
       </div>

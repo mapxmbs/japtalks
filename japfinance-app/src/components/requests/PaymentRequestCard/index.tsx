@@ -132,6 +132,9 @@ const PaymentRequestCardComponent = ({
 
   const attachmentsCount = request.attachments?.length ?? 0;
 
+  /** Fila de compliance: cartões mais baixos e tipografia alinhada ao DS */
+  const dense = viewContext === 'compliance';
+
   const handleCardClick = useCallback((e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
     if (target.closest('button') || target.closest('a') || target.closest('[role="menu"]')) {
@@ -143,54 +146,83 @@ const PaymentRequestCardComponent = ({
   return (
     <article
       className={clsx(
-        'rounded-xl bg-white border-l-[3px] cursor-pointer',
-        'transition-all duration-200',
-        expanded
-          ? 'shadow-card-hover ring-1 ring-japhub-gray-light/60'
-          : 'shadow-card hover:shadow-card-hover',
+        'cursor-pointer bg-white transition-all duration-200',
+        dense ? 'rounded-lg border-l-2 shadow-sm' : 'rounded-xl border-l-[3px] shadow-card',
+        dense
+          ? expanded
+            ? 'ring-1 ring-japhub-gray-medium/20 shadow-md'
+            : 'hover:shadow'
+          : expanded
+            ? 'shadow-card-hover ring-1 ring-japhub-gray-light/60'
+            : 'hover:shadow-card-hover',
         borderColor,
       )}
       role="article"
       aria-labelledby={`request-${request.id}-title`}
       onClick={handleCardClick}
     >
-      <div className="px-3 py-2.5">
+      <div className={clsx(dense ? 'px-2.5 py-2' : 'px-3 py-2.5')}>
         {/* Linha 1: Status + Código + Tags + Valor */}
-        <div className="flex items-center justify-between gap-2 mb-1">
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <StatusBadge value={displayStatus} size="md" />
+        <div className={clsx('flex items-center justify-between gap-2', dense ? 'mb-0.5' : 'mb-1')}>
+          <div className={clsx('flex min-w-0 flex-1 items-center', dense ? 'gap-1.5' : 'gap-2')}>
+            <StatusBadge value={displayStatus} size={dense ? 'sm' : 'md'} />
             {urgency && (
-              <span className={clsx(
-                'inline-flex items-center gap-0.5 rounded px-2 py-0.5 text-xs font-medium border',
-                urgency.className,
-              )}>
+              <span
+                className={clsx(
+                  'inline-flex items-center gap-0.5 rounded border font-medium',
+                  dense ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-0.5 text-xs',
+                  urgency.className,
+                )}
+              >
                 {urgency.label}
               </span>
             )}
             {request.isUnplannedExpense && (
-              <span className="inline-flex items-center gap-0.5 rounded px-2 py-0.5 text-xs font-medium border bg-warning-50/60 text-warning-700 border-warning-200/80">
+              <span
+                className={clsx(
+                  'inline-flex items-center gap-0.5 rounded border border-warning-200/80 bg-warning-50/60 font-medium text-warning-700',
+                  dense ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-0.5 text-xs',
+                )}
+              >
                 <AlertCircle className="h-3 w-3" />
                 N/P
               </span>
             )}
             {request.invoiceLaunched && (
-              <span className="inline-flex items-center gap-0.5 rounded px-2 py-0.5 text-xs font-medium border bg-success-50/60 text-success-700 border-success-200/80">
+              <span
+                className={clsx(
+                  'inline-flex items-center gap-0.5 rounded border border-success-200/80 bg-success-50/60 font-medium text-success-700',
+                  dense ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-0.5 text-xs',
+                )}
+              >
                 <FileCheck className="h-3 w-3" />
                 NF
               </span>
             )}
-            <span className="font-sans tabular-nums text-xs text-japhub-gray-medium/70 flex-shrink-0">
+            <span
+              className={clsx(
+                'flex-shrink-0 font-sans tabular-nums text-japhub-gray-medium/70',
+                dense ? 'text-[11px]' : 'text-xs',
+              )}
+            >
               #{request.id.slice(-6).toUpperCase()}
             </span>
           </div>
 
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <span className={clsx('text-base font-bold tabular-nums', DesignTokens.japhub.text.primary)}>
+          <div className={clsx('flex flex-shrink-0 items-center', dense ? 'gap-1.5' : 'gap-2')}>
+            <span
+              className={clsx(
+                'font-sans font-bold tabular-nums',
+                dense ? 'text-sm' : 'text-base',
+                DesignTokens.japhub.text.primary,
+              )}
+            >
               {display.amount}
             </span>
             <ChevronDown
               className={clsx(
-                'h-4 w-4 transition-transform duration-200',
+                'transition-transform duration-200',
+                dense ? 'h-3.5 w-3.5' : 'h-4 w-4',
                 expanded ? 'rotate-180 text-japhub-gray-dark' : 'text-japhub-gray-medium/70',
               )}
               strokeWidth={2}
@@ -200,7 +232,10 @@ const PaymentRequestCardComponent = ({
 
         {/* Linha 2: Item name */}
         <h3
-          className={clsx('font-sans text-sm font-semibold truncate leading-snug', DesignTokens.japhub.text.primary)}
+          className={clsx(
+            'truncate font-sans font-semibold leading-snug text-japhub-gray-dark',
+            dense ? 'text-xs' : 'text-sm',
+          )}
           title={itemName}
           id={`request-${request.id}-title`}
         >
@@ -208,7 +243,12 @@ const PaymentRequestCardComponent = ({
         </h3>
 
         {/* Linha 3: Metadata compacta */}
-        <div className={clsx('flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 leading-tight', DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
+        <div
+          className={clsx(
+            'mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-tight text-japhub-gray-medium',
+            dense ? 'text-xs' : DesignTokens.typography.bodySmall,
+          )}
+        >
           {supplierLabel && (
             <span className="inline-flex items-center gap-1 truncate max-w-[200px]" title={supplierLabel}>
               <Building2 className="h-3 w-3 flex-shrink-0 text-japhub-gray-medium/70" />
@@ -243,8 +283,13 @@ const PaymentRequestCardComponent = ({
 
       {/* Conteúdo expandido */}
       {expanded && (
-        <div className="border-t border-japhub-gray-light px-3 pb-2.5 pt-2 animate-fade-in">
-          <div className="flex flex-col gap-2">
+        <div
+          className={clsx(
+            'animate-fade-in border-t border-japhub-gray-medium/15',
+            dense ? 'px-2.5 pb-2 pt-1.5' : 'px-3 pb-2.5 pt-2',
+          )}
+        >
+          <div className={clsx('flex flex-col', dense ? 'gap-1.5' : 'gap-2')}>
             <CardBody
               request={request}
               display={display}
