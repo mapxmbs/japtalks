@@ -369,22 +369,22 @@ export function AuditoriaPanel() {
         <div className="space-y-6">
           {/* KPIs */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
+            <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-all duration-200">
               <p className="text-sm text-japhub-gray-medium mb-1">Operações Auditadas</p>
               <p className="text-2xl font-bold text-japhub-black">1.247</p>
               <p className="text-xs text-japhub-gray-medium mt-1">Últimos 30 dias</p>
             </div>
-            <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
+            <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-all duration-200">
               <p className="text-sm text-japhub-gray-medium mb-1">Conformidade</p>
               <p className="text-2xl font-bold text-japhub-black">94%</p>
               <p className="text-xs text-japhub-gray-medium mt-1">Score de conformidade</p>
             </div>
-            <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
+            <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-all duration-200">
               <p className="text-sm text-japhub-gray-medium mb-1">Usuários Ativos</p>
               <p className="text-2xl font-bold text-japhub-black">23</p>
               <p className="text-xs text-japhub-gray-medium mt-1">Com ações no período</p>
             </div>
-            <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
+            <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-all duration-200">
               <p className="text-sm text-japhub-gray-medium mb-1">Alertas Pendentes</p>
               <p className="text-2xl font-bold text-japhub-black">7</p>
               <p className="text-xs text-japhub-gray-medium mt-1">Requerem revisão</p>

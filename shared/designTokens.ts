@@ -238,7 +238,7 @@ export const DesignTokens = {
     pillsRow: 'flex min-h-10 w-max min-w-0 items-center gap-2',
     pill: 'flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg transition-[background-color,color,box-shadow,transform] duration-200 text-sm font-medium active:scale-[0.98] outline-none ring-0',
     pillActive: 'bg-zinc-900 text-white',
-    pillInactive: 'bg-zinc-100 border-0 text-zinc-900 hover:bg-zinc-200/70',
+    pillInactive: 'bg-white border border-zinc-200 text-zinc-900 hover:border-zinc-300',
     /** @deprecated use trailCluster — mantido para compat se algum import externo referenciar */
     controlsRow: 'flex flex-col sm:flex-row items-stretch sm:items-center gap-2',
     trailCluster: 'flex shrink-0 flex-wrap items-center gap-2 border-l border-zinc-200/90 pl-2 sm:flex-nowrap sm:pl-3',
@@ -251,7 +251,7 @@ export const DesignTokens = {
     toolbarSearchInput:
       'box-border h-10 min-h-10 w-full min-w-0 rounded-lg border-0 bg-zinc-100 pl-10 pr-3 py-0 text-sm font-medium leading-5 text-zinc-900 placeholder:text-zinc-400 shadow-none transition-colors focus:border-0 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-300/70',
     iconBtn:
-      'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-100 text-zinc-600 transition-[background-color,color,transform] duration-200 hover:bg-zinc-200/80 active:scale-[0.98] outline-none ring-0',
+      'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-[background-color,color,transform] duration-200 hover:border-zinc-300 active:scale-[0.98] outline-none ring-0',
     iconBtnPrimary:
       'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-900 text-white transition-[background-color,color,transform] duration-200 hover:bg-zinc-800 active:scale-[0.98] outline-none ring-0',
     viewSegment: 'flex h-10 items-stretch overflow-hidden rounded-xl border-0 bg-zinc-100 px-1',

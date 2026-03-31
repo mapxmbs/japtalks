@@ -88,7 +88,7 @@ const MOCK_COBRADORES: CobradorResumoItem[] = [
 
 function ChartSkeleton() {
   return (
-    <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200 animate-pulse">
+    <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-all duration-200 animate-pulse">
       <div className="h-4 bg-japhub-gray-light rounded w-1/3 mb-2" />
       <div className="h-3 bg-japhub-gray-light rounded w-1/2 mb-4" />
       <div className="h-[220px] bg-japhub-gray-light rounded" />
@@ -289,7 +289,7 @@ export function AdminDashboard() {
             { label: 'Títulos pagos', value: stats?.totalTitulosPagos ?? 0, icon: CheckCircle, iconColor: 'text-success-700', iconBg: 'bg-success-50' },
             { label: 'Taxa promessas', value: `${taxaCumprimento}%`, icon: Target, iconColor: taxaCumprimento >= 70 ? 'text-success-700' : 'text-warning-700', iconBg: taxaCumprimento >= 70 ? 'bg-success-50' : 'bg-warning-50' },
           ].map((kpi) => (
-            <div key={kpi.label} className="flex items-center gap-3 rounded-xl border border-japhub-gray-medium/15 bg-white p-3 hover:border-japhub-gray-medium/30 transition-all duration-200">
+            <div key={kpi.label} className="flex items-center gap-3 rounded-xl border border-japhub-gray-medium/15 bg-white p-3 transition-all duration-200">
               <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${kpi.iconBg}`}>
                 <kpi.icon className={`w-4 h-4 ${kpi.iconColor}`} strokeWidth={1.5} />
               </div>
@@ -310,7 +310,7 @@ export function AdminDashboard() {
           ) : (
             <>
               {/* Inadimplência por Prazo */}
-              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
+              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-all duration-200">
                 <h3 className="text-base font-semibold text-japhub-black">Inadimplência por Prazo</h3>
                 <p className="text-sm text-japhub-gray-medium mb-3">Valores vencidos por faixa de dias</p>
                 <div className="flex items-center gap-6">
@@ -348,7 +348,7 @@ export function AdminDashboard() {
               </div>
 
               {/* Recuperação do mês */}
-              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
+              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-all duration-200">
                 <h3 className="text-base font-semibold text-japhub-black">Recuperação Mensal</h3>
                 <p className="text-sm text-japhub-gray-medium mb-3">Previsto vs realizado por semana</p>
                 <ResponsiveContainer width="100%" height={220}>
@@ -365,7 +365,7 @@ export function AdminDashboard() {
               </div>
 
               {/* Promessas */}
-              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
+              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-all duration-200">
                 <h3 className="text-base font-semibold text-japhub-black">Promessas de Pagamento</h3>
                 <p className="text-sm text-japhub-gray-medium mb-3">Cumpridas vs quebradas</p>
                 <div className="flex items-center gap-6">
@@ -419,7 +419,7 @@ export function AdminDashboard() {
               </div>
 
               {/* Desempenho dos Cobradores */}
-              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
+              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-all duration-200">
                 <h3 className="text-base font-semibold text-japhub-black">Desempenho dos Cobradores</h3>
                 <p className="text-sm text-japhub-gray-medium mb-3">Top 5 — % da meta atingida</p>
                 {cobradoresChartData.length > 0 ? (

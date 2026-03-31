@@ -66,8 +66,7 @@ export const MetricCard = ({
     'flex min-w-0 flex-col overflow-hidden',
     layout === 'default' ? 'p-5' : 'p-4',
     interactive &&
-      'cursor-pointer text-left hover:border-japhub-gray-medium/30 hover:bg-japhub-gray-light/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1',
-    !interactive && 'hover:bg-japhub-gray-light/20',
+      'cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1',
     className,
   );
 
