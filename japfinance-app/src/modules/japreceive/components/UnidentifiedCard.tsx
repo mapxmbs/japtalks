@@ -504,7 +504,7 @@ export function UnidentifiedCard() {
                       </div>
                       <button
                         onClick={() => openSimilarTitles(transaction)}
-                        className="px-4 py-2 h-11 bg-error-600 hover:bg-error-700 text-white rounded-lg transition-colors"
+                        className="px-4 py-2 h-10 bg-error-600 hover:bg-error-700 text-white rounded-lg transition-colors"
                       >
                         Ver Títulos Semelhantes
                       </button>
@@ -600,7 +600,7 @@ export function UnidentifiedCard() {
                 <div className="bg-japhub-gray-light border-t border-japhub-gray-light p-6 flex items-center justify-start gap-4 rounded-b-xl">
                   <button
                     onClick={() => setShowSimilarTitlesModal(false)}
-                    className="px-6 py-3 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black font-semibold transition-colors flex items-center gap-2"
+                    className="px-6 py-3 h-10 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black font-semibold transition-colors flex items-center gap-2"
                   >
                     <ArrowLeft className="w-5 h-5" />
                     Voltar
@@ -693,7 +693,7 @@ export function UnidentifiedCard() {
                       {!isEditingContact ? (
                         <button
                           onClick={() => setIsEditingContact(true)}
-                          className="px-4 py-2 h-11 bg-success-600 hover:bg-success-700 text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+                          className="px-4 py-2 h-10 bg-success-600 hover:bg-success-700 text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
                         >
                           <Edit2 className="w-4 h-4" />
                           Editar
@@ -702,7 +702,7 @@ export function UnidentifiedCard() {
                         <div className="flex gap-2">
                           <button
                             onClick={saveContactChanges}
-                            className="px-4 py-2 h-11 bg-success-600 hover:bg-success-700 text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+                            className="px-4 py-2 h-10 bg-success-600 hover:bg-success-700 text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
                           >
                             <Save className="w-4 h-4" />
                             Salvar
@@ -713,7 +713,7 @@ export function UnidentifiedCard() {
                               setEditedPhone(selectedTitle.telefone || '');
                               setEditedEmail(selectedTitle.email || '');
                             }}
-                            className="px-4 py-2 h-11 bg-japhub-gray-medium hover:bg-japhub-black text-white rounded-lg transition-colors text-sm font-medium"
+                            className="px-4 py-2 h-10 bg-japhub-gray-medium hover:bg-japhub-black text-white rounded-lg transition-colors text-sm font-medium"
                           >
                             Cancelar
                           </button>
@@ -730,7 +730,7 @@ export function UnidentifiedCard() {
                             type="text"
                             value={editedPhone}
                             onChange={(e) => setEditedPhone(e.target.value)}
-                            className="w-full px-3 py-2 h-11 border border-success-300 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 text-sm"
+                            className="w-full px-3 py-2 h-10 border border-success-300 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 text-sm"
                             placeholder="(00) 00000-0000"
                           />
                         )}
@@ -744,7 +744,7 @@ export function UnidentifiedCard() {
                             type="email"
                             value={editedEmail}
                             onChange={(e) => setEditedEmail(e.target.value)}
-                            className="w-full px-3 py-2 h-11 border border-success-300 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 text-sm"
+                            className="w-full px-3 py-2 h-10 border border-success-300 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 text-sm"
                             placeholder="email@exemplo.com"
                           />
                         )}
@@ -757,7 +757,7 @@ export function UnidentifiedCard() {
                 <div className="bg-japhub-gray-light border-t border-japhub-gray-light p-6 rounded-b-xl flex justify-end">
                   <button
                     onClick={() => setShowTitleDetailsModal(false)}
-                    className="px-6 py-3 h-11 bg-japhub-gray-dark hover:bg-japhub-black text-white rounded-lg transition-colors font-medium"
+                    className="px-6 py-3 h-10 bg-japhub-gray-dark hover:bg-japhub-black text-white rounded-lg transition-colors font-medium"
                   >
                     Fechar
                   </button>
@@ -836,7 +836,7 @@ export function UnidentifiedCard() {
 
                             <button
                               onClick={() => setSelectedResolvedTransaction(transaction)}
-                              className="px-4 py-2 h-11 bg-success-600 hover:bg-success-700 text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+                              className="px-4 py-2 h-10 bg-success-600 hover:bg-success-700 text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
                             >
                               <Eye className="w-4 h-4" />
                               Ver Detalhes
@@ -991,7 +991,7 @@ export function UnidentifiedCard() {
                 <div className="bg-japhub-gray-light border-t border-japhub-gray-light p-6 rounded-b-xl flex justify-end">
                   <button
                     onClick={() => setSelectedResolvedTransaction(null)}
-                    className="px-6 py-3 h-11 bg-japhub-gray-dark hover:bg-japhub-black text-white rounded-lg transition-colors font-medium"
+                    className="px-6 py-3 h-10 bg-japhub-gray-dark hover:bg-japhub-black text-white rounded-lg transition-colors font-medium"
                   >
                     Fechar
                   </button>
@@ -1068,7 +1068,7 @@ export function UnidentifiedCard() {
                   <div className="mt-6 flex justify-end">
                     <button
                       onClick={() => setShowUnidentifiedModal(false)}
-                      className="px-6 py-2 h-11 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-japhub-gray-light font-medium transition-colors"
+                      className="px-6 py-2 h-10 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-japhub-gray-light font-medium transition-colors"
                     >
                       Fechar
                     </button>
