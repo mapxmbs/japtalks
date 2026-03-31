@@ -1183,6 +1183,9 @@ export const PaymentRequestsPage = () => {
         }
       }
 
+      // Campos extras do formulário sem tipagem completa no tipo do payload
+      const payloadAny = payload as any;
+
       // Validar guias de ISS se item for ISS (próprio, retido ou genérico com tipo selecionado)
       const itemNormalizedForISS = payload.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
       const hasISSForISS = /\bISS\b/.test(itemNormalizedForISS);
@@ -1421,7 +1424,6 @@ export const PaymentRequestsPage = () => {
       }
       
       // Extrair valores de isAlreadyPaid e executedDate do payload (que pode não ter tipagem completa)
-      const payloadAny = payload as any;
       const isAlreadyPaidValue = payloadAny.isAlreadyPaid || false;
       const executedDateValue = isAlreadyPaidValue && payloadAny.executedDate ? new Date(payloadAny.executedDate).toISOString() : undefined;
       
