@@ -4,6 +4,7 @@ import {
   TrendingUp,
   CheckCircle,
   AlertCircle,
+  ArrowLeft,
   Bell,
   Phone,
   MessageSquare,
@@ -16,6 +17,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { PageToolbar } from '@japhub/shared';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { JAPRECEIVE_PAGE_BG } from '../theme';
@@ -31,6 +33,8 @@ import type {
 } from '../../../services/japreceive/types';
 import { FilaCompactListRow } from './FilaCompactListRow';
 import { GoToHistoricoDetalheModalBody } from './GoToHistoricoDetalheModalBody';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { jappayMetricGrid4, jappayMetricCardClass } from '../../jappay/jappayUi';
 
 // --- Tipos (design Cobrança Manual Interface) ---
 export interface CobrancaFila {
@@ -217,6 +221,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
   const [loadingRevisitas, setLoadingRevisitas] = useState(false);
   const [erroRevisitas, setErroRevisitas] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'cobrancas' | 'ligacoes' | 'historico' | 'revisitas'>('cobrancas');
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     japreceiveApi
@@ -333,6 +338,27 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
   const cobrancasRealizadas = historicos.filter((h) => ['Pago', 'Negativado', 'Juridico', 'PAGO', 'CANCELADO', 'RENEGOCIADO'].includes(h.statusCobranca)).length;
   const cobrancasPendentes = cobrancas.length;
   const notificacoesReativas = ligacoesReativas.filter((l) => l.status === 'pendente').length;
+
+  const toolbarFilters = [
+    { id: 'cobrancas', label: 'Cobranças', icon: FileText },
+    { id: 'ligacoes', label: 'Ligações Reativas', icon: Bell, badge: notificacoesReativas || undefined },
+    { id: 'historico', label: 'Histórico', icon: History },
+    { id: 'revisitas', label: 'Revisitas', icon: RotateCcw, badge: revisitas.length || undefined },
+  ];
+
+  const sq = search.toLowerCase();
+  const filteredCobrancas = sq
+    ? cobrancas.filter((c) => c.cliente.toLowerCase().includes(sq) || c.empresa.toLowerCase().includes(sq) || (c.doc ?? '').toLowerCase().includes(sq))
+    : cobrancas;
+  const filteredLigacoes = sq
+    ? ligacoesReativas.filter((l) => l.cliente.toLowerCase().includes(sq) || (l.doc ?? '').toLowerCase().includes(sq) || l.descricao.toLowerCase().includes(sq))
+    : ligacoesReativas;
+  const filteredHistoricos = sq
+    ? historicos.filter((h) => h.cliente.toLowerCase().includes(sq) || (h.empresa ?? '').toLowerCase().includes(sq))
+    : historicos;
+  const filteredRevisitas = sq
+    ? revisitas.filter((r) => r.cliente.toLowerCase().includes(sq) || r.empresa.toLowerCase().includes(sq))
+    : revisitas;
 
   const handleOpenResumo = (tipo: 'semanais' | 'resgatar' | 'realizadas' | 'pendentes') => {
     setResumoTipo(tipo);
@@ -500,139 +526,93 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
   };
 
   return (
-    <div
-      className={`${palette.bg} ${
-        compactTop
-          ? 'pt-2 sm:pt-3 pb-4 sm:pb-6 lg:pb-6 px-4 sm:px-6 lg:px-6'
-          : 'p-4 sm:p-6 lg:p-6'
-      }`}
+    <JappayPageScaffold
+      className={JAPRECEIVE_PAGE_BG}
+      toolbar={
+        <PageToolbar
+          leadingSlot={
+            <button
+              type="button"
+              onClick={onBack}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-japhub-gray-dark hover:bg-japhub-gray-light"
+              aria-label="Voltar"
+            >
+              <ArrowLeft className="size-5" />
+            </button>
+          }
+          filters={toolbarFilters}
+          activeFilter={activeTab}
+          onFilterChange={(id) => setActiveTab(id as typeof activeTab)}
+          searchPlaceholder="Buscar cliente..."
+          searchValue={search}
+          onSearchChange={setSearch}
+        />
+      }
+      metrics={
+        <section className={jappayMetricGrid4}>
+          <button
+            type="button"
+            onClick={() => handleOpenResumo('semanais')}
+            className={`${jappayMetricCardClass} ${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}
+          >
+            <div className="flex items-start gap-3 sm:gap-4">
+              <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
+                <FileText className="size-4 sm:size-5 text-white" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className={`text-sm ${palette.muted}`}>Cobranças Semanais</p>
+                <p className="text-xl font-semibold text-japhub-black mt-1">{cobrancas.length}</p>
+              </div>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleOpenResumo('resgatar')}
+            className={`${jappayMetricCardClass} ${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}
+          >
+            <div className="flex items-start gap-3 sm:gap-4">
+              <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
+                <TrendingUp className="size-4 sm:size-5 text-white" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className={`text-sm ${palette.muted}`}>Valor a Resgatar</p>
+                <p className="text-xl font-semibold text-japhub-black mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
+              </div>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleOpenResumo('realizadas')}
+            className={`${jappayMetricCardClass} ${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}
+          >
+            <div className="flex items-start gap-3 sm:gap-4">
+              <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
+                <CheckCircle className="size-4 sm:size-5 text-white" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className={`text-sm ${palette.muted}`}>Cobranças Realizadas</p>
+                <p className="text-xl font-semibold text-success-600 mt-1">{cobrancasRealizadas}</p>
+              </div>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleOpenResumo('pendentes')}
+            className={`${jappayMetricCardClass} ${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}
+          >
+            <div className="flex items-start gap-3 sm:gap-4">
+              <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
+                <AlertCircle className="size-4 sm:size-5 text-white" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className={`text-sm ${palette.muted}`}>Cobranças Pendentes</p>
+                <p className="text-xl font-semibold text-error-600 mt-1">{cobrancasPendentes}</p>
+              </div>
+            </div>
+          </button>
+        </section>
+      }
     >
-      <div className={compactTop ? 'mb-4 sm:mb-5' : 'mb-6'}>
-        <h2 className="text-2xl sm:text-2xl font-semibold text-japhub-black">Fila do Cobrador</h2>
-        <p className="mt-1 text-sm text-japhub-gray-medium">Títulos e ligações reativas para cobrança manual</p>
-      </div>
-
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-6 sm:mb-8">
-        <button
-          type="button"
-          onClick={() => handleOpenResumo('semanais')}
-          className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}
-        >
-          <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
-              <FileText className="size-4 sm:size-5 text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Semanais</p>
-              <p className="text-xl sm:text-xl lg:text-xl font-semibold text-japhub-black mt-1">{cobrancas.length}</p>
-            </div>
-          </div>
-        </button>
-        <button
-          type="button"
-          onClick={() => handleOpenResumo('resgatar')}
-          className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}
-        >
-          <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
-              <TrendingUp className="size-4 sm:size-5 text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className={`text-sm sm:text-sm ${palette.muted}`}>Valor a Resgatar</p>
-              <p className="text-xl sm:text-xl font-semibold text-japhub-black mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
-            </div>
-          </div>
-        </button>
-        <button
-          type="button"
-          onClick={() => handleOpenResumo('realizadas')}
-          className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}
-        >
-          <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
-              <CheckCircle className="size-4 sm:size-5 text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Realizadas</p>
-              <p className="text-xl sm:text-xl lg:text-xl font-semibold text-success-600 mt-1">{cobrancasRealizadas}</p>
-            </div>
-          </div>
-        </button>
-        <button
-          type="button"
-          onClick={() => handleOpenResumo('pendentes')}
-          className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}
-        >
-          <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
-              <AlertCircle className="size-4 sm:size-5 text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Pendentes</p>
-              <p className="text-xl sm:text-xl lg:text-xl font-semibold text-error-600 mt-1">{cobrancasPendentes}</p>
-            </div>
-          </div>
-        </button>
-      </div>
-
-      {/* Tabs */}
-      <div className={`${palette.card} rounded-lg p-1 w-full grid grid-cols-4 mb-4`}>
-        <button
-          type="button"
-          onClick={() => setActiveTab('cobrancas')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-lg text-sm sm:text-sm font-medium transition-colors ${
-            activeTab === 'cobrancas' ? palette.tabActive : 'text-japhub-gray-medium hover:bg-japhub-gray-light'
-          }`}
-        >
-          <FileText className="size-3 sm:size-4" />
-          <span className="hidden sm:inline">Cobranças Semanais</span>
-          <span className="sm:hidden">Cobranças</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('ligacoes')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-lg text-sm sm:text-sm font-medium transition-colors relative ${
-            activeTab === 'ligacoes' ? palette.tabActive : 'text-japhub-gray-medium hover:bg-japhub-gray-light'
-          }`}
-        >
-          <Bell className="size-3 sm:size-4" />
-          <span className="hidden sm:inline">Ligações Reativas</span>
-          <span className="sm:hidden">Ligações</span>
-          {notificacoesReativas > 0 && (
-            <span className="ml-1 bg-error-600 text-white text-sm font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
-              {notificacoesReativas}
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('historico')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-lg text-sm sm:text-sm font-medium transition-colors ${
-            activeTab === 'historico' ? palette.tabActive : 'text-japhub-gray-medium hover:bg-japhub-gray-light'
-          }`}
-        >
-          <History className="size-3 sm:size-4" />
-          <span className="hidden sm:inline">Histórico</span>
-          <span className="sm:hidden">Histórico</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('revisitas')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-lg text-sm sm:text-sm font-medium transition-colors relative ${
-            activeTab === 'revisitas' ? palette.tabActive : 'text-japhub-gray-medium hover:bg-japhub-gray-light'
-          }`}
-        >
-          <RotateCcw className="size-3 sm:size-4" />
-          <span className="hidden sm:inline">Revisitas</span>
-          <span className="sm:hidden">Revisitas</span>
-          {revisitas.length > 0 && (
-            <span className="ml-1 bg-warning-500 text-white text-sm font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
-              {revisitas.length}
-            </span>
-          )}
-        </button>
-      </div>
 
       {/* Tab: Cobranças Semanais */}
       {activeTab === 'cobrancas' && (
@@ -643,11 +623,11 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
           </div>
           <div className="space-y-3">
             {loadingCobrancas && <p className="text-sm text-japhub-gray-medium py-4">Carregando títulos...</p>}
-            {!loadingCobrancas && cobrancas.length === 0 && (
+            {!loadingCobrancas && filteredCobrancas.length === 0 && (
               <p className="text-sm text-japhub-gray-medium py-4">Nenhum título na sua fila de cobrança no momento.</p>
             )}
             {!loadingCobrancas &&
-              cobrancas.map((cobranca) => (
+              filteredCobrancas.map((cobranca) => (
                 <FilaCompactListRow
                   key={cobranca.id}
                   icon={<FileText className="size-4 sm:size-5 text-black" />}
@@ -683,10 +663,10 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
           </div>
           <div className="space-y-3">
             {loadingReativas && <p className="text-sm text-japhub-gray-medium py-4">Carregando ligações reativas...</p>}
-            {!loadingReativas && ligacoesReativas.length === 0 && (
+            {!loadingReativas && filteredLigacoes.length === 0 && (
               <p className="text-sm text-japhub-gray-medium py-4">Nenhuma ligação reativa no momento.</p>
             )}
-            {!loadingReativas && ligacoesReativas.map((ligacao) => (
+            {!loadingReativas && filteredLigacoes.map((ligacao) => (
               <div
                 key={ligacao.id}
                 role="button"
@@ -755,10 +735,10 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
             )}
             {loadingHistoricos ? (
               <p className="text-japhub-gray-medium py-6 text-center">Carregando histórico...</p>
-            ) : historicos.length === 0 ? (
+            ) : filteredHistoricos.length === 0 ? (
               <p className="text-japhub-gray-medium py-6 text-center">Nenhum registro de histórico no momento.</p>
             ) : (
-              historicos.map((h) =>
+              filteredHistoricos.map((h) =>
                 isHistoricoGoToSemTitulo(h) ? (
                   <FilaCompactListRow
                     key={h.id}
@@ -814,10 +794,10 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
             )}
             {loadingRevisitas ? (
               <p className="text-japhub-gray-medium py-6 text-center">Carregando revisitas...</p>
-            ) : revisitas.length === 0 ? (
+            ) : filteredRevisitas.length === 0 ? (
               <p className="text-japhub-gray-medium py-6 text-center">Nenhum título em revisita no momento.</p>
             ) : (
-              revisitas.map((r) => (
+              filteredRevisitas.map((r) => (
                 <div
                   key={r.id}
                   className="border border-japhub-gray-light rounded-lg p-3 sm:p-4 transition-shadow"
@@ -1548,6 +1528,6 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
           </div>
         )}
       </OverlayModal>
-    </div>
+    </JappayPageScaffold>
   );
 }
