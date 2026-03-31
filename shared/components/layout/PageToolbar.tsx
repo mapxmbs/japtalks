@@ -217,7 +217,6 @@ export function PageToolbar({
                     DesignTokens.border.radiusSmall,
                     DesignTokens.bg.secondary,
                     'border-0',
-                    'shadow-sm',
                     'pl-3 pr-2',
                     barClass,
                     'min-w-[200px]'

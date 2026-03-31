@@ -120,9 +120,9 @@ export const jappayIconTile = clsx(
   'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light/80 text-japhub-gray-medium',
 );
 
-/** Selects compactos */
+/** Selects compactos — h-10 alinhado a pills e iconBtn da toolbar */
 export const jappaySelect = clsx(
-  'rounded-lg border border-japhub-gray-medium/20 bg-white px-2.5 py-1.5 text-sm',
+  'h-10 rounded-lg border border-japhub-gray-medium/20 bg-white px-2.5 text-sm',
   'text-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15',
 );
 
