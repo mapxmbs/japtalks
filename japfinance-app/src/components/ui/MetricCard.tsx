@@ -24,9 +24,9 @@ interface MetricCardProps {
 }
 
 const trendStyles = {
-  up: 'border border-japhub-gray-medium/25 bg-japhub-gray-light text-japhub-gray-dark',
-  down: 'border border-japhub-gray-medium/25 bg-japhub-gray-light text-japhub-gray-dark',
-  neutral: 'border border-japhub-gray-medium/20 bg-japhub-gray-light/80 text-japhub-gray-medium',
+  up: 'border border-japhub-gray-medium/20 bg-japhub-gray-light text-japhub-gray-dark',
+  down: 'border border-japhub-gray-medium/20 bg-japhub-gray-light text-japhub-gray-dark',
+  neutral: 'border border-japhub-gray-medium/15 bg-japhub-gray-light/80 text-japhub-gray-medium',
 };
 
 export const MetricCard = ({
@@ -42,67 +42,50 @@ export const MetricCard = ({
 }: MetricCardProps) => {
   const interactive = Boolean(onActivate) && !isLoading;
   const shellClass = clsx(
-    DesignTokens.japhub.card.baseBordered,
+    'rounded-xl border border-japhub-gray-medium/15 bg-white',
     DesignTokens.animation.transition,
-    'flex min-w-0 flex-col overflow-hidden animate-fade-in',
-    /** Padding único nas grelhas JAPPay (`layout="compact"`); default mantém mais ar no resto do app */
-    layout === 'default' ? DesignTokens.card.padding : DesignTokens.card.paddingSmall,
+    'flex min-w-0 flex-col overflow-hidden',
+    layout === 'default' ? 'p-5' : 'p-4',
     interactive &&
-      'cursor-pointer text-left hover:border-japhub-gray-medium/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/25 focus-visible:ring-offset-2',
-    !interactive && 'hover:shadow-card-hover',
+      'cursor-pointer text-left hover:border-japhub-gray-medium/30 hover:bg-japhub-gray-light/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1',
+    !interactive && 'hover:bg-japhub-gray-light/20',
     className,
   );
 
   const inner = (
     <>
-      <div className={clsx('mb-2 flex items-start justify-between', DesignTokens.spacing.gap)}>
-        <div className={clsx(DesignTokens.typography.sectionSubtitle, DesignTokens.japhub.text.secondary, 'min-w-0 flex-1')}>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <span className="text-xs font-medium uppercase tracking-wide text-japhub-gray-medium">
           {title}
-        </div>
-        <div
-          className={clsx(
-            'flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-japhub-gray-light',
-            '[&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0 [&_svg]:text-japhub-gray-dark',
-          )}
-        >
+        </span>
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light/80 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-japhub-gray-medium">
           {typeof Icon === 'function' ? (
-            <Icon className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
+            <Icon className="h-3.5 w-3.5 text-japhub-gray-medium" strokeWidth={1.5} />
           ) : isValidElement(Icon) ? (
             Icon
           ) : null}
         </div>
       </div>
 
-      <div className="mb-2">
+      <div className="mb-1">
         {isLoading ? (
-          <div className="h-8 w-3/4 animate-pulse rounded-xl bg-japhub-gray-medium/20" aria-hidden="true" />
+          <div className="h-7 w-2/3 animate-pulse rounded bg-japhub-gray-medium/15" aria-hidden="true" />
         ) : (
-          <div
-            className={clsx(
-              DesignTokens.typography.valueSmall,
-              DesignTokens.japhub.text.primary,
-              'tabular-nums leading-tight tracking-tight',
-            )}
-            title={value}
-          >
+          <p className="font-sans text-xl font-semibold tabular-nums leading-tight text-japhub-gray-dark">
             {value}
-          </div>
+          </p>
         )}
       </div>
 
       {caption && (
-        <div
-          className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'truncate leading-relaxed')}
-          title={caption}
-        >
+        <p className="truncate text-xs leading-normal text-japhub-gray-medium" title={caption}>
           {caption}
-        </div>
+        </p>
       )}
       {trend && (
         <div
           className={clsx(
-            'mt-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1',
-            DesignTokens.typography.label,
+            'mt-2 inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium',
             trendStyles[trend.tone],
           )}
         >
@@ -139,4 +122,3 @@ export const MetricCard = ({
     </div>
   );
 };
-

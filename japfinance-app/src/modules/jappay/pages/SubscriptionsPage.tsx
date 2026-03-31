@@ -540,7 +540,7 @@ export const SubscriptionsPage = () => {
                     <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs', 'text-japhub-gray-medium')}>
                       Total Mensal
                     </p>
-                    <p className="font-sans text-base font-bold tabular-nums text-japhub-gray-dark">
+                    <p className="font-sans text-base font-semibold tabular-nums text-japhub-gray-dark">
                       {formatCurrencyBRL(Number(group.total))}
                     </p>
                   </div>

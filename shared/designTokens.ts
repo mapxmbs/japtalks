@@ -152,22 +152,21 @@ export const DesignTokens = {
     },
     button: {
       primary:
-        'inline-flex items-center justify-center gap-2 min-h-[2.75rem] px-4 py-2.5 rounded-xl bg-japhub-gray-dark text-white text-base font-medium hover:bg-japhub-gray-dark/90 transition-colors shadow-sm',
+        'inline-flex items-center justify-center gap-2 min-h-[2.5rem] px-4 py-2 rounded-lg bg-japhub-gray-dark text-white text-sm font-medium hover:bg-japhub-gray-dark/90 transition-colors',
       secondary:
-        'inline-flex items-center justify-center gap-2 min-h-[2.75rem] px-4 py-2.5 rounded-xl border-0 bg-white text-japhub-gray-dark text-base font-medium hover:bg-japhub-gray-light transition-colors shadow-sm border border-zinc-200',
+        'inline-flex items-center justify-center gap-2 min-h-[2.5rem] px-4 py-2 rounded-lg border border-japhub-gray-medium/20 bg-white text-japhub-gray-dark text-sm font-medium hover:bg-japhub-gray-light/50 transition-colors',
     },
     card: {
       base: 'bg-white rounded-xl border-0 shadow-card transition-all duration-200',
-      /** Cartões com contorno suave — alinhado às listas JAPPay (mais arredondado) */
       baseBordered:
-        'bg-white rounded-2xl border border-japhub-gray-medium/20 shadow-[0_1px_4px_rgba(32,33,33,0.06)] transition-all duration-200',
-      sectionLabel: 'text-sm font-semibold uppercase tracking-widest text-japhub-gray-medium',
+        'bg-white rounded-xl border border-japhub-gray-medium/15 transition-colors duration-150',
+      sectionLabel: 'text-xs font-medium uppercase tracking-wide text-japhub-gray-medium',
     },
     form: {
       control:
-        'w-full rounded-xl px-3 py-2.5 border border-zinc-200 bg-white text-japhub-gray-dark placeholder:text-japhub-gray-medium transition-colors focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0',
+        'w-full rounded-lg px-3 py-2 border border-japhub-gray-medium/20 bg-white text-japhub-gray-dark placeholder:text-japhub-gray-medium transition-colors focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15',
       controlWithIcon:
-        'w-full rounded-xl border border-zinc-200 bg-white py-2.5 pr-3 text-sm text-japhub-gray-dark placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0',
+        'w-full rounded-lg border border-japhub-gray-medium/20 bg-white py-2 pr-3 text-sm text-japhub-gray-dark placeholder:text-japhub-gray-medium focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15',
     },
   },
 

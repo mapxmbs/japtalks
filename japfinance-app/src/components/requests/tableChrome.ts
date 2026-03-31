@@ -4,7 +4,7 @@
  */
 export const tableChrome = {
   /** Cartão externo */
-  card: 'rounded-2xl border border-japhub-gray-medium/35 bg-white shadow-[0_2px_8px_rgba(32,33,33,0.08)]',
+  card: 'rounded-xl border border-japhub-gray-medium/15 bg-white',
   /** Cabeçalho escuro (marca) — z-index: use headZ ou pinned */
   headCell:
     'sticky top-0 border-b-2 border-japhub-black border-r border-white/15 bg-japhub-gray-dark px-2 py-3',

@@ -143,11 +143,11 @@ const PaymentRequestCardComponent = ({
   return (
     <article
       className={clsx(
-        'cursor-pointer bg-white transition-all duration-200',
-        'rounded-2xl border-l-[3px] shadow-[0_1px_4px_rgba(32,33,33,0.06)] ring-1 ring-japhub-gray-medium/12',
+        'cursor-pointer bg-white transition-colors duration-150',
+        'rounded-xl border border-japhub-gray-medium/15 border-l-2',
         expanded
-          ? 'shadow-[0_4px_14px_rgba(32,33,33,0.08)] ring-1 ring-japhub-gray-medium/20'
-          : 'hover:shadow-[0_4px_14px_rgba(32,33,33,0.08)]',
+          ? 'bg-japhub-gray-light/20 border-japhub-gray-medium/25'
+          : 'hover:bg-japhub-gray-light/15',
         borderColor,
       )}
       role="article"
@@ -273,9 +273,8 @@ const PaymentRequestCardComponent = ({
         </div>
       </div>
 
-      {/* Conteúdo expandido */}
       {expanded && (
-        <div className="animate-fade-in border-t border-japhub-gray-medium/15 px-3 pb-2.5 pt-2">
+        <div className="border-t border-japhub-gray-medium/10 px-3 pb-2.5 pt-2">
           <div className="flex flex-col gap-2">
             <CardBody
               request={request}

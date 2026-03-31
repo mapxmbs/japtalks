@@ -3,15 +3,14 @@ import { DesignTokens } from '@japhub/shared';
 
 /** Cartão sem padding (barra superior + conteúdo interno) */
 export const complianceCardFrame = clsx(
-  'rounded-xl border border-japhub-gray-medium/30 bg-white',
-  'shadow-[0_1px_4px_rgba(32,33,33,0.06)]'
+  'rounded-xl border border-japhub-gray-medium/15 bg-white',
 );
 
 /** Painéis da fila de compliance e do modal de revisão */
 export const compliancePanel = clsx(complianceCardFrame, 'p-4');
 
 export const compliancePanelMuted = clsx(
-  'rounded-xl border border-japhub-gray-medium/25 bg-japhub-gray-light/80 p-4'
+  'rounded-xl border border-japhub-gray-medium/12 bg-japhub-gray-light/50 p-4'
 );
 
 export const complianceInput = clsx(

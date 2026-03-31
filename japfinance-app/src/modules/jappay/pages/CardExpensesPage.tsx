@@ -868,7 +868,7 @@ export const CardExpensesPage = () => {
                               <div className="flex shrink-0 flex-row items-center justify-between gap-3 sm:flex-col sm:items-end">
                                 <div className="text-left sm:text-right">
                                   <p className="text-xs text-japhub-gray-medium">Total da fatura</p>
-                                  <p className="font-sans text-lg font-bold tabular-nums text-japhub-gray-dark">
+                                  <p className="font-sans text-base font-semibold tabular-nums text-japhub-gray-dark">
                                     {formatCurrencyBRL(groupTotal)}
                                   </p>
                                 </div>

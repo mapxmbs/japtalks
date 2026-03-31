@@ -72,7 +72,7 @@ const getPeriodDates = (period: QuickPeriod): { start: string; end: string } | n
 };
 
 const inputClass =
-  'w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1';
+  'w-full rounded-lg border border-japhub-gray-medium/20 bg-white px-3 py-2 text-sm text-japhub-gray-dark focus:border-japhub-gray-medium/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15';
 
 interface AdvancedFiltersProps {
   filters: Partial<ListPaymentRequestsQuery>;

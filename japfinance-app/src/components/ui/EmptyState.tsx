@@ -1,6 +1,5 @@
 import { LucideIcon } from 'lucide-react';
 import clsx from 'clsx';
-import { DesignTokens } from '@japhub/shared';
 import { Button } from './Button';
 
 interface EmptyStateProps {
@@ -23,19 +22,17 @@ export const EmptyState = ({
 }: EmptyStateProps) => (
   <div
     className={clsx(
-      DesignTokens.japhub.card.baseBordered,
-      DesignTokens.card.paddingLarge,
-      'text-center',
+      'rounded-xl border border-japhub-gray-medium/15 bg-white p-8 text-center sm:p-10',
       className,
     )}
   >
-    <div className={clsx('inline-flex items-center justify-center w-14 h-14 rounded-xl bg-japhub-gray-light mb-5')}>
-      <Icon className="h-7 w-7 text-japhub-gray-medium" strokeWidth={2} />
+    <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-japhub-gray-light/80">
+      <Icon className="h-5 w-5 text-japhub-gray-medium" strokeWidth={1.5} />
     </div>
-    <h3 className={clsx(DesignTokens.typography.cardTitle, DesignTokens.japhub.text.primary, 'mb-2')}>
+    <h3 className="mb-1 font-sans text-base font-semibold text-japhub-gray-dark">
       {title}
     </h3>
-    <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'mb-6 max-w-md mx-auto leading-relaxed')}>
+    <p className="mx-auto mb-5 max-w-sm text-sm leading-relaxed text-japhub-gray-medium">
       {description}
     </p>
     {action && (
