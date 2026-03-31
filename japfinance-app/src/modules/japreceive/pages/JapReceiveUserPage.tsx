@@ -19,7 +19,9 @@ export function JapReceiveUserPage() {
   };
 
   return (
-    <div className={`flex h-screen w-full ${JAPRECEIVE_PAGE_BG} overflow-hidden`}>
+    <div
+      className={`flex min-h-0 w-full min-w-0 overflow-hidden ${JAPRECEIVE_PAGE_BG} h-[calc(100dvh-var(--hub-topbar-strip-height,96px)-5rem)]`}
+    >
       <JapReceiveSidebar
         activeSection={activeSection}
         setActiveSection={(id) => {
@@ -27,8 +29,10 @@ export function JapReceiveUserPage() {
         }}
         allowedSectionIds={[...USER_VIEW_AS_SECTIONS]}
       />
-      <main className="flex-1 overflow-y-auto min-w-0 scrollbar-aviso-card">
-        {renderSection()}
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-japhub-gray-light">
+        <div className="main-scroll-clean min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+          <div className="w-full min-w-0 space-y-6 md:space-y-8">{renderSection()}</div>
+        </div>
       </main>
     </div>
   );

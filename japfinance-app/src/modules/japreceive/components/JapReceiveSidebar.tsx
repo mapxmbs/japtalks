@@ -57,6 +57,8 @@ export function JapReceiveSidebar({
     ? JAPRECEIVE_MENU_ITEMS.filter((item) => allowedSectionIds.includes(item.id))
     : JAPRECEIVE_MENU_ITEMS;
 
+  const isMinimalNav = (allowedSectionIds?.length ?? JAPRECEIVE_MENU_ITEMS.length) <= 2;
+
   return (
     <aside
       className={`${
@@ -66,7 +68,7 @@ export function JapReceiveSidebar({
       <button
         type="button"
         onClick={() => setIsExpanded(!isExpanded)}
-        className="absolute -right-3 top-6 w-6 h-6 bg-white hover:bg-japhub-gray-light rounded-japhub-full flex items-center justify-center shadow-lg z-10 transition-colors text-japhub-gray-dark"
+        className="absolute -right-3 top-6 w-6 h-6 bg-japhub-white border border-black/10 hover:bg-japhub-gray-light rounded-japhub-full flex items-center justify-center z-10 transition-colors text-japhub-gray-dark"
         title={isExpanded ? 'Recolher menu' : 'Expandir menu'}
       >
         {isExpanded ? (
@@ -84,14 +86,16 @@ export function JapReceiveSidebar({
             <p className="text-sm text-japhub-gray-medium mt-1">Cobrança & Colaboradores</p>
           </>
         ) : (
-          <div className="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center text-white font-bold text-xl mx-auto">
+          <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center text-white font-bold text-xl mx-auto">
             JR
           </div>
         )}
       </div>
 
       {/* SidebarNavigation */}
-      <nav className="flex-1 p-4 space-y-1 overflow-y-auto sidebar-nav-scroll">
+      <nav
+        className={`flex-1 overflow-y-auto sidebar-nav-scroll ${isMinimalNav ? 'p-3 space-y-0.5' : 'p-3 space-y-1'}`}
+      >
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeSection === item.id;
@@ -101,8 +105,8 @@ export function JapReceiveSidebar({
               type="button"
               onClick={() => setActiveSection(item.id)}
               className={`w-full flex items-center ${
-                isExpanded ? 'gap-3 px-4' : 'justify-center px-2'
-              } py-3 rounded-lg transition-colors duration-200 ${
+                isExpanded ? 'gap-3 px-3' : 'justify-center px-2'
+              } ${isMinimalNav ? 'py-2.5' : 'py-3'} rounded-xl transition-colors duration-200 ${
                 isActive
                   ? 'bg-white/15 text-white'
                   : 'text-japhub-gray-medium hover:bg-white/10 hover:text-white'
@@ -117,10 +121,10 @@ export function JapReceiveSidebar({
       </nav>
 
       {/* Todos os apps */}
-      <div className="px-4 pb-2">
+      <div className="px-3 pb-2">
         <Link
           to="/modules"
-          className={`flex items-center gap-2 px-3 py-2 rounded-lg text-japhub-gray-medium hover:bg-white/10 hover:text-white transition-colors text-sm font-medium ${!isExpanded ? 'justify-center' : ''}`}
+          className={`flex items-center gap-2 px-3 py-2 rounded-xl text-japhub-gray-medium hover:bg-white/10 hover:text-white transition-colors text-sm font-medium ${!isExpanded ? 'justify-center' : ''}`}
           title="Selecionar outro módulo"
         >
           <LayoutGrid className="w-4 h-4 flex-shrink-0" />
@@ -129,7 +133,7 @@ export function JapReceiveSidebar({
       </div>
 
       {/* SidebarFooter */}
-      <div className="p-4 border-t border-white/10">
+      <div className="p-3 border-t border-white/10">
         <div className={`flex items-center ${isExpanded ? 'gap-3' : 'justify-center'}`}>
           <div className="w-10 h-10 rounded-japhub-full bg-white/15 flex items-center justify-center text-white font-semibold flex-shrink-0">
             {initial}
