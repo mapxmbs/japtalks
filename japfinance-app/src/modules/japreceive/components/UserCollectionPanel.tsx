@@ -46,6 +46,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
   const [error, setError] = useState<string | null>(null);
   const [showRulesModal, setShowRulesModal] = useState(false);
   const [showNoticeBoard, setShowNoticeBoard] = useState(false);
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -107,6 +108,9 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
             filters={userFilters}
             activeFilter={activeTab}
             onFilterChange={handleTabChange}
+            searchPlaceholder="Buscar..."
+            searchValue={search}
+            onSearchChange={setSearch}
           />
         }
       >
@@ -123,6 +127,9 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
             filters={userFilters}
             activeFilter={activeTab}
             onFilterChange={handleTabChange}
+            searchPlaceholder="Buscar..."
+            searchValue={search}
+            onSearchChange={setSearch}
           />
         }
       >
@@ -168,6 +175,9 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
             filters={userFilters}
             activeFilter={activeTab}
             onFilterChange={handleTabChange}
+            searchPlaceholder="Buscar..."
+            searchValue={search}
+            onSearchChange={setSearch}
             rightActions={avisosAction}
           />
         }

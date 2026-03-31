@@ -79,6 +79,7 @@ export function AdminCollectionPanel() {
   const [viewedCollector, setViewedCollector] = useState<CollectorData | null>(null);
   const [showEPTModal, setShowEPTModal] = useState(false);
   const [showEPUModal, setShowEPUModal] = useState(false);
+  const [search, setSearch] = useState('');
 
   const openAdminSubview = useCallback(
     (view: string) => {
@@ -251,6 +252,12 @@ export function AdminCollectionPanel() {
     { id: 'avisos', label: 'Avisos' },
   ], [collectors.length]);
 
+  const filteredCobradores = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return collectors;
+    return collectors.filter((c) => c.name.toLowerCase().includes(q));
+  }, [collectors, search]);
+
   const handleTabChange = useCallback((tabId: string) => {
     if (tabId === 'cobradores') {
       clearAdminSubview();
@@ -290,6 +297,9 @@ export function AdminCollectionPanel() {
           filters={adminFilters}
           activeFilter={activeTab}
           onFilterChange={handleTabChange}
+          searchPlaceholder="Buscar cobrador..."
+          searchValue={search}
+          onSearchChange={setSearch}
           rightActions={eptEpuActions}
         />
       }
@@ -328,8 +338,14 @@ export function AdminCollectionPanel() {
               <p>Nenhum cobrador encontrado.</p>
             </div>
           )}
+          {!loading && !error && collectors.length > 0 && filteredCobradores.length === 0 && (
+            <div className="py-12 text-center text-japhub-gray-medium">
+              <Users className="w-10 h-10 mx-auto mb-2 text-japhub-gray-medium/30" />
+              <p>Nenhum cobrador corresponde à busca.</p>
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
-            {!loading && collectors.map((collector) => {
+            {!loading && filteredCobradores.map((collector) => {
               const percentage = collector.meta > 0 ? (collector.collected / collector.meta) * 100 : null;
               const pctClamped = percentage !== null ? Math.min(percentage, 100) : 0;
               const displayPct = percentage !== null
