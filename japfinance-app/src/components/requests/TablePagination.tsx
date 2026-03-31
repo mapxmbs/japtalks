@@ -45,8 +45,7 @@ export const TablePagination = ({
   return (
     <div
       className={clsx(
-        'flex items-center justify-between border-t border-japhub-gray-light px-3 py-2.5',
-        'bg-japhub-gray-light/80'
+        'flex items-center justify-between border-t-2 border-japhub-gray-medium/25 bg-japhub-gray-light px-3 py-2.5'
       )}
     >
       <div className="flex items-center gap-3">
@@ -59,7 +58,7 @@ export const TablePagination = ({
           disabled={isChanging}
           className={clsx(
             DesignTokens.typography.bodySmall,
-            'rounded-lg border border-japhub-gray-light bg-white px-2 py-1 text-japhub-gray-dark',
+            'rounded-lg border border-japhub-gray-medium/35 bg-white px-2 py-1 text-japhub-gray-dark',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1',
             'disabled:cursor-wait disabled:opacity-50'
           )}

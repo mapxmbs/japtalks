@@ -1,7 +1,7 @@
 import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { useState, useCallback } from 'react';
 import clsx from 'clsx';
-import { DesignTokens } from '@japhub/shared';
+import { tableChrome } from './tableChrome';
 
 interface Column {
   id: string;
@@ -43,12 +43,11 @@ export const TableHeaderCell = ({ column, sortBy, sortOrder, onSort }: TableHead
     <th
       scope="col"
       className={clsx(
-        'sticky top-0 border-b border-r border-japhub-gray-light bg-japhub-gray-light px-2 py-2.5',
-        column.pinned ? 'left-0 z-30' : 'z-20',
-        DesignTokens.typography.bodySmall,
-        'font-semibold uppercase tracking-wide text-japhub-gray-medium',
+        tableChrome.headCell,
+        column.pinned ? tableChrome.headPinned : tableChrome.headZ,
+        tableChrome.headText,
         isAmount ? 'text-right' : 'text-left',
-        canSort && !isSorting && 'cursor-pointer select-none hover:bg-japhub-gray-medium/10',
+        canSort && !isSorting && 'cursor-pointer select-none hover:bg-white/10',
         isSorting && 'cursor-wait opacity-50'
       )}
       onClick={handleClick}
@@ -56,7 +55,7 @@ export const TableHeaderCell = ({ column, sortBy, sortOrder, onSort }: TableHead
       <div className={clsx('flex items-center gap-1', isAmount && 'justify-end')}>
         <span className="truncate">{column.label}</span>
         {canSort && (
-          <span className="shrink-0 text-japhub-gray-medium">
+          <span className="shrink-0 text-white/80">
             {isSorted ? (
               sortOrder === 'asc' ? (
                 <ArrowUp className="h-3 w-3" strokeWidth={2} />

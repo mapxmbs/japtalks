@@ -1,6 +1,5 @@
 import { Fragment, useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { DesignTokens } from '@japhub/shared';
 import { PaymentRequest } from '../../services/types';
 import { TableRow } from './TableRow';
 import { TableHeaderCell } from './TableHeaderCell';
@@ -8,6 +7,7 @@ import { TableSkeleton } from './TableSkeleton';
 import { TableEmptyState } from './TableEmptyState';
 import { TablePagination } from './TablePagination';
 import { TableExpandedRowContent } from './TableExpandedRowContent';
+import { tableChrome } from './tableChrome';
 
 interface Column {
   id: string;
@@ -134,10 +134,7 @@ export const PaymentRequestsTable = ({
             <tr>
               <th
                 scope="col"
-                className={clsx(
-                  'sticky top-0 z-20 border-b border-japhub-gray-light bg-japhub-gray-light px-2 py-2.5',
-                  'border-r border-japhub-gray-light'
-                )}
+                className={clsx(tableChrome.headCell, tableChrome.headZ)}
                 onClick={(e) => e.stopPropagation()}
               >
                 <input
@@ -147,16 +144,13 @@ export const PaymentRequestsTable = ({
                     if (input) input.indeterminate = someSelected && !allSelected;
                   }}
                   onChange={(e) => onSelectAll(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-japhub-gray-medium text-japhub-gray-dark focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/25 focus-visible:ring-offset-1"
+                  className="h-3.5 w-3.5 rounded border-white/50 bg-japhub-gray-dark text-white accent-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-offset-1 focus-visible:ring-offset-japhub-gray-dark"
                   aria-label="Selecionar todas nesta página"
                 />
               </th>
               <th
                 scope="col"
-                className={clsx(
-                  'sticky top-0 z-20 w-10 border-b border-japhub-gray-light bg-japhub-gray-light px-1 py-2.5',
-                  'border-r border-japhub-gray-light'
-                )}
+                className={clsx(tableChrome.headCell, tableChrome.headZ, 'w-10 px-1')}
               >
                 <span className="sr-only">Ampliar linha</span>
               </th>
@@ -172,9 +166,11 @@ export const PaymentRequestsTable = ({
               <th
                 scope="col"
                 className={clsx(
-                  'sticky top-0 z-20 border-b border-japhub-gray-light bg-japhub-gray-light px-2 py-2.5 text-right',
-                  DesignTokens.typography.bodySmall,
-                  'font-semibold uppercase tracking-wide text-japhub-gray-medium'
+                  tableChrome.headCell,
+                  tableChrome.headZ,
+                  tableChrome.headCellLast,
+                  'text-right',
+                  tableChrome.headText
                 )}
               >
                 Ações
@@ -199,8 +195,8 @@ export const PaymentRequestsTable = ({
                     onCancel={() => onCancel(request)}
                   />
                   {isExpanded && (
-                    <tr className="bg-japhub-gray-light/40">
-                      <td colSpan={colSpan} className="border-b border-japhub-gray-light p-0">
+                    <tr className={tableChrome.expandedRow}>
+                      <td colSpan={colSpan} className={tableChrome.expandedCell}>
                         <TableExpandedRowContent
                           request={request}
                           onOpenDetails={() => onRowClick(request)}

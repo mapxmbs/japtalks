@@ -1,30 +1,41 @@
 import clsx from 'clsx';
+import { tableChrome } from './tableChrome';
 
 export const TableSkeleton = () => {
   return (
-    <div
-      className={clsx(
-        'min-h-[360px] overflow-hidden rounded-2xl border border-japhub-gray-light bg-white',
-        'shadow-[0_1px_3px_rgba(0,0,0,0.06)]'
-      )}
-    >
+    <div className={clsx('min-h-[360px] overflow-hidden', tableChrome.card)}>
       <div className="overflow-x-auto">
-        <table className="w-full font-sans">
-          <thead className="border-b border-japhub-gray-light bg-japhub-gray-light/90">
+        <table className="w-full border-separate border-spacing-0 font-sans">
+          <thead>
             <tr>
               {Array.from({ length: 10 }).map((_, i) => (
-                <th key={i} className="px-3 py-3">
-                  <div className="h-3.5 w-20 animate-pulse rounded-md bg-japhub-gray-medium/35" />
+                <th
+                  key={i}
+                  className={clsx(
+                    tableChrome.headCell,
+                    tableChrome.headZ,
+                    i === 9 && tableChrome.headCellLast,
+                    'px-3 py-3'
+                  )}
+                >
+                  <div className="mx-auto h-3.5 w-16 animate-pulse rounded-md bg-white/25" />
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-japhub-gray-light bg-japhub-gray-light/50">
+          <tbody>
             {Array.from({ length: 10 }).map((_, i) => (
-              <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-japhub-gray-light/70'}>
+              <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-japhub-gray-light'}>
                 {Array.from({ length: 10 }).map((_, j) => (
-                  <td key={j} className="px-3 py-3">
-                    <div className="h-3 w-full animate-pulse rounded bg-japhub-gray-medium/20" />
+                  <td
+                    key={j}
+                    className={clsx(
+                      tableChrome.bodyCell,
+                      j === 9 && tableChrome.bodyCellLast,
+                      'px-3 py-3'
+                    )}
+                  >
+                    <div className="h-3 w-full animate-pulse rounded bg-japhub-gray-medium/30" />
                   </td>
                 ))}
               </tr>

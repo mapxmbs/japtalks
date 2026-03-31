@@ -31,9 +31,7 @@ export function TableExpandedRowContent({ request, onOpenDetails }: TableExpande
   return (
     <div
       className={clsx(
-        'border-t border-japhub-gray-light',
-        'bg-gradient-to-b from-japhub-gray-light/90 to-japhub-gray-light/50',
-        'px-4 py-3 sm:px-5'
+        'm-2 rounded-xl border border-japhub-gray-medium/35 bg-white px-4 py-3 shadow-sm sm:m-3 sm:px-5'
       )}
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -52,8 +50,8 @@ export function TableExpandedRowContent({ request, onOpenDetails }: TableExpande
       </div>
 
       {description && (
-        <div className="mt-3 rounded-xl border-0 bg-white/80 px-3 py-2 shadow-sm">
-          <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-japhub-gray-medium')}>Descrição</p>
+        <div className="mt-3 rounded-xl border border-japhub-gray-medium/25 bg-japhub-gray-light/80 px-3 py-2">
+          <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-japhub-gray-dark/70')}>Descrição</p>
           <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 text-japhub-gray-dark line-clamp-3')}>{description}</p>
         </div>
       )}

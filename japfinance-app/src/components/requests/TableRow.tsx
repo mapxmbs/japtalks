@@ -12,6 +12,7 @@ import { DesignTokens } from '@japhub/shared';
 import { MoreVertical, Edit, X, FileText, ChevronRight, ChevronDown } from 'lucide-react';
 import { Button } from '../ui/Button';
 import toast from 'react-hot-toast';
+import { tableChrome } from './tableChrome';
 
 interface Column {
   id: string;
@@ -167,20 +168,20 @@ export const TableRow = memo(({
                           request.status !== 'PAID' && 
                           request.status !== 'CLOSED';
 
-  const stripeClass = rowIndex % 2 === 0 ? 'bg-white' : 'bg-japhub-gray-light/70';
+  const stripeClass = rowIndex % 2 === 0 ? 'bg-white' : 'bg-japhub-gray-light';
 
   return (
     <tr
       className={clsx(
         'transition-colors duration-150',
         stripeClass,
-        isSelected && 'border-l-[3px] border-l-japhub-gray-dark bg-info-50/90',
-        !isSelected && 'hover:bg-japhub-gray-light/60'
+        isSelected && 'border-l-4 border-l-japhub-gray-dark bg-info-100',
+        !isSelected && 'hover:bg-japhub-gray-light/90'
       )}
       onDoubleClick={onClick}
       title="Duplo clique para ver detalhes"
     >
-      <td className="align-middle border-r border-b border-japhub-gray-light px-2 py-2.5" onClick={(e) => e.stopPropagation()}>
+      <td className={clsx(tableChrome.bodyCell)} onClick={(e) => e.stopPropagation()}>
         <input
           type="checkbox"
           checked={isSelected}
@@ -189,7 +190,7 @@ export const TableRow = memo(({
           className="h-3.5 w-3.5 rounded border-japhub-gray-medium text-japhub-gray-dark focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/25 focus-visible:ring-offset-1"
         />
       </td>
-      <td className="align-middle border-r border-b border-japhub-gray-light px-1 py-2.5">
+      <td className={clsx(tableChrome.bodyCell, 'px-1')}>
         <button
           type="button"
           onClick={(e) => {
@@ -197,9 +198,9 @@ export const TableRow = memo(({
             onToggleExpand();
           }}
           className={clsx(
-            'inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border-0 bg-japhub-gray-light/90 text-japhub-gray-medium transition-colors',
-            'hover:bg-japhub-gray-medium/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1',
-            isExpanded && 'bg-japhub-gray-medium/20 shadow-inner'
+            'inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-japhub-gray-medium/30 bg-white text-japhub-gray-medium transition-colors',
+            'hover:border-japhub-gray-medium/50 hover:bg-japhub-gray-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1',
+            isExpanded && 'border-japhub-gray-medium/45 bg-japhub-gray-light shadow-inner'
           )}
           title={isExpanded ? 'Recolher' : 'Ampliar linha'}
           aria-expanded={isExpanded}
@@ -215,7 +216,8 @@ export const TableRow = memo(({
         <td
           key={column.id}
           className={clsx(
-            'align-middle border-r border-b border-japhub-gray-light px-2 py-2.5 overflow-hidden',
+            tableChrome.bodyCell,
+            'overflow-hidden',
             column.id === 'amount' ? 'text-right' : 'text-left'
           )}
         >
@@ -225,7 +227,10 @@ export const TableRow = memo(({
           })}
         </td>
       ))}
-      <td className="align-middle border-b border-japhub-gray-light px-2 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
+      <td
+        className={clsx(tableChrome.bodyCell, tableChrome.bodyCellLast, 'text-right')}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="relative" ref={actionsMenuRef}>
           <button
             type="button"
@@ -242,7 +247,7 @@ export const TableRow = memo(({
           </button>
 
           {showActionsMenu && (
-            <div className="absolute right-0 top-full z-[120] mt-1 w-48 rounded-xl border border-japhub-gray-light bg-white py-1 shadow-card-hover">
+            <div className="absolute right-0 top-full z-[120] mt-1 w-48 rounded-xl border border-japhub-gray-medium/40 bg-white py-1 shadow-card-hover">
               <button
                 onClick={(e) => {
                   e.stopPropagation();
