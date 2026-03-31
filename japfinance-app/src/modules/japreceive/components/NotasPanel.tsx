@@ -95,19 +95,6 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
     }
   };
 
-  const getStatusRowBg = (status: string) => {
-    switch (status) {
-      case 'concluido':
-        return 'bg-success-50';
-      case 'em_andamento':
-        return 'bg-warning-50';
-      case 'enviado':
-        return 'bg-info-50';
-      default:
-        return 'bg-white';
-    }
-  };
-
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'concluido':
@@ -311,11 +298,11 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
           <table className="w-full">
             <thead className="border-b-2 border-japhub-gray-light bg-japhub-gray-light">
               <tr>
-                <th className="px-4 py-3 text-left text-sm font-bold text-japhub-black">Data</th>
-                <th className="px-4 py-3 text-left text-sm font-bold text-japhub-black">Horário</th>
-                <th className="px-4 py-3 text-left text-sm font-bold text-japhub-black">Descrição</th>
-                <th className="px-4 py-3 text-center text-sm font-bold text-japhub-black">Status</th>
-                <th className="px-4 py-3 text-center text-sm font-bold text-japhub-black">Ações</th>
+                <th className="px-4 py-3 text-left text-sm font-semibold text-japhub-gray-dark">Data</th>
+                <th className="px-4 py-3 text-left text-sm font-semibold text-japhub-gray-dark">Horário</th>
+                <th className="px-4 py-3 text-left text-sm font-semibold text-japhub-gray-dark">Descrição</th>
+                <th className="px-4 py-3 text-center text-sm font-semibold text-japhub-gray-dark">Status</th>
+                <th className="px-4 py-3 text-center text-sm font-semibold text-japhub-gray-dark">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0EFEE]">
@@ -335,7 +322,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
                 </tr>
               ) : (
                 filteredNotas.map((nota) => (
-                  <tr key={nota.id} className={`${getStatusRowBg(nota.status)} transition-opacity hover:opacity-80`}>
+                  <tr key={nota.id} className="even:bg-japhub-gray-light/40 hover:bg-japhub-gray-light/50 transition-colors">
                     <td className="whitespace-nowrap px-4 py-4 text-sm font-medium text-japhub-black">{nota.data}</td>
                     <td className="whitespace-nowrap px-4 py-4 text-sm text-japhub-black">{nota.horario}</td>
                     <td className="px-4 py-4 text-sm text-japhub-black">{nota.descricao}</td>

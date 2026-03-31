@@ -296,19 +296,19 @@ export function TitulosPanel() {
             <table className="w-full text-left min-w-[900px]">
               <thead>
                 <tr className="border-b border-japhub-gray-medium/15 bg-japhub-gray-light">
-                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
-                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">Documento</th>
-                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">Vencimento</th>
-                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide text-right">Valor</th>
-                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide text-right">Saldo</th>
-                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">Status</th>
-                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">Sit.</th>
+                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Cliente</th>
+                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Documento</th>
+                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Vencimento</th>
+                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide text-right">Valor</th>
+                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide text-right">Saldo</th>
+                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Status</th>
+                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Sit.</th>
                   <th className="px-3 py-2.5 w-10" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-japhub-gray-light">
                 {items.map((t) => (
-                  <tr key={t.id} className="hover:bg-japhub-gray-light/50 transition-colors cursor-pointer" onClick={() => setSelectedTitulo(t)}>
+                  <tr key={t.id} className="even:bg-japhub-gray-light/40 hover:bg-japhub-gray-light/50 transition-colors cursor-pointer" onClick={() => setSelectedTitulo(t)}>
                     <td className="px-3 py-2.5 text-sm font-medium text-japhub-black max-w-[200px] truncate" title={t.cliente?.nome ?? '—'}>
                       {t.cliente?.nome ?? '—'}
                     </td>

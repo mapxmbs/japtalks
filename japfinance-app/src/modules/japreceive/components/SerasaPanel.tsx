@@ -226,16 +226,16 @@ export function SerasaPanel() {
           <table className="w-full">
             <thead className="bg-japhub-gray-light border-b border-japhub-gray-medium/15">
               <tr>
-                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
-                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Valor Original</th>
-                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Saldo Devedor</th>
-                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Vencimento</th>
-                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Data Entrada</th>
-                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Dias Serasa</th>
-                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Protocolo</th>
-                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Status</th>
-                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Negociação</th>
-                <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Ações</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Cliente</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Valor Original</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Saldo Devedor</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Vencimento</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Data Entrada</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Dias Serasa</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Protocolo</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Status</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Negociação</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0EFEE] bg-white">
@@ -254,7 +254,7 @@ export function SerasaPanel() {
                 </tr>
               ) : (
                 filteredTitulos.map((titulo) => (
-                  <tr key={titulo.id} className="hover:bg-japhub-gray-light transition-colors">
+                  <tr key={titulo.id} className="even:bg-japhub-gray-light/40 hover:bg-japhub-gray-light transition-colors">
                     <td className="px-6 py-4">
                       <div>
                         <p className="text-sm font-semibold text-japhub-black">{titulo.cliente}</p>

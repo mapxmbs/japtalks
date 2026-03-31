@@ -392,18 +392,18 @@ export function AuditoriaPanel() {
               <table className="w-full">
                 <thead className="bg-japhub-gray-light border-b border-japhub-gray-medium/15">
                   <tr>
-                    <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">ID</th>
-                    <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Usuário</th>
-                    <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Ação</th>
-                    <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Título</th>
-                    <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
-                    <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Data/Hora</th>
-                    <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Detalhes</th>
+                    <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">ID</th>
+                    <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Usuário</th>
+                    <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Ação</th>
+                    <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Título</th>
+                    <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Cliente</th>
+                    <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Data/Hora</th>
+                    <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Detalhes</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F0EFEE] bg-white">
                   {filteredAuditLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-japhub-gray-light transition-colors">
+                    <tr key={log.id} className="even:bg-japhub-gray-light/40 hover:bg-japhub-gray-light transition-colors">
                       <td className="px-6 py-4 text-sm text-japhub-gray-medium">#{log.id}</td>
                       <td className="px-6 py-4 text-sm font-semibold text-japhub-black">{log.usuario}</td>
                       <td className="px-6 py-4 text-sm text-japhub-gray-medium">{log.acao}</td>

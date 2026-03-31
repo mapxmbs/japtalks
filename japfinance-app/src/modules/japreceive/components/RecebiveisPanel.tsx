@@ -527,19 +527,19 @@ export function RecebiveisPanel() {
           <table className="w-full">
             <thead className="bg-japhub-gray-light border-b border-japhub-gray-medium/15">
               <tr>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Tipo</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Descrição</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Valor</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Previsão</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Banco</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Identificação</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase">Status</th>
-                <th className="px-6 py-3 text-center text-sm font-semibold text-japhub-gray-medium uppercase">Ações</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase">Tipo</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase">Descrição</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase">Valor</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase">Previsão</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase">Banco</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase">Identificação</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase">Status</th>
+                <th className="px-6 py-3 text-center text-sm font-semibold text-japhub-gray-dark uppercase">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0EFEE]">
               {filteredReceivables.map((item) => (
-                <tr key={item.id} className="hover:bg-japhub-gray-light transition-colors">
+                <tr key={item.id} className="even:bg-japhub-gray-light/40 hover:bg-japhub-gray-light transition-colors">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2">
                       <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center text-white">
