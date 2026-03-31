@@ -41,11 +41,11 @@ export const CardPagination = ({
         </span>
         {showLimitSelector && onLimitChange && (
           <div className="flex items-center gap-2">
-            <label className="text-xs text-japhub-gray-medium">Por página:</label>
+            <label className="text-sm text-japhub-gray-medium">Por página:</label>
             <select
               value={limit}
               onChange={(e) => onLimitChange(Number(e.target.value))}
-              className="rounded border border-japhub-gray-medium/20 bg-white px-2 py-1 text-xs text-japhub-gray-dark focus:border-japhub-gray-medium/40 focus-visible:outline-none"
+              className="rounded border border-japhub-gray-medium/20 bg-white px-2 py-1 text-sm text-japhub-gray-dark focus:border-japhub-gray-medium/40 focus-visible:outline-none"
             >
               <option value={10}>10</option>
               <option value={20}>20</option>

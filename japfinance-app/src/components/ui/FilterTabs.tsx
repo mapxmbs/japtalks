@@ -65,7 +65,7 @@ export const FilterTabs = ({
               <span className="inline-flex items-center justify-center gap-1">
                 {tab.label}
                 {typeof tab.count !== 'undefined' && tab.count !== null && (
-                  <span className={clsx('text-xs font-bold', isActive ? 'text-white/80' : 'text-zinc-500')}>
+                  <span className={clsx('text-sm font-bold', isActive ? 'text-white/80' : 'text-zinc-500')}>
                     ({tab.count.toLocaleString('pt-BR')})
                   </span>
                 )}
@@ -108,7 +108,7 @@ export const FilterTabs = ({
             <span className="inline-flex items-center justify-center gap-1">
               {tab.label}
               {typeof tab.count !== 'undefined' && tab.count !== null && (
-                <span className={clsx('text-xs font-bold', isActive ? 'text-white/80' : 'text-zinc-500')}>
+                <span className={clsx('text-sm font-bold', isActive ? 'text-white/80' : 'text-zinc-500')}>
                   {tab.count.toLocaleString('pt-BR')}
                 </span>
               )}

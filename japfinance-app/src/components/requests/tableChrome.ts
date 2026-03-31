@@ -11,7 +11,7 @@ export const tableChrome = {
   headZ: 'z-20',
   headPinned: 'left-0 z-30',
   headCellLast: 'border-r-0',
-  headText: 'text-[11px] font-semibold uppercase tracking-wider text-white/95',
+  headText: 'text-sm font-semibold uppercase tracking-wider text-white/95',
   headTextMuted: 'text-white/75',
   /** Células do corpo — grade visível */
   bodyCell: 'align-middle border-r border-b border-japhub-gray-medium/40 bg-inherit px-2 py-2.5',

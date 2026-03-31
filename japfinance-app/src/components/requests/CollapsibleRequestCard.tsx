@@ -91,7 +91,7 @@ export function CollapsibleRequestCard({
           >
             {itemName}
           </span>
-          <span className="block font-sans tabular-nums text-xs text-japhub-gray-medium/70 leading-tight mt-0.5">
+          <span className="block font-sans tabular-nums text-sm text-japhub-gray-medium/70 leading-tight mt-0.5">
             #{request.id.slice(-6).toUpperCase()}
           </span>
         </div>
@@ -100,7 +100,7 @@ export function CollapsibleRequestCard({
           <span
             className={clsx(
               'hidden sm:inline-flex items-center truncate max-w-[160px]',
-              'rounded-md bg-japhub-gray-light px-2 py-0.5 text-xs font-medium',
+              'rounded-md bg-japhub-gray-light px-2 py-0.5 text-sm font-medium',
               DesignTokens.japhub.text.secondary,
             )}
             title={supplierName}
@@ -114,7 +114,7 @@ export function CollapsibleRequestCard({
         {dateFormatted ? (
           <span
             className={clsx(
-              'hidden md:inline-flex items-center gap-1.5 text-xs tabular-nums font-medium flex-shrink-0',
+              'hidden md:inline-flex items-center gap-1.5 text-sm tabular-nums font-medium flex-shrink-0',
               isPaid
                 ? 'text-success-700'
                 : isOverdue

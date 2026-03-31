@@ -157,7 +157,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
         <td key={column.id} className={`px-3 py-1 ${stickyRequesterClasses} ${borderRequesterClass}`} style={stickyRequesterStyle}>
           <Tooltip content={requesterTooltip} position="top">
             <div className="flex items-center gap-1.5 min-w-[180px] max-w-[220px]">
-              <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-info-500 to-info-600 text-xs font-semibold text-white shadow-sm ring-1 ring-info-100">
+              <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-info-500 to-info-600 text-sm font-semibold text-white shadow-sm ring-1 ring-info-100">
                 {getInitials(req.requester?.name || 'N/A')}
               </div>
               <div className="min-w-0 flex-1">
@@ -165,7 +165,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
                   {req.requester?.name || 'N/A'}
                 </div>
                 {req.requester?.email && (
-                  <div className="truncate text-xs text-japhub-gray-medium leading-tight">
+                  <div className="truncate text-sm text-japhub-gray-medium leading-tight">
                     {req.requester.email}
                   </div>
                 )}
@@ -253,7 +253,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       return (
         <td key={column.id} className={`px-3 py-1 ${stickySupplierClasses} ${borderSupplierClass}`} style={stickySupplierStyle}>
           <Tooltip content={supplierTooltip} position="top">
-            <div className="text-xs text-japhub-text truncate min-w-[180px] max-w-[250px] font-medium">
+            <div className="text-sm text-japhub-text truncate min-w-[180px] max-w-[250px] font-medium">
               {req.supplierName || 'N/A'}
             </div>
           </Tooltip>
@@ -271,7 +271,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       const borderCostCenterClass = getBorderClasses(isStickyCostCenter);
       return (
         <td key={column.id} className={`px-3 py-1 ${stickyCostCenterClasses} ${borderCostCenterClass}`} style={stickyCostCenterStyle}>
-          <div className="text-xs text-japhub-text truncate min-w-[180px] max-w-[250px] font-medium" title={req.costCenter || 'N/A'}>
+          <div className="text-sm text-japhub-text truncate min-w-[180px] max-w-[250px] font-medium" title={req.costCenter || 'N/A'}>
             {req.costCenter || 'N/A'}
           </div>
         </td>
@@ -294,12 +294,12 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
         <td key={column.id} className={`px-3 py-1 ${stickyAttachmentsClasses} ${borderAttachmentsClass}`} style={stickyAttachmentsStyle}>
           <Tooltip content={attachmentsTooltip} position="top">
             {attachmentsCount > 0 ? (
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-info-50 to-info-100 px-2.5 py-1 text-xs font-medium text-info-700 shadow-sm border border-info-200/50 hover:from-info-100 hover:to-info-200 transition-colors cursor-pointer">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-info-50 to-info-100 px-2.5 py-1 text-sm font-medium text-info-700 shadow-sm border border-info-200/50 hover:from-info-100 hover:to-info-200 transition-colors cursor-pointer">
                 <FileText className="h-3.5 w-3.5" />
                 {attachmentsCount} arquivo{attachmentsCount > 1 ? 's' : ''}
               </div>
             ) : (
-              <span className="text-xs text-japhub-gray-medium">Sem anexos</span>
+              <span className="text-sm text-japhub-gray-medium">Sem anexos</span>
             )}
           </Tooltip>
         </td>

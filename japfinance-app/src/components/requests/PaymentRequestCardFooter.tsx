@@ -86,7 +86,7 @@ export const PaymentRequestCardFooter = ({
       {/* Progresso do fluxo - colapsável */}
       <button
         onClick={() => setShowProgress(!showProgress)}
-        className="flex items-center justify-between w-full text-left text-xs text-japhub-gray-medium hover:text-japhub-text transition-colors py-1"
+        className="flex items-center justify-between w-full text-left text-sm text-japhub-gray-medium hover:text-japhub-text transition-colors py-1"
         type="button"
       >
         <span>Progresso do fluxo</span>
@@ -104,7 +104,7 @@ export const PaymentRequestCardFooter = ({
 
       {/* Anexos, Data e Ações - Compacto */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-japhub-gray-medium">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-japhub-gray-medium">
           <span>{formattedCreatedAt}</span>
           {request.attachments && request.attachments.length > 0 && (
             <span className="text-info-700">

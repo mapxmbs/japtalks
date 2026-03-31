@@ -114,7 +114,7 @@ export const ActiveFiltersChips = ({ filters, onRemoveFilter, onClearAll }: Acti
         <span
           key={filter.key}
           className={clsx(
-            'inline-flex items-center gap-1 rounded-lg border border-japhub-gray-light bg-japhub-gray-light px-2.5 py-1 text-xs',
+            'inline-flex items-center gap-1 rounded-lg border border-japhub-gray-light bg-japhub-gray-light px-2.5 py-1 text-sm',
             DesignTokens.japhub.text.primary,
           )}
         >

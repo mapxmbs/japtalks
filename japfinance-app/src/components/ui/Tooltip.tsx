@@ -50,7 +50,7 @@ export const Tooltip = ({ content, children, position = 'top', icon = true }: To
             positionClasses[position],
           )}
         >
-          <div className="bg-zinc-900 text-white text-xs rounded-lg py-2 px-3 max-w-xs shadow-lg">
+          <div className="bg-zinc-900 text-white text-sm rounded-lg py-2 px-3 max-w-xs shadow-lg">
             {content}
           </div>
           <div className={`absolute border-4 ${arrowClasses[position]}`} />

@@ -159,11 +159,11 @@ export const SearchBar = ({
     
     switch (searchType) {
       case 'uuid':
-        return <span className="text-[10px] text-blue-600">Buscando por ID exato...</span>;
+        return <span className="text-sm text-blue-600">Buscando por ID exato...</span>;
       case 'cnpj':
-        return <span className="text-[10px] text-green-600">Buscando por CNPJ...</span>;
+        return <span className="text-sm text-green-600">Buscando por CNPJ...</span>;
       default:
-        return <span className="text-[10px] text-japhub-gray-medium">Buscando em múltiplos campos...</span>;
+        return <span className="text-sm text-japhub-gray-medium">Buscando em múltiplos campos...</span>;
     }
   };
 
@@ -183,7 +183,7 @@ export const SearchBar = ({
         onKeyDown={handleKeyDown}
         placeholder={dynamicPlaceholder}
         disabled={isLoading}
-        className="w-full rounded-xl border border-zinc-200 bg-white py-1.5 pl-8 pr-10 text-xs text-japhub-text shadow-card transition-all duration-200 focus:border-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full rounded-xl border border-zinc-200 bg-white py-1.5 pl-8 pr-10 text-sm text-japhub-text shadow-card transition-all duration-200 focus:border-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
         aria-label={dynamicPlaceholder}
         aria-expanded={showSuggestions}
         aria-haspopup="listbox"
@@ -207,7 +207,7 @@ export const SearchBar = ({
         
         {/* Contador de resultados */}
         {resultCount !== undefined && value && !isLoading && (
-          <span className="text-[10px] text-japhub-gray-medium px-1.5 py-0.5 rounded bg-neutral-100 font-medium">
+          <span className="text-sm text-japhub-gray-medium px-1.5 py-0.5 rounded bg-neutral-100 font-medium">
             {resultCount}
           </span>
         )}
@@ -255,7 +255,7 @@ export const SearchBar = ({
           role="listbox"
           aria-label="Buscas recentes"
         >
-          <div className="px-3 py-2 text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-wide bg-japhub-gray-light border-b border-neutral-100">
+          <div className="px-3 py-2 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide bg-japhub-gray-light border-b border-neutral-100">
             Buscas recentes
           </div>
           {recentSearches.slice(0, 5).map((search, index) => (
@@ -266,7 +266,7 @@ export const SearchBar = ({
               onMouseEnter={() => setHighlightedIndex(index)}
               role="option"
               aria-selected={highlightedIndex === index}
-              className={`w-full px-3 py-2 text-left text-xs flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 ${
+              className={`w-full px-3 py-2 text-left text-sm flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 ${
                 highlightedIndex === index
                   ? 'bg-japhub-gray-light text-japhub-text'
                   : 'text-japhub-text hover:bg-neutral-50'

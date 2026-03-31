@@ -242,7 +242,7 @@ export const DateRangePicker = ({
         <div className="space-y-4">
           {/* Presets */}
           <div>
-            <div className="text-xs font-semibold text-neutral-500 uppercase tracking-wide mb-2">
+            <div className="text-sm font-semibold text-neutral-500 uppercase tracking-wide mb-2">
               Períodos Rápidos
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -266,12 +266,12 @@ export const DateRangePicker = ({
 
           {/* Custom Range */}
           <div className="border-t border-neutral-200 pt-4">
-            <div className="text-xs font-semibold text-neutral-500 uppercase tracking-wide mb-2">
+            <div className="text-sm font-semibold text-neutral-500 uppercase tracking-wide mb-2">
               Período Personalizado
             </div>
             <div className="space-y-2">
               <div>
-                <label className="block text-xs text-neutral-600 mb-1">Data Inicial</label>
+                <label className="block text-sm text-neutral-600 mb-1">Data Inicial</label>
                 <input
                   type="date"
                   value={customRange.startDate}
@@ -280,7 +280,7 @@ export const DateRangePicker = ({
                 />
               </div>
               <div>
-                <label className="block text-xs text-neutral-600 mb-1">Data Final</label>
+                <label className="block text-sm text-neutral-600 mb-1">Data Final</label>
                 <input
                   type="date"
                   value={customRange.endDate}

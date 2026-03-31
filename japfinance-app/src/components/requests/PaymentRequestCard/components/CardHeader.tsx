@@ -13,7 +13,7 @@ interface CardHeaderProps {
   request: PaymentRequest;
 }
 
-const tagBase = 'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium border';
+const tagBase = 'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-sm font-medium border';
 
 export const CardHeader = memo(({ request }: CardHeaderProps) => {
   const installmentInfo = useInstallmentInfo(request);

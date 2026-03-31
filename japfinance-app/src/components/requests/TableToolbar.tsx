@@ -129,7 +129,7 @@ export const TableToolbar = ({
                     onClick={() => setShowExportMenu(false)}
                   />
                   <div className="absolute right-0 top-full z-[120] mt-1 w-52 rounded-xl border border-japhub-gray-light bg-white py-1 shadow-card-hover">
-                    <div className="border-b border-japhub-gray-light px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">
+                    <div className="border-b border-japhub-gray-light px-3 py-1.5 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">
                       Exportar
                     </div>
                     {selectedCount > 0 && (
@@ -140,10 +140,10 @@ export const TableToolbar = ({
                             onExport('excel', 'selected');
                             setShowExportMenu(false);
                           }}
-                          className="flex w-full items-center justify-between px-3 py-1.5 text-left text-xs text-japhub-text hover:bg-japhub-gray-light"
+                          className="flex w-full items-center justify-between px-3 py-1.5 text-left text-sm text-japhub-text hover:bg-japhub-gray-light"
                         >
                           <span>Excel (Selecionados)</span>
-                          <span className="text-xs text-japhub-gray-medium">({selectedCount})</span>
+                          <span className="text-sm text-japhub-gray-medium">({selectedCount})</span>
                         </button>
                         <button
                           type="button"
@@ -151,10 +151,10 @@ export const TableToolbar = ({
                             onExport('csv', 'selected');
                             setShowExportMenu(false);
                           }}
-                          className="flex w-full items-center justify-between px-3 py-1.5 text-left text-xs text-japhub-text hover:bg-japhub-gray-light"
+                          className="flex w-full items-center justify-between px-3 py-1.5 text-left text-sm text-japhub-text hover:bg-japhub-gray-light"
                         >
                           <span>CSV (Selecionados)</span>
-                          <span className="text-xs text-japhub-gray-medium">({selectedCount})</span>
+                          <span className="text-sm text-japhub-gray-medium">({selectedCount})</span>
                         </button>
                         <div className="my-1 border-t border-japhub-gray-light" />
                       </>
@@ -165,7 +165,7 @@ export const TableToolbar = ({
                         onExport('excel', 'current');
                         setShowExportMenu(false);
                       }}
-                      className="w-full px-3 py-1.5 text-left text-xs text-japhub-text hover:bg-japhub-gray-light"
+                      className="w-full px-3 py-1.5 text-left text-sm text-japhub-text hover:bg-japhub-gray-light"
                     >
                       Excel (Página atual)
                     </button>
@@ -175,7 +175,7 @@ export const TableToolbar = ({
                         onExport('csv', 'current');
                         setShowExportMenu(false);
                       }}
-                      className="w-full px-3 py-1.5 text-left text-xs text-japhub-text hover:bg-japhub-gray-light"
+                      className="w-full px-3 py-1.5 text-left text-sm text-japhub-text hover:bg-japhub-gray-light"
                     >
                       CSV (Página atual)
                     </button>
@@ -186,7 +186,7 @@ export const TableToolbar = ({
                         onExport('excel', 'all');
                         setShowExportMenu(false);
                       }}
-                      className="w-full px-3 py-1.5 text-left text-xs font-medium text-japhub-text hover:bg-japhub-gray-light"
+                      className="w-full px-3 py-1.5 text-left text-sm font-medium text-japhub-text hover:bg-japhub-gray-light"
                     >
                       Excel (Todos os resultados)
                     </button>
@@ -196,7 +196,7 @@ export const TableToolbar = ({
                         onExport('csv', 'all');
                         setShowExportMenu(false);
                       }}
-                      className="w-full px-3 py-1.5 text-left text-xs font-medium text-japhub-text hover:bg-japhub-gray-light"
+                      className="w-full px-3 py-1.5 text-left text-sm font-medium text-japhub-text hover:bg-japhub-gray-light"
                     >
                       CSV (Todos os resultados)
                     </button>

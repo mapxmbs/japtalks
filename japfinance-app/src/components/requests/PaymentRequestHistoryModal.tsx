@@ -91,7 +91,7 @@ export const PaymentRequestHistoryModal = ({
         <div className="rounded-xl border border-japhub-gray-light bg-white p-4">
           <div className="flex items-start justify-between">
             <div>
-              <h3 className="text-lg font-semibold text-japhub-text mb-1">
+              <h3 className="text-xl font-semibold text-japhub-text mb-1">
                 {request.expenseType || request.itemCategory || request.item || 'Solicitação'}
               </h3>
               <p className="text-sm text-japhub-gray-medium">
@@ -116,7 +116,7 @@ export const PaymentRequestHistoryModal = ({
             <p className="text-sm font-medium text-japhub-gray-medium mb-1">
               Nenhum histórico disponível
             </p>
-            <p className="text-xs text-japhub-gray-medium">
+            <p className="text-sm text-japhub-gray-medium">
               Esta solicitação ainda não teve alterações de status registradas.
             </p>
           </div>
@@ -173,7 +173,7 @@ export const PaymentRequestHistoryModal = ({
                       )}
 
                       {/* Informações do usuário e data */}
-                      <div className="flex items-center gap-3 text-xs text-japhub-gray-medium">
+                      <div className="flex items-center gap-3 text-sm text-japhub-gray-medium">
                         <div className="flex items-center gap-1.5">
                           <User className="h-3.5 w-3.5" />
                           <span className="font-medium">

@@ -56,7 +56,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
     case 'requester':
       return (
         <div className="flex items-center gap-1.5">
-          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-japhub-gray-dark text-xs font-semibold text-white">
+          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-japhub-gray-dark text-sm font-semibold text-white">
             {request.requester?.name?.charAt(0).toUpperCase() || '?'}
           </div>
           <div className="flex flex-col min-w-0">
@@ -118,7 +118,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
     case 'attachments':
       const count = request.attachments?.length || 0;
       return (
-        <span className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-japhub-gray-medium/25 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-japhub-gray-dark">
+        <span className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-japhub-gray-medium/25 px-1.5 py-0.5 text-sm font-semibold tabular-nums text-japhub-gray-dark">
           {count}
         </span>
       );
@@ -254,7 +254,7 @@ export const TableRow = memo(({
                   onClick();
                   setShowActionsMenu(false);
                 }}
-                className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs text-japhub-gray-medium hover:bg-japhub-gray-light"
+                className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-japhub-gray-medium hover:bg-japhub-gray-light"
               >
                 <FileText className="h-3.5 w-3.5" />
                 Ver detalhes
@@ -266,7 +266,7 @@ export const TableRow = memo(({
                     onEdit();
                     setShowActionsMenu(false);
                   }}
-                  className="w-full px-4 py-2 text-left text-xs text-info-600 hover:bg-info-50 flex items-center gap-2"
+                  className="w-full px-4 py-2 text-left text-sm text-info-600 hover:bg-info-50 flex items-center gap-2"
                 >
                   <Edit className="h-3.5 w-3.5" />
                   Editar
@@ -279,7 +279,7 @@ export const TableRow = memo(({
                     onCancel();
                     setShowActionsMenu(false);
                   }}
-                  className="w-full px-4 py-2 text-left text-xs text-error-600 hover:bg-error-50 flex items-center gap-2"
+                  className="w-full px-4 py-2 text-left text-sm text-error-600 hover:bg-error-50 flex items-center gap-2"
                 >
                   <X className="h-3.5 w-3.5" />
                   Cancelar

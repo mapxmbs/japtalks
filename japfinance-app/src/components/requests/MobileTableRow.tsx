@@ -80,7 +80,7 @@ const MobileTableRowComponent = ({
             <span className="font-sans tabular-nums text-sm font-semibold text-japhub-text">#{shortId}</span>
             <TableStatusBadge status={getDisplayStatus(request)} />
           </div>
-          <div className="text-lg font-semibold text-japhub-text">
+          <div className="text-xl font-semibold text-japhub-text">
             {formatCurrencyBRL(request.amount ?? request.grossAmount)}
           </div>
         </div>
@@ -192,30 +192,30 @@ const MobileTableRowComponent = ({
         <div className="border-t border-japhub-gray-light p-4 space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <div className="text-xs text-japhub-gray-medium mb-1">Solicitante</div>
+              <div className="text-sm text-japhub-gray-medium mb-1">Solicitante</div>
               <div className="text-sm font-medium text-japhub-text">
                 {request.requester?.name || 'N/A'}
               </div>
             </div>
             <div>
-              <div className="text-xs text-japhub-gray-medium mb-1">Data</div>
+              <div className="text-sm text-japhub-gray-medium mb-1">Data</div>
               <div className="text-sm text-japhub-text">{formatDate(request.createdAt)}</div>
             </div>
             <div>
-              <div className="text-xs text-japhub-gray-medium mb-1">{getDueDateLabel(request.paymentMethod || null)}</div>
+              <div className="text-sm text-japhub-gray-medium mb-1">{getDueDateLabel(request.paymentMethod || null)}</div>
               <div className="text-sm text-japhub-text">
                 {new Date(request.dueDate).toLocaleDateString('pt-BR')}
               </div>
             </div>
             {request.supplierName && (
               <div>
-                <div className="text-xs text-japhub-gray-medium mb-1">Fornecedor</div>
+                <div className="text-sm text-japhub-gray-medium mb-1">Fornecedor</div>
                 <div className="text-sm text-japhub-text truncate">{request.supplierName}</div>
               </div>
             )}
             {request.costCenter && (
               <div>
-                <div className="text-xs text-japhub-gray-medium mb-1">Centro de Custo</div>
+                <div className="text-sm text-japhub-gray-medium mb-1">Centro de Custo</div>
                 <div className="text-sm text-japhub-text truncate">{request.costCenter}</div>
               </div>
             )}

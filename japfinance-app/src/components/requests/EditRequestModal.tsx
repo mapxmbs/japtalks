@@ -714,7 +714,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
             {/* Seção: Departamento e Unidade */}
             <div className="grid gap-3 md:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm">
-                <span>Departamento {isAdmin && <span className="text-xs text-info-600">(Admin pode editar)</span>}</span>
+                <span>Departamento {isAdmin && <span className="text-sm text-info-600">(Admin pode editar)</span>}</span>
                 <select
                   className="rounded-xl border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1 disabled:bg-japhub-gray-light disabled:text-japhub-gray-medium"
                   {...register('departmentId')}
@@ -828,7 +828,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
 
             <div className="grid gap-3">
               <label className="flex flex-col gap-1 text-sm">
-                <span>Centro de custo {!isComprasGastos2025 && '*'} {isAdmin && <span className="text-xs text-info-600">(Admin pode editar)</span>}</span>
+                <span>Centro de custo {!isComprasGastos2025 && '*'} {isAdmin && <span className="text-sm text-info-600">(Admin pode editar)</span>}</span>
                 {isComprasGastos2025 ? (
                   <div className="rounded-xl border border-info-200 bg-info-50 px-3 py-2 text-sm text-info-700">
                     Centro de custo não é necessário para "Compras e gastos 2025".
@@ -996,7 +996,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                   expenseUnits={expenseUnits}
                 />
                 {issGuias.length > 0 && (
-                  <div className="rounded-lg border border-info-200 bg-info-50 p-3 text-xs text-info-700">
+                  <div className="rounded-lg border border-info-200 bg-info-50 p-3 text-sm text-info-700">
                     O valor total e o vencimento serão calculados automaticamente a partir das guias.
                   </div>
                 )}
@@ -1010,7 +1010,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                   <p className="text-sm font-semibold text-amber-900">
                     Total: R$ {issGuias.reduce((sum, g) => sum + g.valor, 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
-                  <p className="text-xs text-amber-700 mt-0.5">
+                  <p className="text-sm text-amber-700 mt-0.5">
                     {issGuias.length} {issGuias.length === 1 ? 'guia' : 'guias'} — valor e vencimento calculados automaticamente
                   </p>
                 </div>
@@ -1174,7 +1174,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                           <p className="text-sm font-medium text-japhub-text truncate">
                             {attachment.originalName}
                           </p>
-                          <p className="text-xs text-japhub-gray-medium">
+                          <p className="text-sm text-japhub-gray-medium">
                             {formatFileSize(attachment.size)}
                           </p>
                         </div>

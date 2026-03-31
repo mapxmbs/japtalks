@@ -64,7 +64,7 @@ export const PaymentRequestCardProgress = ({ request }: PaymentRequestCardProgre
                   {step.isCompleted ? (
                     <Check className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                   ) : (
-                    <span className="text-xs font-bold" aria-hidden="true">{index + 1}</span>
+                    <span className="text-sm font-bold" aria-hidden="true">{index + 1}</span>
                   )}
                 </div>
               </div>
@@ -80,7 +80,7 @@ export const PaymentRequestCardProgress = ({ request }: PaymentRequestCardProgre
             </div>
             {/* Label da etapa */}
             <span
-              className={`text-xs font-medium text-center leading-tight px-0.5 ${
+              className={`text-sm font-medium text-center leading-tight px-0.5 ${
                 step.isActive
                   ? 'text-info-700 font-semibold'
                   : step.isCompleted

@@ -24,7 +24,7 @@ export const KPICard = ({ label, value, icon: Icon, valueColor, to }: KPICardPro
     >
       <div className="flex items-center gap-1.5 mb-1">
         <Icon className={clsx('w-3.5 h-3.5 flex-shrink-0', DesignTokens.japhub.text.secondary)} strokeWidth={2} />
-        <span className={clsx(DesignTokens.japhub.card.sectionLabel, '!text-xs !tracking-wide truncate')}>
+        <span className={clsx(DesignTokens.japhub.card.sectionLabel, '!text-sm !tracking-wide truncate')}>
           {label}
         </span>
         {to && (

@@ -32,7 +32,7 @@ interface CardBodyProps {
 
 export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBodyProps) => {
   const pillClass =
-    'inline-flex max-w-[180px] items-center truncate rounded-md bg-japhub-gray-light px-2 py-0.5 text-xs font-medium text-japhub-gray-medium';
+    'inline-flex max-w-[180px] items-center truncate rounded-md bg-japhub-gray-light px-2 py-0.5 text-sm font-medium text-japhub-gray-medium';
   const [showInstallments, setShowInstallments] = useState(false);
   const installmentInfo = useInstallmentInfo(request);
 
@@ -93,7 +93,7 @@ export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBod
           )}
           <button
             onClick={(e) => { e.stopPropagation(); setShowInstallments(!showInstallments); }}
-            className={clsx(DesignTokens.button.ghost, '!text-xs !px-2 !py-1')}
+            className={clsx(DesignTokens.button.ghost, '!text-sm !px-2 !py-1')}
             type="button"
           >
             {showInstallments ? 'Ocultar' : 'Ver todas'}

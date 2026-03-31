@@ -219,7 +219,7 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
       <div className="rounded-xl border border-japhub-gray-light bg-japhub-gray-light p-8 text-center">
         <FileText className="h-12 w-12 text-japhub-gray-medium mx-auto mb-3" />
         <p className="text-sm font-medium text-japhub-gray-medium">Nenhum anexo encontrado</p>
-        <p className="mt-1 text-xs text-japhub-gray-medium">Esta solicitação não possui arquivos anexados</p>
+        <p className="mt-1 text-sm text-japhub-gray-medium">Esta solicitação não possui arquivos anexados</p>
       </div>
     );
   }
@@ -233,7 +233,7 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
             <h4 className="text-sm font-semibold text-japhub-text">
               {attachments.length} arquivo{attachments.length > 1 ? 's' : ''} anexado{attachments.length > 1 ? 's' : ''}
             </h4>
-            <p className="mt-1 text-xs text-japhub-gray-medium">
+            <p className="mt-1 text-sm text-japhub-gray-medium">
               Organizados por tipo de arquivo
             </p>
           </div>
@@ -250,7 +250,7 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
                 <div className="flex items-center gap-2 border-b border-japhub-gray-light pb-2">
                   <Icon className="h-4 w-4 text-japhub-gray-medium" />
                   <h5 className="text-sm font-semibold text-japhub-text">{categoryLabel}</h5>
-                  <span className="ml-auto text-xs text-japhub-gray-medium">
+                  <span className="ml-auto text-sm text-japhub-gray-medium">
                     {files.length} arquivo{files.length > 1 ? 's' : ''}
                   </span>
                 </div>
@@ -321,7 +321,7 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
                               <p className="text-sm font-medium text-japhub-text truncate" title={file.originalName || file.filename}>
                                 {file.originalName || file.filename}
                               </p>
-                              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-japhub-gray-medium">
+                              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-japhub-gray-medium">
                                 <span>{formatFileSize(file.size)}</span>
                                 {file.createdAt && (
                                   <>

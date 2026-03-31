@@ -78,7 +78,7 @@ export const BatchItemsList = ({
         <label className="flex items-center gap-2 text-sm font-semibold">
           Itens em Lote *
           {items.length > 0 && (
-            <span className="text-xs text-japhub-gray-medium bg-japhub-gray-light px-2 py-1 rounded-full">
+            <span className="text-sm text-japhub-gray-medium bg-japhub-gray-light px-2 py-1 rounded-full">
               {items.length} {items.length === 1 ? 'item' : 'itens'}
             </span>
           )}
@@ -122,13 +122,13 @@ export const BatchItemsList = ({
             <table className="w-full border-collapse">
               <thead className="bg-japhub-gray-light sticky top-0 z-10 border-b-2 border-japhub-gray-light">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-japhub-gray-dark uppercase tracking-wider">
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">
                     Item
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-japhub-gray-dark uppercase tracking-wider w-44">
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider w-44">
                     Valor
                   </th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold text-japhub-gray-dark uppercase tracking-wider w-20">
+                  <th className="px-4 py-3 text-center text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider w-20">
                     Ações
                   </th>
                 </tr>
@@ -142,7 +142,7 @@ export const BatchItemsList = ({
                     <td className="px-4 py-3 align-middle">
                       <div className="flex items-center gap-3">
                         <div className="flex-shrink-0 w-6">
-                          <span className="text-xs font-semibold text-japhub-gray-medium/70">
+                          <span className="text-sm font-semibold text-japhub-gray-medium/70">
                             {index + 1}
                           </span>
                         </div>
@@ -225,7 +225,7 @@ export const BatchItemsList = ({
               <span className="text-sm font-semibold text-info-900">
                 Total dos Itens
               </span>
-              <span className="text-xs font-medium text-info-700 bg-white px-2.5 py-1 rounded-full border border-info-200">
+              <span className="text-sm font-medium text-info-700 bg-white px-2.5 py-1 rounded-full border border-info-200">
                 {items.length} {items.length === 1 ? 'item' : 'itens'}
               </span>
             </div>
@@ -243,7 +243,7 @@ export const BatchItemsList = ({
       )}
 
       {errors?.items && (
-        <div className="flex items-center gap-2 text-xs text-error-500">
+        <div className="flex items-center gap-2 text-sm text-error-500">
           <AlertCircle className="h-4 w-4" />
           <span>{errors.items}</span>
         </div>

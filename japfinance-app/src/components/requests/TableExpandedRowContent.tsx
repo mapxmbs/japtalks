@@ -36,7 +36,7 @@ export function TableExpandedRowContent({ request, onOpenDetails }: TableExpande
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="ID completo">
-          <span className="font-sans tabular-nums text-xs text-japhub-gray-dark">{request.id}</span>
+          <span className="font-sans tabular-nums text-sm text-japhub-gray-dark">{request.id}</span>
         </Field>
         <Field label="Atualizado em">
           {format(new Date(request.updatedAt), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}

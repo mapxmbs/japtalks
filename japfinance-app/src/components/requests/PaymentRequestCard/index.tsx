@@ -163,7 +163,7 @@ const PaymentRequestCardComponent = ({
               <span
                 className={clsx(
                   'inline-flex items-center gap-0.5 rounded border font-medium',
-                  'px-2 py-0.5 text-xs',
+                  'px-2 py-0.5 text-sm',
                   urgency.className,
                 )}
               >
@@ -174,7 +174,7 @@ const PaymentRequestCardComponent = ({
               <span
                 className={clsx(
                   'inline-flex items-center gap-0.5 rounded border border-warning-200/80 bg-warning-50/60 font-medium text-warning-700',
-                  'px-2 py-0.5 text-xs',
+                  'px-2 py-0.5 text-sm',
                 )}
               >
                 <AlertCircle className="h-3 w-3" />
@@ -185,7 +185,7 @@ const PaymentRequestCardComponent = ({
               <span
                 className={clsx(
                   'inline-flex items-center gap-0.5 rounded border border-success-200/80 bg-success-50/60 font-medium text-success-700',
-                  'px-2 py-0.5 text-xs',
+                  'px-2 py-0.5 text-sm',
                 )}
               >
                 <FileCheck className="h-3 w-3" />
@@ -195,7 +195,7 @@ const PaymentRequestCardComponent = ({
             <span
               className={clsx(
                 'flex-shrink-0 font-sans tabular-nums text-japhub-gray-medium/70',
-                'text-xs',
+                'text-sm',
               )}
             >
               #{request.id.slice(-6).toUpperCase()}

@@ -140,19 +140,19 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
                   : 'Pendente em compliance'}
             </h4>
             {reviewDate && lastReview.analyst && (
-              <p className="mt-1 text-xs text-japhub-gray-medium">
+              <p className="mt-1 text-sm text-japhub-gray-medium">
                 Revisado por <span className="font-medium text-japhub-gray-dark">{lastReview.analyst.name}</span>
                 {` em ${reviewDate}`}
               </p>
             )}
             {reviewDate && !lastReview.analyst && (
-              <p className="mt-1 text-xs text-japhub-gray-medium">Revisado em {reviewDate}</p>
+              <p className="mt-1 text-sm text-japhub-gray-medium">Revisado em {reviewDate}</p>
             )}
           </div>
         </div>
 
         <div className={clsx(compliancePanelMuted, '!p-3')}>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-japhub-gray-dark">
+          <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-japhub-gray-dark">
             Checklist
           </p>
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -193,7 +193,7 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
           <div className="space-y-2 border-t border-japhub-gray-medium/15 pt-3">
             <div className="flex items-center gap-2">
               <FileText className="h-4 w-4 text-japhub-gray-medium" />
-              <span className="text-xs font-semibold text-japhub-gray-dark">Observações do analista</span>
+              <span className="text-sm font-semibold text-japhub-gray-dark">Observações do analista</span>
             </div>
             <div
               className={clsx(
@@ -208,7 +208,7 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
 
         {!notes && (
           <div className="border-t border-japhub-gray-medium/15 pt-3">
-            <p className="text-xs italic leading-relaxed text-japhub-gray-medium">
+            <p className="text-sm italic leading-relaxed text-japhub-gray-medium">
               {isRejected
                 ? 'Nenhuma observação adicional. Use o checklist acima para ver o que precisa ser corrigido.'
                 : 'Aguardando revisão completa. Confira o checklist acima.'}
@@ -218,7 +218,7 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
 
         {onEdit && !wasEditedAfterReview && (
           <div className="border-t border-japhub-gray-medium/15 pt-3">
-            <p className="mb-2 text-xs font-medium text-japhub-gray-dark">Ação necessária</p>
+            <p className="mb-2 text-sm font-medium text-japhub-gray-dark">Ação necessária</p>
             <Button
               variant="primary"
               size="md"
@@ -238,8 +238,8 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
               <div className="flex items-start gap-3 rounded-xl border border-info-200/80 bg-info-50/50 p-3">
                 <RefreshCw className="mt-0.5 h-4 w-4 flex-shrink-0 text-info-600" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-info-900">Solicitação editada pelo solicitante</p>
-                  <p className="mt-1 text-xs leading-relaxed text-info-800/90">
+                  <p className="text-sm font-semibold text-info-900">Solicitação editada pelo solicitante</p>
+                  <p className="mt-1 text-sm leading-relaxed text-info-800/90">
                     Revise novamente os dados e o checklist antes de aprovar.
                   </p>
                 </div>
@@ -248,8 +248,8 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
               <div className="flex items-start gap-3 rounded-xl border border-success-200/80 bg-success-50/40 p-3">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-success-600" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-success-900">Correção enviada</p>
-                  <p className="mt-1 text-xs leading-relaxed text-success-800/90">
+                  <p className="text-sm font-semibold text-success-900">Correção enviada</p>
+                  <p className="mt-1 text-sm leading-relaxed text-success-800/90">
                     Aguardando nova análise do compliance. O analista será notificado.
                   </p>
                 </div>
@@ -262,8 +262,8 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
               <div className="flex items-start gap-3 rounded-xl border border-japhub-gray-medium/25 bg-japhub-gray-light/60 p-3">
                 <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-japhub-gray-dark" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-japhub-gray-dark">Como corrigir</p>
-                  <p className="mt-1 text-xs leading-relaxed text-japhub-gray-medium">
+                  <p className="text-sm font-semibold text-japhub-gray-dark">Como corrigir</p>
+                  <p className="mt-1 text-sm leading-relaxed text-japhub-gray-medium">
                     {onEdit
                       ? 'Use Editar para ajustar o checklist. Ao salvar, a solicitação volta ao compliance automaticamente.'
                       : 'Edite a solicitação para corrigir pendências. Ao salvar, ela será reenviada ao compliance.'}

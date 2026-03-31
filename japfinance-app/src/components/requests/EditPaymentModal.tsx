@@ -180,7 +180,7 @@ export const EditPaymentModal = ({
           <h3 className="text-sm font-semibold text-japhub-text mb-2">
             {request.expenseType || request.itemCategory || 'Solicitação de Pagamento'}
           </h3>
-          <div className="text-xs text-japhub-gray-medium space-y-1">
+          <div className="text-sm text-japhub-gray-medium space-y-1">
             <p>ID: {request.id.slice(0, 8)}...</p>
             <p>Valor original: {formatCurrencyBRL(request.amount || request.grossAmount)}</p>
             {hasInstallments && (
@@ -199,7 +199,7 @@ export const EditPaymentModal = ({
                 ? `Parcela ${editingInstallment.isDownPayment ? 'Entrada' : `${editingInstallment.installmentNumber}ª`}`
                 : 'Pagamento Único'}
             </h4>
-            <div className="text-xs text-japhub-gray-medium">
+            <div className="text-sm text-japhub-gray-medium">
               {editingInstallment && (
                 <p>Valor da parcela: {formatCurrencyBRL(editingInstallment.amount)}</p>
               )}
@@ -226,7 +226,7 @@ export const EditPaymentModal = ({
               className="w-full rounded-xl border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
             />
             {errors.paidDate && (
-              <p className="mt-1 text-xs text-red-600">{errors.paidDate.message}</p>
+              <p className="mt-1 text-sm text-red-600">{errors.paidDate.message}</p>
             )}
           </div>
 
@@ -260,7 +260,7 @@ export const EditPaymentModal = ({
               min={0.01}
             />
             {errors.paidAmount && (
-              <p className="mt-1 text-xs text-red-600">{errors.paidAmount.message}</p>
+              <p className="mt-1 text-sm text-red-600">{errors.paidAmount.message}</p>
             )}
           </div>
 

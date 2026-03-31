@@ -55,7 +55,7 @@ export const MetricCard = ({
   const inner = (
     <>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <span className="text-xs font-medium uppercase tracking-wide text-japhub-gray-medium">
+        <span className="text-sm font-medium uppercase tracking-wide text-japhub-gray-medium">
           {title}
         </span>
         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light/80 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-japhub-gray-medium">
@@ -78,14 +78,14 @@ export const MetricCard = ({
       </div>
 
       {caption && (
-        <p className="truncate text-xs leading-normal text-japhub-gray-medium" title={caption}>
+        <p className="truncate text-sm leading-normal text-japhub-gray-medium" title={caption}>
           {caption}
         </p>
       )}
       {trend && (
         <div
           className={clsx(
-            'mt-2 inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium',
+            'mt-2 inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-sm font-medium',
             trendStyles[trend.tone],
           )}
         >
