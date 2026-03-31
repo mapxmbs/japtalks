@@ -66,7 +66,7 @@ export const SearchHelp = ({ isOpen, onClose }: SearchHelpProps) => {
                     <p className={clsx(DesignTokens.typography.label, 'text-japhub-text')}>{field.label}</p>
                     <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5')}>{field.description}</p>
                     {field.example && (
-                      <p className="mt-1 rounded-lg bg-zinc-50 px-2 py-1 font-mono text-xs text-japhub-text">
+                      <p className="mt-1 rounded-lg bg-zinc-50 px-2 py-1 font-sans tabular-nums text-xs text-japhub-text">
                         Ex.: {field.example}
                       </p>
                     )}

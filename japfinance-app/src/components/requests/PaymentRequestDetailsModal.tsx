@@ -649,6 +649,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         <head>
           <meta charset="UTF-8">
             <title>Detalhes da Solicitação - ${currentRequest.id.slice(0, 8)}</title>
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+          <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
           <style>
             @media print {
               @page {
@@ -660,7 +663,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               }
             }
             body {
-              font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+              font-family: 'Inter', system-ui, -apple-system, sans-serif;
               font-size: 12px;
               line-height: 1.6;
               color: #1a1a1a;
@@ -1193,7 +1196,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 title="Clique para copiar ID completo"
                 aria-label="Copiar ID da solicitação"
               >
-                <span className="font-mono">ID: {currentRequest.id.slice(0, 8)}...</span>
+                <span className="font-sans tabular-nums text-sm text-zinc-600">ID: {currentRequest.id.slice(0, 8)}...</span>
                 <Copy className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100 transition-opacity" />
               </button>
               <span>•</span>

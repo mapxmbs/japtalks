@@ -289,7 +289,7 @@ export function SerasaPanel() {
                       </td>
                       <td className="px-6 py-4">
                         {titulo.protocolo ? (
-                          <span className="text-xs font-mono text-japhub-gray-medium">{titulo.protocolo}</span>
+                          <span className="text-xs font-sans tabular-nums text-japhub-gray-medium">{titulo.protocolo}</span>
                         ) : (
                           <span className="text-xs text-japhub-gray-medium">-</span>
                         )}
@@ -448,7 +448,7 @@ export function SerasaPanel() {
                 <div className="border border-japhub-gray-light rounded-xl p-5 bg-japhub-gray-light">
                   <h3 className="text-sm font-bold text-japhub-black mb-3">Protocolo Serasa</h3>
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-sm font-bold text-japhub-black">{selectedTitulo.protocolo}</span>
+                    <span className="font-sans tabular-nums text-sm font-bold text-japhub-black">{selectedTitulo.protocolo}</span>
                     <button className="px-3 py-1 h-11 bg-japhub-gray-dark text-white rounded-lg text-xs font-semibold hover:bg-japhub-gray-dark transition-colors">
                       Copiar
                     </button>

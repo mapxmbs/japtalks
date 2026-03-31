@@ -45,7 +45,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
           }}
           className={clsx(
             DesignTokens.typography.bodySmall,
-            'font-mono text-zinc-600 hover:text-zinc-900 hover:underline transition-colors cursor-pointer'
+            'font-sans tabular-nums text-zinc-600 hover:text-zinc-900 hover:underline transition-colors cursor-pointer'
           )}
           title="Clique para copiar ID completo"
         >

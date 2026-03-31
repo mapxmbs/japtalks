@@ -10,33 +10,33 @@ export const DesignTokens = {
     mainHeaderTitle: 'font-sans text-2xl font-bold tracking-tight leading-none',
 
     // Nível 2: Títulos gerais das páginas (segundo maior)
-    pageTitle: 'text-xl font-bold text-zinc-900',
-    sectionTitle: 'text-xl font-semibold text-zinc-900',
-    modalTitle: 'text-xl font-bold text-zinc-900',
-    cardTitle: 'text-xl font-semibold text-zinc-900',
+    pageTitle: 'font-sans text-xl font-bold text-zinc-900',
+    sectionTitle: 'font-sans text-xl font-semibold text-zinc-900',
+    modalTitle: 'font-sans text-xl font-bold text-zinc-900',
+    cardTitle: 'font-sans text-xl font-semibold text-zinc-900',
 
     // Nível 3: Subtítulos (terceiro maior)
-    sidebarHeaderSubtitle: 'text-sm font-semibold uppercase tracking-widest',
-    mainHeaderSubtitle: 'text-sm font-semibold uppercase tracking-widest',
-    pageSubtitle: 'text-sm font-semibold text-zinc-600',
-    sectionSubtitle: 'text-sm font-semibold text-zinc-600 uppercase tracking-wide',
-    cardSubtitle: 'text-sm text-zinc-600',
+    sidebarHeaderSubtitle: 'font-sans text-sm font-semibold uppercase tracking-widest',
+    mainHeaderSubtitle: 'font-sans text-sm font-semibold uppercase tracking-widest',
+    pageSubtitle: 'font-sans text-sm font-semibold text-zinc-600',
+    sectionSubtitle: 'font-sans text-sm font-semibold text-zinc-600 uppercase tracking-wide',
+    cardSubtitle: 'font-sans text-sm text-zinc-600',
 
     // Nível 4: Texto corrido (padrão, menor)
-    body: 'text-base text-zinc-900',
-    bodySecondary: 'text-base text-zinc-600',
-    bodySmall: 'text-sm text-zinc-600',
+    body: 'font-sans text-base text-zinc-900',
+    bodySecondary: 'font-sans text-base text-zinc-600',
+    bodySmall: 'font-sans text-sm text-zinc-600',
     /**
      * Texto legível sobre fundo escuro (`bg-zinc-900`, `DesignTokens.bg.dark`).
      * Usar em badges, tooltips e botões escuros — `!text-white` evita que `bodySmall` (`text-zinc-600`)
      * ganhe a especificidade no mesmo elemento e deixe o texto ilegível.
      */
-    onDarkSurface: 'text-sm font-medium !text-white',
-    label: 'text-sm font-medium text-zinc-700',
+    onDarkSurface: 'font-sans text-sm font-medium !text-white',
+    label: 'font-sans text-sm font-medium text-zinc-700',
 
     // Números/Valores (mantidos para compatibilidade)
-    value: 'text-2xl font-bold text-zinc-900',
-    valueSmall: 'text-xl font-semibold text-zinc-900',
+    value: 'font-sans text-2xl font-bold text-zinc-900',
+    valueSmall: 'font-sans text-xl font-semibold text-zinc-900',
   },
 
   // Cards (sem contorno fino — só sombra)

@@ -581,7 +581,7 @@ export function RecebiveisPanel() {
                       <span className="text-sm text-japhub-gray-medium">{item.banco}</span>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="text-xs text-japhub-gray-medium font-mono">
+                      <div className="text-xs text-japhub-gray-medium font-sans tabular-nums">
                         {item.nsu && <div>NSU: {item.nsu}</div>}
                         {item.nossoNumero && <div>NN: {item.nossoNumero}</div>}
                         {item.txid && <div>TXID: {item.txid.substring(0, 15)}...</div>}

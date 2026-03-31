@@ -147,7 +147,7 @@ export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
 
   return (
     <div
-      className="flex min-w-0 flex-col h-full min-h-0 bg-japhub-gray-light overflow-hidden"
+      className="font-sans antialiased flex min-w-0 flex-col h-full min-h-0 bg-japhub-gray-light overflow-hidden"
       style={{
         ['--header-height' as string]: '160px',
         ['--hub-topbar-strip-height' as string]: '96px',

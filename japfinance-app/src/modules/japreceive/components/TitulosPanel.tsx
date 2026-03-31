@@ -321,7 +321,7 @@ export function TitulosPanel() {
                     <td className="px-3 py-2.5 text-sm font-medium text-japhub-black max-w-[200px] truncate" title={t.cliente?.nome ?? '—'}>
                       {t.cliente?.nome ?? '—'}
                     </td>
-                    <td className="px-3 py-2.5 text-sm text-japhub-gray-medium max-w-[200px] truncate font-mono" title={t.numeroDocumento ?? t.externalId ?? '—'}>
+                    <td className="px-3 py-2.5 text-sm text-japhub-gray-medium max-w-[200px] truncate font-sans tabular-nums" title={t.numeroDocumento ?? t.externalId ?? '—'}>
                       {t.numeroDocumento ?? t.externalId ?? '—'}
                     </td>
                     <td className="px-3 py-2.5 text-sm text-japhub-gray-medium tabular-nums">{formatDate(t.vencimento)}</td>

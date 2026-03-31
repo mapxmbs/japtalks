@@ -371,7 +371,7 @@ export function JuridicoPanel() {
                       </td>
                       <td className="px-6 py-4">
                         {titulo.numeroProcesso ? (
-                          <span className="text-xs font-mono text-japhub-gray-medium">{titulo.numeroProcesso}</span>
+                          <span className="text-xs font-sans tabular-nums text-japhub-gray-medium">{titulo.numeroProcesso}</span>
                         ) : (
                           <span className="text-xs text-japhub-gray-medium">-</span>
                         )}
@@ -439,7 +439,7 @@ export function JuridicoPanel() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <p className="text-xs text-japhub-gray-medium mb-1">Número do Processo</p>
-                    <p className="text-sm font-mono font-bold text-japhub-black">{selectedTitulo.numeroProcesso || 'Aguardando protocolo'}</p>
+                    <p className="text-sm font-sans tabular-nums font-bold text-japhub-black">{selectedTitulo.numeroProcesso || 'Aguardando protocolo'}</p>
                   </div>
                   <div>
                     <p className="text-xs text-japhub-gray-medium mb-1">Tipo de Ação</p>

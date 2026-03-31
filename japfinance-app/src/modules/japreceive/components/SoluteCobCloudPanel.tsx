@@ -277,7 +277,7 @@ function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
                 <td className="max-w-[280px] truncate px-4 py-2 font-medium text-black" title={String(r.razao_social ?? '')}>
                   {String(r.razao_social ?? '—')}
                 </td>
-                <td className="px-4 py-2 font-mono text-[12px] text-black">{String(r.documento ?? '—')}</td>
+                <td className="px-4 py-2 font-sans tabular-nums text-sm text-black">{String(r.documento ?? '—')}</td>
                 <td className="px-4 py-2 text-[#827F7F]">{String(r.processo ?? '—')}</td>
                 <td className="px-4 py-2 text-[#827F7F]">{String(r.status_processo ?? '—')}</td>
               </tr>

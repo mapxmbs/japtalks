@@ -77,7 +77,7 @@ const MobileTableRowComponent = ({
         
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <span className="font-mono text-sm font-semibold text-japhub-text">#{shortId}</span>
+            <span className="font-sans tabular-nums text-sm font-semibold text-japhub-text">#{shortId}</span>
             <TableStatusBadge status={getDisplayStatus(request)} />
           </div>
           <div className="text-lg font-semibold text-japhub-text">

@@ -91,7 +91,7 @@ export function CollapsibleRequestCard({
           >
             {itemName}
           </span>
-          <span className="block font-mono text-[11px] text-zinc-400 leading-tight mt-0.5">
+          <span className="block font-sans tabular-nums text-xs text-zinc-400 leading-tight mt-0.5">
             #{request.id.slice(-6).toUpperCase()}
           </span>
         </div>

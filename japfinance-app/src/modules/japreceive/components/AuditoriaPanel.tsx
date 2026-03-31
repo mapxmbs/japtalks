@@ -454,7 +454,7 @@ export function AuditoriaPanel() {
                         <td className="px-6 py-4 text-sm text-japhub-gray-medium">#{log.id}</td>
                         <td className="px-6 py-4 text-sm font-semibold text-japhub-black">{log.usuario}</td>
                         <td className="px-6 py-4 text-sm text-japhub-gray-medium">{log.acao}</td>
-                        <td className="px-6 py-4 text-sm font-mono text-japhub-gray-medium">{log.titulo}</td>
+                        <td className="px-6 py-4 text-sm font-sans tabular-nums text-japhub-gray-medium">{log.titulo}</td>
                         <td className="px-6 py-4 text-sm text-japhub-gray-medium">{log.cliente}</td>
                         <td className="px-6 py-4 text-sm text-japhub-gray-medium">{log.dataHora}</td>
                         <td className="px-6 py-4 text-sm text-japhub-gray-medium">{log.detalhes}</td>

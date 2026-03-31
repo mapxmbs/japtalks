@@ -179,7 +179,7 @@ const PaymentRequestCardComponent = ({
                 NF
               </span>
             )}
-            <span className="font-mono text-[11px] text-zinc-400 flex-shrink-0">
+            <span className="font-sans tabular-nums text-xs text-zinc-400 flex-shrink-0">
               #{request.id.slice(-6).toUpperCase()}
             </span>
           </div>

@@ -113,7 +113,7 @@ export function GoToHistoricoDetalheModalBody({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-[12px] bg-[#F0EFEE] p-3">
           <span className="text-[12px] text-[#827F7F]">ID do evento</span>
-          <p className="break-all font-mono text-[11px] font-medium text-black">{eventoId}</p>
+          <p className="break-all font-sans tabular-nums text-xs font-medium text-black">{eventoId}</p>
         </div>
         <div className="rounded-[12px] bg-[#F0EFEE] p-3">
           <span className="text-[12px] text-[#827F7F]">Qualidade</span>
