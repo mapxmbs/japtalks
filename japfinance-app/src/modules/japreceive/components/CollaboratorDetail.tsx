@@ -22,6 +22,8 @@ import {
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { MonthlyPerformanceItem, SemanaMetaItem } from '../../../services/japreceive/types';
 import type { JapReceiveNotaItem } from '../../../services/japreceive/japreceiveApi';
+import { PageToolbar } from '@japhub/shared';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 
 /** Compatível com CobradorResumoItem e CobradorDetalhe da API */
 export interface CollaboratorDetailData {
@@ -130,33 +132,20 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
   };
 
   return (
-    <div className="bg-japhub-gray-light p-6">
-      <div className="mb-8">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex items-center gap-2 text-japhub-gray-medium hover:text-japhub-black mb-4 transition-colors font-medium"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Voltar ao Painel
-        </button>
-
-        <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6">
-          <div className="flex items-start justify-between flex-wrap gap-4">
-            <div className="flex items-center gap-6">
-              <div className="w-24 h-24 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-bold text-2xl">
-                {collaborator.avatar}
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold text-japhub-black mb-2">{collaborator.name}</h1>
-                <div className="flex items-center gap-3">
-                  <span className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-bold ${getPerformanceColor(currentLevel)} text-white`}>
-                    {currentLevel}
-                  </span>
-                  <span className="text-2xl font-bold text-japhub-black">{collaborator.performance}%</span>
-                </div>
-              </div>
-            </div>
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          leadingSlot={
+            <button
+              type="button"
+              onClick={onBack}
+              className="flex items-center gap-2 text-japhub-gray-medium hover:text-japhub-black transition-colors font-medium"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              Voltar ao Painel
+            </button>
+          }
+          rightActions={
             <button
               type="button"
               onClick={handleExportReport}
@@ -165,6 +154,23 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
               <Download className="w-4 h-4" />
               Exportar Relatório
             </button>
+          }
+        />
+      }
+    >
+      <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 mb-6">
+        <div className="flex items-center gap-6">
+          <div className="w-24 h-24 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-bold text-2xl">
+            {collaborator.avatar}
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-japhub-black mb-2">{collaborator.name}</h1>
+            <div className="flex items-center gap-3">
+              <span className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-bold ${getPerformanceColor(currentLevel)} text-white`}>
+                {currentLevel}
+              </span>
+              <span className="text-2xl font-bold text-japhub-black">{collaborator.performance}%</span>
+            </div>
           </div>
         </div>
       </div>
@@ -566,6 +572,6 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
           </div>
         </div>
       )}
-    </div>
+    </JappayPageScaffold>
   );
 }

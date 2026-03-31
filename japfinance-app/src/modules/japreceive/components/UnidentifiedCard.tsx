@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { HelpCircle, ArrowLeft, Eye, X, AlertTriangle, CheckSquare, FileText, Building, CreditCard, Edit2, Save, User, Clock, CheckCircle2, Calendar, DollarSign, Search, Filter } from 'lucide-react';
+import { HelpCircle, ArrowLeft, Eye, X, AlertTriangle, CheckSquare, FileText, Building, CreditCard, Edit2, Save, User, Clock, CheckCircle2, Calendar, DollarSign, Search } from 'lucide-react';
+import { PageToolbar } from '@japhub/shared';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 
 export function UnidentifiedCard() {
   const [showUnidentifiedModal, setShowUnidentifiedModal] = useState(false);
@@ -420,6 +422,29 @@ export function UnidentifiedCard() {
     },
   ];
 
+  const handleTabChange = (tabId: string) => {
+    if (tabId === 'pending') {
+      setShowUnidentifiedPending(true);
+      setShowUnidentifiedResolved(false);
+    } else {
+      setShowUnidentifiedPending(false);
+      setShowUnidentifiedResolved(true);
+    }
+    setSearchTerm('');
+  };
+
+  const handleBack = () => {
+    setShowUnidentifiedPending(false);
+    setShowUnidentifiedResolved(false);
+    setSearchTerm('');
+  };
+
+  const filteredPending = pendingTransactions.filter(trans =>
+    trans.id.toString().includes(searchTerm) ||
+    trans.documento.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    trans.banco.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   const filteredResolved = resolvedTransactions.filter(trans => 
     trans.id.toString().includes(searchTerm) ||
     trans.documento.includes(searchTerm) ||
@@ -430,32 +455,33 @@ export function UnidentifiedCard() {
     <>
       {/* Tela de Pendentes */}
       {showUnidentifiedPending && (
-        <div className="bg-japhub-gray-light p-4 sm:p-6 lg:p-6">
-          <div className="max-w-7xl mx-auto">
-            <button
-              onClick={() => setShowUnidentifiedPending(false)}
-              className="flex items-center gap-2 text-japhub-gray-medium hover:text-japhub-black mb-4 transition-colors"
-            >
-              <ArrowLeft className="w-5 h-5" />
-              <span className="text-sm font-medium">Voltar</span>
-            </button>
-
-            <div className="bg-white rounded-xl border border-japhub-gray-light overflow-hidden">
-              {/* Header */}
-              <div className="bg-white border-b border-japhub-gray-medium/15 text-japhub-gray-dark px-6 py-5 flex items-center justify-between">
-                <div>
-                  <h2 className="text-2xl font-semibold">Transações Pendentes</h2>
-                  <p className="text-japhub-gray-medium mt-1">Aguardando identificação e vinculação</p>
-                </div>
-                <div className="bg-white/20 backdrop-blur-sm rounded-lg px-5 py-3">
-                  <p className="text-sm text-japhub-gray-medium">Total Pendente</p>
-                  <p className="text-xl font-bold">{pendingTransactions.length}</p>
-                </div>
-              </div>
-
-              {/* Lista de Transações */}
-              <div className="p-6 space-y-4">
-                {pendingTransactions.map((transaction) => (
+        <JappayPageScaffold
+          toolbar={
+            <PageToolbar
+              leadingSlot={
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className="flex items-center gap-2 text-japhub-gray-medium hover:text-japhub-black transition-colors"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                  <span className="text-sm font-medium">Voltar</span>
+                </button>
+              }
+              filters={[
+                { id: 'pending', label: 'Pendentes', icon: AlertTriangle, badge: pendingTransactions.length },
+                { id: 'resolved', label: 'Resolvidos', icon: CheckSquare, badge: resolvedTransactions.length },
+              ]}
+              activeFilter="pending"
+              onFilterChange={handleTabChange}
+              searchPlaceholder="Buscar por ID, documento ou banco..."
+              searchValue={searchTerm}
+              onSearchChange={setSearchTerm}
+            />
+          }
+        >
+              <div className="space-y-4">
+                {filteredPending.map((transaction) => (
                   <div
                     key={transaction.id}
                     className="bg-white border-2 border-error-200 rounded-xl p-5 duration-200 transition-all"
@@ -486,8 +512,6 @@ export function UnidentifiedCard() {
                   </div>
                 ))}
               </div>
-            </div>
-          </div>
 
           {/* Modal de Títulos Semelhantes */}
           {showSimilarTitlesModal && selectedTransaction && (
@@ -741,51 +765,37 @@ export function UnidentifiedCard() {
               </div>
             </div>
           )}
-        </div>
+        </JappayPageScaffold>
       )}
 
       {/* Tela de Resolvidos */}
       {showUnidentifiedResolved && (
-        <>
-          <div className="bg-japhub-gray-light p-4 sm:p-6 lg:p-6">
-            <div className="max-w-7xl mx-auto">
-              <button
-                onClick={() => setShowUnidentifiedResolved(false)}
-                className="flex items-center gap-2 text-japhub-gray-medium hover:text-japhub-black mb-4 transition-colors"
-              >
-                <ArrowLeft className="w-5 h-5" />
-                <span className="text-sm font-medium">Voltar</span>
-              </button>
-
-              <div className="bg-white rounded-xl border border-japhub-gray-light overflow-hidden">
-                {/* Header */}
-                <div className="bg-white border-b border-japhub-gray-medium/15 text-japhub-gray-dark px-6 py-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h2 className="text-2xl font-bold">Transações Resolvidas</h2>
-                      <p className="text-japhub-gray-medium mt-1">Relatórios e logs de auditoria completos</p>
-                    </div>
-                    <div className="bg-white/20 backdrop-blur-sm rounded-lg px-6 py-3">
-                      <p className="text-sm text-japhub-gray-medium">Total Resolvido</p>
-                      <p className="text-xl font-bold">{resolvedTransactions.length}</p>
-                    </div>
-                  </div>
-
-                  {/* Barra de Busca */}
-                  <div className="mt-6 relative">
-                    <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-japhub-gray-medium" />
-                    <input
-                      type="text"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      placeholder="Buscar por ID, documento ou responsável..."
-                      className="w-full pl-12 pr-4 py-3 h-11 rounded-lg border-2 border-white/30 bg-white/10 backdrop-blur-sm text-white placeholder-white/60 focus-visible:outline-none focus-visible:border-white/50 transition-all"
-                    />
-                  </div>
-                </div>
-
-                {/* Lista de Transações Resolvidas */}
-                <div className="p-6">
+        <JappayPageScaffold
+          toolbar={
+            <PageToolbar
+              leadingSlot={
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className="flex items-center gap-2 text-japhub-gray-medium hover:text-japhub-black transition-colors"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                  <span className="text-sm font-medium">Voltar</span>
+                </button>
+              }
+              filters={[
+                { id: 'pending', label: 'Pendentes', icon: AlertTriangle, badge: pendingTransactions.length },
+                { id: 'resolved', label: 'Resolvidos', icon: CheckSquare, badge: resolvedTransactions.length },
+              ]}
+              activeFilter="resolved"
+              onFilterChange={handleTabChange}
+              searchPlaceholder="Buscar por ID, documento ou responsável..."
+              searchValue={searchTerm}
+              onSearchChange={setSearchTerm}
+            />
+          }
+        >
+                <div>
                   {filteredResolved.length === 0 ? (
                     <div className="text-center py-12">
                       <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-japhub-gray-light flex items-center justify-center">
@@ -857,9 +867,6 @@ export function UnidentifiedCard() {
                     </div>
                   )}
                 </div>
-              </div>
-            </div>
-          </div>
 
           {/* Modal de Detalhes com Logs */}
           {selectedResolvedTransaction && (
@@ -992,7 +999,7 @@ export function UnidentifiedCard() {
               </div>
             </div>
           )}
-        </>
+        </JappayPageScaffold>
       )}
 
       {/* Tela principal com o card */}

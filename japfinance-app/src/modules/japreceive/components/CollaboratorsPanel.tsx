@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react';
-import { ArrowLeft, TrendingUp, TrendingDown, Users, Target } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { ArrowLeft, TrendingUp, TrendingDown, Users } from 'lucide-react';
+import { PageToolbar } from '@japhub/shared';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { CollaboratorDetail } from './CollaboratorDetail';
 import type { CollaboratorDetailData } from './CollaboratorDetail';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
@@ -12,6 +14,7 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
   const [collaborators, setCollaborators] = useState<CollaboratorDetailData[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCollaborator, setSelectedCollaborator] = useState<CollaboratorDetailData | null>(null);
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     japreceiveApi.getCobradoresResumo()
@@ -19,6 +22,12 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
       .catch(() => setCollaborators([]))
       .finally(() => setLoading(false));
   }, []);
+
+  const filteredCollaborators = useMemo(() => {
+    if (!search) return collaborators;
+    const term = search.toLowerCase();
+    return collaborators.filter(c => c.name.toLowerCase().includes(term));
+  }, [search, collaborators]);
 
   if (selectedCollaborator) {
     return (
@@ -52,36 +61,40 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
   };
 
   return (
-    <div className="bg-japhub-gray-light px-0 pb-6 pt-0">
-      <div className="mb-6">
-        {onBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            className="flex items-center gap-2 text-japhub-gray-medium hover:text-japhub-black mb-4 transition-colors font-medium"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            Voltar
-          </button>
-        )}
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div>
-            <h1 className="text-xl font-bold text-japhub-black">Colaboradores</h1>
-            <p className="text-sm text-japhub-gray-medium mt-0.5">Desempenho dos cobradores em tempo real</p>
-          </div>
-          <div className="flex items-center gap-2 bg-white rounded-lg px-3 py-2 border border-japhub-gray-medium/15">
-            <Users className="w-4 h-4 text-japhub-gray-medium" />
-            <span className="text-sm font-semibold text-japhub-black">{loading ? '—' : collaborators.length}</span>
-          </div>
-        </div>
-      </div>
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          leadingSlot={
+            onBack ? (
+              <button
+                type="button"
+                onClick={onBack}
+                className="flex items-center gap-2 text-japhub-gray-medium hover:text-japhub-black transition-colors font-medium"
+              >
+                <ArrowLeft className="w-5 h-5" />
+                Voltar
+              </button>
+            ) : undefined
+          }
+          searchPlaceholder="Buscar colaborador..."
+          searchValue={search}
+          onSearchChange={setSearch}
+          rightActions={
+            <div className="flex items-center gap-2 bg-white rounded-lg px-3 py-2 border border-japhub-gray-medium/15">
+              <Users className="w-4 h-4 text-japhub-gray-medium" />
+              <span className="text-sm font-semibold text-japhub-black">{loading ? '—' : collaborators.length}</span>
+            </div>
+          }
+        />
+      }
+    >
 
       {loading && (
         <div className="text-center py-12 text-japhub-gray-medium">Carregando colaboradores...</div>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-        {!loading && collaborators.map((collaborator) => {
+        {!loading && filteredCollaborators.map((collaborator) => {
           const metaPct = collaborator.meta > 0 ? (collaborator.collected / collaborator.meta) * 100 : 0;
           const metaPctClamped = Math.min(metaPct, 100);
 
@@ -155,6 +168,6 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
           );
         })}
       </div>
-    </div>
+    </JappayPageScaffold>
   );
 }
