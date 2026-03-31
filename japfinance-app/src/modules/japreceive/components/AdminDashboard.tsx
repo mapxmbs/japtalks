@@ -4,6 +4,9 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveCo
 import { useJapReceiveConfig } from '../hooks/useJapReceiveConfig';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import { MetricCard } from '../../../components/ui/MetricCard';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { PageToolbar } from '@japhub/shared';
+import { jappayMetricGrid4, jappayMetricCardClass } from '../../jappay/jappayUi';
 import type { CobradorResumoItem, JapReceiveDashboardCharts, JapReceiveDashboardStats } from '../../../services/japreceive/types';
 
 const AGING_COLORS = ['#202121', '#6B7280', '#D97706', '#DC2626'];
@@ -62,17 +65,17 @@ export function AdminDashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-japhub-gray-light px-4 sm:px-6 lg:px-8 py-6">
-      <div className="max-w-[1440px] mx-auto space-y-6">
-
-        {/* ── Métricas ── */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+    <JappayPageScaffold
+      toolbar={<PageToolbar />}
+      metrics={
+        <section className={jappayMetricGrid4}>
           <MetricCard
             title="Total a receber"
             value={formatMoney(totalAReceber)}
             icon={DollarSign}
             layout="compact"
             isLoading={loadingStats}
+            className={jappayMetricCardClass}
           />
           <MetricCard
             title="Total vencido"
@@ -81,6 +84,7 @@ export function AdminDashboard() {
             layout="compact"
             isLoading={loadingStats}
             caption={stats ? `${stats.totalTitulosAbertos} títulos abertos` : undefined}
+            className={jappayMetricCardClass}
           />
           <MetricCard
             title="Em cobrança ativa"
@@ -89,6 +93,7 @@ export function AdminDashboard() {
             layout="compact"
             isLoading={loadingStats}
             caption={stats ? `${stats.cobrancasPendentes} pendentes` : undefined}
+            className={jappayMetricCardClass}
           />
           <MetricCard
             title="Em Serasa"
@@ -97,6 +102,7 @@ export function AdminDashboard() {
             layout="compact"
             isLoading={loadingStats}
             caption={stats ? `${stats.totalNegativados} negativados` : undefined}
+            className={jappayMetricCardClass}
           />
           <MetricCard
             title="Em Jurídico"
@@ -104,25 +110,28 @@ export function AdminDashboard() {
             icon={Scale}
             layout="compact"
             isLoading={loadingStats}
+            className={jappayMetricCardClass}
           />
-        </div>
-
+        </section>
+      }
+    >
+      <div className="space-y-6">
         {/* ── Gráficos ── */}
         <div>
           <h2 className="text-sm font-semibold text-japhub-black uppercase tracking-wide mb-3">Gráficos</h2>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {loadingCharts ? (
               Array.from({ length: 3 }).map((_, i) => (
-                <div key={`skel-chart-${i}`} className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm animate-pulse">
-                  <div className="h-4 bg-gray-100 rounded w-1/3 mb-2" />
-                  <div className="h-3 bg-gray-50 rounded w-1/2 mb-4" />
-                  <div className="h-[220px] bg-gray-50 rounded" />
+                <div key={`skel-chart-${i}`} className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 animate-pulse">
+                  <div className="h-4 bg-japhub-gray-light rounded w-1/3 mb-2" />
+                  <div className="h-3 bg-japhub-gray-light rounded w-1/2 mb-4" />
+                  <div className="h-[220px] bg-japhub-gray-light rounded" />
                 </div>
               ))
             ) : (
               <>
                 {/* Aging */}
-                <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5">
                   <h3 className="text-sm font-semibold text-japhub-black">Aging</h3>
                   <p className="text-sm text-japhub-gray-medium mb-3">Distribuição por faixa de atraso</p>
                   <ResponsiveContainer width="100%" height={200}>
@@ -163,7 +172,7 @@ export function AdminDashboard() {
                 </div>
 
                 {/* Recuperação do mês */}
-                <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5">
                   <h3 className="text-sm font-semibold text-japhub-black">Recuperação do mês</h3>
                   <p className="text-sm text-japhub-gray-medium mb-3">Previsto vs realizado por semana</p>
                   <ResponsiveContainer width="100%" height={220}>
@@ -183,7 +192,7 @@ export function AdminDashboard() {
                 </div>
 
                 {/* Promessas cumpridas x quebradas */}
-                <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5">
                   <h3 className="text-sm font-semibold text-japhub-black">Promessas</h3>
                   <p className="text-sm text-japhub-gray-medium mb-3">Títulos pagos vs inadimplentes</p>
                   <ResponsiveContainer width="100%" height={200}>
@@ -225,7 +234,7 @@ export function AdminDashboard() {
                       </div>
                       <span className="font-semibold text-error-600 tabular-nums">{promessasQuebradas}</span>
                     </div>
-                    <div className="pt-2 mt-1 border-t border-gray-100">
+                    <div className="pt-2 mt-1 border-t border-japhub-gray-light">
                       <p className="text-sm text-japhub-gray-medium text-center">
                         Taxa: <span className="font-semibold text-japhub-black">{taxaCumprimento}%</span>
                       </p>
@@ -238,7 +247,7 @@ export function AdminDashboard() {
         </div>
 
         {/* ── Resumo operacional ── */}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-japhub-gray-medium border-t border-gray-200 pt-4">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-japhub-gray-medium border-t border-japhub-gray-medium/15 pt-4">
           <span>Cobradores: <strong className="text-japhub-black">{cobradores.length}</strong></span>
           <span>Títulos abertos: <strong className="text-japhub-black">{stats?.totalTitulosAbertos ?? '—'}</strong></span>
           <span>Tarefas pendentes: <strong className="text-japhub-black">{stats?.tarefasPendentes ?? '—'}</strong></span>
@@ -246,6 +255,6 @@ export function AdminDashboard() {
           <span>Títulos pagos: <strong className="text-japhub-black">{stats?.totalTitulosPagos ?? '—'}</strong></span>
         </div>
       </div>
-    </div>
+    </JappayPageScaffold>
   );
 }

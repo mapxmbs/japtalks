@@ -43,7 +43,7 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
   return (
     <>
       <div
-        className="bg-white rounded-xl border border-japhub-gray-light p-6 cursor-pointer shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200"
+        className="bg-white rounded-xl border border-japhub-gray-light p-6 cursor-pointer duration-200"
         onClick={() => setIsModalOpen(true)}
       >
         <div className="flex items-center justify-between mb-4">
@@ -75,19 +75,19 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
 
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setIsModalOpen(false)}>
-          <div className="bg-white rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
-            <div className="bg-japhub-gray-dark text-white p-8 rounded-t-[24px]">
+          <div className="bg-white rounded-xl max-w-6xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
+            <div className="bg-japhub-gray-dark text-white p-6 rounded-t-xl">
               <h2 className="text-2xl font-semibold">Desempenho Detalhado</h2>
               <p className="text-white/70 mt-2">Análise completa do seu desempenho individual</p>
             </div>
-            <div className="p-8">
+            <div className="p-6">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
                 {detailedStats.map((stat, index) => {
                   const Icon = stat.icon;
                   const bg = stat.color === 'success' ? 'bg-japhub-gray-light' : stat.color === 'info' ? 'bg-japhub-gray-light' : 'bg-japhub-gray-light';
-                  const text = stat.color === 'success' ? 'text-success-600' : stat.color === 'info' ? 'text-info-600' : 'text-neutral-600';
+                  const text = stat.color === 'success' ? 'text-success-600' : stat.color === 'info' ? 'text-info-600' : 'text-japhub-gray-medium';
                   return (
-                    <div key={index} className="bg-white border border-neutral-200 rounded-xl p-4">
+                    <div key={index} className="bg-white border border-japhub-gray-light rounded-xl p-4">
                       <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-3 ${bg}`}>
                         <Icon className={`w-5 h-5 ${text}`} />
                       </div>
@@ -97,7 +97,7 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
                   );
                 })}
               </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
                 <div className="bg-japhub-gray-light rounded-xl p-6">
                   <h3 className="font-semibold text-xl text-japhub-black mb-4">Desempenho Mensal</h3>
                   <ResponsiveContainer width="100%" height={300}>

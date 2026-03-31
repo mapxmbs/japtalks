@@ -68,7 +68,7 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
+      <div className="bg-japhub-gray-light flex items-center justify-center">
         <p className="text-japhub-gray-medium">Carregando...</p>
       </div>
     );
@@ -76,7 +76,7 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
 
   if (error || !detalhe) {
     return (
-      <div className="min-h-screen bg-japhub-gray-light p-8">
+      <div className="bg-japhub-gray-light p-6">
         <div className="rounded-lg bg-error-50 text-error-700 p-4">{error ?? 'Dados não encontrados'}</div>
       </div>
     );
@@ -154,8 +154,8 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
   };
 
   return (
-    <div className="min-h-screen bg-japhub-gray-light">
-      <div className="bg-white border-b border-japhub-gray-light px-8 py-6">
+    <div className="bg-japhub-gray-light">
+      <div className="bg-white border-b border-japhub-gray-light px-6 py-6">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-japhub-black">Dashboard de Cobrança</h1>
@@ -164,15 +164,15 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
         </div>
       </div>
 
-      <div className="p-8">
-        <div className="bg-white rounded-xl shadow-sm border border-japhub-gray-light p-8">
+      <div className="p-6">
+        <div className="bg-white rounded-xl border border-japhub-gray-light p-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
             {metricsCobranca.map((metric, index) => {
               const Icon = metric.icon;
               return (
                 <div
                   key={index}
-                  className="bg-white border border-japhub-gray-light rounded-xl p-5 hover:shadow-lg hover:-translate-y-1 duration-200"
+                  className="bg-white border border-japhub-gray-light rounded-xl p-5 duration-200"
                 >
                   <div className="flex items-center justify-between mb-3">
                     <div className={`w-10 h-10 rounded-lg ${iconBgMap[metric.colorClass]} flex items-center justify-center`}>
@@ -198,7 +198,7 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
               return (
                 <div
                   key={index}
-                  className="bg-white border border-japhub-gray-light rounded-xl p-5 hover:shadow-lg hover:-translate-y-1 duration-200"
+                  className="bg-white border border-japhub-gray-light rounded-xl p-5 duration-200"
                 >
                   <div className="flex items-center gap-3 mb-3">
                     <div className={`w-10 h-10 rounded-lg ${iconBgMap[metric.colorClass]} flex items-center justify-center`}>

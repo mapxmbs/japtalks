@@ -129,10 +129,10 @@ export function AdminCollectionDashboard() {
 
   // Skeleton para cards que ainda estão carregando
   const CardSkeleton = () => (
-    <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm animate-pulse">
-      <div className="w-10 h-10 rounded-lg bg-neutral-200 mb-3" />
-      <div className="h-3.5 bg-neutral-200 rounded w-28 mb-2" />
-      <div className="h-7 bg-neutral-200 rounded w-20" />
+    <div className="bg-white rounded-xl border border-japhub-gray-light p-6 animate-pulse">
+      <div className="w-10 h-10 rounded-lg bg-japhub-gray-light mb-3" />
+      <div className="h-3.5 bg-japhub-gray-light rounded w-28 mb-2" />
+      <div className="h-7 bg-japhub-gray-light rounded w-20" />
     </div>
   );
 
@@ -152,7 +152,7 @@ export function AdminCollectionDashboard() {
   ];
 
   return (
-    <div className="pt-0 pb-6 lg:pb-8 px-0" style={{ maxWidth: 1440, margin: '0 auto' }}>
+    <div className="pt-0 pb-6 lg:pb-8 px-0">
       <div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
           {cards1.map((c) => {
@@ -161,7 +161,7 @@ export function AdminCollectionDashboard() {
             return (
               <div
                 key={c.label}
-                className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1"
+                className="bg-white rounded-xl border border-japhub-gray-light p-6 transition-all duration-200"
               >
                 <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center mb-3">
                   <Icon className="w-5 h-5 text-japhub-gray-dark" />
@@ -180,7 +180,7 @@ export function AdminCollectionDashboard() {
             return (
               <div
                 key={c.label}
-                className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1"
+                className="bg-white rounded-xl border border-japhub-gray-light p-6 transition-all duration-200"
               >
                 <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center mb-3">
                   <Icon className="w-5 h-5 text-japhub-gray-dark" />
@@ -193,17 +193,17 @@ export function AdminCollectionDashboard() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 transition-all duration-200">
             <h3 className="text-xl font-semibold text-japhub-black mb-4">Atividades Recentes de Cobrança</h3>
             <div className="space-y-4">
               {loadingHist ? (
                 <div className="space-y-4 animate-pulse">
                   {[...Array(5)].map((_, i) => (
                     <div key={i} className="flex items-start gap-3 pb-4 border-b border-japhub-gray-light last:border-0 last:pb-0">
-                      <div className="w-10 h-10 rounded-full bg-neutral-200 flex-shrink-0" />
+                      <div className="w-10 h-10 rounded-full bg-japhub-gray-light flex-shrink-0" />
                       <div className="flex-1 space-y-1.5">
-                        <div className="h-3.5 bg-neutral-200 rounded w-48" />
-                        <div className="h-2.5 bg-neutral-100 rounded w-32" />
+                        <div className="h-3.5 bg-japhub-gray-light rounded w-48" />
+                        <div className="h-2.5 bg-japhub-gray-light rounded w-32" />
                       </div>
                     </div>
                   ))}
@@ -228,12 +228,12 @@ export function AdminCollectionDashboard() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 transition-all duration-200">
             <h3 className="text-xl font-semibold text-japhub-black mb-1">Desempenho por Categoria</h3>
             <p className="text-sm text-japhub-gray-medium mb-4">Distribuição dos cobradores por faixa de desempenho</p>
             {loadingStats ? (
               <div className="h-64 flex items-center justify-center">
-                <div className="w-44 h-44 rounded-full bg-neutral-100 animate-pulse" />
+                <div className="w-44 h-44 rounded-full bg-japhub-gray-light animate-pulse" />
               </div>
             ) : (
               <>
