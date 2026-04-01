@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowLeft,
   Filter,
   Download,
   Table,
@@ -18,9 +17,18 @@ import {
   RotateCcw,
   Target,
   StickyNote,
+  ChevronDown,
+  ChevronUp,
+  FileSpreadsheet,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
-import { PageToolbar } from '@japhub/shared';
+import clsx from 'clsx';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Cell } from 'recharts';
+import { PageToolbar, DesignTokens } from '@japhub/shared';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { jappayToolbarIconClass } from '../../jappay/jappayUi';
 
 interface RelatorioPanelProps {
   onBack: () => void;
@@ -116,13 +124,12 @@ const EMPTY_HISTORICO_USER: RelatorioUser[] = [];
 
 export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = false }: RelatorioPanelProps) {
   const [viewMode, setViewMode] = useState<'table' | 'chart'>('table');
-  const [showFilters, setShowFilters] = useState(true);
+  const [showFilters, setShowFilters] = useState(false);
   const [periodo, setPeriodo] = useState('2024');
   const [cliente, setCliente] = useState('Todos');
   const [filial, setFilial] = useState('Todos');
   const [empresa, setEmpresa] = useState('Todos');
   const [agruparPor, setAgruparPor] = useState('Usuario');
-  const [metricaSelecionada, setMetricaSelecionada] = useState('Saldo');
 
   // Estado da variante USER
   const [tipoFiltroUser, setTipoFiltroUser] = useState<TipoFiltroUser>('mensal');
@@ -531,235 +538,208 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
   }
 
   // ---------- Variante ADMIN: Relatórios de Cobrança (tabela/gráfico) ----------
-  const adminViewOptions = [
-    { id: 'table' as const, label: 'Tabela', icon: Table },
-    { id: 'chart' as const, label: 'Gráfico', icon: BarChart3 },
-  ];
+  const [sortKey, setSortKey] = useState<keyof ReportRow | null>(null);
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const toggleSort = (key: keyof ReportRow) => {
+    if (sortKey === key) { if (sortDir === 'asc') setSortDir('desc'); else { setSortKey(null); setSortDir('asc'); } }
+    else { setSortKey(key); setSortDir('asc'); }
+  };
+  const sortedReportData = useMemo(() => {
+    if (!sortKey) return filteredReportData;
+    return [...filteredReportData].sort((a, b) => {
+      const va = a[sortKey]; const vb = b[sortKey];
+      let cmp = 0;
+      if (typeof va === 'number' && typeof vb === 'number') cmp = va - vb;
+      else cmp = String(va).localeCompare(String(vb), 'pt-BR');
+      return sortDir === 'desc' ? -cmp : cmp;
+    });
+  }, [filteredReportData, sortKey, sortDir]);
+
+  const activeFiltersCount = [periodo !== '2024', cliente !== 'Todos', filial !== 'Todos', empresa !== 'Todos'].filter(Boolean).length;
+  const pillBtn = clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive);
+
+  const SortTh = ({ label, field, align }: { label: string; field: keyof ReportRow; align?: string }) => (
+    <th
+      className={clsx('px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider whitespace-nowrap select-none cursor-pointer hover:text-zinc-900 transition-colors', align)}
+      onClick={() => toggleSort(field)}
+    >
+      <span className={clsx('inline-flex items-center gap-1', align === 'text-right' ? 'justify-end' : '')}>
+        {label}
+        {sortKey === field ? (sortDir === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+      </span>
+    </th>
+  );
+
+  const INPUT_CLS = 'h-9 rounded-lg border border-japhub-gray-medium/20 bg-white px-3 text-sm text-japhub-black focus-visible:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15';
 
   return (
     <JappayPageScaffold
       toolbar={
         <PageToolbar
-          views={adminViewOptions}
-          activeView={viewMode}
-          onViewChange={(id) => setViewMode(id as 'table' | 'chart')}
-          searchPlaceholder="Buscar relatórios..."
+          searchPlaceholder="Buscar por cliente, vendedor..."
           searchValue={search}
           onSearchChange={setSearch}
-          rightActions={
-            <>
-              <button
-                type="button"
-                onClick={() => setShowFilters(!showFilters)}
-                className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-zinc-200 text-japhub-gray-dark hover:border-zinc-300 text-sm font-medium transition-colors"
-              >
-                <Filter className="w-4 h-4" />
-                {showFilters ? 'Ocultar Filtros' : 'Filtros'}
+          customActions={
+            <div className="flex items-center gap-1.5">
+              <button type="button" onClick={() => setShowFilters(!showFilters)} className={pillBtn}>
+                <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+                <span className="hidden sm:inline">Filtros</span>
+                {activeFiltersCount > 0 && (
+                  <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-japhub-gray-dark text-white text-[10px] font-bold px-1">{activeFiltersCount}</span>
+                )}
+                {showFilters ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
               </button>
-              <button
-                type="button"
-                onClick={handleExport}
-                className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-zinc-200 text-japhub-gray-dark hover:border-zinc-300 text-sm font-medium transition-colors"
-              >
-                <Download className="w-4 h-4" />
-                Exportar
+              <div className="flex items-center rounded-lg border border-japhub-gray-medium/15 overflow-hidden">
+                <button type="button" onClick={() => setViewMode('table')} className={clsx('h-8 w-8 inline-flex items-center justify-center transition-colors', viewMode === 'table' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Tabela">
+                  <Table className="w-3.5 h-3.5" strokeWidth={2} />
+                </button>
+                <button type="button" onClick={() => setViewMode('chart')} className={clsx('h-8 w-8 inline-flex items-center justify-center transition-colors', viewMode === 'chart' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Gráfico">
+                  <BarChart3 className="w-3.5 h-3.5" strokeWidth={2} />
+                </button>
+              </div>
+              <button type="button" onClick={handleExport} className={pillBtn} title="Exportar CSV">
+                <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
+                <span className="hidden sm:inline">Exportar</span>
               </button>
-            </>
+            </div>
           }
         />
       }
-    >
-      {showFilters && (
-        <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 mb-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Período</label>
-              <select
-                value={periodo}
-                onChange={(e) => setPeriodo(e.target.value)}
-                className="w-full px-4 py-2 h-10 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
-              >
-                <option>2024</option>
-                <option>2023</option>
-                <option>2022</option>
-              </select>
+      filters={
+        showFilters ? (
+          <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-japhub-gray-medium">Filtros aplicados automaticamente</span>
+              <button type="button" onClick={() => { setPeriodo('2024'); setCliente('Todos'); setFilial('Todos'); setEmpresa('Todos'); }} className={pillBtn}>
+                <span>Limpar</span>
+              </button>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Cliente</label>
-              <select
-                value={cliente}
-                onChange={(e) => setCliente(e.target.value)}
-                className="w-full px-4 py-2 h-10 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
-              >
-                <option>Todos</option>
-                <option>Transportadora XYZ</option>
-                <option>Frota Rápida Ltda</option>
-                <option>Auto Peças Brasil</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Filiais</label>
-              <select
-                value={filial}
-                onChange={(e) => setFilial(e.target.value)}
-                className="w-full px-4 py-2 h-10 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
-              >
-                <option>Todos</option>
-                <option>Filial 01</option>
-                <option>Filial 02</option>
-                <option>Filial 03</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Empresa</label>
-              <select
-                value={empresa}
-                onChange={(e) => setEmpresa(e.target.value)}
-                className="w-full px-4 py-2 h-10 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
-              >
-                <option>Todos</option>
-                <option>Japurá Pneus</option>
-                <option>Japurá Logística</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 mb-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-wrap items-end gap-6">
-            <div>
-              <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Agrupar por:</label>
-              <select
-                value={agruparPor}
-                onChange={(e) => setAgruparPor(e.target.value)}
-                className="px-4 py-2 h-10 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
-              >
-                <option value="Usuario">Usuário</option>
-                <option value="Cliente">Cliente</option>
-                <option value="Estab">Estab</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Métricas:</label>
-              <div className="flex flex-wrap gap-2">
-                {['Saldo', 'Ano', 'Estab', 'Pessoa', 'Situação'].map((metrica) => (
-                  <button
-                    key={metrica}
-                    type="button"
-                    onClick={() => setMetricaSelecionada(metrica)}
-                    className={`px-4 py-2 h-10 rounded-lg font-medium transition-colors ${
-                      metricaSelecionada === metrica
-                        ? 'bg-japhub-gray-dark text-white'
-                        : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-light'
-                    }`}
-                  >
-                    {metrica}
-                  </button>
-                ))}
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+              <div className="flex flex-col gap-0.5">
+                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Período</label>
+                <select value={periodo} onChange={(e) => setPeriodo(e.target.value)} className={INPUT_CLS}>
+                  <option>2024</option><option>2025</option><option>2026</option>
+                </select>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Cliente</label>
+                <select value={cliente} onChange={(e) => setCliente(e.target.value)} className={INPUT_CLS}>
+                  <option>Todos</option><option>Bemol Comércio</option><option>Magazine Luiza</option><option>Carrefour</option>
+                </select>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Filial</label>
+                <select value={filial} onChange={(e) => setFilial(e.target.value)} className={INPUT_CLS}>
+                  <option>Todos</option><option>Matriz</option><option>Loja 01</option><option>Filial 03</option><option>CD Central</option>
+                </select>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Empresa</label>
+                <select value={empresa} onChange={(e) => setEmpresa(e.target.value)} className={INPUT_CLS}>
+                  <option>Todos</option><option>MSM</option><option>JAPURA</option>
+                </select>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Agrupar por</label>
+                <select value={agruparPor} onChange={(e) => setAgruparPor(e.target.value)} className={INPUT_CLS}>
+                  <option value="Usuario">Usuário</option><option value="Cliente">Cliente</option><option value="Estab">Estab</option>
+                </select>
               </div>
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Cards de resumo */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-        <div className="bg-info-50 rounded-xl border-2 border-info-200 p-6">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-info-100 flex items-center justify-center">
-              <DollarSign className="w-5 h-5 text-info-700" />
-            </div>
-            <p className="text-sm font-medium text-japhub-gray-medium">Saldo Total</p>
+        ) : undefined
+      }
+    >
+      {/* KPIs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3.5 flex items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-info-50">
+            <DollarSign className="w-4 h-4 text-info-700" strokeWidth={1.5} />
           </div>
-          <p className="text-xl font-bold text-info-800">
-            {formatSaldo(saldoTotal) === '-' ? 'R$ 0,00' : formatSaldo(saldoTotal)}
-          </p>
-        </div>
-        <div className="bg-warning-50 rounded-xl border-2 border-warning-200 p-6">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-warning-100 flex items-center justify-center">
-              <Hourglass className="w-5 h-5 text-warning-700" />
-            </div>
-            <p className="text-sm font-medium text-japhub-gray-medium">Títulos Pendentes</p>
+          <div className="min-w-0">
+            <p className="text-lg font-semibold tabular-nums text-japhub-black leading-tight">{formatSaldo(saldoTotal) === '-' ? 'R$ 0,00' : formatSaldo(saldoTotal)}</p>
+            <p className="text-xs text-japhub-gray-medium">Saldo Total</p>
           </div>
-          <p className="text-xl font-bold text-warning-800">{pendentes}</p>
         </div>
-        <div className="bg-error-50 rounded-xl border-2 border-error-200 p-6">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-error-100 flex items-center justify-center">
-              <AlertTriangle className="w-5 h-5 text-error-700" />
-            </div>
-            <p className="text-sm font-medium text-japhub-gray-medium">Títulos Vencidos</p>
+        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3.5 flex items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-warning-50">
+            <Hourglass className="w-4 h-4 text-warning-700" strokeWidth={1.5} />
           </div>
-          <p className="text-xl font-bold text-error-800">{vencidos}</p>
+          <div className="min-w-0">
+            <p className="text-lg font-semibold tabular-nums text-japhub-black leading-tight">{pendentes}</p>
+            <p className="text-xs text-japhub-gray-medium">Pendentes</p>
+          </div>
         </div>
-        <div className="bg-success-50 rounded-xl border-2 border-success-200 p-6">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-success-100 flex items-center justify-center">
-              <CheckCircle className="w-5 h-5 text-success-700" />
-            </div>
-            <p className="text-sm font-medium text-japhub-gray-medium">Títulos Pagos</p>
+        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3.5 flex items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-error-50">
+            <AlertTriangle className="w-4 h-4 text-error-700" strokeWidth={1.5} />
           </div>
-          <p className="text-xl font-bold text-success-800">{pagos}</p>
+          <div className="min-w-0">
+            <p className="text-lg font-semibold tabular-nums text-error-700 leading-tight">{vencidos}</p>
+            <p className="text-xs text-japhub-gray-medium">Vencidos</p>
+          </div>
+        </div>
+        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3.5 flex items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-success-50">
+            <CheckCircle className="w-4 h-4 text-success-700" strokeWidth={1.5} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-lg font-semibold tabular-nums text-japhub-black leading-tight">{pagos}</p>
+            <p className="text-xs text-japhub-gray-medium">Pagos</p>
+          </div>
         </div>
       </div>
 
       {viewMode === 'table' ? (
-        <div className="bg-white rounded-xl border-2 border-japhub-gray-light overflow-hidden">
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px]">
-              <thead className="bg-japhub-gray-light border-b border-japhub-gray-light">
-                <tr>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">ESTAB</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">USUÁRIO</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">CLIENTE</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">PESSOA</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">T.P. DOCUMENTO</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">N° DOCUMENTO</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">SITUAÇÃO</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">EMISSÃO</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">VENCIMENTO</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">DIAS VENCIDOS</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">VENDEDOR</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">SALDO</th>
+            <table className="w-full min-w-[1000px] text-left">
+              <thead>
+                <tr className="border-b border-zinc-300 bg-zinc-200/80">
+                  <SortTh label="Estab" field="estab" />
+                  <SortTh label="Usuário" field="usuario" />
+                  <SortTh label="Cliente" field="cliente" />
+                  <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider">Pessoa</th>
+                  <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider">Doc</th>
+                  <SortTh label="N° Doc" field="nDocumento" />
+                  <SortTh label="Situação" field="situacao" />
+                  <SortTh label="Emissão" field="emissao" />
+                  <SortTh label="Vencimento" field="vencimento" />
+                  <SortTh label="Dias" field="diasVencidos" align="text-right" />
+                  <SortTh label="Vendedor" field="vendedor" />
+                  <SortTh label="Saldo" field="saldo" align="text-right" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F0EFEE]">
-                {filteredReportData.map((row) => (
-                  <tr key={row.id} className="even:bg-japhub-gray-light/40 hover:bg-japhub-gray-light">
-                    <td className="px-6 py-4 text-sm text-japhub-black">{row.estab}</td>
-                    <td className="px-6 py-4 text-sm text-japhub-black max-w-[180px] truncate">{row.usuario}</td>
-                    <td className="px-6 py-4 text-sm text-japhub-black max-w-[200px] truncate">{row.cliente}</td>
-                    <td className="px-6 py-4 text-sm text-japhub-black">{row.pessoa}</td>
-                    <td className="px-6 py-4 text-sm text-japhub-black">{row.tpDocumento}</td>
-                    <td className="px-6 py-4 text-sm text-japhub-black">{row.nDocumento}</td>
-                    <td className="px-6 py-4">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium ${
-                          row.situacao === 'Pago'
-                            ? 'bg-success-100 text-success-800 border border-success-200'
-                            : row.situacao === 'Pendente'
-                              ? 'bg-warning-100 text-warning-800 border border-warning-200'
-                              : 'bg-error-100 text-error-800 border border-error-200'
-                        }`}
-                      >
+              <tbody className="divide-y divide-japhub-gray-light">
+                {sortedReportData.map((row) => (
+                  <tr key={row.id} className="group hover:bg-japhub-gray-light/50 transition-colors">
+                    <td className="px-3 py-2 text-sm text-japhub-black">{row.estab}</td>
+                    <td className="px-3 py-2 text-sm text-japhub-black max-w-[150px] truncate">{row.usuario}</td>
+                    <td className="px-3 py-2 text-sm font-medium text-japhub-black max-w-[180px] truncate">{row.cliente}</td>
+                    <td className="px-3 py-2 text-xs text-japhub-gray-medium">{row.pessoa}</td>
+                    <td className="px-3 py-2 text-xs text-japhub-gray-medium">{row.tpDocumento}</td>
+                    <td className="px-3 py-2 text-sm text-japhub-black tabular-nums">{row.nDocumento}</td>
+                    <td className="px-3 py-2">
+                      <span className={clsx('inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold',
+                        row.situacao === 'Pago' ? 'bg-success-100 text-success-800 border-success-200' :
+                        row.situacao === 'Pendente' ? 'bg-warning-100 text-warning-800 border-warning-200' :
+                        'bg-error-100 text-error-800 border-error-200'
+                      )}>
                         {row.situacao}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-sm text-japhub-black">{row.emissao}</td>
-                    <td className="px-6 py-4 text-sm text-japhub-black">{row.vencimento}</td>
-                    <td className="px-6 py-4 text-sm">
+                    <td className="px-3 py-2 text-sm text-japhub-black tabular-nums whitespace-nowrap">{row.emissao}</td>
+                    <td className="px-3 py-2 text-sm text-japhub-black tabular-nums whitespace-nowrap">{row.vencimento}</td>
+                    <td className="px-3 py-2 text-sm text-right tabular-nums">
                       {row.diasVencidos > 0 ? (
-                        <span className="text-error-600 font-semibold">{row.diasVencidos}</span>
+                        <span className={clsx('font-bold', row.diasVencidos >= 60 ? 'text-error-700' : row.diasVencidos >= 30 ? 'text-warning-700' : 'text-japhub-black')}>{row.diasVencidos}d</span>
                       ) : (
-                        <span className="text-japhub-gray-medium">-</span>
+                        <span className="text-xs text-japhub-gray-medium">—</span>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-sm text-japhub-black max-w-[180px] truncate">{row.vendedor}</td>
-                    <td className="px-6 py-4 text-sm font-semibold text-japhub-black">
-                      {row.saldo > 0 ? formatSaldo(row.saldo) : '-'}
+                    <td className="px-3 py-2 text-sm text-japhub-black max-w-[140px] truncate">{row.vendedor}</td>
+                    <td className="px-3 py-2 text-sm text-right tabular-nums whitespace-nowrap">
+                      <span className={row.saldo > 0 ? 'font-semibold text-japhub-black' : 'text-japhub-gray-medium'}>{row.saldo > 0 ? formatSaldo(row.saldo) : '—'}</span>
                     </td>
                   </tr>
                 ))}
@@ -768,28 +748,30 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6">
-          <h3 className="text-xl font-semibold text-japhub-black mb-6">Desempenho por Cobrador - Saldo</h3>
-          <div className="space-y-6">
-            {EMPTY_CHART_DATA.map((item, index) => {
-              const pct = (item.saldo / maxChartValue) * 100;
-              return (
-                <div key={index}>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium text-japhub-gray-medium">{item.name}</span>
-                    <span className="text-sm font-bold text-japhub-black">{formatSaldo(item.saldo)}</span>
-                  </div>
-                  <div className="w-full bg-japhub-gray-light rounded-full h-8 overflow-hidden">
-                    <div
-                      className="bg-japhub-gray-medium h-8 rounded-full flex items-center justify-end px-3 transition-all duration-500 min-w-[4rem]"
-                      style={{ width: `${Math.max(pct, 4)}%` }}
-                    >
-                      <span className="text-white text-sm font-semibold">{pct.toFixed(1)}%</span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h3 className="text-sm font-semibold text-japhub-black">Saldo por mês</h3>
+              <p className="text-xs text-japhub-gray-medium mt-0.5">Evolução do saldo em aberto no período</p>
+            </div>
+          </div>
+          <div className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={EMPTY_CHART_DATA} barCategoryGap="15%">
+                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} tickFormatter={(v: number) => `${(v / 1000).toFixed(0)}k`} />
+                <RechartsTooltip
+                  contentStyle={{ borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 12, boxShadow: '0 4px 12px rgba(0,0,0,.08)' }}
+                  formatter={(v: number) => [formatSaldo(v), 'Saldo']}
+                />
+                <Bar dataKey="saldo" radius={[4, 4, 0, 0]} name="Saldo">
+                  {EMPTY_CHART_DATA.map((entry, i) => (
+                    <Cell key={i} fill={entry.saldo > 150000 ? '#DC2626' : entry.saldo > 120000 ? '#D97706' : '#3f3f46'} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </div>
       )}
