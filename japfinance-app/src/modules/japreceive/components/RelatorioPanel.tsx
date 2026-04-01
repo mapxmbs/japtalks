@@ -17,8 +17,6 @@ import {
   RotateCcw,
   Target,
   StickyNote,
-  ChevronDown,
-  ChevronUp,
   FileSpreadsheet,
   ArrowUpDown,
   ArrowUp,
@@ -572,6 +570,11 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
 
   const INPUT_CLS = 'h-9 rounded-lg border border-japhub-gray-medium/20 bg-white px-3 text-sm text-japhub-black focus-visible:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15';
 
+  const adminViewOptions = [
+    { id: 'table' as const, label: 'Tabela', icon: Table },
+    { id: 'chart' as const, label: 'Gráfico', icon: BarChart3 },
+  ];
+
   return (
     <JappayPageScaffold
       toolbar={
@@ -579,7 +582,10 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
           searchPlaceholder="Buscar por cliente, vendedor..."
           searchValue={search}
           onSearchChange={setSearch}
-          customActions={
+          views={adminViewOptions}
+          activeView={viewMode}
+          onViewChange={(id) => setViewMode(id as 'table' | 'chart')}
+          rightActions={
             <div className="flex items-center gap-1.5">
               <button type="button" onClick={() => setShowFilters(!showFilters)} className={pillBtn}>
                 <Filter className={jappayToolbarIconClass} strokeWidth={2} />
@@ -587,16 +593,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                 {activeFiltersCount > 0 && (
                   <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-japhub-gray-dark text-white text-[10px] font-bold px-1">{activeFiltersCount}</span>
                 )}
-                {showFilters ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
               </button>
-              <div className="flex items-center rounded-lg border border-japhub-gray-medium/15 overflow-hidden">
-                <button type="button" onClick={() => setViewMode('table')} className={clsx('h-8 w-8 inline-flex items-center justify-center transition-colors', viewMode === 'table' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Tabela">
-                  <Table className="w-3.5 h-3.5" strokeWidth={2} />
-                </button>
-                <button type="button" onClick={() => setViewMode('chart')} className={clsx('h-8 w-8 inline-flex items-center justify-center transition-colors', viewMode === 'chart' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Gráfico">
-                  <BarChart3 className="w-3.5 h-3.5" strokeWidth={2} />
-                </button>
-              </div>
               <button type="button" onClick={handleExport} className={pillBtn} title="Exportar CSV">
                 <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
                 <span className="hidden sm:inline">Exportar</span>
@@ -607,14 +604,8 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
       }
       filters={
         showFilters ? (
-          <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-japhub-gray-medium">Filtros aplicados automaticamente</span>
-              <button type="button" onClick={() => { setPeriodo('2024'); setCliente('Todos'); setFilial('Todos'); setEmpresa('Todos'); }} className={pillBtn}>
-                <span>Limpar</span>
-              </button>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4">
+            <div className="flex flex-wrap items-end gap-3">
               <div className="flex flex-col gap-0.5">
                 <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Período</label>
                 <select value={periodo} onChange={(e) => setPeriodo(e.target.value)} className={INPUT_CLS}>
@@ -645,6 +636,9 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                   <option value="Usuario">Usuário</option><option value="Cliente">Cliente</option><option value="Estab">Estab</option>
                 </select>
               </div>
+              <button type="button" onClick={() => { setPeriodo('2024'); setCliente('Todos'); setFilial('Todos'); setEmpresa('Todos'); }} className="h-9 px-3 text-xs font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors">
+                Limpar
+              </button>
             </div>
           </div>
         ) : undefined
