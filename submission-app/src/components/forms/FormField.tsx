@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import { DesignTokens } from '@japhub/shared'
 import { FormField as FormFieldInterface, FormHeaderStyle } from '../../types/form'
 import { formatCPF, formatCNPJ, formatPhone, formatCEP } from '../../utils/validation'
-import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation, Plus } from 'lucide-react'
+import { Star, Upload, Loader2, X, CheckCircle, MapPin, Navigation, Plus } from 'lucide-react'
 import { RepeaterSubField } from '../../types/form'
 import { fileUploadService, UploadedFile } from '../../services/fileUploadService'
 import { isAllowedInstructionImageUrl } from '../../utils/safeImageUrl'
@@ -855,7 +855,7 @@ export const FormField: React.FC<FormFieldProps> = ({
             field={field}
             value={value}
             onChange={onChange}
-            error={error}
+            error={error || undefined}
           />
         )
 
