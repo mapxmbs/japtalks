@@ -13,7 +13,7 @@ import {
   Edit2,
   Save,
   ArrowLeft,
-  LayoutList,
+  LayoutGrid,
   Clock,
   CheckCircle,
   Filter,
@@ -24,9 +24,16 @@ import {
 import { BarChart, Bar, PieChart as RePieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { UnidentifiedCard, type NaoIdentificadosView } from './UnidentifiedCard';
 import { unidentifiedListCounts } from './unidentifiedMockData';
+import { MetricCard } from '../../../components/ui/MetricCard';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { PageToolbar, DesignTokens } from '@japhub/shared';
-import { jappayToolbarIconClass } from '../../jappay/jappayUi';
+import {
+  jappayMetricCardClass,
+  jappaySurfaceCard,
+  jappaySurfaceCardHeader,
+  jappaySurfaceHeaderPadding,
+  jappayToolbarIconClass,
+} from '../../jappay/jappayUi';
 import { CHART_COLORS, CHART_PALETTE } from '../utils/statusColors';
 
 const INPUT_CLS =
@@ -492,7 +499,7 @@ export function RecebiveisPanel() {
           onSearchChange={isRecebiveisLista ? setSearchTerm : setNaoIdentSearch}
           customActions={
             isRecebiveisLista ? (
-              <div className="flex items-center gap-1.5">
+              <div className="flex h-10 shrink-0 items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setFiltersCollapsed((prev) => !prev)}
@@ -537,6 +544,54 @@ export function RecebiveisPanel() {
               : undefined
           }
         />
+      }
+      metrics={
+        isRecebiveisLista ? (
+          <section className="grid grid-cols-2 items-stretch gap-3 lg:grid-cols-5">
+            <MetricCard
+              title="Na lista"
+              value={String(receivableStats.total)}
+              icon={LayoutGrid}
+              variant="neutral"
+              layout="compact"
+              caption="Registros com filtros atuais"
+              className={jappayMetricCardClass}
+            />
+            <MetricCard
+              title="Total filtrado"
+              value={formatMoney(receivableStats.totalValor)}
+              icon={DollarSign}
+              variant="success"
+              layout="compact"
+              caption="Soma dos valores"
+              className={jappayMetricCardClass}
+            />
+            <MetricCard
+              title="Previstos"
+              value={String(receivableStats.previsto)}
+              icon={Clock}
+              variant="info"
+              layout="compact"
+              className={jappayMetricCardClass}
+            />
+            <MetricCard
+              title="Recebidos"
+              value={String(receivableStats.recebido)}
+              icon={CheckCircle}
+              variant="success"
+              layout="compact"
+              className={jappayMetricCardClass}
+            />
+            <MetricCard
+              title="Atrasados"
+              value={String(receivableStats.atrasado)}
+              icon={AlertTriangle}
+              variant="danger"
+              layout="compact"
+              className={jappayMetricCardClass}
+            />
+          </section>
+        ) : undefined
       }
       filters={
         isRecebiveisLista && !filtersCollapsed ? (
@@ -658,62 +713,6 @@ export function RecebiveisPanel() {
         </div>
       )}
 
-        <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-5">
-          {[
-            {
-              label: 'Na lista',
-              display: String(receivableStats.total),
-              icon: LayoutList,
-              iconColor: 'text-japhub-gray-dark',
-              iconBg: 'bg-japhub-gray-light',
-            },
-            {
-              label: 'Total R$ (filtro)',
-              display: formatMoney(receivableStats.totalValor),
-              icon: DollarSign,
-              iconColor: 'text-success-700',
-              iconBg: 'bg-success-50',
-            },
-            {
-              label: 'Previstos',
-              display: String(receivableStats.previsto),
-              icon: Clock,
-              iconColor: 'text-info-700',
-              iconBg: 'bg-info-50',
-            },
-            {
-              label: 'Recebidos',
-              display: String(receivableStats.recebido),
-              icon: CheckCircle,
-              iconColor: 'text-success-700',
-              iconBg: 'bg-success-50',
-            },
-            {
-              label: 'Atrasados',
-              display: String(receivableStats.atrasado),
-              icon: AlertTriangle,
-              iconColor: 'text-error-700',
-              iconBg: 'bg-error-50',
-            },
-          ].map((kpi) => {
-            const KpiIcon = kpi.icon;
-            return (
-              <div
-                key={kpi.label}
-                className="flex items-center gap-3 rounded-xl border border-japhub-gray-medium/15 bg-white p-3 transition-all duration-200"
-              >
-                <div className={clsx('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', kpi.iconBg)}>
-                  <KpiIcon className={clsx('h-4 w-4', kpi.iconColor)} strokeWidth={1.5} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-lg font-semibold tabular-nums leading-tight text-japhub-black">{kpi.display}</p>
-                  <p className="truncate text-sm text-japhub-gray-medium">{kpi.label}</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
       <UnidentifiedCard
         view="main"
         listSearchTerm=""
@@ -721,8 +720,8 @@ export function RecebiveisPanel() {
         onNavigateResolved={() => setNaoIdentificadosView('resolved')}
       />
 
-      <div className="overflow-hidden rounded-xl border border-japhub-gray-medium/15 bg-white">
-        <div className="border-b border-japhub-gray-medium/10 px-5 py-4">
+      <div className={jappaySurfaceCard}>
+        <div className={clsx(jappaySurfaceCardHeader, jappaySurfaceHeaderPadding)}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-base font-semibold text-japhub-black">Lista de recebíveis</h3>
@@ -864,7 +863,7 @@ export function RecebiveisPanel() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-5 transition-all duration-200">
+        <div className={clsx(jappaySurfaceCard, 'p-5')}>
           <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
             <div>
               <h3 className="text-base font-semibold text-japhub-black">Previsão de recebimentos</h3>
@@ -901,7 +900,7 @@ export function RecebiveisPanel() {
           </ResponsiveContainer>
         </div>
 
-        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-5 transition-all duration-200">
+        <div className={clsx(jappaySurfaceCard, 'p-5')}>
           <h3 className="text-base font-semibold text-japhub-black">Distribuição por tipo</h3>
           <p className="mb-3 text-sm text-japhub-gray-medium">Percentual por forma de recebimento</p>
           <div className="flex items-center gap-6">

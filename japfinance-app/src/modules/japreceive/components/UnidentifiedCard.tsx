@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
+import clsx from 'clsx';
 import { HelpCircle, Eye, X, AlertTriangle, CheckSquare, FileText, Building, CreditCard, Edit2, Save, User, Clock, CheckCircle2, Calendar, DollarSign, Search, ArrowLeft } from 'lucide-react';
 import {
   UNIDENTIFIED_PENDING_TRANSACTIONS,
   UNIDENTIFIED_RESOLVED_TRANSACTIONS,
   unidentifiedListCounts,
 } from './unidentifiedMockData';
+import { jappaySurfaceCard, jappaySurfaceCardHeader, jappaySurfaceHeaderPadding } from '../../jappay/jappayUi';
+import { DesignTokens } from '@japhub/shared';
 
 export type NaoIdentificadosView = 'main' | 'pending' | 'resolved';
 
@@ -22,7 +25,6 @@ export function UnidentifiedCard({
   onNavigatePending,
   onNavigateResolved,
 }: UnidentifiedCardProps) {
-  const [showUnidentifiedModal, setShowUnidentifiedModal] = useState(false);
   const [showSimilarTitlesModal, setShowSimilarTitlesModal] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
   const [selectedTitles, setSelectedTitles] = useState<number[]>([]);
@@ -595,82 +597,57 @@ export function UnidentifiedCard({
       )}
 
       {view === 'main' && (
-        <>
+        <div className={jappaySurfaceCard}>
           <div
-            onClick={() => setShowUnidentifiedModal(true)}
-            className="bg-error-50 rounded-xl border-2 border-error-200 p-6 text-center duration-200 transition-all cursor-pointer group"
+            className={clsx(
+              jappaySurfaceCardHeader,
+              jappaySurfaceHeaderPadding,
+              'flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between',
+            )}
           >
-            <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-error-600 flex items-center justify-center group-hover:scale-110 transition-transform">
-              <HelpCircle className="w-8 h-8 text-white" />
-            </div>
-            <h3 className="text-xl font-semibold text-japhub-black mb-2">Não Identificados</h3>
-            <p className="text-japhub-gray-medium text-sm">
-              Gerencie pagamentos e transações não identificadas no sistema.
-            </p>
-          </div>
-
-          {/* Modal Não Identificados */}
-          {showUnidentifiedModal && (
-            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowUnidentifiedModal(false)}>
-              <div className="bg-white rounded-xl max-w-2xl w-full" onClick={(e) => e.stopPropagation()}>
-                <div className="bg-white border-b border-japhub-gray-medium/15 text-japhub-gray-dark p-6 rounded-t-xl">
-                  <h2 className="text-2xl font-semibold">Não Identificados</h2>
-                  <p className="text-japhub-gray-medium mt-1">Escolha uma opção para visualizar</p>
-                </div>
-                <div className="p-6">
-                  {/* Dois Botões Grandes para Escolha */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {/* Botão Pendentes */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowUnidentifiedModal(false);
-                        onNavigatePending();
-                      }}
-                      className="bg-white border-2 border-warning-300 rounded-xl p-6 duration-200 transition-all group"
-                    >
-                      <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-warning-500 flex items-center justify-center group-hover:bg-warning-600 transition-colors">
-                        <AlertTriangle className="w-8 h-8 text-white" />
-                      </div>
-                      <h3 className="text-xl font-semibold text-japhub-black mb-2">Pendentes</h3>
-                      <p className="text-japhub-gray-medium text-sm mb-4">Transações aguardando identificação</p>
-                      <div className="text-xl font-bold text-warning-600">{unidentifiedListCounts.pending}</div>
-                      <p className="text-sm text-japhub-gray-medium mt-1">transações</p>
-                    </button>
-
-                    {/* Botão Resolvidos */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowUnidentifiedModal(false);
-                        onNavigateResolved();
-                      }}
-                      className="bg-white border-2 border-success-300 rounded-xl p-6 duration-200 transition-all group"
-                    >
-                      <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-success-500 flex items-center justify-center group-hover:bg-success-600 transition-colors">
-                        <CheckSquare className="w-8 h-8 text-white" />
-                      </div>
-                      <h3 className="text-xl font-semibold text-japhub-black mb-2">Resolvidos</h3>
-                      <p className="text-japhub-gray-medium text-sm mb-4">Transações já identificadas</p>
-                      <div className="text-xl font-bold text-success-600">{unidentifiedListCounts.resolved}</div>
-                      <p className="text-sm text-japhub-gray-medium mt-1">transações</p>
-                    </button>
-                  </div>
-
-                  {/* Botão Fechar */}
-                  <div className="mt-6 flex justify-end">
-                    <button
-                      onClick={() => setShowUnidentifiedModal(false)}
-                      className="px-6 py-2 h-10 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-japhub-gray-light font-medium transition-colors"
-                    >
-                      Fechar
-                    </button>
-                  </div>
-                </div>
+            <div className="flex min-w-0 items-start gap-3 sm:items-center">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light/80">
+                <HelpCircle className="h-5 w-5 text-japhub-gray-medium" strokeWidth={1.75} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold text-japhub-black">Não identificados</h3>
+                <p className="text-xs text-japhub-gray-medium">
+                  Pagamentos sem vínculo — trate pendentes ou consulte o histórico resolvido.
+                </p>
               </div>
             </div>
-          )}
-        </>
+            <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+              <button
+                type="button"
+                onClick={onNavigatePending}
+                className={clsx(
+                  'inline-flex h-10 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-japhub-gray-dark transition-colors hover:border-zinc-300',
+                  DesignTokens.animation.transition,
+                )}
+              >
+                <AlertTriangle className="h-4 w-4 shrink-0 text-warning-600" strokeWidth={2} />
+                <span>Pendentes</span>
+                <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-warning-100 px-1.5 text-xs font-bold tabular-nums text-warning-800">
+                  {unidentifiedListCounts.pending}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={onNavigateResolved}
+                className={clsx(
+                  'inline-flex h-10 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-japhub-gray-dark transition-colors hover:border-zinc-300',
+                  DesignTokens.animation.transition,
+                )}
+              >
+                <CheckSquare className="h-4 w-4 shrink-0 text-success-600" strokeWidth={2} />
+                <span>Resolvidos</span>
+                <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-success-100 px-1.5 text-xs font-bold tabular-nums text-success-800">
+                  {unidentifiedListCounts.resolved}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );
