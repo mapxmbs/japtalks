@@ -26,6 +26,11 @@ import {
   Plus,
   Pencil,
   Trash2 as Trash2Icon,
+  FileText,
+  Bell,
+  Clock,
+  History,
+  RotateCcw,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
@@ -38,7 +43,7 @@ import { CollaboratorsPanel } from './CollaboratorsPanel';
 import { RelatorioPanel, type RelatorioRef } from './RelatorioPanel';
 import { type CollaboratorsRef } from './CollaboratorsPanel';
 import { NoticeBoard, type NoticeBoardRef } from './NoticeBoard';
-import { CollectionRulerPanel, type CollectionRulerRef } from './CollectionRulerPanel';
+import { CollectionRulerPanel, type CollectionRulerRef, type ReguaSubTab } from './CollectionRulerPanel';
 import { SoluteCobCloudPanel } from './SoluteCobCloudPanel';
 import { LoadingView } from '../../../components/ui/LoadingView';
 
@@ -338,6 +343,7 @@ export function AdminCollectionPanel() {
   const [relViewMode, setRelViewMode] = useState<'table' | 'chart'>('table');
   const [collabViewMode, setCollabViewMode] = useState<'grid' | 'list'>('grid');
   const [collabDetailView, setCollabDetailView] = useState(false);
+  const [reguaSubTab, setReguaSubTab] = useState<ReguaSubTab>('cobrancas-semanais');
   const relatorioRef = useRef<RelatorioRef>(null);
   const collabRef = useRef<CollaboratorsRef>(null);
   const noticeBoardRef = useRef<NoticeBoardRef>(null);
@@ -395,11 +401,11 @@ export function AdminCollectionPanel() {
   }, [clearAdminSubview, openAdminSubview]);
 
   useEffect(() => {
-    if (activeTab === 'admin-relatorios' || activeTab === 'admin-colaboradores' || activeTab === 'avisos') {
+    if (activeTab === 'admin-relatorios' || activeTab === 'admin-colaboradores' || activeTab === 'avisos' || activeTab === 'admin-regua') {
       const t = setTimeout(() => setRelTick(n => n + 1), 0);
       return () => clearTimeout(t);
     }
-  }, [activeTab]);
+  }, [activeTab, reguaSubTab]);
 
   const fmtCurrency = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -505,9 +511,27 @@ export function AdminCollectionPanel() {
     </div>
   ) : activeTab === 'admin-regua' ? (
     <div className="flex items-center gap-1.5">
+      {([
+        { id: 'cobrancas-semanais' as ReguaSubTab, label: 'Semanais', Icon: FileText },
+        { id: 'ligacoes-reativas' as ReguaSubTab, label: 'Reativas', Icon: Bell },
+        { id: 'regua-automatica' as ReguaSubTab, label: 'Régua', Icon: Clock },
+        { id: 'historicos' as ReguaSubTab, label: 'Históricos', Icon: History },
+        { id: 'revisitas' as ReguaSubTab, label: 'Revisitas', Icon: RotateCcw },
+      ] as const).map(({ id, label, Icon }) => {
+        const badge = reguaRef.current?.subTabBadges?.[id];
+        return (
+          <button key={id} type="button" onClick={() => { setReguaSubTab(id); reguaRef.current?.setActiveSubTab(id); }} className={clsx(pillBtn, reguaSubTab === id && '!bg-japhub-gray-dark !text-white !border-japhub-gray-dark')}>
+            <Icon className={jappayToolbarIconClass} strokeWidth={2} />
+            <span className="hidden sm:inline">{label}</span>
+            {badge != null && badge > 0 && (
+              <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-error-500 text-white text-[10px] font-bold px-1">{badge}</span>
+            )}
+          </button>
+        );
+      })}
+      <div className="w-px h-6 bg-japhub-gray-medium/20 mx-0.5" />
       <button type="button" onClick={() => reguaRef.current?.toggleFilters()} className={pillBtn}>
         <Filter className={jappayToolbarIconClass} strokeWidth={2} />
-        <span className="hidden sm:inline">Filtros</span>
         {(reguaRef.current?.activeFiltersCount ?? 0) > 0 && (
           <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-japhub-gray-dark text-white text-[10px] font-bold px-1">{reguaRef.current!.activeFiltersCount}</span>
         )}
@@ -819,7 +843,7 @@ export function AdminCollectionPanel() {
       )}
 
       {activeTab === 'admin-regua' && (
-        <CollectionRulerPanel ref={reguaRef} onBack={() => handleTabChange('cobradores')} hideHeaderBack embedded parentSearch={search} />
+        <CollectionRulerPanel ref={reguaRef} onBack={() => handleTabChange('cobradores')} hideHeaderBack embedded parentSearch={search} parentSubTab={reguaSubTab} />
       )}
 
       {activeTab === 'solute-cobcloud' && (

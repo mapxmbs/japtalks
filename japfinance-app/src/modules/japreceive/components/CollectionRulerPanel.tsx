@@ -40,10 +40,15 @@ import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { jappayToolbarIconClass } from '../../jappay/jappayUi';
 import type { PageToolbarFilterOption } from '@japhub/shared';
 
+export type ReguaSubTab = 'cobrancas-semanais' | 'ligacoes-reativas' | 'regua-automatica' | 'historicos' | 'revisitas';
+
 export interface CollectionRulerRef {
   showFilters: boolean;
   toggleFilters: () => void;
   activeFiltersCount: number;
+  activeSubTab: ReguaSubTab;
+  setActiveSubTab: (t: ReguaSubTab) => void;
+  subTabBadges: Record<string, number | undefined>;
 }
 
 interface CollectionRulerPanelProps {
@@ -51,6 +56,7 @@ interface CollectionRulerPanelProps {
   hideHeaderBack?: boolean;
   embedded?: boolean;
   parentSearch?: string;
+  parentSubTab?: ReguaSubTab;
 }
 
 type RegraAtual = 'D-7' | 'D-3' | 'D-0' | 'D+1' | 'D+5' | 'D+10';
@@ -225,7 +231,7 @@ function apiTituloToReguaTitulo(item: JapReceiveTituloListItem): ReguaTitulo {
 
 
 export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
-  { onBack, hideHeaderBack = false, embedded = false, parentSearch }: CollectionRulerPanelProps,
+  { onBack, hideHeaderBack = false, embedded = false, parentSearch, parentSubTab }: CollectionRulerPanelProps,
   ref: Ref<CollectionRulerRef>,
 ) {
   const { config } = useJapReceiveConfig();
@@ -233,7 +239,9 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
 
   const [titulos, setTitulos] = useState<ReguaTitulo[]>([]);
   const [loadingTitulos, setLoadingTitulos] = useState(true);
-  const [activeTab, setActiveTab] = useState<TabValue>('regua-automatica');
+  const [internalActiveTab, setInternalActiveTab] = useState<TabValue>('regua-automatica');
+  const activeTab: TabValue = embedded && parentSubTab ? parentSubTab : internalActiveTab;
+  const setActiveTab = setInternalActiveTab;
 
   const [cobrancasSemanais, setCobrancasSemanais] = useState<CobrancaSemanal[]>([]);
   const [erroTitulos, setErroTitulos] = useState<string | null>(null);
@@ -684,7 +692,13 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
     showFilters: showFiltersPanel,
     toggleFilters: () => setShowFiltersPanel(p => !p),
     activeFiltersCount: reguaActiveFilters,
-  }), [showFiltersPanel, reguaActiveFilters]);
+    activeSubTab: activeTab,
+    setActiveSubTab: setActiveTab,
+    subTabBadges: {
+      'ligacoes-reativas': notificacoesReativas > 0 ? notificacoesReativas : undefined,
+      'revisitas': revisitas.length > 0 ? revisitas.length : undefined,
+    },
+  }), [showFiltersPanel, reguaActiveFilters, activeTab, notificacoesReativas, revisitas.length]);
 
   const tabFilters: PageToolbarFilterOption[] = [
     { id: 'cobrancas-semanais', label: 'Cobranças Semanais', icon: FileText },
@@ -1909,14 +1923,7 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
 
   if (embedded) {
     return (
-      <div className="space-y-4">
-        <div className="flex flex-wrap gap-2">
-          {pillBtn('cobrancas-semanais', 'Cobranças Semanais', <FileText className="size-3.5" />)}
-          {pillBtn('ligacoes-reativas', 'Ligações Reativas', <Bell className="size-3.5" />, notificacoesReativas)}
-          {pillBtn('regua-automatica', 'Régua Automática', <Clock className="size-3.5" />)}
-          {pillBtn('historicos', 'Históricos', <History className="size-3.5" />)}
-          {pillBtn('revisitas', 'Revisitas', <RotateCcw className="size-3.5" />, revisitas.length)}
-        </div>
+      <div className="space-y-3">
         {kpiCards}
         {tabContent}
         {modals}
