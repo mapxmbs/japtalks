@@ -29,23 +29,25 @@ const ESPECIALIDADE_COLOR: Record<string, string> = {
   default: 'bg-zinc-100 text-zinc-700',
 };
 
+const JAP_ROLE_LABELS: Record<string, string> = {
+  HEAD: 'Head',
+  DIRETORA: 'Diretora',
+  DESENVOLVEDOR: 'Desenvolvedor',
+  ESTAGIARIO: 'Estagiário',
+  SUPORTE: 'Suporte',
+  VISUALIZADOR: 'Visualizador',
+  MEMBRO: 'Membro',
+};
+
 function roleToEspecialidade(role: string): string {
-  if (role === 'GERENTE' || role === 'ADMIN') return 'PM';
-  if (role === 'MEMBRO' || role === 'VISUALIZADOR') return 'Membro';
-  return role;
+  const r = role.toUpperCase();
+  if (r === 'HEAD' || r === 'DIRETORA') return 'PM';
+  return 'Membro';
 }
 
 function roleToCargo(role: string): string {
   const r = role.toUpperCase();
-  if (r === 'GERENTE' || r === 'HEAD') return 'Head';
-  if (r === 'COO' || r === 'ADMIN') return 'COO';
-  if (r.includes('SENIOR')) return 'Desenvolvedor Senior';
-  if (r.includes('PLENO')) return 'Desenvolvedor Pleno';
-  if (r.includes('JUNIOR')) return 'Desenvolvedor Junior';
-  if (r.includes('TRAINEE')) return 'Desenvolvedor Trainee';
-  if (r === 'SUPORTE' || r === 'SUPPORT') return 'Suporte';
-  if (r === 'MEMBRO' || r === 'VISUALIZADOR') return 'Desenvolvedor Pleno';
-  return role;
+  return JAP_ROLE_LABELS[r] ?? role;
 }
 
 function hashToColor(name: string): string {
@@ -261,7 +263,7 @@ export const TimePage = () => {
                         <div className="min-w-0 flex-1">
                           <p className={clsx('font-medium', DesignTokens.text.primary, 'truncate')}>{m.apelido || m.name}</p>
                           {m.apelido && <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary, 'truncate')}>{m.name}</p>}
-                          <p className={DesignTokens.typography.cardSubtitle}>{m.role}</p>
+                          <p className={DesignTokens.typography.cardSubtitle}>{roleToCargo(m.role)}</p>
                           <div className="flex flex-wrap gap-1 mt-2">
                             <span className={clsx('px-2 py-0.5 rounded text-xs font-medium', ESPECIALIDADE_COLOR[esp] ?? ESPECIALIDADE_COLOR.default)}>
                               {esp}
