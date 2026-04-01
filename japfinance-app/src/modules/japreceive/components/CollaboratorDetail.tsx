@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
   AlertTriangle,
-  ArrowLeft,
   ChevronRight,
   CheckCircle,
   CheckCircle2,
@@ -161,93 +160,103 @@ export function CollaboratorDetail({ collaborator, onBack, embedded = false }: C
     alert('Regras salvas com sucesso!');
   };
 
+  const progressPct = Math.min(collaborator.performance, 100);
+
   const pageContent = (
     <>
-      <div className="flex items-center gap-4 mb-4">
-        <button type="button" onClick={onBack} className="inline-flex items-center justify-center h-8 w-8 rounded-lg hover:bg-japhub-gray-light transition-colors" aria-label="Voltar">
-          <ArrowLeft className="w-4 h-4 text-japhub-gray-medium" />
-        </button>
-        <div className="flex items-center gap-3 flex-1 min-w-0">
-          <div className="w-10 h-10 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-semibold text-sm shrink-0">
+      {/* breadcrumb */}
+      <nav className="flex items-center gap-1.5 text-xs text-japhub-gray-medium mb-3">
+        <button type="button" onClick={onBack} className="hover:text-japhub-black transition-colors font-medium">Colaboradores</button>
+        <span>/</span>
+        <span className="text-japhub-black font-medium truncate">{collaborator.name}</span>
+      </nav>
+
+      {/* header card */}
+      <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-4 mb-4">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-bold text-sm shrink-0">
             {collaborator.avatar}
           </div>
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold text-japhub-black truncate">{collaborator.name}</h2>
-            <div className="flex items-center gap-2">
-              <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${getPerformanceColor(currentLevel)} text-white`}>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-sm font-bold text-japhub-black">{collaborator.name}</h2>
+              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${getPerformanceColor(currentLevel)} text-white`}>
                 {currentLevel}
               </span>
-              <span className="text-sm font-semibold text-japhub-black">{collaborator.performance}%</span>
+            </div>
+            <div className="flex items-center gap-3 mt-1.5">
+              <div className="flex-1 h-1.5 bg-japhub-gray-light rounded-full overflow-hidden">
+                <div className={`h-full ${getPerformanceColor(currentLevel)} rounded-full transition-all duration-500`} style={{ width: `${progressPct}%` }} />
+              </div>
+              <span className="text-xs font-bold text-japhub-black tabular-nums shrink-0">{collaborator.performance}%</span>
             </div>
           </div>
-        </div>
-        <button type="button" onClick={handleExportReport} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black transition-colors">
-          <Download className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Exportar</span>
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-        <div className="bg-white rounded-xl border border-japhub-gray-light p-4">
-          <div className="flex items-center justify-between mb-2">
-            <div className="rounded-lg bg-japhub-gray-dark p-2"><DollarSign className="w-4 h-4 text-white" /></div>
-            <TrendingUp className="w-4 h-4 text-success-500" />
-          </div>
-          <p className="text-xs text-japhub-gray-medium">Arrecadado no Mês</p>
-          <p className="text-lg font-bold text-japhub-black mt-0.5">R$ {collaborator.collected.toLocaleString('pt-BR')}</p>
-          <p className="text-xs text-japhub-gray-medium mt-0.5">Meta: R$ {collaborator.meta.toLocaleString('pt-BR')}</p>
-        </div>
-        <div className="bg-white rounded-xl border border-japhub-gray-light p-4">
-          <div className="flex items-center justify-between mb-2">
-            <div className="rounded-lg bg-japhub-gray-dark p-2"><Phone className="w-4 h-4 text-white" /></div>
-          </div>
-          <p className="text-xs text-japhub-gray-medium">Total de Ligações</p>
-          <p className="text-lg font-bold text-japhub-black mt-0.5">{collaborator.totalCalls}</p>
-          <p className="text-xs text-japhub-gray-medium mt-0.5">Últimos 30 dias</p>
-        </div>
-        <div className="bg-white rounded-xl border border-japhub-gray-light p-4">
-          <div className="flex items-center justify-between mb-2">
-            <div className="rounded-lg bg-japhub-gray-dark p-2"><CheckCircle className="w-4 h-4 text-white" /></div>
-          </div>
-          <p className="text-xs text-japhub-gray-medium">Taxa de Sucesso</p>
-          <p className="text-lg font-bold text-japhub-black mt-0.5">{collaborator.successRate}%</p>
-          <p className="text-xs text-japhub-gray-medium mt-0.5">Acordos fechados</p>
+          <button type="button" onClick={handleExportReport} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-japhub-gray-medium/20 text-japhub-black rounded-lg hover:bg-japhub-gray-light transition-colors shrink-0">
+            <Download className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Exportar</span>
+          </button>
         </div>
       </div>
 
-      <div className="mb-4">
-        <div className={`rounded-xl border p-4 flex items-center gap-3 ${metaCumprida ? 'bg-success-50 border-success-200' : 'bg-error-50 border-error-200'}`}>
-          <div className={`w-9 h-9 rounded-full ${metaCumprida ? 'bg-success-500' : 'bg-error-500'} flex items-center justify-center shrink-0`}>
-            {metaCumprida ? <CheckCircle2 className="w-4 h-4 text-white" /> : <XCircle className="w-4 h-4 text-white" />}
+      {/* KPIs + meta banner */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-3">
+          <div className="flex items-center gap-2 mb-1.5">
+            <div className="rounded-lg bg-japhub-gray-dark p-1.5"><DollarSign className="w-3.5 h-3.5 text-white" /></div>
+            <span className="text-[11px] text-japhub-gray-medium uppercase tracking-wider font-medium">Arrecadado</span>
           </div>
-          <div>
-            <p className={`text-sm font-semibold ${metaCumprida ? 'text-success-900' : 'text-error-900'}`}>
+          <p className="text-base font-bold text-japhub-black tabular-nums">R$ {collaborator.collected.toLocaleString('pt-BR')}</p>
+          <p className="text-[11px] text-japhub-gray-medium mt-0.5">Meta: R$ {collaborator.meta.toLocaleString('pt-BR')}</p>
+        </div>
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-3">
+          <div className="flex items-center gap-2 mb-1.5">
+            <div className="rounded-lg bg-japhub-gray-dark p-1.5"><Phone className="w-3.5 h-3.5 text-white" /></div>
+            <span className="text-[11px] text-japhub-gray-medium uppercase tracking-wider font-medium">Ligações</span>
+          </div>
+          <p className="text-base font-bold text-japhub-black tabular-nums">{collaborator.totalCalls}</p>
+          <p className="text-[11px] text-japhub-gray-medium mt-0.5">Últimos 30 dias</p>
+        </div>
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-3">
+          <div className="flex items-center gap-2 mb-1.5">
+            <div className="rounded-lg bg-japhub-gray-dark p-1.5"><CheckCircle className="w-3.5 h-3.5 text-white" /></div>
+            <span className="text-[11px] text-japhub-gray-medium uppercase tracking-wider font-medium">Sucesso</span>
+          </div>
+          <p className="text-base font-bold text-japhub-black tabular-nums">{collaborator.successRate}%</p>
+          <p className="text-[11px] text-japhub-gray-medium mt-0.5">Acordos fechados</p>
+        </div>
+        <div className={`rounded-xl border p-3 flex items-center gap-3 ${metaCumprida ? 'bg-success-50 border-success-200' : 'bg-error-50 border-error-200'}`}>
+          <div className={`w-8 h-8 rounded-full ${metaCumprida ? 'bg-success-500' : 'bg-error-500'} flex items-center justify-center shrink-0`}>
+            {metaCumprida ? <CheckCircle2 className="w-3.5 h-3.5 text-white" /> : <XCircle className="w-3.5 h-3.5 text-white" />}
+          </div>
+          <div className="min-w-0">
+            <p className={`text-xs font-semibold ${metaCumprida ? 'text-success-900' : 'text-error-900'}`}>
               {metaCumprida ? 'Meta cumprida' : 'Meta não cumprida'}
             </p>
-            <p className={`text-xs ${metaCumprida ? 'text-success-700' : 'text-error-700'}`}>
-              R$ {collaborator.collected.toLocaleString('pt-BR')} de R$ {collaborator.meta.toLocaleString('pt-BR')} ({collaborator.performance}%)
+            <p className={`text-[11px] ${metaCumprida ? 'text-success-700' : 'text-error-700'}`}>
+              {collaborator.performance}% da meta
             </p>
           </div>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-japhub-gray-light p-4 mb-4">
-        <h3 className="text-sm font-semibold text-japhub-black mb-3 flex items-center gap-2">
-          <StickyNote className="w-4 h-4 text-japhub-gray-medium" />
-          Notas enviadas ao supervisor
+      {/* Notas ao supervisor */}
+      <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-4 mb-4">
+        <h3 className="text-xs font-semibold text-japhub-black mb-2 flex items-center gap-1.5 uppercase tracking-wider">
+          <StickyNote className="w-3.5 h-3.5 text-japhub-gray-medium" />
+          Notas ao supervisor
         </h3>
         {loadingNotas ? (
-          <p className="text-japhub-gray-medium">Carregando...</p>
+          <p className="text-xs text-japhub-gray-medium">Carregando...</p>
         ) : notasEnviadas.length === 0 ? (
-          <p className="text-japhub-gray-medium italic">Nenhuma nota enviada por este cobrador ainda.</p>
+          <p className="text-xs text-japhub-gray-medium italic">Nenhuma nota enviada ainda.</p>
         ) : (
-          <div className="space-y-3 max-h-[280px] overflow-y-auto">
+          <div className="space-y-2 max-h-[200px] overflow-y-auto">
             {notasEnviadas.map((nota) => (
-              <div key={nota.id} className="rounded-lg border border-japhub-gray-medium/15 bg-japhub-gray-light p-4">
-                <p className="text-sm text-japhub-black whitespace-pre-wrap">{nota.descricao}</p>
-                <p className="text-sm text-japhub-gray-medium mt-2">
+              <div key={nota.id} className="rounded-lg border border-japhub-gray-medium/10 bg-japhub-gray-light/50 px-3 py-2">
+                <p className="text-xs text-japhub-black whitespace-pre-wrap">{nota.descricao}</p>
+                <p className="text-[11px] text-japhub-gray-medium mt-1">
                   {nota.data} {nota.horario}
-                  {nota.dataEnvio && <> • Enviado em {nota.dataEnvio}</>}
+                  {nota.dataEnvio && <> · Enviado em {nota.dataEnvio}</>}
                 </p>
               </div>
             ))}
@@ -255,85 +264,73 @@ export function CollaboratorDetail({ collaborator, onBack, embedded = false }: C
         )}
       </div>
 
-      <div className="bg-white rounded-xl border border-japhub-gray-light p-4 mb-4">
-        <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
-          <h3 className="text-sm font-semibold text-japhub-black">Regras de Desempenho</h3>
+      {/* Regras de desempenho */}
+      <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-4 mb-4">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-xs font-semibold text-japhub-black uppercase tracking-wider">Regras de Desempenho</h3>
           <button
             type="button"
             onClick={() => setIsEditingRules(!isEditingRules)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium border border-japhub-gray-medium/20 text-japhub-black rounded-lg hover:bg-japhub-gray-light transition-colors"
           >
             {isEditingRules ? <><X className="w-3 h-3" /> Cancelar</> : <><Edit className="w-3 h-3" /> Editar</>}
           </button>
         </div>
 
         {isEditingRules ? (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="bg-error-50 border border-error-200 rounded-lg p-3">
-                <label className="block text-xs font-semibold text-error-900 mb-1">Ruim (≤ %)</label>
-                <input type="number" min={0} max={100} value={performanceRules.ruim} onChange={(e) => setPerformanceRules((r) => ({ ...r, ruim: Number(e.target.value) || 0 }))} className="w-full px-3 py-1.5 text-sm border border-error-200 rounded-lg bg-white" />
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+              <div className="bg-error-50 border border-error-200 rounded-lg p-2.5">
+                <label className="block text-[11px] font-semibold text-error-900 mb-1">Ruim (≤ %)</label>
+                <input type="number" min={0} max={100} value={performanceRules.ruim} onChange={(e) => setPerformanceRules((r) => ({ ...r, ruim: Number(e.target.value) || 0 }))} className="w-full px-2 py-1 text-xs border border-error-200 rounded bg-white" />
               </div>
-              <div className="bg-warning-50 border border-warning-200 rounded-lg p-3">
-                <label className="block text-xs font-semibold text-warning-900 mb-1">Bom (≥ %)</label>
-                <input type="number" min={0} max={100} value={performanceRules.bom} onChange={(e) => setPerformanceRules((r) => ({ ...r, bom: Number(e.target.value) || 0 }))} className="w-full px-3 py-1.5 text-sm border border-warning-200 rounded-lg bg-white" />
+              <div className="bg-warning-50 border border-warning-200 rounded-lg p-2.5">
+                <label className="block text-[11px] font-semibold text-warning-900 mb-1">Bom (≥ %)</label>
+                <input type="number" min={0} max={100} value={performanceRules.bom} onChange={(e) => setPerformanceRules((r) => ({ ...r, bom: Number(e.target.value) || 0 }))} className="w-full px-2 py-1 text-xs border border-warning-200 rounded bg-white" />
               </div>
-              <div className="bg-info-50 border border-info-200 rounded-lg p-3">
-                <label className="block text-xs font-semibold text-info-900 mb-1">Ótimo (≥ %)</label>
-                <input type="number" min={0} max={100} value={performanceRules.otimo} onChange={(e) => setPerformanceRules((r) => ({ ...r, otimo: Number(e.target.value) || 0 }))} className="w-full px-3 py-1.5 text-sm border border-info-200 rounded-lg bg-white" />
+              <div className="bg-info-50 border border-info-200 rounded-lg p-2.5">
+                <label className="block text-[11px] font-semibold text-info-900 mb-1">Ótimo (≥ %)</label>
+                <input type="number" min={0} max={100} value={performanceRules.otimo} onChange={(e) => setPerformanceRules((r) => ({ ...r, otimo: Number(e.target.value) || 0 }))} className="w-full px-2 py-1 text-xs border border-info-200 rounded bg-white" />
               </div>
-              <div className="bg-success-50 border border-success-200 rounded-lg p-3">
-                <label className="block text-xs font-semibold text-success-900 mb-1">Excelente (≥ %)</label>
-                <input type="number" min={0} max={100} value={performanceRules.excelente} onChange={(e) => setPerformanceRules((r) => ({ ...r, excelente: Number(e.target.value) || 0 }))} className="w-full px-3 py-1.5 text-sm border border-success-200 rounded-lg bg-white" />
+              <div className="bg-success-50 border border-success-200 rounded-lg p-2.5">
+                <label className="block text-[11px] font-semibold text-success-900 mb-1">Excelente (≥ %)</label>
+                <input type="number" min={0} max={100} value={performanceRules.excelente} onChange={(e) => setPerformanceRules((r) => ({ ...r, excelente: Number(e.target.value) || 0 }))} className="w-full px-2 py-1 text-xs border border-success-200 rounded bg-white" />
               </div>
             </div>
-            <div className="flex justify-end gap-2 pt-3 border-t border-japhub-gray-light">
-              <button type="button" onClick={() => setIsEditingRules(false)} className="px-4 py-1.5 text-sm font-medium text-japhub-gray-medium border border-japhub-gray-light rounded-lg hover:bg-japhub-gray-light">Cancelar</button>
-              <button type="button" onClick={handleSaveRules} className="inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium bg-success-600 text-white rounded-lg hover:bg-success-700"><Save className="w-3.5 h-3.5" /> Salvar</button>
+            <div className="flex justify-end gap-2 pt-2 border-t border-japhub-gray-light">
+              <button type="button" onClick={() => setIsEditingRules(false)} className="px-3 py-1 text-xs font-medium text-japhub-gray-medium border border-japhub-gray-light rounded-lg hover:bg-japhub-gray-light">Cancelar</button>
+              <button type="button" onClick={handleSaveRules} className="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium bg-success-600 text-white rounded-lg hover:bg-success-700"><Save className="w-3 h-3" /> Salvar</button>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-error-50 border border-error-200 rounded-lg p-3">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-error-900">Ruim</span>
-                <AlertTriangle className="w-3.5 h-3.5 text-error-600" />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+            {([
+              { label: 'Ruim', value: performanceRules.ruim, prefix: '≤', bg: 'bg-error-50', border: 'border-error-200', text: 'text-error-900', Icon: AlertTriangle, iconColor: 'text-error-600' },
+              { label: 'Bom', value: performanceRules.bom, prefix: '≥', bg: 'bg-warning-50', border: 'border-warning-200', text: 'text-warning-900', Icon: Target, iconColor: 'text-warning-600' },
+              { label: 'Ótimo', value: performanceRules.otimo, prefix: '≥', bg: 'bg-info-50', border: 'border-info-200', text: 'text-info-900', Icon: TrendingUp, iconColor: 'text-info-600' },
+              { label: 'Excelente', value: performanceRules.excelente, prefix: '≥', bg: 'bg-success-50', border: 'border-success-200', text: 'text-success-900', Icon: CheckCircle, iconColor: 'text-success-600' },
+            ] as const).map((r) => (
+              <div key={r.label} className={`${r.bg} border ${r.border} rounded-lg p-2.5`}>
+                <div className="flex items-center justify-between mb-0.5">
+                  <span className={`text-[11px] font-semibold ${r.text}`}>{r.label}</span>
+                  <r.Icon className={`w-3 h-3 ${r.iconColor}`} />
+                </div>
+                <p className={`text-sm font-bold ${r.text} tabular-nums`}>{r.prefix} {r.value}%</p>
               </div>
-              <p className="text-lg font-bold text-error-900">≤ {performanceRules.ruim}%</p>
-            </div>
-            <div className="bg-warning-50 border border-warning-200 rounded-lg p-3">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-warning-900">Bom</span>
-                <Target className="w-3.5 h-3.5 text-warning-600" />
-              </div>
-              <p className="text-lg font-bold text-warning-900">≥ {performanceRules.bom}%</p>
-            </div>
-            <div className="bg-info-50 border border-info-200 rounded-lg p-3">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-info-900">Ótimo</span>
-                <TrendingUp className="w-3.5 h-3.5 text-info-600" />
-              </div>
-              <p className="text-lg font-bold text-info-900">≥ {performanceRules.otimo}%</p>
-            </div>
-            <div className="bg-success-50 border border-success-200 rounded-lg p-3">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-success-900">Excelente</span>
-                <CheckCircle className="w-3.5 h-3.5 text-success-600" />
-              </div>
-              <p className="text-lg font-bold text-success-900">≥ {performanceRules.excelente}%</p>
-            </div>
+            ))}
           </div>
         )}
       </div>
 
+      {/* Desempenho mensal + Atividades */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white rounded-xl border border-japhub-gray-light p-4">
-          <h3 className="text-sm font-semibold text-japhub-black mb-3 flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-japhub-gray-medium" />
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-4">
+          <h3 className="text-xs font-semibold text-japhub-black mb-1 uppercase tracking-wider flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5 text-japhub-gray-medium" />
             Desempenho Mensal
           </h3>
-          <p className="text-xs text-japhub-gray-medium mb-3">Clique em um mês para ver metas por semana.</p>
-          <div className="space-y-4">
+          <p className="text-[11px] text-japhub-gray-medium mb-3">Clique em um mês para ver metas por semana.</p>
+          <div className="space-y-2">
             {monthlyPerformance.map((month, index) => {
               const level = getPerformanceLevel(month.percentage);
               return (
@@ -341,24 +338,24 @@ export function CollaboratorDetail({ collaborator, onBack, embedded = false }: C
                   type="button"
                   key={index}
                   onClick={() => setSelectedMonthWeeks(month.month)}
-                  className="w-full text-left border border-japhub-gray-light rounded-lg p-4 hover:border-japhub-gray-light hover:bg-japhub-gray-light transition-colors group"
+                  className="w-full text-left border border-japhub-gray-medium/10 rounded-lg px-3 py-2.5 hover:bg-japhub-gray-light/50 transition-colors group"
                 >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-semibold text-japhub-black">{month.month}</span>
-                    <div className="flex items-center gap-2">
-                      <span className={`px-3 py-1 rounded-full text-sm font-bold ${getPerformanceColor(level)} text-white`}>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-xs font-semibold text-japhub-black">{month.month}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${getPerformanceColor(level)} text-white`}>
                         {level} {month.percentage}%
                       </span>
-                      <ChevronRight className="w-4 h-4 text-japhub-gray-medium group-hover:text-japhub-black" />
+                      <ChevronRight className="w-3.5 h-3.5 text-japhub-gray-medium group-hover:text-japhub-black" />
                     </div>
                   </div>
-                  <div className="h-2 bg-japhub-gray-light rounded-full overflow-hidden">
+                  <div className="h-1.5 bg-japhub-gray-light rounded-full overflow-hidden">
                     <div
-                      className={`h-full ${getPerformanceColor(level)} transition-all duration-500`}
+                      className={`h-full ${getPerformanceColor(level)} rounded-full transition-all duration-500`}
                       style={{ width: `${Math.min(month.percentage, 100)}%` }}
                     />
                   </div>
-                  <div className="flex justify-between text-sm text-japhub-gray-medium mt-2">
+                  <div className="flex justify-between text-[11px] text-japhub-gray-medium mt-1">
                     <span>R$ {month.collected.toLocaleString('pt-BR')}</span>
                     <span>Meta: R$ {month.meta.toLocaleString('pt-BR')}</span>
                   </div>
@@ -368,19 +365,17 @@ export function CollaboratorDetail({ collaborator, onBack, embedded = false }: C
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-japhub-gray-light p-4">
-          <h3 className="text-sm font-semibold text-japhub-black mb-3">Atividades Recentes</h3>
-          <div className="space-y-4">
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-4">
+          <h3 className="text-xs font-semibold text-japhub-black mb-3 uppercase tracking-wider">Atividades Recentes</h3>
+          <div className="space-y-2">
             {filteredActivities.map((activity, index) => (
-              <div key={index} className="border-l-4 border-japhub-gray-medium/30 bg-japhub-gray-light rounded-r-[12px] p-4">
-                <div className="flex items-start justify-between mb-2">
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-japhub-black">{activity.action}</p>
-                    <p className="text-sm text-japhub-gray-medium mt-1 break-words">{activity.client}</p>
-                  </div>
-                  <span className="text-sm text-japhub-gray-medium whitespace-nowrap ml-2">{activity.date}</span>
+              <div key={index} className="border-l-2 border-japhub-gray-medium/20 bg-japhub-gray-light/50 rounded-r-lg px-3 py-2">
+                <div className="flex items-start justify-between mb-0.5">
+                  <p className="text-xs font-semibold text-japhub-black">{activity.action}</p>
+                  <span className="text-[11px] text-japhub-gray-medium whitespace-nowrap ml-2">{activity.date}</span>
                 </div>
-                <p className="text-sm text-japhub-black font-medium break-words">{activity.result}</p>
+                <p className="text-[11px] text-japhub-gray-medium">{activity.client}</p>
+                <p className="text-xs text-japhub-black font-medium mt-0.5">{activity.result}</p>
               </div>
             ))}
           </div>
@@ -482,16 +477,6 @@ export function CollaboratorDetail({ collaborator, onBack, embedded = false }: C
     <JappayPageScaffold
       toolbar={
         <PageToolbar
-          leadingSlot={
-            <button
-              type="button"
-              onClick={onBack}
-              className="inline-flex h-10 items-center gap-2 text-japhub-gray-medium hover:text-japhub-black transition-colors font-medium"
-            >
-              <ArrowLeft className="w-5 h-5" />
-              Voltar ao Painel
-            </button>
-          }
           searchPlaceholder="Buscar atividade..."
           searchValue={searchActivity}
           onSearchChange={setSearchActivity}
@@ -502,7 +487,7 @@ export function CollaboratorDetail({ collaborator, onBack, embedded = false }: C
               className="flex h-10 items-center gap-2 px-4 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black transition-colors font-medium"
             >
               <Download className="w-4 h-4" />
-              Exportar Relatório
+              Exportar
             </button>
           }
         />
