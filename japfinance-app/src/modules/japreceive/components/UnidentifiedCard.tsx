@@ -1,13 +1,29 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { HelpCircle, Eye, X, AlertTriangle, CheckSquare, FileText, Building, CreditCard, Edit2, Save, User, Clock, CheckCircle2, Search, Link2 } from 'lucide-react';
+import {
+  HelpCircle,
+  Eye,
+  X,
+  AlertTriangle,
+  CheckSquare,
+  FileText,
+  Building,
+  CreditCard,
+  Edit2,
+  Save,
+  User,
+  Clock,
+  CheckCircle2,
+  Search,
+  Link2,
+  ChevronDown,
+} from 'lucide-react';
 import {
   UNIDENTIFIED_PENDING_TRANSACTIONS,
   UNIDENTIFIED_RESOLVED_TRANSACTIONS,
   unidentifiedListCounts,
 } from './unidentifiedMockData';
 import { jappaySurfaceCard, jappaySurfaceCardHeader, jappaySurfaceHeaderPadding } from '../../jappay/jappayUi';
-import { DesignTokens } from '@japhub/shared';
 
 /** Mesmo padrão visual da tabela «Lista de recebíveis» em RecebiveisPanel */
 const tableHeadRow = 'border-b border-zinc-300 bg-zinc-200/80';
@@ -32,6 +48,20 @@ export function UnidentifiedCard({
   onNavigatePending,
   onNavigateResolved,
 }: UnidentifiedCardProps) {
+  const [naoIdentMenuOpen, setNaoIdentMenuOpen] = useState(false);
+  const naoIdentMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!naoIdentMenuOpen) return;
+    const onDoc = (e: MouseEvent) => {
+      if (naoIdentMenuRef.current && !naoIdentMenuRef.current.contains(e.target as Node)) {
+        setNaoIdentMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, [naoIdentMenuOpen]);
+
   const [showSimilarTitlesModal, setShowSimilarTitlesModal] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
   const [selectedTitles, setSelectedTitles] = useState<number[]>([]);
@@ -618,56 +648,77 @@ export function UnidentifiedCard({
       )}
 
       {view === 'main' && (
-        <div className={jappaySurfaceCard}>
-          <div
-            className={clsx(
-              jappaySurfaceCardHeader,
-              jappaySurfaceHeaderPadding,
-              'flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between',
-            )}
+        <div ref={naoIdentMenuRef} className="border-b border-zinc-200 bg-white">
+          <button
+            type="button"
+            aria-expanded={naoIdentMenuOpen}
+            onClick={() => setNaoIdentMenuOpen((o) => !o)}
+            className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-400"
           >
-            <div className="flex min-w-0 items-start gap-3 sm:items-center">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light/80">
-                <HelpCircle className="h-5 w-5 text-japhub-gray-medium" strokeWidth={1.75} />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-japhub-black">Não identificados</h3>
-                <p className="text-xs text-japhub-gray-medium">
-                  Pagamentos sem vínculo — trate pendentes ou consulte o histórico resolvido.
-                </p>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-200 text-zinc-700">
+              <HelpCircle className="h-4 w-4" strokeWidth={2} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-zinc-900">Não identificados</span>
+              <span className="mt-0.5 block text-xs text-zinc-600">
+                Pagamentos sem vínculo no extrato — abra para ir a pendentes ou resolvidos.
+              </span>
+            </span>
+            <span className="hidden shrink-0 items-center gap-1.5 sm:flex">
+              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-amber-950">
+                {unidentifiedListCounts.pending} pend.
+              </span>
+              <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-emerald-950">
+                {unidentifiedListCounts.resolved} resolv.
+              </span>
+            </span>
+            <ChevronDown
+              className={clsx(
+                'h-5 w-5 shrink-0 text-zinc-500 transition-transform duration-200',
+                naoIdentMenuOpen && 'rotate-180',
+              )}
+              aria-hidden
+            />
+          </button>
+          {naoIdentMenuOpen && (
+            <div className="border-t border-zinc-200 bg-zinc-50 px-3 py-2">
+              <p className="px-1 pb-2 text-xs font-medium uppercase tracking-wide text-zinc-500">Ações</p>
+              <div className="flex flex-col gap-1.5 sm:flex-row sm:gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNaoIdentMenuOpen(false);
+                    onNavigatePending();
+                  }}
+                  className="flex flex-1 items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-left text-sm font-medium text-zinc-900 shadow-sm transition-colors hover:border-zinc-300 hover:bg-zinc-50"
+                >
+                  <span className="flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" strokeWidth={2} />
+                    Pendentes
+                  </span>
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold tabular-nums text-amber-900">
+                    {unidentifiedListCounts.pending}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNaoIdentMenuOpen(false);
+                    onNavigateResolved();
+                  }}
+                  className="flex flex-1 items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-left text-sm font-medium text-zinc-900 shadow-sm transition-colors hover:border-zinc-300 hover:bg-zinc-50"
+                >
+                  <span className="flex items-center gap-2">
+                    <CheckSquare className="h-4 w-4 shrink-0 text-emerald-600" strokeWidth={2} />
+                    Resolvidos
+                  </span>
+                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold tabular-nums text-emerald-900">
+                    {unidentifiedListCounts.resolved}
+                  </span>
+                </button>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-              <button
-                type="button"
-                onClick={onNavigatePending}
-                className={clsx(
-                  'inline-flex h-10 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-japhub-gray-dark transition-colors hover:border-zinc-300',
-                  DesignTokens.animation.transition,
-                )}
-              >
-                <AlertTriangle className="h-4 w-4 shrink-0 text-warning-600" strokeWidth={2} />
-                <span>Pendentes</span>
-                <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-warning-100 px-1.5 text-xs font-bold tabular-nums text-warning-800">
-                  {unidentifiedListCounts.pending}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={onNavigateResolved}
-                className={clsx(
-                  'inline-flex h-10 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-japhub-gray-dark transition-colors hover:border-zinc-300',
-                  DesignTokens.animation.transition,
-                )}
-              >
-                <CheckSquare className="h-4 w-4 shrink-0 text-success-600" strokeWidth={2} />
-                <span>Resolvidos</span>
-                <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-success-100 px-1.5 text-xs font-bold tabular-nums text-success-800">
-                  {unidentifiedListCounts.resolved}
-                </span>
-              </button>
-            </div>
-          </div>
+          )}
         </div>
       )}
     </>

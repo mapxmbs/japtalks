@@ -23,16 +23,9 @@ import {
 import { BarChart, Bar, PieChart as RePieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { UnidentifiedCard, type NaoIdentificadosView } from './UnidentifiedCard';
 import { unidentifiedListCounts } from './unidentifiedMockData';
-import { MetricCard } from '../../../components/ui/MetricCard';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { PageToolbar, DesignTokens } from '@japhub/shared';
-import {
-  jappayMetricCardClass,
-  jappaySurfaceCard,
-  jappaySurfaceCardHeader,
-  jappaySurfaceHeaderPadding,
-  jappayToolbarIconClass,
-} from '../../jappay/jappayUi';
+import { jappayToolbarIconClass } from '../../jappay/jappayUi';
 import { CHART_COLORS, CHART_PALETTE } from '../utils/statusColors';
 
 const INPUT_CLS =
@@ -307,6 +300,9 @@ const mockReceivables = mockReceivablesDetailed as Receivable[];
 
 const LIST_PAGE_SIZE = 8;
 
+/** Um único cartão da página (menos caixas aninhadas, mais contraste) */
+const recebPageShell = 'overflow-hidden rounded-xl border border-zinc-300 bg-white shadow-sm';
+
 export function RecebiveisPanel() {
   const [selectedPeriod, setSelectedPeriod] = useState<'dia' | 'semana' | 'mes'>('semana');
   const [filtersCollapsed, setFiltersCollapsed] = useState(true);
@@ -539,55 +535,63 @@ export function RecebiveisPanel() {
       }
       metrics={
         isRecebiveisLista ? (
-          <section className="grid grid-cols-2 items-stretch gap-3 lg:grid-cols-5">
-            <MetricCard
-              title="Na lista"
-              value={String(receivableStats.total)}
-              icon={LayoutGrid}
-              variant="neutral"
-              layout="compact"
-              caption="Registros com filtros atuais"
-              className={jappayMetricCardClass}
-            />
-            <MetricCard
-              title="Total filtrado"
-              value={formatMoney(receivableStats.totalValor)}
-              icon={DollarSign}
-              variant="success"
-              layout="compact"
-              caption="Soma dos valores"
-              className={jappayMetricCardClass}
-            />
-            <MetricCard
-              title="Previstos"
-              value={String(receivableStats.previsto)}
-              icon={Clock}
-              variant="info"
-              layout="compact"
-              className={jappayMetricCardClass}
-            />
-            <MetricCard
-              title="Recebidos"
-              value={String(receivableStats.recebido)}
-              icon={CheckCircle}
-              variant="success"
-              layout="compact"
-              className={jappayMetricCardClass}
-            />
-            <MetricCard
-              title="Atrasados"
-              value={String(receivableStats.atrasado)}
-              icon={AlertTriangle}
-              variant="danger"
-              layout="compact"
-              className={jappayMetricCardClass}
-            />
+          <section className={recebPageShell}>
+            <div className="grid grid-cols-2 divide-y divide-zinc-200 bg-zinc-50 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
+              {[
+                {
+                  label: 'Na lista',
+                  value: String(receivableStats.total),
+                  caption: 'Registros com filtros atuais',
+                  Icon: LayoutGrid,
+                  valueClass: 'text-zinc-900',
+                },
+                {
+                  label: 'Total filtrado',
+                  value: formatMoney(receivableStats.totalValor),
+                  caption: 'Soma dos valores',
+                  Icon: DollarSign,
+                  valueClass: 'text-zinc-900',
+                },
+                {
+                  label: 'Previstos',
+                  value: String(receivableStats.previsto),
+                  caption: 'Status previsto',
+                  Icon: Clock,
+                  valueClass: 'text-sky-800',
+                },
+                {
+                  label: 'Recebidos',
+                  value: String(receivableStats.recebido),
+                  caption: 'Status recebido',
+                  Icon: CheckCircle,
+                  valueClass: 'text-emerald-800',
+                },
+                {
+                  label: 'Atrasados',
+                  value: String(receivableStats.atrasado),
+                  caption: 'Status atrasado',
+                  Icon: AlertTriangle,
+                  valueClass: 'text-red-800',
+                },
+              ].map(({ label, value, caption, Icon, valueClass }) => (
+                <div key={label} className="flex gap-3 px-4 py-3.5 lg:py-4">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white shadow-sm ring-1 ring-zinc-200">
+                    <Icon className="h-4 w-4 text-zinc-600" strokeWidth={2} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">{label}</p>
+                    <p className={clsx('mt-0.5 text-lg font-semibold tabular-nums', valueClass)}>{value}</p>
+                    <p className="mt-0.5 text-xs leading-snug text-zinc-600">{caption}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </section>
         ) : undefined
       }
       filters={
         isRecebiveisLista && !filtersCollapsed ? (
-          <div className="space-y-3 rounded-xl border border-japhub-gray-medium/15 bg-white p-4">
+          <div className="space-y-3 rounded-xl border border-zinc-300 bg-white p-4 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-sm text-japhub-gray-medium">Filtros aplicados à lista</span>
               <button type="button" onClick={handleClearFilters} className={pillBtn}>
@@ -646,56 +650,60 @@ export function RecebiveisPanel() {
     >
       {isRecebiveisLista ? (
         <>
-      <div className="space-y-6">
+      <div className={recebPageShell}>
       {/* Info Tipos de Recebíveis */}
       {showTypesInfo && (
-        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-bold text-japhub-black">Tipos de Recebíveis</h2>
-            <button onClick={() => setShowTypesInfo(false)} className="text-japhub-gray-medium hover:text-japhub-gray-dark">
-              <X className="w-4 h-4" />
+        <div className="border-b border-zinc-200 bg-zinc-50/80 p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-zinc-900">Tipos de recebíveis</h2>
+            <button
+              type="button"
+              onClick={() => setShowTypesInfo(false)}
+              className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-zinc-200 hover:text-zinc-800"
+            >
+              <X className="h-4 w-4" />
             </button>
           </div>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-3">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="rounded-lg border border-zinc-200 bg-white p-3 text-zinc-800 shadow-sm">
               <div className="flex items-center gap-2 mb-2">
                 <CreditCard className="w-4 h-4" />
                 <h3 className="font-bold text-sm">Cartão</h3>
               </div>
-              <ul className="text-xs space-y-0.5 text-japhub-gray-medium">
+              <ul className="space-y-0.5 text-xs text-zinc-600">
                 <li>• Parcelas futuras</li>
                 <li>• Datas previstas</li>
                 <li>• Taxas e antecipações</li>
               </ul>
             </div>
-            <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-3">
+            <div className="rounded-lg border border-zinc-200 bg-white p-3 text-zinc-800 shadow-sm">
               <div className="flex items-center gap-2 mb-2">
                 <FileText className="w-4 h-4" />
                 <h3 className="font-bold text-sm">Boleto / Pix</h3>
               </div>
-              <ul className="text-xs space-y-0.5 text-japhub-gray-medium">
+              <ul className="space-y-0.5 text-xs text-zinc-600">
                 <li>• Emissão e retorno bancário</li>
                 <li>• Identificação automática</li>
                 <li>• Título baixado automaticamente</li>
               </ul>
             </div>
-            <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-3">
+            <div className="rounded-lg border border-zinc-200 bg-white p-3 text-zinc-800 shadow-sm">
               <div className="flex items-center gap-2 mb-2">
                 <TrendingUp className="w-4 h-4" />
                 <h3 className="font-bold text-sm">Crédito Fornecedor</h3>
               </div>
-              <ul className="text-xs space-y-0.5 text-japhub-gray-medium">
+              <ul className="space-y-0.5 text-xs text-zinc-600">
                 <li>• Rebates e bonificações</li>
                 <li>• Notas de crédito</li>
                 <li>• Não gera cobrança</li>
               </ul>
             </div>
-            <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-3">
+            <div className="rounded-lg border border-zinc-200 bg-white p-3 text-zinc-800 shadow-sm">
               <div className="flex items-center gap-2 mb-2">
                 <Building className="w-4 h-4" />
                 <h3 className="font-bold text-sm">Transferência</h3>
               </div>
-              <ul className="text-xs space-y-0.5 text-japhub-gray-medium">
+              <ul className="space-y-0.5 text-xs text-zinc-600">
                 <li>• Lançamento manual</li>
                 <li>• Vinculação ao extrato</li>
                 <li>• Link com título</li>
@@ -712,58 +720,58 @@ export function RecebiveisPanel() {
         onNavigateResolved={() => setNaoIdentificadosView('resolved')}
       />
 
-      <div className={jappaySurfaceCard}>
-        <div className={clsx(jappaySurfaceCardHeader, jappaySurfaceHeaderPadding)}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-base font-semibold text-japhub-black">Lista de recebíveis</h3>
-              <p className="text-sm text-japhub-gray-medium">
-                {filteredReceivables.length} registro{filteredReceivables.length === 1 ? '' : 's'} com os filtros atuais
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setCompactTable((v) => !v)}
-              className="inline-flex h-10 shrink-0 items-center rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-japhub-gray-dark transition-colors hover:border-zinc-300"
-            >
-              {compactTable ? 'Visualização compacta' : 'Visualização confortável'}
-            </button>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-100/90 px-4 py-3">
+          <div>
+            <h3 className="text-sm font-semibold text-zinc-900">Lista de recebíveis</h3>
+            <p className="text-xs text-zinc-600">
+              {filteredReceivables.length} registro{filteredReceivables.length === 1 ? '' : 's'} com os filtros atuais
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={() => setCompactTable((v) => !v)}
+            className={clsx(
+              pillBtn,
+              'h-9 border-zinc-300 bg-white text-xs font-medium text-zinc-800 shadow-sm hover:bg-zinc-50',
+            )}
+          >
+            {compactTable ? 'Compacta' : 'Confortável'}
+          </button>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto bg-white">
           <table className="w-full min-w-[960px] text-left">
             <thead>
-              <tr className="border-b border-zinc-300 bg-zinc-200/80">
-                <th className="px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-zinc-600 whitespace-nowrap">
+              <tr className="border-b-2 border-zinc-300 bg-zinc-200">
+                <th className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-zinc-700">
                   Tipo
                 </th>
-                <th className="px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-zinc-600 whitespace-nowrap">
+                <th className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-zinc-700">
                   Descrição
                 </th>
-                <th className="px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-zinc-600 whitespace-nowrap">
+                <th className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-zinc-700">
                   Valor
                 </th>
-                <th className="px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-zinc-600 whitespace-nowrap">
+                <th className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-zinc-700">
                   Previsão
                 </th>
-                <th className="px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-zinc-600 whitespace-nowrap">
+                <th className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-zinc-700">
                   Banco
                 </th>
-                <th className="px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-zinc-600 whitespace-nowrap">
+                <th className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-zinc-700">
                   Identificação
                 </th>
-                <th className="px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-zinc-600 whitespace-nowrap">
+                <th className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-zinc-700">
                   Status
                 </th>
-                <th className="px-3 py-2.5 text-center text-xs font-bold uppercase tracking-wider text-zinc-600 whitespace-nowrap">
+                <th className="whitespace-nowrap px-3 py-2.5 text-center text-xs font-bold uppercase tracking-wider text-zinc-700">
                   Ações
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-japhub-gray-light">
+            <tbody className="divide-y divide-zinc-200">
               {pagedReceivables.map((item) => (
-                <tr key={item.id} className="transition-colors hover:bg-japhub-gray-light/50">
+                <tr key={item.id} className="transition-colors hover:bg-zinc-50">
                   <td className={clsx(tableCellX, tableCellY)}>
                     <div className="flex items-center gap-2">
                       <div
@@ -774,25 +782,25 @@ export function RecebiveisPanel() {
                       >
                         {getTipoIcon(item.tipo)}
                       </div>
-                      <span className="text-sm font-medium text-japhub-black">{item.tipo}</span>
+                      <span className="text-sm font-medium text-zinc-900">{item.tipo}</span>
                     </div>
                   </td>
                   <td className={clsx(tableCellX, tableCellY)}>
-                    <span className="block max-w-[200px] truncate text-sm text-japhub-gray-medium">{item.descricao}</span>
+                    <span className="block max-w-[200px] truncate text-sm text-zinc-700">{item.descricao}</span>
                   </td>
                   <td className={clsx(tableCellX, tableCellY)}>
-                    <span className="text-sm font-bold text-japhub-black">
+                    <span className="text-sm font-semibold tabular-nums text-zinc-900">
                       R$ {item.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </span>
                   </td>
                   <td className={clsx(tableCellX, tableCellY)}>
-                    <span className="text-sm text-japhub-gray-medium">{item.dataPrevisao}</span>
+                    <span className="text-sm text-zinc-600">{item.dataPrevisao}</span>
                   </td>
                   <td className={clsx(tableCellX, tableCellY)}>
-                    <span className="text-sm text-japhub-gray-medium">{item.banco}</span>
+                    <span className="text-sm text-zinc-700">{item.banco}</span>
                   </td>
                   <td className={clsx(tableCellX, tableCellY)}>
-                    <div className="max-w-[200px] truncate font-sans text-sm tabular-nums text-japhub-gray-medium">
+                    <div className="max-w-[200px] truncate font-sans text-sm tabular-nums text-zinc-600">
                       {item.nsu && <div>NSU: {item.nsu}</div>}
                       {item.nossoNumero && <div>NN: {item.nossoNumero}</div>}
                       {item.txid && <div>TXID: {item.txid.substring(0, 15)}...</div>}
@@ -821,45 +829,44 @@ export function RecebiveisPanel() {
           </table>
         </div>
 
-        <div className="border-t border-japhub-gray-medium/10 bg-japhub-gray-light/50 px-5 py-4">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-japhub-gray-medium">
+        <div className="border-t border-zinc-200 bg-zinc-50 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-zinc-600">
               Mostrando{' '}
-              <span className="font-medium text-japhub-gray-dark">{listRangeStart}</span> a{' '}
-              <span className="font-medium text-japhub-gray-dark">{listRangeEnd}</span> de{' '}
-              <span className="font-medium text-japhub-gray-dark">{filteredReceivables.length}</span> resultados
+              <span className="font-semibold text-zinc-900">{listRangeStart}</span> a{' '}
+              <span className="font-semibold text-zinc-900">{listRangeEnd}</span> de{' '}
+              <span className="font-semibold text-zinc-900">{filteredReceivables.length}</span> resultados
             </p>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={listPage <= 1}
                 onClick={() => setListPage((p) => Math.max(1, p - 1))}
-                className="rounded-lg border border-japhub-gray-medium/15 px-3 py-1.5 text-sm font-medium text-japhub-gray-medium transition-colors hover:bg-japhub-gray-light disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Anterior
               </button>
-              <span className="min-w-[4.5rem] text-center text-sm tabular-nums text-japhub-gray-dark">
+              <span className="min-w-[4.5rem] text-center text-sm tabular-nums font-medium text-zinc-900">
                 {listPage} / {totalListPages}
               </span>
               <button
                 type="button"
                 disabled={listPage >= totalListPages}
                 onClick={() => setListPage((p) => Math.min(totalListPages, p + 1))}
-                className="rounded-lg border border-japhub-gray-medium/15 px-3 py-1.5 text-sm font-medium text-japhub-gray-medium transition-colors hover:bg-japhub-gray-light disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Próxima
               </button>
             </div>
           </div>
         </div>
-      </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className={clsx(jappaySurfaceCard, 'p-5')}>
+      <div className="grid grid-cols-1 border-t border-zinc-200 lg:grid-cols-2 lg:divide-x lg:divide-zinc-200">
+        <div className="p-4 lg:p-5">
           <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h3 className="text-base font-semibold text-japhub-black">Previsão de recebimentos</h3>
-              <p className="text-sm text-japhub-gray-medium">Valores por data (referência)</p>
+              <h3 className="text-sm font-semibold text-zinc-900">Previsão de recebimentos</h3>
+              <p className="text-xs text-zinc-600">Valores por data (referência)</p>
             </div>
             <div className="flex flex-wrap gap-1">
               {(['dia', 'semana', 'mes'] as const).map((p) => (
@@ -896,9 +903,9 @@ export function RecebiveisPanel() {
           </ResponsiveContainer>
         </div>
 
-        <div className={clsx(jappaySurfaceCard, 'p-5')}>
-          <h3 className="text-base font-semibold text-japhub-black">Distribuição por tipo</h3>
-          <p className="mb-3 text-sm text-japhub-gray-medium">Percentual por forma de recebimento</p>
+        <div className="p-4 lg:p-5">
+          <h3 className="text-sm font-semibold text-zinc-900">Distribuição por tipo</h3>
+          <p className="mb-3 text-xs text-zinc-600">Percentual por forma de recebimento</p>
           <div className="flex items-center gap-6">
             <ResponsiveContainer width="55%" height={200}>
               <RePieChart>
@@ -925,9 +932,9 @@ export function RecebiveisPanel() {
                 <div key={item.id} className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2">
                     <div className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
-                    <span className="text-japhub-gray-medium">{item.name}</span>
+                    <span className="text-zinc-600">{item.name}</span>
                   </div>
-                  <span className="font-semibold tabular-nums text-japhub-gray-dark">{item.value}%</span>
+                  <span className="font-semibold tabular-nums text-zinc-900">{item.value}%</span>
                 </div>
               ))}
             </div>
