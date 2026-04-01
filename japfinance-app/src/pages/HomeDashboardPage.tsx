@@ -300,10 +300,6 @@ export const HomeDashboardPage: React.FC = () => {
     return list;
   }, [metrics]);
 
-  if (permissionsLoading) {
-    return <LoadingView inline />;
-  }
-
   const hasAnyAccess = hasJappayAccess || hasJAPBudgetAccess || hasJapReceiveAccess;
   const overdueCount = metrics?.overdueCount ?? 0;
   const topCostCenters = metrics?.budgetMetrics?.topCostCenters ?? [];
@@ -314,38 +310,41 @@ export const HomeDashboardPage: React.FC = () => {
   const maxSupplierAmount = Math.max(...topSuppliers.map((s) => s.totalAmount), 1);
 
   const homeStatusPieData = useMemo(() => {
-    if (!totalsByStatus.length) return [];
-    const paid = totalsByStatus.filter(s => ['PAID', 'PARTIALLY_PAID'].includes(s.status)).reduce((a, c) => a + c.count, 0);
-    const pending = totalsByStatus.filter(s => ['AWAITING_SCHEDULING', 'SCHEDULED', 'PAYMENT_PENDING'].includes(s.status)).reduce((a, c) => a + c.count, 0);
-    const overdue = overdueCount;
-    const inApproval = totalsByStatus.filter(s => ['COMPLIANCE_PENDING', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'SUBMITTED'].includes(s.status)).reduce((a, c) => a + c.count, 0);
-    const rejected = totalsByStatus.filter(s => ['BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'CANCELED'].includes(s.status)).reduce((a, c) => a + c.count, 0);
+    const sts = metrics?.totalsByStatus ?? [];
+    if (!sts.length) return [];
+    const oc = metrics?.overdueCount ?? 0;
+    const paid = sts.filter(s => ['PAID', 'PARTIALLY_PAID'].includes(s.status)).reduce((a, c) => a + c.count, 0);
+    const pending = sts.filter(s => ['AWAITING_SCHEDULING', 'SCHEDULED', 'PAYMENT_PENDING'].includes(s.status)).reduce((a, c) => a + c.count, 0);
+    const inApproval = sts.filter(s => ['COMPLIANCE_PENDING', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'SUBMITTED'].includes(s.status)).reduce((a, c) => a + c.count, 0);
+    const rejected = sts.filter(s => ['BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'CANCELED'].includes(s.status)).reduce((a, c) => a + c.count, 0);
     return [
       { name: 'Pagas', value: paid, color: HOME_CHART_COLORS.success },
       { name: 'Pendentes', value: pending, color: HOME_CHART_COLORS.warning },
-      { name: 'Vencidas', value: overdue, color: HOME_CHART_COLORS.error },
+      { name: 'Vencidas', value: oc, color: HOME_CHART_COLORS.error },
       { name: 'Em aprovação', value: inApproval, color: HOME_CHART_COLORS.info },
       { name: 'Rejeitadas', value: rejected, color: HOME_CHART_COLORS.neutral2 },
     ].filter(d => d.value > 0);
-  }, [totalsByStatus, overdueCount]);
+  }, [metrics?.totalsByStatus, metrics?.overdueCount]);
 
   const homeMethodBarData = useMemo(() => {
-    if (!methodDistribution.length) return [];
-    return methodDistribution.sort((a, b) => b.totalAmount - a.totalAmount).slice(0, 6).map((m, i) => ({
+    const md = metrics?.paymentMethodDistribution ?? [];
+    if (!md.length) return [];
+    return [...md].sort((a, b) => b.totalAmount - a.totalAmount).slice(0, 6).map((m, i) => ({
       name: PAYMENT_METHOD_LABELS[m.method] || m.method,
       valor: m.totalAmount,
       color: HOME_PIE_PALETTE[i % HOME_PIE_PALETTE.length],
     }));
-  }, [methodDistribution]);
+  }, [metrics?.paymentMethodDistribution]);
 
   const homeSupplierPieData = useMemo(() => {
-    if (!topSuppliers.length) return [];
-    return topSuppliers.slice(0, 6).map((s, i) => ({
+    const ts = metrics?.topSuppliers ?? [];
+    if (!ts.length) return [];
+    return ts.slice(0, 6).map((s, i) => ({
       name: s.supplierName || `Forn. ${i + 1}`,
       value: s.totalAmount,
       color: HOME_PIE_PALETTE[i % HOME_PIE_PALETTE.length],
     }));
-  }, [topSuppliers]);
+  }, [metrics?.topSuppliers]);
 
   const homeBudgetPieData = useMemo(() => {
     const bm = metrics?.budgetMetrics;
@@ -361,6 +360,10 @@ export const HomeDashboardPage: React.FC = () => {
     if (v >= 1_000) return `${(v / 1_000).toFixed(0)}k`;
     return String(v);
   };
+
+  if (permissionsLoading) {
+    return <LoadingView inline />;
+  }
 
   return (
     <div className={DesignTokens.spacing.section}>
