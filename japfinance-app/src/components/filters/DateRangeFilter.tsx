@@ -178,7 +178,7 @@ export const DateRangeFilter = ({
               <button
                 type="button"
                 onClick={clearDates}
-                className="text-xs font-medium text-japhub-gray-medium hover:text-japhub-text transition-colors flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 rounded-lg px-2 py-1"
+                className="text-sm font-medium text-japhub-gray-medium hover:text-japhub-text transition-colors flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 rounded-lg px-2 py-1"
               >
                 <X className="h-3 w-3" />
                 Limpar
@@ -187,7 +187,7 @@ export const DateRangeFilter = ({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-japhub-gray-medium">Data inicial</span>
+              <span className="text-sm font-medium text-japhub-gray-medium">Data inicial</span>
               <input
                 type="date"
                 value={dateRange.startDate || ''}
@@ -196,7 +196,7 @@ export const DateRangeFilter = ({
               />
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-japhub-gray-medium">Data final</span>
+              <span className="text-sm font-medium text-japhub-gray-medium">Data final</span>
               <input
                 type="date"
                 value={dateRange.endDate || ''}
@@ -211,7 +211,7 @@ export const DateRangeFilter = ({
 
       {/* Indicador do Período Ativo */}
       {selectedPeriod !== 'custom' && !hasCustomDates && (
-        <div className="flex items-center gap-2 text-xs text-japhub-gray-medium">
+        <div className="flex items-center gap-2 text-sm text-japhub-gray-medium">
           <Calendar className="h-3 w-3" />
           <span>
             Mostrando: {PERIOD_OPTIONS.find(opt => opt.value === selectedPeriod)?.label}

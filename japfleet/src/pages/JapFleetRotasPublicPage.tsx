@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { MapPin, Clock, CheckCircle, Circle, XCircle, Truck, User, AlertCircle } from 'lucide-react';
+import { MapPin, Clock, CheckCircle, Circle, XCircle, Truck, User, AlertCircle, Navigation } from 'lucide-react';
 import { routesApi } from '@/services/vehicleApi';
 import { icons } from '@/config/icons';
 import type { Route, RouteStop } from '@/types/vehicle';
@@ -34,7 +34,7 @@ const StopCard: React.FC<{ stop: RouteStop; index: number }> = ({ stop, index })
           <div style={{
             width: 28, height: 28, borderRadius: '50%', background: '#1f2937',
             color: 'white', fontSize: 12, fontWeight: 700,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', shrinkstyle: 0, flexShrink: 0,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
           }}>
             {index + 1}
           </div>

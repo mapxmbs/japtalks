@@ -4,6 +4,7 @@ import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess, requireJapStationAdmin, isJapStationElevatedRole } from './japstationAuth';
 import { JAPSTATION_GRANTABLE_ROLE_SET } from './japstationUserRoles';
 
+
 const router = Router();
 
 router.use(authenticateToken);
@@ -220,6 +221,108 @@ router.get('/workload', async (req: AuthRequest, res: Response) => {
   }
 });
 
+type DirectoryUserRow = {
+  id: string;
+  name: string;
+  email: string | null;
+  activeTasks: number;
+  projectCount: number;
+  role: string;
+  apelido: string | null;
+  dataAniversario: Date | null;
+  dataInicioEmpresa: Date | null;
+  statusMessage: string | null;
+};
+
+// GET /api/japstation/team/directory — todos com acesso ao JapStation (PM / membros ao criar projeto)
+// Diferente de GET /: só quem já está em jap_project_members; aqui = app_access japstation ativo + admin/head ativos.
+router.get('/directory', async (_req: AuthRequest, res: Response) => {
+  try {
+    const map = new Map<string, DirectoryUserRow>();
+
+    const fromAccess = await prisma.appAccess.findMany({
+      where: {
+        appName: 'japstation',
+        hasAccess: true,
+        user: { isActive: true },
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            apelido: true,
+            dataAniversario: true,
+            dataInicioEmpresa: true,
+            statusMessage: true,
+          },
+        },
+      },
+    });
+    for (const a of fromAccess) {
+      const u = a.user;
+      if (!map.has(u.id)) {
+        map.set(u.id, {
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          activeTasks: 0,
+          projectCount: 0,
+          role: u.role ?? 'user',
+          apelido: u.apelido,
+          dataAniversario: u.dataAniversario,
+          dataInicioEmpresa: u.dataInicioEmpresa,
+          statusMessage: u.statusMessage,
+        });
+      }
+    }
+
+    const activeUsers = await prisma.user.findMany({
+      where: { isActive: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        apelido: true,
+        dataAniversario: true,
+        dataInicioEmpresa: true,
+        statusMessage: true,
+      },
+    });
+    for (const u of activeUsers) {
+      if (!isJapStationElevatedRole(u.role)) continue;
+      if (map.has(u.id)) continue;
+      map.set(u.id, {
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        activeTasks: 0,
+        projectCount: 0,
+        role: u.role ?? 'user',
+        apelido: u.apelido,
+        dataAniversario: u.dataAniversario,
+        dataInicioEmpresa: u.dataInicioEmpresa,
+        statusMessage: u.statusMessage,
+      });
+    }
+
+    const data = Array.from(map.values())
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }))
+      .map((u) => ({
+        ...u,
+        especialidadePrincipal: u.role,
+        especialidadesSecundarias: [] as string[],
+      }));
+
+    return res.json({ success: true, data });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao listar diretório' });
+  }
+});
+
 // GET /api/japstation/team/profile — perfil do próprio usuário autenticado
 router.get('/profile', async (req: AuthRequest, res: Response) => {
   try {
@@ -273,36 +376,6 @@ router.patch('/profile', async (req: AuthRequest, res: Response) => {
 });
 
 // GET /api/japstation/team/access/candidates — usuários ativos ainda sem acesso JapStation (admin/head)
-// GET /api/japstation/team/directory — membros com acesso ativo (para seleção PM/membros em forms)
-router.get('/directory', async (_req: AuthRequest, res: Response) => {
-  try {
-    const accesses = await prisma.appAccess.findMany({
-      where: { appName: 'japstation', hasAccess: true },
-      include: { user: { select: { id: true, name: true, email: true, role: true } } },
-    });
-    const data = accesses
-      .filter((a) => a.user)
-      .map((a) => ({
-        id: a.user.id,
-        name: a.user.name ?? 'Sem nome',
-        email: a.user.email,
-        activeTasks: 0,
-        projectCount: 0,
-        role: a.user.role ?? 'member',
-        especialidadePrincipal: a.user.role ?? 'member',
-        especialidadesSecundarias: [] as string[],
-        apelido: null,
-        dataAniversario: null,
-        dataInicioEmpresa: null,
-        statusMessage: null,
-      }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
-    return res.json({ success: true, data });
-  } catch (e: any) {
-    return res.status(500).json({ success: false, message: e?.message || 'Erro ao listar diretório' });
-  }
-});
-
 router.get('/access/candidates', requireJapStationAdmin, async (_req: AuthRequest, res: Response) => {
   try {
     const users = await prisma.user.findMany({
@@ -352,11 +425,11 @@ router.get('/access', async (_req: AuthRequest, res: Response) => {
   }
 });
 
-// POST /api/japstation/team/access — concede acesso JapStation; body: { userId } ou { email }; role (slug lowercase) opcional
+// POST /api/japstation/team/access — concede acesso JapStation (admin/head); body: { userId } ou { email }; role opcional (ver japstationUserRoles)
 router.post('/access', requireJapStationAdmin, async (req: AuthRequest, res: Response) => {
   try {
-    const body = req.body as { email?: string; userId?: string; role?: string; japRole?: string };
-    const { email, userId, role, japRole } = body;
+    const body = req.body as { email?: string; userId?: string; role?: string };
+    const { email, userId, role } = body;
     if (!email?.trim() && !userId?.trim()) {
       return res.status(400).json({ success: false, message: 'Informe userId ou e-mail' });
     }
@@ -373,46 +446,53 @@ router.post('/access', requireJapStationAdmin, async (req: AuthRequest, res: Res
       where: { userId_appName: { userId: user.id, appName: 'japstation' } },
     });
     if (existing?.hasAccess) {
-      return res.status(409).json({ success: false, message: 'Usuário já possui acesso ativo ao JapStation.' });
+      return res.status(409).json({
+        success: false,
+        message: 'Usuário já possui acesso ativo ao JapStation.',
+      });
     }
 
-    // Determinar o papel JapStation (aceita slug lowercase ou uppercase)
-    const JAP_ROLES_UPPER = ['HEAD', 'DIRETORA', 'DESENVOLVEDOR', 'ESTAGIARIO', 'SUPORTE', 'VISUALIZADOR'];
-    const rawRole = (japRole || role || '').trim();
-    let japRoleToSet = 'MEMBRO';
-    if (rawRole) {
-      const upper = rawRole.toUpperCase();
-      const lower = rawRole.toLowerCase();
-      if (JAP_ROLES_UPPER.includes(upper)) {
-        japRoleToSet = upper;
-      } else if (JAPSTATION_GRANTABLE_ROLE_SET.has(lower)) {
-        japRoleToSet = lower.charAt(0).toUpperCase() + lower.slice(1).toUpperCase();
-        // Mapeamento: 'desenvolvedor' → 'DESENVOLVEDOR'
-        japRoleToSet = upper;
+    let nextRole = user.role;
+    const isTargetAdmin = user.role?.toLowerCase() === 'admin';
+    if (!isTargetAdmin && role !== undefined && role !== null && String(role).trim() !== '') {
+      const r = String(role).toLowerCase().trim();
+      if (!JAPSTATION_GRANTABLE_ROLE_SET.has(r)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Perfil inválido para concessão de acesso ao JapStation.',
+        });
       }
+      if (r === 'head' && req.user!.role?.toLowerCase() !== 'admin') {
+        return res.status(403).json({
+          success: false,
+          message: 'Apenas administradores podem definir perfil Head.',
+        });
+      }
+      nextRole = r;
     }
 
-    // Verificação: apenas admin pode definir HEAD
-    if (japRoleToSet === 'HEAD' && !isJapStationElevatedRole(req.user!.role)) {
-      return res.status(403).json({ success: false, message: 'Apenas administradores podem definir perfil Head.' });
-    }
-
-    const access = await prisma.appAccess.upsert({
-      where: { userId_appName: { userId: user.id, appName: 'japstation' } },
-      create: { userId: user.id, appName: 'japstation', hasAccess: true, japRole: japRoleToSet },
-      update: { hasAccess: true, japRole: japRoleToSet },
-    });
+    const [access, updatedUser] = await prisma.$transaction([
+      prisma.appAccess.upsert({
+        where: { userId_appName: { userId: user.id, appName: 'japstation' } },
+        create: { userId: user.id, appName: 'japstation', hasAccess: true },
+        update: { hasAccess: true },
+      }),
+      prisma.user.update({
+        where: { id: user.id },
+        data: { role: nextRole },
+        select: { id: true, name: true, email: true, role: true, isActive: true },
+      }),
+    ]);
     return res.status(201).json({
       success: true,
       data: {
         id: access.id,
-        userId: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        japRole: access.japRole,
+        userId: updatedUser.id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        role: updatedUser.role,
         hasAccess: true,
-        isActive: user.isActive,
+        isActive: updatedUser.isActive,
         addedAt: access.createdAt.toISOString(),
       },
     });

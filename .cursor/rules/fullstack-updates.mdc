@@ -1,0 +1,14 @@
+---
+description: Em atualizações grandes, sempre verificar backend e frontend
+alwaysApply: true
+---
+
+# Atualizações fullstack
+
+Em mudanças de funcionalidade ou refatorações que envolvam API ou telas:
+
+1. **Backend**: conferir rotas, serviços, schema Prisma e respostas da API (formato, filtros, permissões).
+2. **Frontend**: conferir chamadas à API, tratamento da resposta, estados (loading/erro) e exibição dos dados.
+3. **Consistência**: garantir que o contrato (payload, query params, códigos de erro) seja o mesmo nos dois lados.
+
+Não implementar só um lado: se a regra de negócio ou o fluxo mudar, atualizar backend e frontend na mesma leva.

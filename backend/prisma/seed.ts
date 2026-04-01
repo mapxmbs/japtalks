@@ -64,6 +64,31 @@ async function main() {
 
   console.log('✅ Usuário de teste criado:', testUser.email);
 
+  // Usuário para testar permissões ao JapStation no Sistema Admin (sem app japstation no seed)
+  const mairaDpi = await prisma.user.upsert({
+    where: { email: 'maira.dpi@japura.com.br' },
+    update: {
+      name: 'Maira (DPI — teste permissões JapStation)',
+      isActive: true,
+    },
+    create: {
+      email: 'maira.dpi@japura.com.br',
+      name: 'Maira (DPI — teste permissões JapStation)',
+      role: 'user',
+      department: 'Inovação / DPI',
+      passwordHash: await bcrypt.hash('maira123', 10),
+      isActive: true,
+    },
+  });
+  for (const appName of ['frontend', 'dashboard'] as const) {
+    await prisma.appAccess.upsert({
+      where: { userId_appName: { userId: mairaDpi.id, appName } },
+      update: { hasAccess: true },
+      create: { userId: mairaDpi.id, appName, hasAccess: true },
+    });
+  }
+  console.log('✅ Usuário DPI (teste JapStation) criado:', mairaDpi.email, '— hub ok; conceda japstation no Admin');
+
   // Criar usuários do módulo financeiro
   const controllerUser = await prisma.user.upsert({
     where: { email: 'controller@japura.com.br' },
@@ -593,20 +618,51 @@ async function main() {
   console.log('🎉 Seed de centros de custo concluído!');
   // ========== FIM ==========
 
-  // ========== JAPSTATION ==========
-  try {
-    const { seedJapStation } = await import('./seeds/japstation.seed');
-    await seedJapStation(prisma);
-  } catch (e) {
-    console.warn('⚠️ Seed JapStation falhou (migrations do JapStation aplicadas?):', e);
+  // ========== JAPReceive — Régua de Cobrança (17 etapas) ==========
+  const reguaEtapas = [
+    { code: 'D-7', dayOffset: -7, tipo: 'AUTOMATICA', canal: 'EMAIL' },
+    { code: 'D-3', dayOffset: -3, tipo: 'AUTOMATICA', canal: 'EMAIL' },
+    { code: 'D0', dayOffset: 0, tipo: 'AUTOMATICA', canal: 'EMAIL' },
+    { code: 'D+1', dayOffset: 1, tipo: 'AUTOMATICA', canal: 'EMAIL' },
+    { code: 'D+5', dayOffset: 5, tipo: 'AUTOMATICA', canal: 'EMAIL' },
+    { code: 'D+10', dayOffset: 10, tipo: 'AUTOMATICA', canal: 'EMAIL' },
+    { code: 'D+15', dayOffset: 15, tipo: 'MANUAL', canal: 'TELEFONE' },
+    { code: 'D+20', dayOffset: 20, tipo: 'MANUAL', canal: 'TELEFONE' },
+    { code: 'D+27', dayOffset: 27, tipo: 'MANUAL', canal: 'TELEFONE' },
+    { code: 'D+30', dayOffset: 30, tipo: 'ADMINISTRATIVA', canal: 'SERASA' },
+    { code: 'D+33', dayOffset: 33, tipo: 'MANUAL', canal: 'WHATSAPP' },
+    { code: 'D+40', dayOffset: 40, tipo: 'MANUAL', canal: 'TELEFONE' },
+    { code: 'D+47', dayOffset: 47, tipo: 'MANUAL', canal: 'WHATSAPP' },
+    { code: 'D+48', dayOffset: 48, tipo: 'ADMINISTRATIVA', canal: null },
+    { code: 'D+60', dayOffset: 60, tipo: 'MANUAL', canal: 'WHATSAPP' },
+    { code: 'D+75', dayOffset: 75, tipo: 'MANUAL', canal: 'TELEFONE' },
+    { code: 'D+90', dayOffset: 90, tipo: 'MANUAL', canal: 'JURIDICO' },
+  ];
+  for (let i = 0; i < reguaEtapas.length; i++) {
+    const e = reguaEtapas[i];
+    await prisma.japReceiveReguaConfig.upsert({
+      where: { codigo: e.code },
+      update: { dayOffset: e.dayOffset, tipo: e.tipo, canal: e.canal, ordemExecucao: i + 1 },
+      create: {
+        codigo: e.code,
+        dayOffset: e.dayOffset,
+        tipo: e.tipo,
+        canal: e.canal,
+        ativo: true,
+        ordemExecucao: i + 1,
+      },
+    });
   }
-  // ========== FIM JAPSTATION ==========
+  console.log('✅ JAPReceive: 17 etapas da régua de cobrança configuradas.');
+  // ========== FIM JAPReceive ==========
 
   console.log('🎉 Seed executado com sucesso!');
   console.log('');
   console.log('📋 Credenciais de acesso:');
   console.log('👤 Admin: admin@japura.com.br / admin123');
   console.log('👤 Teste: teste@japura.com.br / teste123');
+  console.log('👤 Maira (teste permissões JapStation): maira.dpi@japura.com.br / maira123');
+  console.log('   → No Sistema Admin, atribua o app JapStation a este usuário para testar o módulo.');
   console.log('');
   console.log('🔗 Acesse o dashboard do Supabase para ver os dados criados');
 }

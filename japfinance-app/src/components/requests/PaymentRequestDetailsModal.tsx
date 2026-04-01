@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
+import clsx from 'clsx';
 import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers, Printer, Edit, Save, Clipboard, Trash2 } from 'lucide-react';
 import { PaymentRequest, FileAttachment } from '../../services/types';
 import { OverlayModal } from '../ui/OverlayModal';
@@ -9,7 +10,7 @@ import { formatCurrencyBRL, formatCNPJ, formatCPF, getDueDateLabel, formatDateLo
 import { filesApi, japFinanceApi } from '../../services/japFinanceApi';
 import toast from 'react-hot-toast';
 import { getBudgetStatusStyle, getComplianceStatusStyle, getDisplayStatus } from '../../utils/status';
-import { getUser } from '@japhub/shared';
+import { getUser, DesignTokens } from '@japhub/shared';
 
 interface PaymentRequestDetailsModalProps {
   request: PaymentRequest | null;
@@ -49,7 +50,7 @@ const getFileIconColor = (mimeType?: string): string => {
   if (mimeType.includes('excel') || mimeType.includes('spreadsheet')) return 'text-green-600 bg-green-50';
   if (mimeType.includes('code') || mimeType.includes('json')) return 'text-orange-600 bg-orange-50';
   
-  return 'text-zinc-600 bg-zinc-50';
+  return 'text-japhub-gray-medium bg-japhub-gray-light';
 };
 
 // Função helper para obter label do tipo de arquivo
@@ -328,7 +329,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
       if (uniqueMap.size > 0) {
         const cached = Array.from(uniqueMap.values());
         setAttachments(cached);
-        console.log(`✅ ${cached.length} anexo(s) carregado(s) do cache para ${currentRequest.id}`);
+        console.log(`[PaymentRequestDetailsModal] ${cached.length} anexo(s) carregado(s) do cache para ${currentRequest.id}`);
       } else {
         // Buscar da API: arquivos do request + arquivos dos schedules
         try {
@@ -361,7 +362,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           setAttachments(allFiles);
           
           if (allFiles.length > 0) {
-            console.log(`✅ ${allFiles.length} anexo(s) buscado(s) da API para ${currentRequest.id}`);
+            console.log(`[PaymentRequestDetailsModal] ${allFiles.length} anexo(s) buscado(s) da API para ${currentRequest.id}`);
           } else {
             console.log(`ℹ️ Nenhum anexo encontrado para ${currentRequest.id}`);
           }
@@ -648,6 +649,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         <head>
           <meta charset="UTF-8">
             <title>Detalhes da Solicitação - ${currentRequest.id.slice(0, 8)}</title>
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+          <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
           <style>
             @media print {
               @page {
@@ -659,7 +663,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               }
             }
             body {
-              font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+              font-family: 'Inter', system-ui, -apple-system, sans-serif;
               font-size: 12px;
               line-height: 1.6;
               color: #1a1a1a;
@@ -1149,7 +1153,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             <div className="h-8 w-8 animate-spin rounded-full border-3 border-info-200 border-t-info-600"></div>
             <div className="text-center">
               <p className="text-sm font-medium text-japhub-gray-medium">Carregando detalhes...</p>
-              <p className="mt-1 text-xs text-japhub-gray-medium">Por favor, aguarde</p>
+              <p className="mt-1 text-sm text-japhub-gray-medium">Por favor, aguarde</p>
             </div>
           </div>
         </div>
@@ -1179,20 +1183,20 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     <OverlayModal isOpen={isOpen} onClose={onClose} title="Detalhes da Solicitação" size="xl">
       <div className="space-y-6">
         {/* Header com Status */}
-        <div className="flex items-start justify-between border-b border-neutral-200 pb-5">
+        <div className="flex items-start justify-between border-b border-japhub-gray-light pb-5">
           <div className="flex-1">
             <h2 className="font-sans text-2xl font-semibold text-japhub-text">{displayTitle}</h2>
             {currentRequest.description && (
               <p className="mt-2 text-sm text-japhub-gray-medium leading-relaxed">{currentRequest.description}</p>
             )}
-            <div className="mt-3 flex items-center gap-4 text-xs text-japhub-gray-medium">
+            <div className="mt-3 flex items-center gap-4 text-sm text-japhub-gray-medium">
               <button
                 onClick={handleCopyId}
                 className="flex items-center gap-1.5 hover:text-info-600 transition-colors group"
                 title="Clique para copiar ID completo"
                 aria-label="Copiar ID da solicitação"
               >
-                <span className="font-mono">ID: {currentRequest.id.slice(0, 8)}...</span>
+                <span className="font-sans tabular-nums text-sm text-japhub-gray-medium">ID: {currentRequest.id.slice(0, 8)}...</span>
                 <Copy className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100 transition-opacity" />
               </button>
               <span>•</span>
@@ -1222,7 +1226,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         </div>
 
         {/* Informações Primordiais - Destaque */}
-        <div className="rounded-xl border border-neutral-200 bg-gradient-to-br from-white to-neutral-50/50 p-5">
+        <div className="rounded-xl border border-japhub-gray-light bg-gradient-to-br from-white to-japhub-gray-light/40 p-5">
           <h3 className="mb-4 font-semibold text-japhub-text flex items-center gap-2">
             <FileCheck className="h-5 w-5 text-info-600" />
             Informações Principais
@@ -1270,7 +1274,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               <div className="flex items-start gap-3">
                 <Calendar className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">{getDueDateLabel(currentRequest.paymentMethod || null)}</p>
+                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">{getDueDateLabel(currentRequest.paymentMethod || null)}</p>
                   <p className="text-sm font-semibold text-japhub-text">{formatShortDate(currentRequest.dueDate)}</p>
                 </div>
               </div>
@@ -1280,7 +1284,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 <div className="flex items-start gap-3">
                   <CreditCard className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
                   <div className="flex-1">
-                    <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Forma de Pagamento</p>
+                    <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Forma de Pagamento</p>
                     <p className="text-sm font-semibold text-japhub-text">
                       {currentRequest.paymentMethod === 'PIX' && 'PIX'}
                       {currentRequest.paymentMethod === 'BOLETO' && 'BOLETO'}
@@ -1305,7 +1309,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     <div className="flex items-start gap-3">
                       <Calendar className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
                       <div className="flex-1">
-                        <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Data Programada</p>
+                        <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Data Programada</p>
                         <p className="text-sm font-semibold text-japhub-text">{formatShortDate(scheduledPayment.scheduledDate)}</p>
                       </div>
                     </div>
@@ -1323,7 +1327,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     <div className="flex items-start gap-3">
                       <CheckCircle2 className="h-5 w-5 text-success-600 shrink-0 mt-0.5" />
                       <div className="flex-1">
-                        <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Data de Pagamento</p>
+                        <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Data de Pagamento</p>
                         <p className="text-sm font-semibold text-success-700">{formatShortDate(paidSchedule.executedDate)}</p>
                       </div>
                     </div>
@@ -1333,7 +1337,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     <div className="flex items-start gap-3">
                       <CheckCircle2 className="h-5 w-5 text-success-600 shrink-0 mt-0.5" />
                       <div className="flex-1">
-                        <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Data de Pagamento</p>
+                        <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Data de Pagamento</p>
                         <p className="text-sm font-semibold text-success-700">{formatShortDate(paidInstallment.paidAt)}</p>
                       </div>
                     </div>
@@ -1349,10 +1353,10 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               <div className="flex items-start gap-3">
                 <User className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Solicitante</p>
+                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Solicitante</p>
                   <p className="text-sm font-semibold text-japhub-text">{currentRequest.requester?.name ?? 'N/A'}</p>
                   {currentRequest.requester?.email && (
-                    <p className="text-xs text-japhub-gray-medium mt-0.5">{currentRequest.requester.email}</p>
+                    <p className="text-sm text-japhub-gray-medium mt-0.5">{currentRequest.requester.email}</p>
                   )}
                 </div>
               </div>
@@ -1361,7 +1365,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               <div className="flex items-start gap-3">
                 <Building2 className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Centro de Custo</p>
+                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Centro de Custo</p>
                   <p className="text-sm font-semibold text-japhub-text">{currentRequest.costCenter}</p>
                 </div>
               </div>
@@ -1371,7 +1375,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 <div className="flex items-start gap-3">
                   <MapPin className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
                   <div className="flex-1">
-                    <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Departamento</p>
+                    <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Departamento</p>
                     <p className="text-sm font-semibold text-japhub-text">{currentRequest.department.name}</p>
             </div>
             </div>
@@ -1382,7 +1386,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 <div className="flex items-start gap-3">
                   <Building2 className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
                   <div className="flex-1">
-                    <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Unidade de Despesa</p>
+                    <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Unidade de Despesa</p>
                     <p className="text-sm font-semibold text-japhub-text">
                       {currentRequest.expenseUnit.name || 'N/A'}
                       {currentRequest.expenseUnit.code && (
@@ -1398,7 +1402,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
         {/* Informações do Fornecedor ou RPA (se aplicável) */}
         {(currentRequest.supplierName || currentRequest.supplierCnpj || currentRequest.documentNumber || currentRequest.physicalPersonName || currentRequest.cpf) && (
-          <div className="rounded-xl border border-neutral-200 bg-white p-5">
+          <div className="rounded-xl border border-japhub-gray-light bg-white p-5">
             {(() => {
               const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
               const isRPA = itemNormalized.includes('RPA');
@@ -1422,13 +1426,13 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       <>
                         {currentRequest.physicalPersonName && (
                           <div>
-                            <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Pessoa Física</p>
+                            <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Pessoa Física</p>
                             <p className="text-sm font-semibold text-japhub-text">{currentRequest.physicalPersonName}</p>
                           </div>
                         )}
                         {currentRequest.cpf && (
                           <div>
-                            <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">CPF</p>
+                            <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">CPF</p>
                             <p className="text-sm font-semibold text-japhub-text">{formatCPF(currentRequest.cpf)}</p>
                           </div>
                         )}
@@ -1437,19 +1441,19 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       <>
                         {currentRequest.supplierName && (
                           <div>
-                            <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Fornecedor</p>
+                            <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Fornecedor</p>
                             <p className="text-sm font-semibold text-japhub-text">{currentRequest.supplierName}</p>
                           </div>
                         )}
                         {currentRequest.supplierCnpj && (
                           <div>
-                            <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">CNPJ</p>
+                            <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">CNPJ</p>
                             <p className="text-sm font-semibold text-japhub-text">{formatCNPJ(currentRequest.supplierCnpj)}</p>
                           </div>
                         )}
                         {currentRequest.documentNumber && (
                           <div>
-                            <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Número do Documento</p>
+                            <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Número do Documento</p>
                             <p className="text-sm font-semibold text-japhub-text">{currentRequest.documentNumber}</p>
                           </div>
                         )}
@@ -1462,25 +1466,25 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             
             {/* Status NF Lançada */}
             {currentRequest.invoiceLaunched !== undefined && (
-              <div className="mt-4 pt-4 border-t border-neutral-200">
+              <div className="mt-4 pt-4 border-t border-japhub-gray-light">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className={`p-2 rounded-lg ${currentRequest.invoiceLaunched ? 'bg-success-100' : 'bg-neutral-100'}`}>
+                    <div className={`p-2 rounded-lg ${currentRequest.invoiceLaunched ? 'bg-success-100' : 'bg-japhub-gray-light'}`}>
                       {currentRequest.invoiceLaunched ? (
                         <FileCheck className="h-5 w-5 text-success-600" />
                       ) : (
-                        <Receipt className="h-5 w-5 text-neutral-400" />
+                        <Receipt className="h-5 w-5 text-japhub-gray-medium/70" />
                       )}
                     </div>
                     <div>
-                      <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Status da Nota Fiscal</p>
+                      <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Status da Nota Fiscal</p>
                       <p className={`text-sm font-semibold ${currentRequest.invoiceLaunched ? 'text-success-700' : 'text-japhub-gray-medium'}`}>
                         {currentRequest.invoiceLaunched ? 'NF Lançada no Sistema Contábil' : 'NF Pendente de Lançamento'}
                       </p>
                     </div>
                   </div>
                   {currentRequest.invoiceLaunched && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium bg-success-100 text-success-700 border border-success-200">
+                    <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium bg-success-100 text-success-700 border border-success-200">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Lançada
                     </span>
@@ -1505,7 +1509,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           if (!hasAnyValidData) return null;
           
           return (
-            <div className="rounded-xl border border-neutral-200 bg-white p-5">
+            <div className="rounded-xl border border-japhub-gray-light bg-white p-5">
               <h3 className="mb-4 font-semibold text-japhub-text flex items-center gap-2">
                 <Hash className="h-5 w-5 text-info-600" />
                 Informações Complementares
@@ -1513,7 +1517,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               <div className="grid gap-4 md:grid-cols-2">
                 {hasValidItem && (
                 <div>
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Item</p>
+                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Item</p>
                   <p className="text-sm font-semibold text-japhub-text">
                     {currentRequest.item} {currentRequest.itemCode && currentRequest.itemCode.trim() !== '' && currentRequest.itemCode !== '0' && (
                       <span className="text-japhub-gray-medium">({currentRequest.itemCode})</span>
@@ -1523,19 +1527,19 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             )}
                 {hasValidCategory && (
                   <div>
-                    <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Categoria</p>
+                    <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Categoria</p>
                     <p className="text-sm font-semibold text-japhub-text">{currentRequest.itemCategory}</p>
                   </div>
                 )}
                 {hasValidCompany && (
                   <div>
-                    <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Empresa</p>
+                    <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Empresa</p>
                     <p className="text-sm font-semibold text-japhub-text">{currentRequest.itemCompany}</p>
               </div>
             )}
                 {hasSchedules && currentRequest.schedules && currentRequest.schedules.length > 0 && (
                   <div>
-                    <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Programado para</p>
+                    <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Programado para</p>
                     <p className="text-sm font-semibold text-japhub-text">
                       {formatShortDate(currentRequest.schedules[0].scheduledDate)}
                     </p>
@@ -1557,20 +1561,20 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="border-b border-info-200">
-                    <th className="text-left py-2 px-3 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                    <th className="text-left py-2 px-3 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
                       Item
                     </th>
                     {currentRequest.items.some(item => item.itemCode) && (
-                      <th className="text-left py-2 px-3 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                      <th className="text-left py-2 px-3 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
                         Código
                       </th>
                     )}
                     {currentRequest.items.some(item => item.itemCategory) && (
-                      <th className="text-left py-2 px-3 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                      <th className="text-left py-2 px-3 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
                         Categoria
                       </th>
                     )}
-                    <th className="text-right py-2 px-3 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                    <th className="text-right py-2 px-3 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
                       Valor
                     </th>
                   </tr>
@@ -1620,7 +1624,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             </div>
             {currentRequest.itemCompany && (
               <div className="mt-4 pt-4 border-t border-info-200">
-                <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Empresa</p>
+                <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Empresa</p>
                 <p className="text-sm font-semibold text-japhub-text">{currentRequest.itemCompany}</p>
               </div>
             )}
@@ -1628,7 +1632,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         )}
 
         {/* Informações da Solicitação */}
-        <div className="rounded-xl border border-neutral-200 bg-white p-5">
+        <div className="rounded-xl border border-japhub-gray-light bg-white p-5">
           <h3 className="mb-4 font-semibold text-japhub-text flex items-center gap-2">
             <FileText className="h-5 w-5 text-info-600" />
             Informações da Solicitação
@@ -1637,21 +1641,21 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             {/* Tipo de Despesa */}
             {currentRequest.expenseType && (
               <div>
-                <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Tipo de Despesa</p>
+                <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Tipo de Despesa</p>
                 <p className="text-sm font-semibold text-japhub-text">{currentRequest.expenseType}</p>
               </div>
             )}
 
             {/* Data de Criação */}
             <div>
-              <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Data de Criação</p>
+              <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Data de Criação</p>
               <p className="text-sm font-semibold text-japhub-text">{formatDate(currentRequest.createdAt)}</p>
             </div>
 
             {/* Data de Atualização */}
             {currentRequest.updatedAt && (
               <div>
-                <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Última Atualização</p>
+                <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Última Atualização</p>
                 <p className="text-sm font-semibold text-japhub-text">{formatDate(currentRequest.updatedAt)}</p>
               </div>
             )}
@@ -1659,12 +1663,12 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
           {/* Motivo do Cancelamento */}
           {currentRequest.status === 'CANCELED' && currentRequest.cancellationReason && (
-            <div className="mt-4 pt-4 border-t border-neutral-200">
+            <div className="mt-4 pt-4 border-t border-japhub-gray-light">
               <div className="rounded-lg border border-red-200 bg-red-50 p-4">
                 <div className="flex items-start gap-3">
                   <XCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
                   <div className="flex-1">
-                    <p className="text-xs font-medium text-red-900 uppercase tracking-wide mb-1">Motivo do Cancelamento</p>
+                    <p className="text-sm font-medium text-red-900 uppercase tracking-wide mb-1">Motivo do Cancelamento</p>
                     <p className="text-sm text-red-800">{currentRequest.cancellationReason}</p>
                   </div>
                 </div>
@@ -1674,12 +1678,12 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
           {/* Notas de Compliance */}
           {currentRequest.complianceNotes && (
-            <div className="mt-4 pt-4 border-t border-neutral-200">
+            <div className="mt-4 pt-4 border-t border-japhub-gray-light">
               <div className="rounded-lg border border-info-200 bg-info-50 p-4">
                 <div className="flex items-start gap-3">
                   <FileText className="h-5 w-5 text-info-600 shrink-0 mt-0.5" />
                   <div className="flex-1">
-                    <p className="text-xs font-medium text-info-900 uppercase tracking-wide mb-1">Notas de Compliance</p>
+                    <p className="text-sm font-medium text-info-900 uppercase tracking-wide mb-1">Notas de Compliance</p>
                     <p className="text-sm text-info-800">{currentRequest.complianceNotes}</p>
                   </div>
                 </div>
@@ -1690,7 +1694,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
         {/* Dados Bancários (quando aplicável) */}
         {(currentRequest.bankName || currentRequest.agency || currentRequest.account || currentRequest.pixKey || currentRequest.beneficiaryName) && (
-          <div className="rounded-xl border border-neutral-200 bg-white p-5">
+          <div className="rounded-xl border border-japhub-gray-light bg-white p-5">
             <h3 className="mb-4 font-semibold text-japhub-text flex items-center gap-2">
               <Building2 className="h-5 w-5 text-info-600" />
               Dados Bancários
@@ -1698,31 +1702,31 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             <div className="grid gap-4 md:grid-cols-2">
               {currentRequest.bankName && (
                 <div>
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Banco</p>
+                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Banco</p>
                   <p className="text-sm font-semibold text-japhub-text">{currentRequest.bankName}</p>
                 </div>
               )}
               {currentRequest.agency && (
                 <div>
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Agência</p>
+                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Agência</p>
                   <p className="text-sm font-semibold text-japhub-text">{currentRequest.agency}</p>
                 </div>
               )}
               {currentRequest.account && (
                 <div>
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Conta</p>
+                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Conta</p>
                   <p className="text-sm font-semibold text-japhub-text">{currentRequest.account}</p>
                 </div>
               )}
               {currentRequest.pixKey && (
                 <div>
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Chave PIX</p>
+                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Chave PIX</p>
                   <p className="text-sm font-semibold text-japhub-text">{currentRequest.pixKey}</p>
                 </div>
               )}
               {currentRequest.beneficiaryName && (
                 <div className="md:col-span-2">
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Nome do Beneficiário</p>
+                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Nome do Beneficiário</p>
                   <p className="text-sm font-semibold text-japhub-text">{currentRequest.beneficiaryName}</p>
                 </div>
               )}
@@ -1732,7 +1736,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
         {/* Informações de Cartão (quando paymentMethod === 'CARD') */}
         {currentRequest.paymentMethod === 'CARD' && (currentRequest.cardLastDigits || currentRequest.cardInvoiceDueDate || currentRequest.cardInvoiceStatus) && (
-          <div className="rounded-xl border border-neutral-200 bg-white p-5">
+          <div className="rounded-xl border border-japhub-gray-light bg-white p-5">
             <h3 className="mb-4 font-semibold text-japhub-text flex items-center gap-2">
               <CreditCard className="h-5 w-5 text-info-600" />
               Informações do Cartão
@@ -1740,33 +1744,33 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             <div className="grid gap-4 md:grid-cols-2">
               {currentRequest.cardLastDigits && (
                 <div>
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Últimos Dígitos</p>
+                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Últimos Dígitos</p>
                   <p className="text-sm font-semibold text-japhub-text">**** {currentRequest.cardLastDigits}</p>
                 </div>
               )}
               {currentRequest.cardInvoiceDueDate && (
                 <div>
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Vencimento da Fatura</p>
+                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Vencimento da Fatura</p>
                   <p className="text-sm font-semibold text-japhub-text">{formatShortDate(currentRequest.cardInvoiceDueDate)}</p>
                 </div>
               )}
               {currentRequest.cardInvoiceStatus && (
                 <div>
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Status da Fatura</p>
+                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Status da Fatura</p>
                   <p className="text-sm font-semibold text-japhub-text">
                     {currentRequest.cardInvoiceStatus === 'PENDING' && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-yellow-100 px-2.5 py-1 text-xs font-medium text-yellow-700">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-yellow-100 px-2.5 py-1 text-sm font-medium text-yellow-700">
                         Pendente
                       </span>
                     )}
                     {currentRequest.cardInvoiceStatus === 'PAID' && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-success-100 px-2.5 py-1 text-xs font-medium text-success-700">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-success-100 px-2.5 py-1 text-sm font-medium text-success-700">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Paga
                       </span>
                     )}
                     {currentRequest.cardInvoiceStatus === 'OVERDUE' && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-700">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-2.5 py-1 text-sm font-medium text-red-700">
                         <AlertTriangle className="h-3.5 w-3.5" />
                         Vencida
                       </span>
@@ -1785,7 +1789,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               <AlertTriangle className="h-5 w-5 text-yellow-600 shrink-0" />
               <div>
                 <p className="text-sm font-semibold text-yellow-900">Despesa não contabilizada</p>
-                <p className="text-xs text-yellow-700 mt-0.5">Esta despesa não está sendo contabilizada no sistema.</p>
+                <p className="text-sm text-yellow-700 mt-0.5">Esta despesa não está sendo contabilizada no sistema.</p>
               </div>
                 </div>
               </div>
@@ -1798,10 +1802,10 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               <AlertTriangle className="h-5 w-5 text-orange-600 shrink-0" />
               <div>
                 <p className="text-sm font-semibold text-orange-900">Despesa não prevista</p>
-                <p className="text-xs text-orange-700 mt-0.5">Esta despesa não estava prevista no orçamento e não consome o budget do centro de custo.</p>
+                <p className="text-sm text-orange-700 mt-0.5">Esta despesa não estava prevista no orçamento e não consome o budget do centro de custo.</p>
                 {currentRequest.unplannedJustification && (
                   <div className="mt-2 p-2 bg-orange-100 rounded-lg">
-                    <p className="text-xs font-medium text-orange-800">Justificativa:</p>
+                    <p className="text-sm font-medium text-orange-800">Justificativa:</p>
                     <p className="text-sm text-orange-900 mt-1">{currentRequest.unplannedJustification}</p>
                   </div>
                 )}
@@ -1832,19 +1836,19 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           // Só mostrar se não for um installment artificial
           return !isArtificialInstallment;
         })() && (
-          <div className="rounded-xl border border-neutral-200 bg-white p-5">
+          <div className="rounded-xl border border-japhub-gray-light bg-white p-5">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-semibold text-japhub-text flex items-center gap-2">
                 <Calendar className="h-5 w-5 text-info-600" />
                 Parcelas
-                <span className="ml-2 rounded-full bg-info-100 px-2.5 py-0.5 text-xs font-medium text-info-700">
+                <span className="ml-2 rounded-full bg-info-100 px-2.5 py-0.5 text-sm font-medium text-info-700">
                   {currentRequest.installments?.length || 0}
                 </span>
               </h3>
               <div className="flex items-center gap-3">
                 {/* Mostrar método de pagamento se houver */}
                 {currentRequest.paymentMethod && !isEditingDueDates && (
-                  <span className="text-xs font-medium text-japhub-gray-medium">
+                  <span className="text-sm font-medium text-japhub-gray-medium">
                     Pagamento via{' '}
                     {currentRequest.paymentMethod === 'PIX' && 'PIX'}
                     {currentRequest.paymentMethod === 'BOLETO' && 'BOLETO'}
@@ -1894,28 +1898,28 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 )}
               </div>
             </div>
-            <div className="overflow-x-auto rounded-lg border border-neutral-200">
-              <table className="min-w-full divide-y divide-neutral-200">
-                <thead className="bg-neutral-50">
+            <div className="overflow-x-auto rounded-lg border border-japhub-gray-light">
+              <table className="min-w-full divide-y divide-japhub-gray-light">
+                <thead className="bg-japhub-gray-light">
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                    <th className="px-4 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
                       Parcela
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                    <th className="px-4 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
                       Valor
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                    <th className="px-4 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
                       Valor Pago
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                    <th className="px-4 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
                       Vencimento
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                    <th className="px-4 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
                       Tipo
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-200 bg-white">
+                <tbody className="divide-y divide-japhub-gray-light bg-white">
                   {currentRequest.installments && currentRequest.installments.length > 0 ? (currentRequest.installments || []).map((inst, idx) => {
                     const isPaid = !!inst.paidAt;
                     const dueDate = inst.dueDate ? new Date(inst.dueDate) : null;
@@ -1924,7 +1928,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     const editedDate = inst.id ? editedDueDates.get(inst.id) : undefined;
                     
                     return (
-                      <tr key={idx} className={isOverdue ? 'bg-red-50/50' : isPaid ? 'bg-success-50/30' : 'hover:bg-neutral-50/50 transition-colors'}>
+                      <tr key={idx} className={isOverdue ? 'bg-red-50/50' : isPaid ? 'bg-success-50/30' : 'hover:bg-japhub-gray-light/50 transition-colors'}>
                         <td className="px-4 py-3 text-sm font-medium text-japhub-text">
                           {inst.isDownPayment ? 'Entrada' : `${inst.installmentNumber}ª`}
                         </td>
@@ -1945,25 +1949,25 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                                 type="date"
                                 value={editedDate || ''}
                                 onChange={(e) => inst.id && handleDueDateChange(inst.id, e.target.value)}
-                                className="rounded-lg border border-neutral-300 px-2 py-1 text-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                                className="rounded-lg border border-japhub-gray-medium/30 px-2 py-1 text-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
                               />
                             ) : (
                               <>
                                 {inst.dueDate ? formatShortDate(inst.dueDate) : '—'}
                                 {isPaid ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-700">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-success-100 px-2 py-0.5 text-sm font-medium text-success-700">
                                     <Check className="h-3 w-3" />
                                     Paga
                                   </span>
                                 ) : isOverdue ? (
-                                  <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+                                  <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-sm font-medium text-red-700">
                                     Vencida
                                   </span>
                                 ) : null}
                               </>
                             )}
                             {isEditingDueDates && isPaid && (
-                              <span className="text-xs text-japhub-gray-medium italic">
+                              <span className="text-sm text-japhub-gray-medium italic">
                                 (paga)
                               </span>
                             )}
@@ -1976,7 +1980,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     );
                   }) : null}
                 </tbody>
-                <tfoot className="bg-neutral-50 border-t-2 border-neutral-200">
+                <tfoot className="bg-japhub-gray-light border-t-2 border-japhub-gray-light">
                   <tr>
                     <td colSpan={2} className="px-4 py-3 text-sm font-bold text-japhub-text">
                       Total
@@ -2047,14 +2051,14 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                   <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm">
                     <Receipt className="h-5 w-5" />
                   </div>
-                  <span className="text-lg">{issData.tipoISS}</span>
+                  <span className="text-xl">{issData.tipoISS}</span>
                   {issData.pessoaTipo && (
-                    <span className="ml-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700 border border-amber-200">
+                    <span className="ml-2 rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-700 border border-amber-200">
                       {issData.pessoaTipo}
                     </span>
                   )}
                 </h3>
-                <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
+                <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-700">
                   {issData.guias.length} {issData.guias.length === 1 ? 'guia' : 'guias'}
                 </span>
               </div>
@@ -2084,24 +2088,24 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       return (
                         <tr key={guia.numero} className="hover:bg-amber-50 transition-colors">
                           <td className="px-4 py-3 font-semibold text-amber-700">{guia.numero}</td>
-                          <td className="px-4 py-3 font-medium text-neutral-800">{guia.competencia}</td>
+                          <td className="px-4 py-3 font-medium text-japhub-gray-dark">{guia.competencia}</td>
                           <td className="px-4 py-3 text-right font-bold text-japhub-text">{guia.valor}</td>
-                          <td className="px-4 py-3 text-neutral-700">{guia.vencimento}</td>
+                          <td className="px-4 py-3 text-japhub-gray-dark">{guia.vencimento}</td>
                           {issData.guias.some(g => g.unidade) && (
-                            <td className="px-4 py-3 text-neutral-700">{guia.unidade || '—'}</td>
+                            <td className="px-4 py-3 text-japhub-gray-dark">{guia.unidade || '—'}</td>
                           )}
                           <td className="px-4 py-3 text-center">
                             {guia.linhaDigitavel ? (
                               <button
                                 onClick={() => copyLinhaDigitavel(guia.linhaDigitavel!, guia.numero)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-100 text-amber-700 hover:bg-amber-200 transition-colors text-xs font-medium"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-100 text-amber-700 hover:bg-amber-200 transition-colors text-sm font-medium"
                                 title={`Copiar: ${guia.linhaDigitavel}`}
                               >
                                 <Clipboard className="h-3.5 w-3.5" />
                                 Copiar
                               </button>
                             ) : (
-                              <span className="text-neutral-400">—</span>
+                              <span className="text-japhub-gray-medium/70">—</span>
                             )}
                           </td>
                           <td className="px-4 py-3 text-center">
@@ -2109,7 +2113,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                               <button
                                 onClick={() => handleDownloadGuiaAttachment(index)}
                                 disabled={isDownloading}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-info-100 text-info-700 hover:bg-info-200 transition-colors text-xs font-medium disabled:opacity-50"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-info-100 text-info-700 hover:bg-info-200 transition-colors text-sm font-medium disabled:opacity-50"
                                 title={attachment?.originalName || 'Baixar anexo'}
                               >
                                 {isDownloading ? (
@@ -2120,7 +2124,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                                 {attachment?.mimeType === 'application/pdf' ? 'PDF' : 'Baixar'}
                               </button>
                             ) : (
-                              <span className="text-neutral-400 text-xs">Sem anexo</span>
+                              <span className="text-japhub-gray-medium/70 text-sm">Sem anexo</span>
                             )}
                           </td>
                         </tr>
@@ -2145,7 +2149,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               {/* Observações */}
               {issData.observacoes && (
                 <div className="mt-4 p-3 bg-white rounded-lg border border-amber-200">
-                  <p className="text-sm text-neutral-700">
+                  <p className="text-sm text-japhub-gray-dark">
                     <strong className="text-amber-900">Observações:</strong> {issData.observacoes}
                   </p>
                 </div>
@@ -2155,15 +2159,15 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         })()}
 
         {/* Seção de Anexos - Design Premium */}
-        <div className="rounded-xl border border-neutral-200 bg-white p-6">
+        <div className="rounded-xl border border-japhub-gray-light bg-white p-6">
           <div className="mb-5 flex items-center justify-between">
             <h3 className="font-semibold text-japhub-text flex items-center gap-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-info-500 to-info-600 text-white shadow-sm">
                 <FileText className="h-5 w-5" />
               </div>
-              <span className="text-lg">Documentos Anexados</span>
+              <span className="text-xl">Documentos Anexados</span>
               {!loadingAttachments && allAttachments.length > 0 && (
-                <span className="ml-2 rounded-full bg-info-100 px-3 py-1 text-xs font-semibold text-info-700">
+                <span className="ml-2 rounded-full bg-info-100 px-3 py-1 text-sm font-semibold text-info-700">
                   {allAttachments.length} {allAttachments.length === 1 ? 'arquivo' : 'arquivos'}
                 </span>
               )}
@@ -2176,7 +2180,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 <div className="h-8 w-8 animate-spin rounded-full border-3 border-info-200 border-t-info-600"></div>
                 <div className="text-center">
                   <p className="text-sm font-medium text-japhub-gray-medium">Carregando documentos...</p>
-                  <p className="mt-1 text-xs text-japhub-gray-medium">Por favor, aguarde</p>
+                  <p className="mt-1 text-sm text-japhub-gray-medium">Por favor, aguarde</p>
                 </div>
               </div>
             </div>
@@ -2195,12 +2199,12 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 return (
                   <div
                     key={file.id}
-                    className="group relative overflow-hidden rounded-xl border border-neutral-200 bg-white transition-all duration-200 hover:border-info-300 hover:shadow-lg hover:shadow-info-500/10"
+                    className="group relative overflow-hidden rounded-xl border border-japhub-gray-light bg-white transition-all duration-200 hover:border-info-300 hover:shadow-lg hover:shadow-info-500/10"
                   >
                     {/* Preview de Imagem */}
                     {isImage && (
                       <div 
-                        className="relative h-48 w-full cursor-pointer overflow-hidden bg-gradient-to-br from-neutral-50 to-neutral-100 transition-all duration-200 group-hover:brightness-95"
+                        className="relative h-48 w-full cursor-pointer overflow-hidden bg-gradient-to-br from-japhub-gray-light to-japhub-gray-light transition-all duration-200 group-hover:brightness-95"
                         onClick={() => handlePreviewImage(file.id)}
                         onMouseEnter={() => {
                           if (!imageThumbnails[file.id]) {
@@ -2223,10 +2227,10 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                             </div>
                           </>
                         ) : (
-                          <div className="absolute inset-0 flex items-center justify-center bg-neutral-100">
+                          <div className="absolute inset-0 flex items-center justify-center bg-japhub-gray-light">
                             <div className="text-center">
-                              <ImageIcon className="mx-auto h-12 w-12 text-neutral-400" />
-                              <p className="mt-2 text-xs text-neutral-500">Clique para visualizar</p>
+                              <ImageIcon className="mx-auto h-12 w-12 text-japhub-gray-medium/70" />
+                              <p className="mt-2 text-sm text-japhub-gray-medium">Clique para visualizar</p>
                             </div>
                           </div>
                         )}
@@ -2249,14 +2253,14 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                           >
                             {fileName}
                           </p>
-                          <span className="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-japhub-gray-medium">
+                          <span className="inline-flex items-center rounded-full bg-japhub-gray-light px-2.5 py-0.5 text-sm font-medium text-japhub-gray-medium">
                             {fileTypeLabel}
                           </span>
                         </div>
                       </div>
                       
                       {/* Informações Adicionais */}
-                      <div className="mb-4 space-y-1.5 text-xs text-japhub-gray-medium">
+                      <div className="mb-4 space-y-1.5 text-sm text-japhub-gray-medium">
                         <div className="flex items-center justify-between">
                           <span className="flex items-center gap-1.5">
                             <FileText className="h-3.5 w-3.5" />
@@ -2278,7 +2282,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       {/* Botões de Ação */}
                       {confirmDeleteFileId === file.id ? (
                         <div className="space-y-2">
-                          <p className="text-xs text-red-600 font-medium text-center">Excluir este anexo?</p>
+                          <p className="text-sm text-red-600 font-medium text-center">Excluir este anexo?</p>
                           <div className="flex items-center gap-2">
                             <Button
                               variant="outline"
@@ -2364,8 +2368,8 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-neutral-100 to-neutral-200">
-                <FileText className="h-10 w-10 text-neutral-400" />
+              <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-japhub-gray-light to-japhub-gray-medium/20">
+                <FileText className="h-10 w-10 text-japhub-gray-medium/70" />
               </div>
               <p className="text-base font-semibold text-japhub-gray-medium">Nenhum documento anexado</p>
               <p className="mt-1.5 max-w-sm text-sm text-japhub-gray-medium">
@@ -2377,28 +2381,33 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         
         {/* Modal de Preview de Imagem */}
         {previewingImage && (
-          <div 
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          <div
+            className="fixed inset-0 z-[230] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
             onClick={() => {
               setPreviewingImage(null);
               URL.revokeObjectURL(previewingImage);
             }}
+            role="presentation"
           >
             <div className="relative max-h-full max-w-4xl">
               <button
+                type="button"
                 onClick={() => {
                   setPreviewingImage(null);
                   URL.revokeObjectURL(previewingImage);
                 }}
-                className="absolute -right-12 top-0 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+                className={clsx(
+                  DesignTokens.button.icon,
+                  'absolute -right-2 top-0 sm:-right-12 bg-white/15 text-white hover:bg-white/25 border-0',
+                )}
                 aria-label="Fechar preview"
               >
-                <X className="h-6 w-6" />
+                <X className="h-6 w-6" strokeWidth={2} />
               </button>
               <img
                 src={previewingImage}
-                alt="Preview"
-                className="max-h-[90vh] max-w-full rounded-lg object-contain shadow-2xl"
+                alt="Pré-visualização"
+                className="max-h-[90vh] max-w-full rounded-xl object-contain shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               />
             </div>
@@ -2407,11 +2416,11 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
         {/* Histórico de Compliance */}
         {currentRequest.complianceReviews && currentRequest.complianceReviews.length > 0 && (
-          <div className="rounded-xl border border-neutral-200 bg-white p-5">
+          <div className="rounded-xl border border-japhub-gray-light bg-white p-5">
             <h3 className="mb-4 font-semibold text-japhub-text flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-info-600" />
               Revisões de Compliance
-              <span className="ml-2 rounded-full bg-info-100 px-2.5 py-0.5 text-xs font-medium text-info-700">
+              <span className="ml-2 rounded-full bg-info-100 px-2.5 py-0.5 text-sm font-medium text-info-700">
                 {currentRequest.complianceReviews.length}
               </span>
             </h3>
@@ -2419,19 +2428,19 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               {currentRequest.complianceReviews.map((review, index) => {
                 const style = getComplianceStatusStyle(review.status);
                 return (
-                  <div key={index} className="rounded-lg border border-neutral-200 bg-neutral-50/50 p-4">
+                  <div key={index} className="rounded-lg border border-japhub-gray-light bg-japhub-gray-light/50 p-4">
                     <div className="flex items-start justify-between mb-2">
-                      <span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase ${style.className}`}>
+                      <span className={`rounded-full px-3 py-1 text-sm font-semibold uppercase ${style.className}`}>
                         {style.label}
                       </span>
-                      <span className="text-xs text-japhub-gray-medium">
+                      <span className="text-sm text-japhub-gray-medium">
                         {review.reviewedAt ? formatDate(review.reviewedAt) : 'Pendente'}
                       </span>
                     </div>
                     {review.notes && (
                       <p className="text-sm text-japhub-gray-medium mt-2">{review.notes}</p>
                     )}
-                    <div className="grid grid-cols-2 gap-2 mt-3 text-xs">
+                    <div className="grid grid-cols-2 gap-2 mt-3 text-sm">
                       {review.invoiceValid && (
                         <div className="flex items-center gap-1">
                           <CheckCircle2 className="h-3 w-3 text-success-600" />
@@ -2478,17 +2487,17 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
         {/* Histórico de Status */}
         {currentRequest.statusHistory && currentRequest.statusHistory.length > 0 && (
-          <div className="rounded-xl border border-neutral-200 bg-white p-5">
+          <div className="rounded-xl border border-japhub-gray-light bg-white p-5">
             <h3 className="mb-4 font-semibold text-japhub-text flex items-center gap-2">
               <Clock className="h-5 w-5 text-info-600" />
               Histórico de Status
-              <span className="ml-2 rounded-full bg-info-100 px-2.5 py-0.5 text-xs font-medium text-info-700">
+              <span className="ml-2 rounded-full bg-info-100 px-2.5 py-0.5 text-sm font-medium text-info-700">
                 {currentRequest.statusHistory.length}
               </span>
             </h3>
             <div className="space-y-3">
               {currentRequest.statusHistory.map((history, index) => (
-                <div key={index} className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-neutral-50/50 p-3">
+                <div key={index} className="flex items-start gap-3 rounded-lg border border-japhub-gray-light bg-japhub-gray-light/50 p-3">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
                       {history.fromStatus && (
@@ -2502,7 +2511,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     {history.notes && (
                       <p className="text-sm text-japhub-gray-medium mt-1">{history.notes}</p>
                     )}
-                    <div className="flex items-center gap-2 mt-2 text-xs text-japhub-gray-medium">
+                    <div className="flex items-center gap-2 mt-2 text-sm text-japhub-gray-medium">
                       <User className="h-3 w-3" />
                       <span>{history.user?.name ?? 'Sistema'}</span>
                       <span>•</span>

@@ -56,7 +56,10 @@ export const Drawer = ({
   return createPortal(
     <>
       <div
-        className="fixed inset-0 z-[100] bg-black/45 backdrop-blur-[3px] transition-opacity"
+        className={clsx(
+          'fixed inset-0 bg-black/45 backdrop-blur-sm transition-opacity',
+          DesignTokens.layer.modalBackdrop,
+        )}
         onClick={onClose}
         aria-hidden="true"
       />
@@ -64,7 +67,8 @@ export const Drawer = ({
       <div
         ref={drawerRef}
         className={clsx(
-          'fixed z-[110] flex flex-col bg-white shadow-2xl',
+          'fixed flex flex-col bg-white shadow-2xl',
+          DesignTokens.layer.modalContent,
           'min-h-0 max-h-[100dvh] h-[100dvh]',
           side === 'right' ? 'right-0 top-0' : 'left-0 top-0',
           sizeClasses[size],
@@ -76,31 +80,23 @@ export const Drawer = ({
         {/* Borda esquerda só no painel — sem arredondar o topo (evita “triângulo”/sombra quebrada) */}
         <div className="absolute left-0 top-0 bottom-0 w-px bg-zinc-200/80" aria-hidden />
 
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200/90 flex-shrink-0 bg-white">
-          <h2
-            id="drawer-title"
-            className={clsx('text-base font-semibold', DesignTokens.japhub.text.primary)}
-          >
+        <div className={clsx(DesignTokens.modal.header, 'flex items-center justify-between flex-shrink-0')}>
+          <h2 id="drawer-title" className={DesignTokens.typography.sectionTitle}>
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className={clsx(
-              'p-2 rounded-full border border-zinc-200 bg-white',
-              'hover:bg-zinc-50 transition-colors',
-            )}
+            className={DesignTokens.button.icon}
             aria-label="Fechar"
           >
-            <X className="h-4 w-4 text-japhub-gray-medium" />
+            <X className="h-5 w-5" strokeWidth={2} />
           </button>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
+        <div className={clsx(DesignTokens.modal.body, 'overscroll-contain')}>{children}</div>
 
-        {footer && (
-          <div className="border-t border-zinc-200/90 px-5 py-3 bg-zinc-50 flex-shrink-0">{footer}</div>
-        )}
+        {footer && <div className={clsx(DesignTokens.modal.footer, 'flex-shrink-0')}>{footer}</div>}
       </div>
     </>,
     document.body,

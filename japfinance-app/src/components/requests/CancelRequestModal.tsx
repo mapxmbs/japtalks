@@ -118,7 +118,7 @@ export const CancelRequestModal = ({ request, isOpen, onClose, onCanceled }: Can
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 rows={4}
-                className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-error-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                className="w-full rounded-xl border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-error-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
                 placeholder="Descreva o motivo do cancelamento..."
               />
             </div>

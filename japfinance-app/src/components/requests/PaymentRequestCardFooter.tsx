@@ -82,11 +82,11 @@ export const PaymentRequestCardFooter = ({
   };
 
   return (
-    <footer className="flex flex-col gap-2 border-t border-neutral-200 pt-2.5">
+    <footer className="flex flex-col gap-2 border-t border-japhub-gray-light pt-2.5">
       {/* Progresso do fluxo - colapsável */}
       <button
         onClick={() => setShowProgress(!showProgress)}
-        className="flex items-center justify-between w-full text-left text-xs text-japhub-gray-medium hover:text-japhub-text transition-colors py-1"
+        className="flex items-center justify-between w-full text-left text-sm text-japhub-gray-medium hover:text-japhub-text transition-colors py-1"
         type="button"
       >
         <span>Progresso do fluxo</span>
@@ -104,7 +104,7 @@ export const PaymentRequestCardFooter = ({
 
       {/* Anexos, Data e Ações - Compacto */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-japhub-gray-medium">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-japhub-gray-medium">
           <span>{formattedCreatedAt}</span>
           {request.attachments && request.attachments.length > 0 && (
             <span className="text-info-700">
@@ -129,7 +129,7 @@ export const PaymentRequestCardFooter = ({
               </Button>
               {showActionsMenu && (
                 <div 
-                  className="absolute right-0 bottom-full mb-2 z-10 w-48 rounded-lg border border-neutral-200 bg-white shadow-lg py-1 animate-fade-in"
+                  className="absolute right-0 bottom-full mb-2 z-10 w-48 rounded-lg border border-japhub-gray-light bg-white shadow-lg py-1 animate-fade-in"
                   role="menu"
                 >
                   <button
@@ -137,7 +137,7 @@ export const PaymentRequestCardFooter = ({
                       onOpenDetails();
                       setShowActionsMenu(false);
                     }}
-                    className="w-full px-4 py-2 text-left text-sm text-japhub-gray-medium hover:bg-neutral-50 flex items-center gap-2"
+                    className="w-full px-4 py-2 text-left text-sm text-japhub-gray-medium hover:bg-japhub-gray-light flex items-center gap-2"
                     role="menuitem"
                   >
                     <FileText className="h-4 w-4" aria-hidden="true" />
@@ -149,7 +149,7 @@ export const PaymentRequestCardFooter = ({
                         onViewHistory();
                         setShowActionsMenu(false);
                       }}
-                      className="w-full px-4 py-2 text-left text-sm text-japhub-gray-medium hover:bg-neutral-50 flex items-center gap-2"
+                      className="w-full px-4 py-2 text-left text-sm text-japhub-gray-medium hover:bg-japhub-gray-light flex items-center gap-2"
                       role="menuitem"
                     >
                       <Clock className="h-4 w-4" aria-hidden="true" />

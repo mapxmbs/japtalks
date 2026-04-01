@@ -7,7 +7,7 @@ import { PageToolbar, DesignTokens } from '@japhub/shared';
 import { japFinanceApi, filesApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ListPaymentRequestsQuery } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
-import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
+import { LoadingView } from '../../../components/ui/LoadingView';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -24,6 +24,15 @@ import { FileAttachment } from '../../../services/types';
 import { useAuthGuard } from '../../../hooks/useAuthGuard';
 
 import { isRequestCompleted } from '../../../utils/status';
+import {
+  jappayMetricGrid3,
+  jappayMetricCardClass,
+  jappayToolbarIconClass,
+  JappayListLoadingBanner,
+  jappayCardStack,
+  jappayListBlock,
+} from '../jappayUi';
+import { JappayPageScaffold } from '../JappayPageScaffold';
 
 const ACCOUNTS_PAID_STATUSES: PaymentRequestStatus[] = ['PAID', 'CLOSED'];
 
@@ -617,96 +626,102 @@ export const AccountsPaidPage = () => {
 
 
   return (
-    <div className="space-y-4">
-      <PageToolbar
-        filters={tabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
-        activeFilter={statusFilter}
-        onFilterChange={(id) => setStatusFilter(id as AccountsPaidFilterKey)}
-        onSearchChange={setSearchTerm}
-        searchValue={searchTerm}
-        searchPlaceholder="Buscar por ID, fornecedor, CNPJ, item, descrição..."
-        rightActions={
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setShowAdvancedFilters(true)}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Filtros avançados"
-            >
-              <Filter className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowReportGenerator(true)}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Gerar relatório"
-            >
-              <FileSpreadsheet className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
-              <span className="hidden sm:inline">Relatório</span>
-            </button>
-          </div>
+    <>
+      <JappayPageScaffold
+        toolbar={
+          <PageToolbar
+            filters={tabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
+            activeFilter={statusFilter}
+            onFilterChange={(id) => setStatusFilter(id as AccountsPaidFilterKey)}
+            onSearchChange={setSearchTerm}
+            searchValue={searchTerm}
+            searchPlaceholder="Buscar por ID, fornecedor, CNPJ, item, descrição..."
+            rightActions={
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedFilters(true)}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Filtros avançados"
+                >
+                  <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowReportGenerator(true)}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Gerar relatório"
+                >
+                  <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
+                  <span className="hidden sm:inline">Relatório</span>
+                </button>
+              </div>
+            }
+          />
         }
-      />
-      <AdvancedFilters
-        filters={advancedFilters}
-        onApply={(filters) => {
-          setAdvancedFilters(filters);
-          setShowAdvancedFilters(false);
-        }}
-        onClear={() => {
-          setAdvancedFilters({});
-        }}
-        isOpen={showAdvancedFilters}
-        onClose={() => setShowAdvancedFilters(false)}
-      />
-
-      {/* Métricas */}
-      <section className="grid gap-6 md:grid-cols-3">
-        <MetricCard
-          title="A Lançar"
-          value={`${summary.toLaunchCount}`}
-          caption={`${formatCurrencyBRL(summary.toLaunchValue)} • Notas fiscais pendentes de lançamento.`}
-          icon={<Receipt className="h-8 w-8" />}
-        />
-        <MetricCard
-          title="Lançados (NF)"
-          value={`${summary.launchedCount}`}
-          caption={`${formatCurrencyBRL(summary.launchedValue)} • Notas fiscais já lançadas no sistema.`}
-          icon={<CheckCircle2 className="h-8 w-8" />}
-        />
-        <MetricCard
-          title="Valor Total Pago"
-          value={formatCurrencyBRL(summary.totalPaidValue)}
-          caption="Total efetivamente pago (saída de caixa)."
-          icon={<FileText className="h-8 w-8" />}
-        />
-      </section>
-
-      {/* Lista de solicitações */}
-      {isLoading && displayRequests.length === 0 ? (
-        <PaymentRequestCardSkeleton count={5} />
-      ) : displayRequests.length === 0 ? (
-        <EmptyState
-          icon={CheckCircle2}
-          title="Nenhuma conta paga encontrada"
-          description="Não há contas pagas no momento."
-        />
-      ) : (
-        <>
-          {/* Loading indicator quando troca de página */}
-          {isLoading && displayRequests.length > 0 && (
-            <div className={clsx('flex items-center justify-center py-3 bg-zinc-50 rounded-md border border-zinc-200', DesignTokens.typography.bodySmall, '!text-zinc-500')}>
-              <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-japhub-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              Carregando...
-            </div>
-          )}
-          <div className={`space-y-3 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
-            {displayRequests.map((request) => {
-              const isExpanded = expandedCards.has(request.id);
-              return (
+        filters={
+          <AdvancedFilters
+            filters={advancedFilters}
+            onApply={(filters) => {
+              setAdvancedFilters(filters);
+              setShowAdvancedFilters(false);
+            }}
+            onClear={() => {
+              setAdvancedFilters({});
+            }}
+            isOpen={showAdvancedFilters}
+            onClose={() => setShowAdvancedFilters(false)}
+          />
+        }
+        metrics={
+          <section className={jappayMetricGrid3}>
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="A Lançar"
+              value={`${summary.toLaunchCount}`}
+              caption={`${formatCurrencyBRL(summary.toLaunchValue)} • Notas fiscais pendentes de lançamento.`}
+              icon={Receipt}
+            />
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Lançados (NF)"
+              value={`${summary.launchedCount}`}
+              caption={`${formatCurrencyBRL(summary.launchedValue)} • Notas fiscais já lançadas no sistema.`}
+              icon={CheckCircle2}
+            />
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Valor Total Pago"
+              value={formatCurrencyBRL(summary.totalPaidValue)}
+              caption="Total efetivamente pago (saída de caixa)."
+              icon={FileText}
+            />
+          </section>
+        }
+      >
+        {isLoading && displayRequests.length === 0 ? (
+          <LoadingView inline />
+        ) : displayRequests.length === 0 ? (
+          <EmptyState
+            icon={CheckCircle2}
+            title="Nenhuma conta paga encontrada"
+            description="Não há contas pagas no momento."
+          />
+        ) : (
+          <div className={jappayListBlock}>
+            {isLoading && displayRequests.length > 0 && <JappayListLoadingBanner message="Carregando…" />}
+            <div
+              className={clsx(
+                jappayCardStack,
+                isLoading && displayRequests.length > 0 && 'pointer-events-none opacity-50'
+              )}
+            >
+              {displayRequests.map((request) => {
+                const isExpanded = expandedCards.has(request.id);
+                return (
                   <PaymentRequestCard
                     key={request.id}
                     request={request}
@@ -728,26 +743,24 @@ export const AccountsPaidPage = () => {
                     primaryActionLabel="Inserir Comprovantes"
                     viewContext="paid"
                   />
-              );
-            })}
+                );
+              })}
+            </div>
+            {total > 0 && (
+              <CardPagination
+                page={currentPage}
+                limit={20}
+                total={total}
+                onPageChange={(newPage) => {
+                  setCurrentPage(newPage);
+                  fetchRequests(newPage);
+                }}
+              />
+            )}
           </div>
-          
-          {/* Paginação */}
-          {total > 0 && (
-            <CardPagination
-              page={currentPage}
-              limit={20}
-              total={total}
-              onPageChange={(newPage) => {
-                setCurrentPage(newPage);
-                fetchRequests(newPage);
-              }}
-            />
-          )}
-        </>
-      )}
+        )}
+      </JappayPageScaffold>
 
-      {/* Modal para inserir comprovantes */}
       <OverlayModal
         isOpen={!!selectedRequestForReceipt}
         onClose={() => {
@@ -767,7 +780,7 @@ export const AccountsPaidPage = () => {
                 <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
                   {selectedRequestForReceipt.expenseType || selectedRequestForReceipt.itemCategory || 'Solicitação'}
                 </p>
-                <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs', '!text-japhub-gray-medium')}>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm', '!text-japhub-gray-medium')}>
                   {formatCurrencyBRL(selectedRequestForReceipt.amount || 0)} • {selectedRequestForReceipt.costCenter}
                 </p>
               </div>
@@ -801,7 +814,7 @@ export const AccountsPaidPage = () => {
                     </div>
                     <div>
                       <p className={clsx(DesignTokens.typography.label, '!text-japhub-text', 'font-semibold')}>Nota Fiscal Lançada</p>
-                      <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs', '!text-japhub-gray-medium')}>
+                      <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm', '!text-japhub-gray-medium')}>
                         {selectedRequestForReceipt.invoiceLaunched 
                           ? 'NF já foi lançada no sistema contábil' 
                           : 'Marque quando a NF for lançada no sistema contábil'}
@@ -818,7 +831,7 @@ export const AccountsPaidPage = () => {
                     />
                     <div className="w-11 h-6 bg-zinc-200 peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-zinc-900/20 peer-focus-visible:ring-offset-1 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-success-500 disabled:opacity-50 disabled:cursor-not-allowed"></div>
                     {updatingInvoiceLaunched === selectedRequestForReceipt.id && (
-                      <span className="ml-3 text-xs text-japhub-gray-medium">Atualizando...</span>
+                      <span className="ml-3 text-sm text-japhub-gray-medium">Atualizando...</span>
                     )}
                   </label>
                 </div>
@@ -855,7 +868,7 @@ export const AccountsPaidPage = () => {
                             
                             return (
                               <div key={installmentId} className="border border-zinc-200 rounded-lg p-3 space-y-2">
-                                <p className="text-xs font-medium text-japhub-gray-medium mb-2">
+                                <p className="text-sm font-medium text-japhub-gray-medium mb-2">
                                   {installmentLabel}
                                 </p>
                                 <div className="space-y-2">
@@ -871,7 +884,7 @@ export const AccountsPaidPage = () => {
                                       <button
                                         onClick={() => handleDownloadReceipt(receipt.id, receipt.originalName || receipt.filename || 'comprovante')}
                                         disabled={downloadingFileId === receipt.id}
-                                        className="text-xs text-info-600 hover:text-info-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="text-sm text-info-600 hover:text-info-700 disabled:opacity-50 disabled:cursor-not-allowed"
                                       >
                                         {downloadingFileId === receipt.id ? 'Baixando...' : 'Baixar'}
                                       </button>
@@ -899,7 +912,7 @@ export const AccountsPaidPage = () => {
                               <button
                                 onClick={() => handleDownloadReceipt(receipt.id, receipt.originalName || receipt.filename || 'comprovante')}
                                 disabled={downloadingFileId === receipt.id}
-                                className="text-xs text-info-600 hover:text-info-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="text-sm text-info-600 hover:text-info-700 disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 {downloadingFileId === receipt.id ? 'Baixando...' : 'Baixar'}
                               </button>
@@ -966,7 +979,7 @@ export const AccountsPaidPage = () => {
                                     <p className={clsx(DesignTokens.typography.label, '!text-japhub-text')}>
                                       {installmentLabel}
                                     </p>
-                                    <p className="text-xs text-japhub-gray-medium">
+                                    <p className="text-sm text-japhub-gray-medium">
                                       {formatCurrencyBRL(installment.amount)} • Vencimento: {dueDate}
                                     </p>
                                   </div>
@@ -979,7 +992,7 @@ export const AccountsPaidPage = () => {
                                     onChange={(e) => handleFileSelectForInstallment(installment.id!, e)}
                                     className="w-full text-sm text-japhub-text file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-info-50 file:text-info-700 hover:file:bg-info-100"
                                   />
-                                  <p className="text-xs text-japhub-gray-medium mt-2">
+                                  <p className="text-sm text-japhub-gray-medium mt-2">
                                     Formatos aceitos: imagens e PDF.
                                   </p>
                                 </div>
@@ -993,14 +1006,14 @@ export const AccountsPaidPage = () => {
                                         <div className="flex items-center gap-2">
                                           <FileText className="h-4 w-4 text-japhub-gray-medium" />
                                           <span className="text-sm text-japhub-text">{file.name}</span>
-                                          <span className="text-xs text-japhub-gray-medium">
+                                          <span className="text-sm text-japhub-gray-medium">
                                             ({(file.size / 1024 / 1024).toFixed(2)} MB)
                                           </span>
                                         </div>
                                         <button
                                           type="button"
                                           onClick={() => removeFileFromInstallment(installment.id!, index)}
-                                          className="text-xs text-error-600 hover:text-error-700"
+                                          className="text-sm text-error-600 hover:text-error-700"
                                         >
                                           Remover
                                         </button>
@@ -1025,7 +1038,7 @@ export const AccountsPaidPage = () => {
                               onChange={handleFileSelect}
                               className="w-full text-sm text-japhub-text file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-info-50 file:text-info-700 hover:file:bg-info-100"
                             />
-                            <p className="text-xs text-japhub-gray-medium mt-2">
+                            <p className="text-sm text-japhub-gray-medium mt-2">
                               Máximo 10 arquivos. Formatos aceitos: imagens e PDF.
                             </p>
                           </div>
@@ -1040,14 +1053,14 @@ export const AccountsPaidPage = () => {
                                   <div className="flex items-center gap-2">
                                     <FileText className="h-4 w-4 text-japhub-gray-medium" />
                                     <span className="text-sm text-japhub-text">{file.name}</span>
-                                    <span className="text-xs text-japhub-gray-medium">
+                                    <span className="text-sm text-japhub-gray-medium">
                                       ({(file.size / 1024 / 1024).toFixed(2)} MB)
                                     </span>
                                   </div>
                                   <button
                                     type="button"
                                     onClick={() => removeFile(index)}
-                                    className="text-xs text-error-600 hover:text-error-700"
+                                    className="text-sm text-error-600 hover:text-error-700"
                                   >
                                     Remover
                                   </button>
@@ -1146,8 +1159,7 @@ export const AccountsPaidPage = () => {
         onClose={() => setShowReportGenerator(false)}
         fetchAllData={fetchAllDataForReport}
       />
-
-    </div>
+    </>
   );
 };
 

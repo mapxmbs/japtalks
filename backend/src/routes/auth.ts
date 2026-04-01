@@ -7,6 +7,21 @@ import { logger } from '../utils/logger';
 
 const router = Router();
 
+// Select explícito para não depender de colunas novas do model User
+// que ainda não existem em alguns bancos locais.
+const authUserSelect = {
+  id: true,
+  email: true,
+  passwordHash: true,
+  name: true,
+  role: true,
+  department: true,
+  isActive: true,
+  lastLoginAt: true,
+  createdAt: true,
+  updatedAt: true
+} as const;
+
 // POST /api/auth/login
 router.post('/login', async (req: Request, res: Response) => {
   try {
@@ -21,25 +36,13 @@ router.post('/login', async (req: Request, res: Response) => {
     }
 
     // Buscar usuário (apenas colunas necessárias para login; evita erro se DB não tiver slack_user_id/slack_notify)
-    const loginSelect = {
-      id: true,
-      email: true,
-      passwordHash: true,
-      name: true,
-      role: true,
-      department: true,
-      isActive: true,
-      lastLoginAt: true,
-      createdAt: true,
-      updatedAt: true
-    } as const;
-
     const user = await prisma.user.findUnique({
       where: { email },
-      select: loginSelect
+      select: authUserSelect
     });
 
     if (!user) {
+      logger.warn('Login 401: usuário não encontrado', { email });
       return res.status(401).json({
         success: false,
         message: 'Credenciais inválidas'
@@ -48,6 +51,7 @@ router.post('/login', async (req: Request, res: Response) => {
 
     // Verificar se o usuário está ativo
     if (!user.isActive) {
+      logger.warn('Login 401: conta desativada', { email });
       return res.status(401).json({
         success: false,
         message: 'Conta desativada'
@@ -57,14 +61,29 @@ router.post('/login', async (req: Request, res: Response) => {
     // Verificar senha
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
     if (!isPasswordValid) {
+      logger.warn('Login 401: senha incorreta', { email });
       return res.status(401).json({
         success: false,
         message: 'Credenciais inválidas'
       });
     }
 
-    // Atualizar último login (raw para não depender de colunas opcionais como slack_user_id no DB)
-    await prisma.$executeRaw`UPDATE users SET last_login_at = NOW() WHERE id = ${user.id}`;
+    // Atualizar último login — não falhar o login se a coluna/DB estiver divergente do Prisma
+    try {
+      await prisma.$executeRaw`UPDATE users SET last_login_at = NOW() WHERE id = ${user.id}`;
+    } catch (e: unknown) {
+      try {
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { lastLoginAt: new Date() },
+        });
+      } catch {
+        logger.warn('Login: não foi possível atualizar last_login_at', {
+          userId: user.id,
+          err: e instanceof Error ? e.message : String(e),
+        });
+      }
+    }
 
     // Gerar JWT token
     const jwtSecret = process.env['JWT_SECRET'] || 'japhub-jwt-secret-key-2024';
@@ -218,7 +237,15 @@ router.post('/refresh', async (req: Request, res: Response) => {
       
       // Buscar usuário no banco de dados
       const user = await prisma.user.findUnique({
-        where: { id: decoded.userId || decoded.id }
+        where: { id: decoded.userId || decoded.id },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          role: true,
+          department: true,
+          isActive: true
+        }
       });
       
       if (!user || !user.isActive) {

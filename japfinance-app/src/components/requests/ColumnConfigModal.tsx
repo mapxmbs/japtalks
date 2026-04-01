@@ -67,7 +67,7 @@ export const ColumnConfigModal = ({
           {localColumns.map((column) => (
             <div
               key={column.id}
-              className="flex items-center justify-between rounded-lg border border-neutral-200 bg-white p-3"
+              className="flex items-center justify-between rounded-lg border border-japhub-gray-light bg-white p-3"
             >
               <div className="flex items-center gap-3">
                 <GripVertical className="h-5 w-5 text-japhub-gray-medium" />
@@ -76,7 +76,7 @@ export const ColumnConfigModal = ({
                     type="checkbox"
                     checked={column.visible}
                     onChange={() => handleToggleVisibility(column.id)}
-                    className="h-4 w-4 rounded border-neutral-300 text-info-600 focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                    className="h-4 w-4 rounded border-japhub-gray-medium/30 text-info-600 focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
                   />
                   <span className="text-sm font-medium text-japhub-text">{column.label}</span>
                 </label>

@@ -12,6 +12,7 @@ import { DesignTokens } from '@japhub/shared';
 import { MoreVertical, Edit, X, FileText, ChevronRight, ChevronDown } from 'lucide-react';
 import { Button } from '../ui/Button';
 import toast from 'react-hot-toast';
+import { tableChrome } from './tableChrome';
 
 interface Column {
   id: string;
@@ -45,7 +46,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
           }}
           className={clsx(
             DesignTokens.typography.bodySmall,
-            'font-mono text-zinc-600 hover:text-zinc-900 hover:underline transition-colors cursor-pointer'
+            'font-sans tabular-nums text-japhub-gray-medium hover:text-japhub-gray-dark hover:underline transition-colors cursor-pointer'
           )}
           title="Clique para copiar ID completo"
         >
@@ -55,15 +56,15 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
     case 'requester':
       return (
         <div className="flex items-center gap-1.5">
-          <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-japhub-gray-dark text-[10px] font-semibold text-white">
+          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-japhub-gray-dark text-sm font-semibold text-white">
             {request.requester?.name?.charAt(0).toUpperCase() || '?'}
           </div>
           <div className="flex flex-col min-w-0">
-            <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-zinc-900 truncate')}>
+            <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-japhub-gray-dark truncate')}>
               {request.requester?.name || 'N/A'}
             </span>
             {request.requester?.email && (
-              <span className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500 truncate')}>
+              <span className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium truncate')}>
                 {request.requester.email}
               </span>
             )}
@@ -72,7 +73,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
       );
     case 'createdAt':
       return (
-        <span className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-800 tabular-nums')}>
+        <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-japhub-gray-dark tabular-nums')}>
           {format(new Date(request.createdAt), "dd/MM/yyyy", { locale: ptBR })}
         </span>
       );
@@ -82,7 +83,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
       return <TableStatusBadge status={getDisplayStatus(request)} />;
     case 'amount':
       return (
-        <span className={clsx(DesignTokens.typography.bodySmall, 'text-right font-semibold tabular-nums text-zinc-900')}>
+        <span className={clsx(DesignTokens.typography.bodySmall, 'text-right font-semibold tabular-nums text-japhub-gray-dark')}>
           {formatCurrencyBRL(request.grossAmount)}
         </span>
       );
@@ -91,11 +92,11 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
     case 'supplier':
       return (
         <div className="flex flex-col min-w-0">
-          <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-zinc-900 truncate')}>
+          <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-japhub-gray-dark truncate')}>
             {request.supplierName || 'N/A'}
           </span>
           {request.supplierCnpj && (
-            <span className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500 truncate')}>
+            <span className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium truncate')}>
               {request.supplierCnpj}
             </span>
           )}
@@ -104,11 +105,11 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
     case 'costCenter':
       return (
         <div className="flex flex-col min-w-0">
-          <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-zinc-900 truncate')}>
+          <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-japhub-gray-dark truncate')}>
             {request.costCenter}
           </span>
           {request.department?.name && (
-            <span className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500 truncate')}>
+            <span className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium truncate')}>
               {request.department.name}
             </span>
           )}
@@ -117,7 +118,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
     case 'attachments':
       const count = request.attachments?.length || 0;
       return (
-        <span className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-zinc-200/80 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-zinc-800">
+        <span className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-japhub-gray-medium/25 px-1.5 py-0.5 text-sm font-semibold tabular-nums text-japhub-gray-dark">
           {count}
         </span>
       );
@@ -167,29 +168,29 @@ export const TableRow = memo(({
                           request.status !== 'PAID' && 
                           request.status !== 'CLOSED';
 
-  const stripeClass = rowIndex % 2 === 0 ? 'bg-white' : 'bg-zinc-50/70';
+  const stripeClass = rowIndex % 2 === 0 ? 'bg-white' : 'bg-japhub-gray-light';
 
   return (
     <tr
       className={clsx(
-        'transition-colors duration-150 border-b border-zinc-100',
+        'transition-colors duration-150',
         stripeClass,
-        isSelected && 'border-l-2 border-l-zinc-900 bg-sky-50/80',
-        !isSelected && 'hover:bg-zinc-100/80'
+        isSelected && 'border-l-4 border-l-japhub-gray-dark bg-info-100',
+        !isSelected && 'hover:bg-japhub-gray-light/90'
       )}
       onDoubleClick={onClick}
       title="Duplo clique para ver detalhes"
     >
-      <td className="border-r border-zinc-100/90 px-2 py-2" onClick={(e) => e.stopPropagation()}>
+      <td className={clsx(tableChrome.bodyCell)} onClick={(e) => e.stopPropagation()}>
         <input
           type="checkbox"
           checked={isSelected}
           onChange={(e) => onSelect(e.target.checked)}
           onClick={(e) => e.stopPropagation()}
-          className="h-3.5 w-3.5 rounded border-zinc-400 text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-900/25 focus-visible:ring-offset-1"
+          className="h-3.5 w-3.5 rounded border-japhub-gray-medium text-japhub-gray-dark focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/25 focus-visible:ring-offset-1"
         />
       </td>
-      <td className="border-r border-zinc-100/90 px-1 py-2">
+      <td className={clsx(tableChrome.bodyCell, 'px-1')}>
         <button
           type="button"
           onClick={(e) => {
@@ -197,27 +198,27 @@ export const TableRow = memo(({
             onToggleExpand();
           }}
           className={clsx(
-            DesignTokens.projectTab.iconBtn,
-            'h-8 w-8 rounded-lg',
-            isExpanded && 'bg-zinc-200/90 shadow-inner'
+            'inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-japhub-gray-medium/30 bg-white text-japhub-gray-medium transition-colors',
+            'hover:border-japhub-gray-medium/50 hover:bg-japhub-gray-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1',
+            isExpanded && 'border-japhub-gray-medium/45 bg-japhub-gray-light shadow-inner'
           )}
           title={isExpanded ? 'Recolher' : 'Ampliar linha'}
           aria-expanded={isExpanded}
         >
           {isExpanded ? (
-            <ChevronDown className="h-4 w-4 text-zinc-800" strokeWidth={2} />
+            <ChevronDown className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
           ) : (
-            <ChevronRight className="h-4 w-4 text-zinc-600" strokeWidth={2} />
+            <ChevronRight className="h-4 w-4 text-japhub-gray-medium" strokeWidth={2} />
           )}
         </button>
       </td>
-      {visibleColumns.map((column, index, array) => (
+      {visibleColumns.map((column) => (
         <td
           key={column.id}
           className={clsx(
-            'border-r border-zinc-100/90 px-2 py-2 overflow-hidden',
-            column.id === 'amount' ? 'text-right' : '',
-            index === array.length - 1 ? 'border-r-0' : ''
+            tableChrome.bodyCell,
+            'overflow-hidden',
+            column.id === 'amount' ? 'text-right' : 'text-left'
           )}
         >
           {renderTableCell(column, request, () => {
@@ -226,7 +227,10 @@ export const TableRow = memo(({
           })}
         </td>
       ))}
-      <td className="border-r-0 px-2 py-2 text-right" onClick={(e) => e.stopPropagation()}>
+      <td
+        className={clsx(tableChrome.bodyCell, tableChrome.bodyCellLast, 'text-right')}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="relative" ref={actionsMenuRef}>
           <button
             type="button"
@@ -234,7 +238,7 @@ export const TableRow = memo(({
               e.stopPropagation();
               setShowActionsMenu(!showActionsMenu);
             }}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-japhub-gray-medium transition-colors hover:bg-japhub-gray-medium/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
             title="Ações"
             aria-expanded={showActionsMenu}
             aria-haspopup="true"
@@ -243,14 +247,14 @@ export const TableRow = memo(({
           </button>
 
           {showActionsMenu && (
-            <div className="absolute right-0 top-full z-[120] mt-1 w-48 rounded-xl border border-zinc-200 bg-white py-1 shadow-card-hover">
+            <div className="absolute right-0 top-full z-[120] mt-1 w-48 rounded-xl border border-japhub-gray-medium/40 bg-white py-1 shadow-card-hover">
               <button
                 onClick={(e) => {
                   e.stopPropagation();
                   onClick();
                   setShowActionsMenu(false);
                 }}
-                className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs text-japhub-gray-medium hover:bg-zinc-50"
+                className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-japhub-gray-medium hover:bg-japhub-gray-light"
               >
                 <FileText className="h-3.5 w-3.5" />
                 Ver detalhes
@@ -262,7 +266,7 @@ export const TableRow = memo(({
                     onEdit();
                     setShowActionsMenu(false);
                   }}
-                  className="w-full px-4 py-2 text-left text-xs text-info-600 hover:bg-info-50 flex items-center gap-2"
+                  className="w-full px-4 py-2 text-left text-sm text-info-600 hover:bg-info-50 flex items-center gap-2"
                 >
                   <Edit className="h-3.5 w-3.5" />
                   Editar
@@ -275,7 +279,7 @@ export const TableRow = memo(({
                     onCancel();
                     setShowActionsMenu(false);
                   }}
-                  className="w-full px-4 py-2 text-left text-xs text-error-600 hover:bg-error-50 flex items-center gap-2"
+                  className="w-full px-4 py-2 text-left text-sm text-error-600 hover:bg-error-50 flex items-center gap-2"
                 >
                   <X className="h-3.5 w-3.5" />
                   Cancelar

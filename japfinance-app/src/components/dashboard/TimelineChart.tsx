@@ -5,7 +5,7 @@ import { TimelineData } from '../../services/types';
 import { formatCurrencyBRL } from '../../utils/transformers';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { ChartSkeleton } from '../ui/ChartSkeleton';
+import { LoadingView } from '../ui/LoadingView';
 import { EmptyState } from '../ui/EmptyState';
 
 interface TimelineChartProps {
@@ -35,7 +35,9 @@ export const TimelineChart: React.FC<TimelineChartProps> = ({ data, isLoading, c
 
   if (isLoading) {
     return (
-      <ChartSkeleton height={350} className={className} />
+      <div className={className}>
+        <LoadingView inline />
+      </div>
     );
   }
 

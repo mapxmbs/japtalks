@@ -42,10 +42,10 @@ export const DueDatePill = ({ date, paymentMethod }: DueDatePillProps) => {
 
   return (
     <div className="inline-flex flex-col items-start gap-1">
-      <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide ${style}`}>
+      <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold uppercase tracking-wide ${style}`}>
         {label}
       </span>
-      <span className="text-xs text-japhub-gray-medium">{dateLabel}: {formattedDate}</span>
+      <span className="text-sm text-japhub-gray-medium">{dateLabel}: {formattedDate}</span>
     </div>
   );
 };

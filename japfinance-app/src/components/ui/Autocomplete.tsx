@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, X } from 'lucide-react';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 
 interface AutocompleteOption {
   id: string;
@@ -166,7 +168,12 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
       </div>
 
       {isOpen && !disabled && filteredOptions.length > 0 && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-neutral-200 rounded-xl shadow-lg max-h-60 overflow-auto">
+        <div
+          className={clsx(
+            'absolute w-full mt-1 bg-white border border-neutral-200 rounded-xl shadow-lg max-h-60 overflow-auto',
+            DesignTokens.layer.dropdown,
+          )}
+        >
           {filteredOptions.map((option) => (
             <button
               key={option.id}
@@ -181,7 +188,12 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
       )}
 
       {isOpen && !disabled && searchTerm && filteredOptions.length === 0 && !loading && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-neutral-200 rounded-xl shadow-lg p-4 text-sm text-zinc-500 text-center">
+        <div
+          className={clsx(
+            'absolute w-full mt-1 bg-white border border-neutral-200 rounded-xl shadow-lg p-4 text-sm text-zinc-500 text-center',
+            DesignTokens.layer.dropdown,
+          )}
+        >
           Nenhum resultado encontrado
         </div>
       )}

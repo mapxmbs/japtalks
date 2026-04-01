@@ -78,7 +78,7 @@ export const BatchItemsList = ({
         <label className="flex items-center gap-2 text-sm font-semibold">
           Itens em Lote *
           {items.length > 0 && (
-            <span className="text-xs text-neutral-500 bg-neutral-100 px-2 py-1 rounded-full">
+            <span className="text-sm text-japhub-gray-medium bg-japhub-gray-light px-2 py-1 rounded-full">
               {items.length} {items.length === 1 ? 'item' : 'itens'}
             </span>
           )}
@@ -96,8 +96,8 @@ export const BatchItemsList = ({
       </div>
 
       {items.length === 0 && (
-        <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center">
-          <p className="text-sm text-neutral-500 mb-3">
+        <div className="rounded-xl border border-dashed border-japhub-gray-medium/30 bg-japhub-gray-light p-6 text-center">
+          <p className="text-sm text-japhub-gray-medium mb-3">
             Nenhum item adicionado. Clique em "Adicionar Item" para começar.
           </p>
           <Button
@@ -116,33 +116,33 @@ export const BatchItemsList = ({
       {items.length > 0 && (
         <div 
           ref={tableRef}
-          className="border border-neutral-200 rounded-lg overflow-hidden bg-white shadow-sm"
+          className="border border-japhub-gray-light rounded-lg overflow-hidden bg-white shadow-sm"
         >
           <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
             <table className="w-full border-collapse">
-              <thead className="bg-neutral-100 sticky top-0 z-10 border-b-2 border-neutral-200">
+              <thead className="bg-japhub-gray-light sticky top-0 z-10 border-b-2 border-japhub-gray-light">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-neutral-700 uppercase tracking-wider">
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">
                     Item
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-neutral-700 uppercase tracking-wider w-44">
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider w-44">
                     Valor
                   </th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold text-neutral-700 uppercase tracking-wider w-20">
+                  <th className="px-4 py-3 text-center text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider w-20">
                     Ações
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-200 bg-white">
+              <tbody className="divide-y divide-japhub-gray-light bg-white">
                 {items.map((item, index) => (
                   <tr
                     key={item.id}
-                    className="hover:bg-neutral-50 transition-colors"
+                    className="hover:bg-japhub-gray-light transition-colors"
                   >
                     <td className="px-4 py-3 align-middle">
                       <div className="flex items-center gap-3">
                         <div className="flex-shrink-0 w-6">
-                          <span className="text-xs font-semibold text-neutral-400">
+                          <span className="text-sm font-semibold text-japhub-gray-medium/70">
                             {index + 1}
                           </span>
                         </div>
@@ -202,7 +202,7 @@ export const BatchItemsList = ({
                         <button
                           type="button"
                           onClick={() => removeItem(item.id)}
-                          className="p-2 text-neutral-400 hover:text-error-600 hover:bg-error-50 rounded-lg transition-colors"
+                          className="p-2 text-japhub-gray-medium/70 hover:text-error-600 hover:bg-error-50 rounded-lg transition-colors"
                           title="Remover item"
                         >
                           <X className="h-4 w-4" />
@@ -225,7 +225,7 @@ export const BatchItemsList = ({
               <span className="text-sm font-semibold text-info-900">
                 Total dos Itens
               </span>
-              <span className="text-xs font-medium text-info-700 bg-white px-2.5 py-1 rounded-full border border-info-200">
+              <span className="text-sm font-medium text-info-700 bg-white px-2.5 py-1 rounded-full border border-info-200">
                 {items.length} {items.length === 1 ? 'item' : 'itens'}
               </span>
             </div>
@@ -243,7 +243,7 @@ export const BatchItemsList = ({
       )}
 
       {errors?.items && (
-        <div className="flex items-center gap-2 text-xs text-error-500">
+        <div className="flex items-center gap-2 text-sm text-error-500">
           <AlertCircle className="h-4 w-4" />
           <span>{errors.items}</span>
         </div>

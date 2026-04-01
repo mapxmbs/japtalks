@@ -1,7 +1,7 @@
 import { ReactNode, useCallback, useMemo } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { clearAuth, HubArosFooter, redirectTo } from '@japhub/shared';
+import { clearAuth, getUser, HubArosFooter, redirectTo } from '@japhub/shared';
 import { ModuleSidebar } from './ModuleSidebar';
 import { Topbar } from './Topbar';
 import { icons } from '../../config/icons';
@@ -88,10 +88,53 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
     title: 'Importar Orçamento',
     subtitle: 'Upload da planilha Excel (Item · Código CC · Categoria · Jan–Dez).',
   },
+  '/japreceive': {
+    title: 'JAPReceive',
+    subtitle: 'Gestão de cobrança, metas e desempenho de colaboradores.',
+  },
+};
+
+const JAPRECEIVE_SECTION_METADATA: Record<string, { title: string; subtitle: string }> = {
+  dashboard: { title: 'Dashboard', subtitle: 'Visão geral de recebíveis, aging e recuperação.' },
+  collection: { title: 'Cobrança', subtitle: 'Operação de cobrança — admin ou cobrador conforme seu perfil.' },
+  titulos: { title: 'Títulos', subtitle: 'Gestão dos títulos e status atuais.' },
+  recebiveis: { title: 'Recebíveis', subtitle: 'Acompanhamento de recebíveis.' },
+  conciliacao: { title: 'Conciliação Bancária', subtitle: 'Conciliação financeira e bancária.' },
+  baixas: { title: 'Baixas', subtitle: 'Baixas manuais e automáticas.' },
+  serasa: { title: 'Serasa', subtitle: 'Consulta e tratamento de risco.' },
+  juridico: { title: 'Jurídico', subtitle: 'Casos e encaminhamentos jurídicos.' },
+  auditoria: { title: 'Auditoria', subtitle: 'Trilhas e conferências de processo.' },
+};
+
+/** Sub-rotas em `?section=collection&collectionView=…` (admin e cobrador). */
+const JAPRECEIVE_COLLECTION_VIEW_METADATA: Record<string, { title: string; subtitle: string }> = {
+  cobradores: { title: 'Cobradores', subtitle: 'Lista, metas e desempenho da equipe de cobrança.' },
+  'admin-dashboard': { title: 'Dashboard de cobrança', subtitle: 'Indicadores e resumo da operação administrativa.' },
+  'admin-relatorios': { title: 'Relatórios de cobrança', subtitle: 'Análises, exportação e visões consolidadas.' },
+  'admin-colaboradores': { title: 'Colaboradores', subtitle: 'Gestão da equipe e cadastros de cobrança.' },
+  'admin-regua': { title: 'Fila do cobrador', subtitle: 'Régua, históricos e tarefas da operação.' },
+  'solute-cobcloud': { title: 'Solute · CobCloud', subtitle: 'Integração e consultas na nuvem Solute.' },
+  avisos: { title: 'Avisos', subtitle: 'Comunicados e mural da cobrança.' },
+  painel: { title: 'Meu painel', subtitle: 'Resumo da sua carteira e metas.' },
+  dashboard: { title: 'Meu dashboard', subtitle: 'Indicadores pessoais de desempenho.' },
+  relatorios: { title: 'Meus relatórios', subtitle: 'Relatórios e consultas do cobrador.' },
+  metas: { title: 'Metas', subtitle: 'Acompanhamento de metas individuais.' },
+  notas: { title: 'Notas', subtitle: 'Anotações e lembretes.' },
+  fila: { title: 'Fila do cobrador', subtitle: 'Sua fila de títulos e tarefas.' },
+};
+
+/** Sub-abas da fila admin (`?reguaSub=…` com `collectionView=admin-regua`). */
+const JAPRECEIVE_REGUA_SUB_METADATA: Record<string, { title: string; subtitle: string }> = {
+  'cobrancas-semanais': { title: 'Cobranças semanais', subtitle: 'Prioridades e títulos da semana na fila do cobrador.' },
+  'ligacoes-reativas': { title: 'Ligações reativas', subtitle: 'Retornos e contatos reativos do cliente.' },
+  'regua-automatica': { title: 'Régua de cobrança', subtitle: 'Etapas automáticas e priorização da régua.' },
+  historicos: { title: 'Históricos', subtitle: 'Linha do tempo e histórico de cobrança.' },
+  revisitas: { title: 'Revisitas', subtitle: 'Clientes com revisitas pendentes.' },
 };
 
 export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
   const location = useLocation();
+  const [searchParams] = useSearchParams();
 
   const handleLogout = useCallback(() => {
     clearAuth();
@@ -109,6 +152,32 @@ export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
       return pathname === metaPath || pathname.startsWith(`${metaPath}/`);
     };
 
+    if (pathname === '/japreceive' || pathname.startsWith('/japreceive/')) {
+      const section = searchParams.get('section');
+      if (!section) {
+        return PAGE_METADATA['/japreceive'];
+      }
+      const sectionMeta = JAPRECEIVE_SECTION_METADATA[section];
+      if (!sectionMeta) {
+        return PAGE_METADATA['/japreceive'];
+      }
+      if (section === 'collection') {
+        const cv = searchParams.get('collectionView');
+        const reguaSub = searchParams.get('reguaSub');
+        if (cv === 'admin-regua' && reguaSub && JAPRECEIVE_REGUA_SUB_METADATA[reguaSub]) {
+          return JAPRECEIVE_REGUA_SUB_METADATA[reguaSub];
+        }
+        if (cv && JAPRECEIVE_COLLECTION_VIEW_METADATA[cv]) {
+          return JAPRECEIVE_COLLECTION_VIEW_METADATA[cv];
+        }
+        const user = getUser();
+        const defaultCvKey = user?.role === 'admin' ? 'cobradores' : 'painel';
+        const fallback = JAPRECEIVE_COLLECTION_VIEW_METADATA[defaultCvKey];
+        return fallback ?? sectionMeta;
+      }
+      return sectionMeta;
+    }
+
     let best: { path: string; meta: { title: string; subtitle: string } } | null = null;
     for (const [path, meta] of Object.entries(PAGE_METADATA)) {
       if (!pathMatches(path)) continue;
@@ -117,11 +186,11 @@ export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
       }
     }
     return best?.meta ?? PAGE_METADATA['/'];
-  }, [location.pathname]);
+  }, [location.pathname, searchParams]);
 
   return (
     <div
-      className="flex min-w-0 flex-col h-full min-h-0 bg-japhub-gray-light overflow-hidden"
+      className="font-sans antialiased flex min-w-0 flex-col h-full min-h-0 bg-japhub-gray-light overflow-hidden"
       style={{
         ['--header-height' as string]: '160px',
         ['--hub-topbar-strip-height' as string]: '96px',
@@ -149,4 +218,5 @@ export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
     </div>
   );
 };
+
 

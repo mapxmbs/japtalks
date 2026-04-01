@@ -63,7 +63,7 @@ export const SkeletonText = ({ lines = 1, className }: { lines?: number; classNa
 );
 
 export const SkeletonCard = ({ className }: { className?: string }) => (
-  <div className={clsx('rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm', className)}>
+  <div className={clsx('rounded-xl border border-japhub-gray-medium/15 bg-white p-5', className)}>
     <Skeleton variant="rectangular" height={24} width="60%" className="mb-4" />
     <SkeletonText lines={3} />
   </div>

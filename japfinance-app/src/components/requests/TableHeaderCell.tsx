@@ -1,7 +1,7 @@
 import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { useState, useCallback } from 'react';
 import clsx from 'clsx';
-import { DesignTokens } from '@japhub/shared';
+import { tableChrome } from './tableChrome';
 
 interface Column {
   id: string;
@@ -16,10 +16,17 @@ interface TableHeaderCellProps {
   sortBy?: string;
   sortOrder: 'asc' | 'desc';
   onSort: (column: string) => void;
-  isLastColumn?: boolean;
+  /** Arrastar a borda direita do cabeçalho para redimensionar a coluna */
+  onColumnResizeStart?: (columnId: string, clientX: number) => void;
 }
 
-export const TableHeaderCell = ({ column, sortBy, sortOrder, onSort, isLastColumn = false }: TableHeaderCellProps) => {
+export const TableHeaderCell = ({
+  column,
+  sortBy,
+  sortOrder,
+  onSort,
+  onColumnResizeStart,
+}: TableHeaderCellProps) => {
   const isSorted = sortBy === column.id;
   const canSort = column.sortable !== false;
   const [isSorting, setIsSorting] = useState(false);
@@ -38,24 +45,28 @@ export const TableHeaderCell = ({ column, sortBy, sortOrder, onSort, isLastColum
     }, 500);
   }, [canSort, isSorting, onSort, column.id]);
 
+  const isAmount = column.id === 'amount';
+
   return (
     <th
       scope="col"
       className={clsx(
-        'px-2 py-2.5 text-left',
-        DesignTokens.typography.bodySmall,
-        'font-semibold uppercase tracking-wide text-zinc-600',
-        !isLastColumn && 'border-r border-zinc-200/80',
-        canSort && !isSorting && 'cursor-pointer select-none hover:bg-zinc-300/30',
-        isSorting && 'cursor-wait opacity-50',
-        column.pinned && 'sticky left-0 z-10 bg-zinc-200/50 backdrop-blur-sm'
+        tableChrome.headCell,
+        column.pinned ? tableChrome.headPinned : tableChrome.headZ,
+        tableChrome.headText,
+        'relative',
+        isAmount ? 'text-right' : 'text-left',
+        canSort &&
+          !isSorting &&
+          'cursor-pointer select-none hover:bg-black/20 active:bg-black/30',
+        isSorting && 'cursor-wait opacity-50'
       )}
       onClick={handleClick}
     >
-      <div className="flex items-center gap-1">
-        <span className="truncate">{column.label}</span>
+      <div className={clsx('flex items-center gap-1 pr-1', isAmount && 'justify-end')}>
+        <span className="min-w-0 truncate">{column.label}</span>
         {canSort && (
-          <span className="shrink-0 text-zinc-500">
+          <span className="shrink-0 text-white/80">
             {isSorted ? (
               sortOrder === 'asc' ? (
                 <ArrowUp className="h-3 w-3" strokeWidth={2} />
@@ -68,6 +79,24 @@ export const TableHeaderCell = ({ column, sortBy, sortOrder, onSort, isLastColum
           </span>
         )}
       </div>
+      {onColumnResizeStart && (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={`Redimensionar coluna ${column.label}`}
+          className={clsx(
+            'absolute right-0 top-0 z-[25] h-full w-2.5 cursor-col-resize touch-none',
+            'border-0 bg-transparent p-0 hover:bg-black/35 active:bg-black/45',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/40'
+          )}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onColumnResizeStart(column.id, e.clientX);
+          }}
+          onClick={(e) => e.stopPropagation()}
+        />
+      )}
     </th>
   );
 };

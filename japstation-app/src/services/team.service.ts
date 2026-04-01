@@ -118,14 +118,15 @@ function accessRowsToTeamMembers(rows: AccessMember[]): TeamMember[] {
 }
 
 /**
- * Lista utilizadores com acesso ativo ao JapStation (para PM/membros ao criar/editar projeto).
- * Usa GET /team/directory; se falhar, faz fallback em GET /team/access.
+ * Lista utilizadores que podem ser PM/membros de projeto (só com acesso ativo ao módulo JapStation).
+ * Usa GET /team/directory; se falhar (ex.: deploy antigo), faz fallback em GET /team/access.
  */
 export async function fetchTeamForProjectForm(): Promise<TeamMember[]> {
   try {
     const res = await japApi.get<TeamListResponse>('/team/directory');
     if (res.data?.success !== true) throw new Error('directory not ok');
-    return Array.isArray(res.data.data) ? res.data.data : [];
+    const list = Array.isArray(res.data.data) ? res.data.data : [];
+    return list;
   } catch (first) {
     try {
       const res = await japApi.get<{ success: boolean; data: AccessMember[] }>('/team/access');
@@ -140,6 +141,7 @@ export async function fetchTeamForProjectForm(): Promise<TeamMember[]> {
 export const teamService = {
   listar: () => japApi.get<TeamListResponse>('/team'),
 
+  /** Utilizadores com acesso ao JapStation (para PM e membros ao criar/editar projeto). */
   listDirectory: () => japApi.get<TeamListResponse>('/team/directory'),
 
   workload: (period?: 'all' | 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028') =>
@@ -163,7 +165,7 @@ export const teamService = {
   listAccess: () =>
     japApi.get<{ success: boolean; data: AccessMember[] }>('/team/access'),
 
-  /** Candidatos a receber acesso (admin/head) — usuários sem acesso ativo. */
+  /** Candidatos a receber acesso (admin/head). */
   listAccessCandidates: () =>
     japApi.get<{ success: boolean; data: AccessCandidate[] }>('/team/access/candidates'),
 

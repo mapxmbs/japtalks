@@ -1,0 +1,124 @@
+import { useState, useEffect, useMemo } from 'react';
+import { getUser } from '@japhub/shared';
+import { AdminDashboard } from '../components/AdminDashboard';
+import { AdminCollectionPanel } from '../components/AdminCollectionPanel';
+import { UserCollectionPanel } from '../components/UserCollectionPanel';
+import { TitulosPanel } from '../components/TitulosPanel';
+import { RecebiveisPanel } from '../components/RecebiveisPanel';
+import { ConciliacaoBancariaPanel } from '../components/ConciliacaoBancariaPanel';
+import { BaixasPanel } from '../components/BaixasPanel';
+import { SerasaPanel } from '../components/SerasaPanel';
+import { JuridicoPanel } from '../components/JuridicoPanel';
+import { AuditoriaPanel } from '../components/AuditoriaPanel';
+import { AccessDenied } from '../../../components/ui/AccessDenied';
+import { useModulePermissionsForSidebar } from '../../../hooks/useModulePermissionsForSidebar';
+import { useSearchParams } from 'react-router-dom';
+
+const SECTION_ORDER = ['dashboard', 'titulos', 'collection', 'recebiveis', 'conciliacao', 'baixas', 'serasa', 'juridico', 'auditoria'] as const;
+
+
+/**
+ * Página única do JAPReceive.
+ * Abre direto no Dashboard (ou primeira seção permitida). Sem seletor de seção.
+ * - Cobrança: Admin vê AdminCollectionPanel, Usuário (cobrador) vê UserCollectionPanel.
+ * - Dashboard, Títulos, Recebíveis, Conciliação, Baixas, Serasa, Jurídico, Auditoria: permissão por rota.
+ */
+export function JapReceiveLandingPage() {
+  const { japreceive, isLoading } = useModulePermissionsForSidebar();
+  const user = getUser();
+  const isAdmin = user?.role === 'admin';
+  const canAccessJapReceiveAdmin = (japreceive?.canAccessJapReceiveAdmin ?? false) || isAdmin;
+  const canAccessCobranca = (japreceive?.canAccessJapReceive ?? false) || (japreceive?.canAccessJapReceiveAdmin ?? false) || isAdmin;
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const sectionFromQuery = searchParams.get('section');
+
+  const allowedSectionIds = useMemo(() => {
+    if (isAdmin) return [...SECTION_ORDER];
+    if (!japreceive) return [];
+    const ids: string[] = [];
+    if (japreceive.canAccessJapReceiveDashboard) ids.push('dashboard');
+    if (japreceive.canAccessJapReceiveTitulos) ids.push('titulos');
+    if (canAccessCobranca) ids.push('collection');
+    if (japreceive.canAccessJapReceiveRecebiveis) ids.push('recebiveis');
+    if (japreceive.canAccessJapReceiveConciliacao) ids.push('conciliacao');
+    if (japreceive.canAccessJapReceiveBaixas) ids.push('baixas');
+    if (japreceive.canAccessJapReceiveSerasa) ids.push('serasa');
+    if (japreceive.canAccessJapReceiveJuridico) ids.push('juridico');
+    if (japreceive.canAccessJapReceiveAuditoria) ids.push('auditoria');
+    return ids;
+  }, [japreceive, isAdmin, canAccessCobranca]);
+
+  const [activeSection, setActiveSection] = useState<string | null>(sectionFromQuery);
+
+  // Sincroniza com query param quando muda via sidebar
+  useEffect(() => {
+    if (sectionFromQuery) setActiveSection(sectionFromQuery);
+  }, [sectionFromQuery]);
+
+  // Quando permissões carregam: se não tem seção ativa, abre a primeira permitida (dashboard por padrão)
+  useEffect(() => {
+    if (isLoading) return;
+    if (allowedSectionIds.length === 0) {
+      setActiveSection(null);
+      return;
+    }
+    // Se não tem seção ativa ou a seção ativa não é permitida, ir para a primeira permitida
+    if (!activeSection || !allowedSectionIds.includes(activeSection)) {
+      const defaultSection = allowedSectionIds.includes('dashboard') ? 'dashboard' : allowedSectionIds[0];
+      setActiveSection(defaultSection);
+      setSearchParams({ section: defaultSection }, { replace: true });
+    }
+  }, [isLoading, allowedSectionIds, activeSection, setSearchParams]);
+
+  const hasAccessToCurrentSection = !!activeSection && allowedSectionIds.includes(activeSection);
+  const orderedSections = SECTION_ORDER.filter((sectionId) => allowedSectionIds.includes(sectionId));
+
+  const renderContent = () => {
+    if (!activeSection) {
+      return null;
+    }
+    if (!hasAccessToCurrentSection) {
+      return <AccessDenied message="Sem permissão para esta seção." />;
+    }
+    switch (activeSection) {
+      case 'dashboard':
+        return <AdminDashboard />;
+      case 'titulos':
+        return <TitulosPanel />;
+      case 'recebiveis':
+        return <RecebiveisPanel />;
+      case 'conciliacao':
+        return <ConciliacaoBancariaPanel />;
+      case 'baixas':
+        return <BaixasPanel />;
+      case 'serasa':
+        return <SerasaPanel />;
+      case 'juridico':
+        return <JuridicoPanel />;
+      case 'auditoria':
+        return <AuditoriaPanel />;
+      case 'collection':
+        return canAccessJapReceiveAdmin ? <AdminCollectionPanel /> : <UserCollectionPanel />;
+      default:
+        return (
+          <div className="rounded-xl border border-warning-200 bg-warning-50 px-6 py-6 text-center text-warning-900">
+            <p className="text-base font-semibold">Seção não disponível</p>
+            <p className="mt-2 text-sm text-warning-800">
+              Use o menu lateral do JAPFinance para navegar entre as seções.
+            </p>
+          </div>
+        );
+    }
+  };
+
+  if (!isLoading && orderedSections.length === 0) {
+    return <AccessDenied message="Sem permissão para acessar o JAPReceive." />;
+  }
+
+  return (
+    <div className="min-w-0">
+      {renderContent()}
+    </div>
+  );
+}

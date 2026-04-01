@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { FolderKanban, Plus, History } from 'lucide-react';
 import clsx from 'clsx';
 import type { JapProject, JapProjectModuleRef, JapProjectStatus, JapProjectSaude } from '@/types/japstation';
@@ -87,7 +88,6 @@ interface VisaoGeralTabProps {
   project: JapProject;
   canCreateModulo?: boolean;
   onCriarModulo?: () => void;
-  onNavigateModulo?: (moduleId: string) => void;
   onShowHistory?: () => void;
 }
 
@@ -99,7 +99,7 @@ function moduleProgress(m: JapProjectModuleRef): number {
   return Math.round((done / total) * 100);
 }
 
-export function VisaoGeralTab({ project, canCreateModulo, onCriarModulo, onNavigateModulo, onShowHistory }: VisaoGeralTabProps) {
+export function VisaoGeralTab({ project, canCreateModulo, onCriarModulo, onShowHistory }: VisaoGeralTabProps) {
   const modulos = project.modulos ?? [];
 
   return (
@@ -137,24 +137,22 @@ export function VisaoGeralTab({ project, canCreateModulo, onCriarModulo, onNavig
           ) : (
             <div className={clsx('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3', DesignTokens.spacing.gap)}>
               {modulos.map((m) => (
-                <div
+                <Link
                   key={m.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => onNavigateModulo?.(m.id)}
-                  onKeyDown={(e) => e.key === 'Enter' && onNavigateModulo?.(m.id)}
+                  to={`/projetos/${m.id}`}
                   className={clsx(
                     DesignTokens.card.base,
                     DesignTokens.card.paddingSmall,
-                    'border-l-4',
+                    'border-l-4 block no-underline',
                     DesignTokens.animation.transition,
                     'hover:shadow-lg hover:-translate-y-0.5 cursor-pointer text-left',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2',
                     getCardBgClass(m.corCard),
                     getCardBorderClass(m.corCard),
                     getCardBorderLeftClass(m.corCard)
                   )}
                 >
-                  <h3 className={DesignTokens.typography.cardTitle}>{m.nome}</h3>
+                  <h3 className={clsx(DesignTokens.typography.cardTitle, 'text-zinc-900')}>{m.nome}</h3>
                   <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary, 'mt-0.5')}>{m.codigoInterno}</p>
                   <div className="mt-3">
                     <ProgressBar value={moduleProgress(m)} max={100} showLabel />
@@ -172,7 +170,7 @@ export function VisaoGeralTab({ project, canCreateModulo, onCriarModulo, onNavig
                     <Badge variant={statusBadgeVariant(m.status)}>{STATUS_LABELS[m.status] ?? m.status}</Badge>
                     <span className={clsx('w-2 h-2 rounded-full flex-shrink-0', saudeColor(m.saude))} title={m.saude} />
                   </div>
-                </div>
+                </Link>
               ))}
               {canCreateModulo && onCriarModulo && (
                 <div

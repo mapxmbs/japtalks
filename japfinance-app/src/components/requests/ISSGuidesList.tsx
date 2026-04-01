@@ -1,5 +1,18 @@
 import { useState, useRef, useCallback } from 'react';
-import { Plus, Trash2, CheckCircle2, Upload, Clipboard, AlertCircle, Loader2, Sparkles, Building2, User } from 'lucide-react';
+import {
+  Plus,
+  Trash2,
+  CheckCircle2,
+  Upload,
+  Clipboard,
+  AlertCircle,
+  Loader2,
+  Building2,
+  User,
+  ClipboardList,
+  Paperclip,
+  Info,
+} from 'lucide-react';
 import { Button } from '../ui/Button';
 import { CurrencyInput } from '../ui/CurrencyInput';
 import { UploadedFile } from '../ui/FileUpload';
@@ -263,9 +276,10 @@ export const ISSGuidesList = ({
       <div className="flex items-center justify-between">
         <div>
           <h4 className="text-sm font-semibold text-amber-900 flex items-center gap-2">
-            📋 Guias de {issType === 'ISS_PROPRIO' ? 'ISS Próprio' : 'ISS Retido'}
+            <ClipboardList className="h-4 w-4 shrink-0 text-amber-800" aria-hidden />
+            Guias de {issType === 'ISS_PROPRIO' ? 'ISS Próprio' : 'ISS Retido'}
           </h4>
-          <p className="text-xs text-amber-700 mt-0.5">
+          <p className="text-sm text-amber-700 mt-0.5">
             {issType === 'ISS_PROPRIO' 
               ? 'Adicione as guias de ISS a recolher (próprio)'
               : 'Adicione as guias de ISS retido na fonte'}
@@ -310,7 +324,7 @@ export const ISSGuidesList = ({
             {isProcessingPDF ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Sparkles className="h-4 w-4" />
+              <Upload className="h-4 w-4" aria-hidden />
             )}
             Importar PDF
           </Button>
@@ -330,8 +344,8 @@ export const ISSGuidesList = ({
 
       {/* Dica sobre importação de PDF */}
       <div className="flex items-start gap-2 p-2 bg-blue-50 rounded-lg border border-blue-200">
-        <Sparkles className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
-        <p className="text-xs text-blue-700">
+        <Info className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" aria-hidden />
+        <p className="text-sm text-blue-700">
           <strong>Dica:</strong> Use "Importar PDF" para extrair automaticamente os dados da guia. 
           Você pode editar os valores manualmente após a importação.
         </p>
@@ -341,7 +355,7 @@ export const ISSGuidesList = ({
       {showBulkPaste && (
         <div className="p-3 bg-white rounded-lg border border-amber-200 space-y-3">
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-amber-800">
+            <span className="text-sm font-medium text-amber-800">
               Cole as linhas digitáveis (uma por linha):
             </span>
             <textarea
@@ -349,7 +363,7 @@ export const ISSGuidesList = ({
               onChange={(e) => setBulkPasteText(e.target.value)}
               rows={3}
               placeholder="83620000001242280000009057220240116769123456780&#10;83640000000892000000005722024012076912345678012"
-              className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-mono shadow-sm focus:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+              className="rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm font-sans tabular-nums shadow-sm focus:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
             />
           </label>
           <div className="flex items-center gap-2">
@@ -383,7 +397,7 @@ export const ISSGuidesList = ({
           <p className="text-sm text-amber-700 mb-2">
             Nenhuma guia adicionada
           </p>
-          <p className="text-xs text-amber-600">
+          <p className="text-sm text-amber-600">
             Clique em "Adicionar Guia" ou cole linhas digitáveis
           </p>
         </div>
@@ -396,27 +410,29 @@ export const ISSGuidesList = ({
             <table className="w-full border-collapse min-w-[600px]">
               <thead className="bg-amber-100 sticky top-0 z-10 border-b border-amber-200">
                 <tr>
-                  <th className="px-2 py-2 text-left text-xs font-semibold text-amber-800 uppercase tracking-wider w-8">
+                  <th className="px-2 py-2 text-left text-sm font-semibold text-amber-800 uppercase tracking-wider w-8">
                     #
                   </th>
                   {issType === 'ISS_PROPRIO' && (
-                    <th className="px-2 py-2 text-center text-xs font-semibold text-amber-800 uppercase tracking-wider w-20">
+                    <th className="px-2 py-2 text-center text-sm font-semibold text-amber-800 uppercase tracking-wider w-20">
                       Tipo
                     </th>
                   )}
-                  <th className="px-2 py-2 text-left text-xs font-semibold text-amber-800 uppercase tracking-wider w-24">
+                  <th className="px-2 py-2 text-left text-sm font-semibold text-amber-800 uppercase tracking-wider w-24">
                     Valor
                   </th>
-                  <th className="px-2 py-2 text-left text-xs font-semibold text-amber-800 uppercase tracking-wider w-28">
+                  <th className="px-2 py-2 text-left text-sm font-semibold text-amber-800 uppercase tracking-wider w-28">
                     Vencimento
                   </th>
                   {expenseUnits.length > 0 && (
-                    <th className="px-2 py-2 text-left text-xs font-semibold text-amber-800 uppercase tracking-wider">
+                    <th className="px-2 py-2 text-left text-sm font-semibold text-amber-800 uppercase tracking-wider">
                       Unidade
                     </th>
                   )}
-                  <th className="px-2 py-2 text-center text-xs font-semibold text-amber-800 uppercase tracking-wider w-12">
-                    📎
+                  <th className="px-2 py-2 text-center text-sm font-semibold text-amber-800 uppercase tracking-wider w-12">
+                    <span className="inline-flex items-center justify-center" title="Anexos">
+                      <Paperclip className="h-3.5 w-3.5 mx-auto" aria-hidden />
+                    </span>
                   </th>
                   <th className="px-2 py-2 w-8"></th>
                 </tr>
@@ -425,7 +441,7 @@ export const ISSGuidesList = ({
                 {guias.map((guia, index) => (
                   <tr key={guia.id} className="hover:bg-amber-50 transition-colors">
                     <td className="px-2 py-1.5 align-middle">
-                      <span className="text-xs font-semibold text-amber-600">
+                      <span className="text-sm font-semibold text-amber-600">
                         {index + 1}
                       </span>
                     </td>
@@ -436,10 +452,10 @@ export const ISSGuidesList = ({
                           <button
                             type="button"
                             onClick={() => updateGuia(guia.id, { pessoaTipo: 'PJ' })}
-                            className={`flex items-center gap-1 px-2 py-1 rounded-l-lg text-xs font-medium transition-all ${
+                            className={`flex items-center gap-1 px-2 py-1 rounded-l-lg text-sm font-medium transition-all ${
                               guia.pessoaTipo === 'PJ'
                                 ? 'bg-blue-500 text-white'
-                                : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200'
+                                : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-medium/15'
                             }`}
                             title="Pessoa Jurídica"
                           >
@@ -449,10 +465,10 @@ export const ISSGuidesList = ({
                           <button
                             type="button"
                             onClick={() => updateGuia(guia.id, { pessoaTipo: 'PF' })}
-                            className={`flex items-center gap-1 px-2 py-1 rounded-r-lg text-xs font-medium transition-all ${
+                            className={`flex items-center gap-1 px-2 py-1 rounded-r-lg text-sm font-medium transition-all ${
                               guia.pessoaTipo === 'PF'
                                 ? 'bg-purple-500 text-white'
-                                : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200'
+                                : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-medium/15'
                             }`}
                             title="Pessoa Física"
                           >
@@ -466,7 +482,7 @@ export const ISSGuidesList = ({
                       <CurrencyInput
                         value={guia.valor}
                         onChange={(v) => updateGuia(guia.id, { valor: v || 0 })}
-                        className="w-full rounded border border-neutral-200 bg-white px-2 py-1 text-xs shadow-sm focus:border-amber-400 focus:outline-none"
+                        className="w-full rounded border border-japhub-gray-light bg-white px-2 py-1 text-sm shadow-sm focus:border-amber-400 focus:outline-none"
                         placeholder="0,00"
                       />
                     </td>
@@ -475,7 +491,7 @@ export const ISSGuidesList = ({
                         type="date"
                         value={guia.vencimento}
                         onChange={(e) => updateGuia(guia.id, { vencimento: e.target.value })}
-                        className="w-full rounded border border-neutral-200 bg-white px-2 py-1 text-xs shadow-sm focus:border-amber-400 focus:outline-none"
+                        className="w-full rounded border border-japhub-gray-light bg-white px-2 py-1 text-sm shadow-sm focus:border-amber-400 focus:outline-none"
                       />
                     </td>
                     {expenseUnits.length > 0 && (
@@ -483,7 +499,7 @@ export const ISSGuidesList = ({
                         <select
                           value={guia.expenseUnitId || ''}
                           onChange={(e) => updateGuia(guia.id, { expenseUnitId: e.target.value || undefined })}
-                          className="w-full rounded border border-neutral-200 bg-white px-1 py-1 text-xs shadow-sm focus:border-amber-400 focus:outline-none"
+                          className="w-full rounded border border-japhub-gray-light bg-white px-1 py-1 text-sm shadow-sm focus:border-amber-400 focus:outline-none"
                         >
                           <option value="">Selecione...</option>
                           {expenseUnits.map(unit => (
@@ -498,7 +514,7 @@ export const ISSGuidesList = ({
                       {guia.anexos.length > 0 ? (
                         <div className="flex items-center justify-center gap-1">
                           <CheckCircle2 className="h-3.5 w-3.5 text-success-600" />
-                          <span className="text-xs text-success-700">{guia.anexos.length}</span>
+                          <span className="text-sm text-success-700">{guia.anexos.length}</span>
                         </div>
                       ) : (
                         <label className="cursor-pointer p-1 rounded hover:bg-amber-100 transition-colors inline-flex">
@@ -520,7 +536,7 @@ export const ISSGuidesList = ({
                       <button
                         type="button"
                         onClick={() => removeGuia(guia.id)}
-                        className="p-1 text-neutral-400 hover:text-error-600 hover:bg-error-50 rounded transition-colors"
+                        className="p-1 text-japhub-gray-medium/70 hover:text-error-600 hover:bg-error-50 rounded transition-colors"
                         title="Remover guia"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -542,7 +558,7 @@ export const ISSGuidesList = ({
               <span className="text-sm font-semibold text-amber-900">
                 Total das Guias
               </span>
-              <span className="text-xs font-medium text-amber-700 bg-white px-2 py-0.5 rounded-full border border-amber-200">
+              <span className="text-sm font-medium text-amber-700 bg-white px-2 py-0.5 rounded-full border border-amber-200">
                 {guias.length} {guias.length === 1 ? 'guia' : 'guias'}
               </span>
             </div>
@@ -563,7 +579,7 @@ export const ISSGuidesList = ({
       {guias.length > 0 && guias.some(g => g.valor <= 0 || !g.vencimento) && (
         <div className="flex items-start gap-2 p-2 bg-warning-50 rounded-lg border border-warning-200">
           <AlertCircle className="h-4 w-4 text-warning-600 mt-0.5 flex-shrink-0" />
-          <p className="text-xs text-warning-700">
+          <p className="text-sm text-warning-700">
             Preencha o <strong>valor</strong> e o <strong>vencimento</strong> de todas as guias.
           </p>
         </div>

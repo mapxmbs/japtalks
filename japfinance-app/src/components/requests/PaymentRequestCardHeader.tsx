@@ -82,12 +82,12 @@ export const PaymentRequestCardHeader = ({
   }, [displayDate, request.paymentMethod, request.status, request.installments]);
 
   return (
-    <header className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 pb-4">
+    <header className="flex flex-wrap items-start justify-between gap-3 border-b border-japhub-gray-light pb-4">
       <div className="flex flex-wrap items-start gap-2">
         <StatusBadge value={request.status} />
         {/* Mostrar data da próxima parcela se houver, senão mostrar data limite */}
         {isInstallmentDate && nextInstallment ? (
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-info-200 bg-info-50 px-2.5 py-1 text-xs font-medium text-info-700">
+          <div className="inline-flex items-center gap-1.5 rounded-lg border border-info-200 bg-info-50 px-2.5 py-1 text-sm font-medium text-info-700">
             <CreditCard className="h-3.5 w-3.5" />
             <span>
               {nextInstallment.isDownPayment ? 'Entrada' : `${nextInstallment.installmentNumber}ª parcela`} {(request.paymentMethod === 'PIX' || request.paymentMethod === 'ENCONTRO_DE_CONTAS' || request.paymentMethod === 'ARQUIVO_BANCARIO') ? 'prazo' : 'vence'} em{' '}
@@ -99,11 +99,11 @@ export const PaymentRequestCardHeader = ({
         )}
         {urgency && (
           <div className="inline-flex flex-col items-start">
-            <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold md:px-2.5 md:py-1 ${urgency.className}`}>
+            <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-sm font-semibold md:px-2.5 md:py-1 ${urgency.className}`}>
               <Clock className="h-3 w-3 md:h-3.5 md:w-3.5" aria-hidden="true" />
               {urgency.label}
             </span>
-            <span className="text-[11px] text-japhub-gray-medium leading-tight mt-1 invisible">
+            <span className="text-sm text-japhub-gray-medium leading-tight mt-1 invisible">
               {isInstallmentDate ? 'Próxima parcela' : (request.paymentMethod === 'BOLETO' ? 'Vencimento do boleto' : 'Data limite')}
             </span>
           </div>

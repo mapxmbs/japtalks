@@ -9,7 +9,7 @@ export const TableStatusBadge = ({ status }: TableStatusBadgeProps) => {
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${style.className}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-sm font-semibold uppercase tracking-wide ${style.className}`}
     >
       {style.label}
     </span>

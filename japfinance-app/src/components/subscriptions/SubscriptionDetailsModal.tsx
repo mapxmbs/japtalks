@@ -211,7 +211,7 @@ export const SubscriptionDetailsModal = ({
               <Package className="w-4 h-4 text-zinc-600" />
               <span className="text-sm font-medium text-zinc-600">Serviço</span>
             </div>
-            <p className="text-lg font-semibold text-japhub-text">{subscription.serviceName}</p>
+            <p className="text-xl font-semibold text-japhub-text">{subscription.serviceName}</p>
           </div>
 
           <div className="bg-zinc-50 p-4 rounded-lg">
@@ -219,7 +219,7 @@ export const SubscriptionDetailsModal = ({
               <Building2 className="w-4 h-4 text-zinc-600" />
               <span className="text-sm font-medium text-zinc-600">Setor</span>
             </div>
-            <p className="text-lg font-semibold text-japhub-text">{subscription.sector}</p>
+            <p className="text-xl font-semibold text-japhub-text">{subscription.sector}</p>
           </div>
 
           <div className="bg-zinc-50 p-4 rounded-lg">
@@ -227,7 +227,7 @@ export const SubscriptionDetailsModal = ({
               <DollarSign className="w-4 h-4 text-zinc-600" />
               <span className="text-sm font-medium text-zinc-600">Valor Mensal (BRL)</span>
             </div>
-            <p className="text-lg font-semibold text-japhub-text">{formatCurrencyBRL(subscription.amount)}</p>
+            <p className="text-xl font-semibold text-japhub-text">{formatCurrencyBRL(subscription.amount)}</p>
           </div>
 
           {subscription.amountUSD && (
@@ -236,7 +236,7 @@ export const SubscriptionDetailsModal = ({
                 <Globe className="w-4 h-4 text-zinc-600" />
                 <span className="text-sm font-medium text-zinc-600">Valor Mensal (USD)</span>
               </div>
-              <p className="text-lg font-semibold text-japhub-text">
+              <p className="text-xl font-semibold text-japhub-text">
                 ${Number(subscription.amountUSD).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             </div>
@@ -248,7 +248,7 @@ export const SubscriptionDetailsModal = ({
                 <TrendingUp className="w-4 h-4 text-zinc-600" />
                 <span className="text-sm font-medium text-zinc-600">Cotação USD/BRL</span>
               </div>
-              <p className="text-lg font-semibold text-japhub-text">
+              <p className="text-xl font-semibold text-japhub-text">
                 {Number(subscription.exchangeRate).toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}
               </p>
             </div>
@@ -259,7 +259,7 @@ export const SubscriptionDetailsModal = ({
               <Calendar className="w-4 h-4 text-zinc-600" />
               <span className="text-sm font-medium text-zinc-600">Dia de Vencimento</span>
             </div>
-            <p className="text-lg font-semibold text-japhub-text">Dia {subscription.dueDay}</p>
+            <p className="text-xl font-semibold text-japhub-text">Dia {subscription.dueDay}</p>
           </div>
 
           <div className="bg-zinc-50 p-4 rounded-lg">
@@ -271,7 +271,7 @@ export const SubscriptionDetailsModal = ({
               )}
               <span className="text-sm font-medium text-zinc-600">Status</span>
             </div>
-            <p className={`text-lg font-semibold ${subscription.status === 'ACTIVE' ? 'text-green-600' : 'text-red-600'}`}>
+            <p className={`text-xl font-semibold ${subscription.status === 'ACTIVE' ? 'text-green-600' : 'text-red-600'}`}>
               {subscription.status === 'ACTIVE' ? 'Ativa' : 'Cancelada'}
             </p>
           </div>
@@ -285,7 +285,7 @@ export const SubscriptionDetailsModal = ({
               <div>
                 <p className="text-sm font-medium text-zinc-600">Criado por</p>
                 <p className="text-sm text-japhub-text">{subscription.user.name}</p>
-                <p className="text-xs text-zinc-500">{subscription.user.email}</p>
+                <p className="text-sm text-zinc-500">{subscription.user.email}</p>
               </div>
             </div>
           )}
@@ -381,7 +381,7 @@ export const SubscriptionDetailsModal = ({
 
         {/* Registrar Renovação + Histórico de Renovações */}
         <div className="border-t pt-4">
-          <h3 className="text-lg font-semibold text-japhub-text mb-4 flex items-center gap-2">
+          <h3 className="text-xl font-semibold text-japhub-text mb-4 flex items-center gap-2">
             <Calendar className="w-5 h-5 text-green-600" />
             Renovações e Comprovantes
           </h3>
@@ -463,7 +463,7 @@ export const SubscriptionDetailsModal = ({
                           )}
                         </p>
                         {renewal.exchangeRate && (
-                          <p className="text-xs text-zinc-500">
+                          <p className="text-sm text-zinc-500">
                             Cotação: {Number(renewal.exchangeRate).toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}
                           </p>
                         )}
@@ -473,7 +473,7 @@ export const SubscriptionDetailsModal = ({
                     <div className="mt-3 pt-3 border-t border-zinc-200">
                       {renewal.files && renewal.files.length > 0 ? (
                         <div className="space-y-2">
-                          <p className="text-xs font-medium text-zinc-500 flex items-center gap-1">
+                          <p className="text-sm font-medium text-zinc-500 flex items-center gap-1">
                             <FileCheck className="w-3.5 h-3.5" />
                             Comprovante(s)
                           </p>
@@ -571,7 +571,7 @@ export const SubscriptionDetailsModal = ({
         {/* Gráfico de Cotação do Dólar (histórico + tempo real) */}
         {(subscription.amountUSD || subscription.exchangeRate || hasExchangeRateHistory) && (
           <div className="border-t pt-4">
-            <h3 className="text-lg font-semibold text-japhub-text mb-4 flex items-center gap-2">
+            <h3 className="text-xl font-semibold text-japhub-text mb-4 flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-blue-600" />
               Cotação do Dólar (histórico registrado)
             </h3>
@@ -630,7 +630,7 @@ export const SubscriptionDetailsModal = ({
                     <div>
                       <p className="text-sm font-medium text-japhub-text">{formatDate(rate.date)}</p>
                       {rate.source && (
-                        <p className="text-xs text-zinc-500">Fonte: {rate.source}</p>
+                        <p className="text-sm text-zinc-500">Fonte: {rate.source}</p>
                       )}
                     </div>
                     <p className="text-sm font-semibold text-japhub-text">

@@ -54,7 +54,7 @@ export const FilterTabs = ({
               onClick={() => handleChange(tab.id)}
               disabled={isChanging}
               className={clsx(
-                'flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-full transition-all duration-200 text-sm font-medium active:scale-[0.98]',
+                'flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-xl text-sm font-medium transition-colors duration-200',
                 stretch && 'flex-1 justify-center',
                 isActive
                   ? 'bg-zinc-900 text-white shadow-md'
@@ -65,7 +65,7 @@ export const FilterTabs = ({
               <span className="inline-flex items-center justify-center gap-1">
                 {tab.label}
                 {typeof tab.count !== 'undefined' && tab.count !== null && (
-                  <span className={clsx('text-xs font-bold', isActive ? 'text-white/80' : 'text-zinc-500')}>
+                  <span className={clsx('text-sm font-bold', isActive ? 'text-white/80' : 'text-zinc-500')}>
                     ({tab.count.toLocaleString('pt-BR')})
                   </span>
                 )}
@@ -80,7 +80,7 @@ export const FilterTabs = ({
   return (
     <div
       className={clsx(
-        'inline-flex w-full rounded-2xl border border-zinc-200 bg-white p-1 shadow-sm',
+        'inline-flex w-full rounded-lg border border-japhub-gray-medium/15 bg-white p-1',
         className,
       )}
       role="tablist"
@@ -108,7 +108,7 @@ export const FilterTabs = ({
             <span className="inline-flex items-center justify-center gap-1">
               {tab.label}
               {typeof tab.count !== 'undefined' && tab.count !== null && (
-                <span className={clsx('text-xs font-bold', isActive ? 'text-white/80' : 'text-zinc-500')}>
+                <span className={clsx('text-sm font-bold', isActive ? 'text-white/80' : 'text-zinc-500')}>
                   {tab.count.toLocaleString('pt-BR')}
                 </span>
               )}

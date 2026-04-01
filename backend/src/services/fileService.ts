@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { logger } from '../utils/logger';
 import { getSupabase, FILES_BUCKET } from '../lib/supabase';
@@ -70,6 +71,18 @@ export interface FileUploadResult {
   size: number;
   path: string;
 }
+
+type FileWithUploader = Prisma.FileGetPayload<{
+  include: {
+    uploader: {
+      select: {
+        id: true;
+        name: true;
+        email: true;
+      };
+    };
+  };
+}>;
 
 export class FileService {
   static async uploadFile(
@@ -718,36 +731,18 @@ export class FileService {
     });
   }
 
-  static async getFilesByVehicle(vehicleId: string) {
-    return prisma.file.findMany({
-      where: { vehicleId },
-      include: {
-        uploader: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+  static async getFilesByVehicle(vehicleId: string): Promise<FileWithUploader[]> {
+    // O schema atual não possui coluna vehicle_id em files.
+    // Mantemos compatibilidade sem quebrar inicialização do backend.
+    logger.warn('getFilesByVehicle chamado, mas files.vehicle_id não existe no schema atual', { vehicleId });
+    return [] as FileWithUploader[];
   }
 
-  static async getFilesByFuelEntry(fuelEntryId: string) {
-    return prisma.file.findMany({
-      where: { fuelEntryId },
-      include: {
-        uploader: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+  static async getFilesByFuelEntry(fuelEntryId: string): Promise<FileWithUploader[]> {
+    // O schema atual não possui coluna fuel_entry_id em files.
+    // Mantemos compatibilidade sem quebrar inicialização do backend.
+    logger.warn('getFilesByFuelEntry chamado, mas files.fuel_entry_id não existe no schema atual', { fuelEntryId });
+    return [] as FileWithUploader[];
   }
 
   /** Comprovantes de pagamento de uma renovação de assinatura (Gestão de Assinaturas) */

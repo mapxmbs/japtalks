@@ -4,6 +4,7 @@
 
 - Existem arquivos **`.sql` soltos** aqui (legado), além de documentação em `prisma/*.md` e scripts em `prisma/_archive/`.
 - O **Prisma Migrate** espera subpastas nomeadas com timestamp, cada uma com `migration.sql` (ex.: `20250301120000_exemplo/migration.sql`).
+- **JapStation — convites ao módulo:** as rotas `/api/japstation/team/access*` usam **`AppAccess`** e **`User`** já presentes no schema; não acrescentam tabelas novas. Ver [`../JAPSTATION_MIGRATION.md`](../JAPSTATION_MIGRATION.md).
 
 ## O que fazer ao desenvolver
 
@@ -12,6 +13,8 @@
 3. Antes de deploy, rodar **`npx prisma migrate status`** e **`npx prisma validate`**.
 
 Os `.sql` antigos desta pasta podem ser referência histórica; alinhar com o time se ainda precisam ser aplicados manualmente em algum ambiente.
+
+**JapReceive / GoTo:** script versionado em [`../sql/jap_receive_goto_call_events.sql`](../sql/jap_receive_goto_call_events.sql) para criar `public.jap_receive_goto_call_events` quando o banco ainda não tiver a tabela.
 
 ## Migração falha ou histórico só no banco
 

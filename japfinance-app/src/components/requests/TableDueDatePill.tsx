@@ -66,7 +66,7 @@ export const TableDueDatePill = ({ date, status, installments, paymentMethod }: 
 
   return (
     <div className="inline-flex flex-col items-start">
-      <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${style}`}>
+      <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-sm font-semibold uppercase tracking-wide ${style}`}>
         {label}
       </span>
     </div>

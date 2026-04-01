@@ -19,7 +19,7 @@ const BORDER_BY_TONE: Record<string, string> = {
   warning: 'border-l-warning-500',
   error: 'border-l-error-500',
   info: 'border-l-info-500',
-  neutral: 'border-l-zinc-400',
+  neutral: 'border-l-japhub-gray-medium',
 };
 
 export function CollapsibleRequestCard({
@@ -79,19 +79,19 @@ export function CollapsibleRequestCard({
         )}
         aria-expanded={expanded}
       >
-        <StatusBadge value={displayStatus} size="sm" />
+        <StatusBadge value={displayStatus} size="md" />
 
         <div className="min-w-0">
           <span
             className={clsx(
-              'block text-sm font-semibold truncate leading-snug',
+              'block truncate leading-snug font-sans text-sm font-semibold',
               DesignTokens.japhub.text.primary,
             )}
             title={itemName}
           >
             {itemName}
           </span>
-          <span className="block font-mono text-[11px] text-zinc-400 leading-tight mt-0.5">
+          <span className="block font-sans tabular-nums text-sm text-japhub-gray-medium/70 leading-tight mt-0.5">
             #{request.id.slice(-6).toUpperCase()}
           </span>
         </div>
@@ -100,7 +100,7 @@ export function CollapsibleRequestCard({
           <span
             className={clsx(
               'hidden sm:inline-flex items-center truncate max-w-[160px]',
-              'rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium',
+              'rounded-md bg-japhub-gray-light px-2 py-0.5 text-sm font-medium',
               DesignTokens.japhub.text.secondary,
             )}
             title={supplierName}
@@ -114,7 +114,7 @@ export function CollapsibleRequestCard({
         {dateFormatted ? (
           <span
             className={clsx(
-              'hidden md:inline-flex items-center gap-1.5 text-xs tabular-nums font-medium flex-shrink-0',
+              'hidden md:inline-flex items-center gap-1.5 text-sm tabular-nums font-medium flex-shrink-0',
               isPaid
                 ? 'text-success-700'
                 : isOverdue
@@ -123,9 +123,9 @@ export function CollapsibleRequestCard({
             )}
           >
             {isPaid ? (
-              <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2} />
+              <CheckCircle2 className="h-3 w-3" strokeWidth={2} />
             ) : (
-              <Calendar className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <Calendar className="h-3 w-3" strokeWidth={1.5} />
             )}
             {isPaid ? `Pago ${dateFormatted}` : dateFormatted}
           </span>
@@ -134,18 +134,13 @@ export function CollapsibleRequestCard({
         )}
 
         <div className="flex items-center gap-3 flex-shrink-0">
-          <span
-            className={clsx(
-              'text-base font-bold tabular-nums tracking-tight',
-              DesignTokens.japhub.text.primary,
-            )}
-          >
+          <span className={clsx('text-base font-bold tabular-nums tracking-tight', DesignTokens.japhub.text.primary)}>
             {formatCurrencyBRL(amount)}
           </span>
           <ChevronDown
             className={clsx(
               'h-4 w-4 flex-shrink-0 transition-transform duration-200',
-              expanded ? 'rotate-180 text-japhub-gray-dark' : 'text-zinc-400',
+              expanded ? 'rotate-180 text-japhub-gray-dark' : 'text-japhub-gray-medium/70',
             )}
             strokeWidth={2}
           />
@@ -153,7 +148,7 @@ export function CollapsibleRequestCard({
       </button>
 
       {expanded && (
-        <div className="border-t border-zinc-200 bg-japhub-gray-light/30">
+        <div className="border-t border-japhub-gray-light bg-japhub-gray-light/30">
           {children}
         </div>
       )}

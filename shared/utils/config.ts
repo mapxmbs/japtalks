@@ -63,11 +63,21 @@ const getDefaultApiBase = (): string => {
     origin.startsWith('http://10.') ||
     origin.startsWith('http://172.');
 
-  // Quando acessando pelo proxy (5175) ou auth direto (5177), API na mesma origem
+  // Apps Vite locais: mesma origem + /api (proxy no vite.config → backend 3001)
   if (isBrowser && origin) {
     try {
       const url = new URL(origin);
-      if (url.port === '5175' || url.port === '5177' || url.port === '5179') return `${origin}/api`;
+      if (
+        url.port === '5175' ||
+        url.port === '5176' ||
+        url.port === '5177' ||
+        url.port === '5178' ||
+        url.port === '5179' ||
+        url.port === '5173' ||
+        url.port === '5174'
+      ) {
+        return `${origin}/api`;
+      }
     } catch (_) {}
   }
 
@@ -95,13 +105,6 @@ const getServiceUrl = (
 
   if (typeof window !== 'undefined') {
     const origin = window.location.origin || '';
-    try {
-      if (new URL(origin).port === '5177') return origin;
-    } catch (_) {}
-  }
-
-  if (typeof window !== 'undefined') {
-    const origin = window.location.origin || '';
     const isLocal =
       origin.includes('localhost') ||
       origin.includes('127.0.0.1') ||
@@ -118,10 +121,23 @@ const getServiceUrl = (
   return localhostFallback;
 };
 
+/** Porta do proxy único (login, /api, /japfinance, …) — ver `proxy-server.js`. */
+const LOCAL_GATEWAY_PORT = '5175';
+
+function localGatewayBaseUrl(): string {
+  if (typeof window === 'undefined') return `http://127.0.0.1:${LOCAL_GATEWAY_PORT}`;
+  try {
+    const { protocol, hostname } = new URL(window.location.origin);
+    return `${protocol}//${hostname}:${LOCAL_GATEWAY_PORT}`.replace(/\/$/, '');
+  } catch {
+    return `http://127.0.0.1:${LOCAL_GATEWAY_PORT}`;
+  }
+}
+
 /**
  * Base URL do auth-app em tempo de execução.
- * No proxy unificado (porta 5175) deve ser a mesma origem — senão redirecionamentos apontam para 5177
- * sem o proxy e o browser mostra "Error occurred while trying to proxy".
+ * No proxy (5175) = mesma origem. Auth direto (5177) = mesma origem.
+ * Nos outros apps locais (JAPFinance 5176, etc.) login/apps apontam para o gateway 5175.
  */
 export function resolveAuthBaseUrl(): string {
   const env = getEnvVar('VITE_AUTH_URL', 'REACT_APP_AUTH_URL', '');
@@ -129,8 +145,15 @@ export function resolveAuthBaseUrl(): string {
   if (typeof window !== 'undefined') {
     try {
       const port = new URL(window.location.origin).port;
-      if (port === '5175' || port === '5177') {
+      if (port === LOCAL_GATEWAY_PORT) {
         return `${window.location.protocol}//${window.location.host}`.replace(/\/$/, '');
+      }
+      if (port === '5177') {
+        return `${window.location.protocol}//${window.location.host}`.replace(/\/$/, '');
+      }
+      const useGateway = ['5173', '5174', '5176', '5178', '5179', '3000'].includes(port);
+      if (useGateway) {
+        return localGatewayBaseUrl();
       }
     } catch (_) {
       /* ignore */
@@ -144,7 +167,7 @@ export function resolveAuthBaseUrl(): string {
       origin.startsWith('http://172.');
     if (!isLocal) return 'https://japhub-authapp.vercel.app';
   }
-  return 'http://localhost:5177';
+  return `http://127.0.0.1:${LOCAL_GATEWAY_PORT}`;
 }
 
 /**
@@ -221,18 +244,27 @@ export const APP_CONFIG = {
   DASHBOARD_URL: getServiceUrl(
     'VITE_DASHBOARD_URL',
     'REACT_APP_DASHBOARD_URL',
-    'http://localhost:5173',
+    'http://127.0.0.1:5175/dashboard',
     'https://dashboard-app-kappa-six.vercel.app'
   ),
   SUBMISSION_URL: getServiceUrl(
     'VITE_SUBMISSION_URL',
     'REACT_APP_SUBMISSION_URL',
-    'http://localhost:5174/submission',
+    'http://127.0.0.1:5175/submission',
     'https://submission-app-three.vercel.app'
   ),
-  JAPFINANCE_URL: getEnvVar('VITE_JAPFINANCE_URL', 'REACT_APP_JAPFINANCE_URL', 'http://localhost:5176'),
-  VEHICLE_URL: getEnvVar('VITE_VEHICLE_URL', 'REACT_APP_VEHICLE_URL', 'http://localhost:5178'),
-  JAPSTATION_URL: getServiceUrl('VITE_JAPSTATION_URL', 'REACT_APP_JAPSTATION_URL', 'http://localhost:5179/japstation', 'https://japstation-app.vercel.app'),
+  JAPFINANCE_URL: getEnvVar(
+    'VITE_JAPFINANCE_URL',
+    'REACT_APP_JAPFINANCE_URL',
+    'http://127.0.0.1:5175/japfinance/',
+  ),
+  VEHICLE_URL: getEnvVar('VITE_VEHICLE_URL', 'REACT_APP_VEHICLE_URL', 'http://127.0.0.1:5175/japfleet/'),
+  JAPSTATION_URL: getServiceUrl(
+    'VITE_JAPSTATION_URL',
+    'REACT_APP_JAPSTATION_URL',
+    'http://127.0.0.1:5175/japstation',
+    'https://japstation-app.vercel.app',
+  ),
 
   // Ambiente
   ENVIRONMENT: detectEnv(),

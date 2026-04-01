@@ -88,10 +88,10 @@ export const PaymentRequestHistoryModal = ({
     <OverlayModal isOpen={isOpen} onClose={onClose} title="Histórico da Solicitação">
       <div className="space-y-6">
         {/* Informações da solicitação */}
-        <div className="rounded-xl border border-neutral-200 bg-white p-4">
+        <div className="rounded-xl border border-japhub-gray-light bg-white p-4">
           <div className="flex items-start justify-between">
             <div>
-              <h3 className="text-lg font-semibold text-japhub-text mb-1">
+              <h3 className="text-xl font-semibold text-japhub-text mb-1">
                 {request.expenseType || request.itemCategory || request.item || 'Solicitação'}
               </h3>
               <p className="text-sm text-japhub-gray-medium">
@@ -104,19 +104,19 @@ export const PaymentRequestHistoryModal = ({
 
         {/* Histórico */}
         {isLoading ? (
-          <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-8 text-center">
+          <div className="rounded-xl border border-japhub-gray-light bg-japhub-gray-light p-8 text-center">
             <Clock className="h-12 w-12 text-japhub-gray-medium mx-auto mb-3 animate-pulse" />
             <p className="text-sm text-japhub-gray-medium">
               Carregando histórico...
             </p>
           </div>
         ) : history.length === 0 ? (
-          <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-8 text-center">
+          <div className="rounded-xl border border-japhub-gray-light bg-japhub-gray-light p-8 text-center">
             <Clock className="h-12 w-12 text-japhub-gray-medium mx-auto mb-3" />
             <p className="text-sm font-medium text-japhub-gray-medium mb-1">
               Nenhum histórico disponível
             </p>
-            <p className="text-xs text-japhub-gray-medium">
+            <p className="text-sm text-japhub-gray-medium">
               Esta solicitação ainda não teve alterações de status registradas.
             </p>
           </div>
@@ -133,11 +133,11 @@ export const PaymentRequestHistoryModal = ({
               {history.map((entry, index) => (
                 <div
                   key={entry.id || index}
-                  className="relative rounded-xl border border-neutral-200 bg-white p-4 shadow-sm hover:shadow-md transition-shadow"
+                  className="relative rounded-xl border border-japhub-gray-light bg-white p-4 shadow-sm hover:shadow-md transition-shadow"
                 >
                   {/* Linha conectora (exceto no último item) */}
                   {index < history.length - 1 && (
-                    <div className="absolute left-8 top-16 bottom-[-12px] w-0.5 bg-neutral-200 z-0" />
+                    <div className="absolute left-8 top-16 bottom-[-12px] w-0.5 bg-japhub-gray-light z-0" />
                   )}
 
                   <div className="flex items-start gap-4">
@@ -165,7 +165,7 @@ export const PaymentRequestHistoryModal = ({
 
                       {/* Notas */}
                       {entry.notes && (
-                        <div className="mb-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+                        <div className="mb-3 rounded-lg border border-japhub-gray-light bg-japhub-gray-light p-3">
                           <p className="text-sm text-japhub-text whitespace-pre-wrap">
                             {entry.notes}
                           </p>
@@ -173,7 +173,7 @@ export const PaymentRequestHistoryModal = ({
                       )}
 
                       {/* Informações do usuário e data */}
-                      <div className="flex items-center gap-3 text-xs text-japhub-gray-medium">
+                      <div className="flex items-center gap-3 text-sm text-japhub-gray-medium">
                         <div className="flex items-center gap-1.5">
                           <User className="h-3.5 w-3.5" />
                           <span className="font-medium">

@@ -5,6 +5,7 @@ import { useNotifications } from '../../hooks/useNotifications';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useNavigate } from 'react-router-dom';
+import { DesignTokens } from '@japhub/shared';
 
 interface NotificationCardProps {
   isOpen: boolean;
@@ -75,10 +76,10 @@ const NotificationItem = memo<NotificationItemProps>(({ notification, onMarkAsRe
               <span className="flex-shrink-0 h-2 w-2 rounded-full bg-info-600" />
             )}
           </div>
-          <p className="text-xs text-japhub-gray-medium mt-1 line-clamp-2">
+          <p className="text-sm text-japhub-gray-medium mt-1 line-clamp-2">
             {notification.message}
           </p>
-          <p className="text-[10px] text-japhub-gray-medium mt-2">
+          <p className="text-sm text-japhub-gray-medium mt-2">
             {formattedDate}
           </p>
         </div>
@@ -295,7 +296,8 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
       <div
         ref={cardRef}
         className={clsx(
-          'fixed z-50 w-[90vw] sm:w-96 max-w-md',
+          'fixed w-[90vw] sm:w-96 max-w-md',
+          DesignTokens.layer.dropdown,
           'bg-white rounded-xl shadow-2xl border border-neutral-200',
           'animate-fade-in',
           'overflow-hidden',
@@ -315,7 +317,7 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
             <div>
               <h3 className="text-base font-semibold text-japhub-text">Notificações</h3>
               {unreadCount > 0 && (
-                <p className="text-xs text-japhub-gray-medium">{unreadCount} não lidas</p>
+                <p className="text-sm text-japhub-gray-medium">{unreadCount} não lidas</p>
               )}
             </div>
           </div>
@@ -358,10 +360,10 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
               ))}
               {displayedCount < notifications.length && (
                 <div className="p-4 text-center">
-                  <p className="text-xs text-japhub-gray-medium">
+                  <p className="text-sm text-japhub-gray-medium">
                     Mostrando {displayedCount} de {notifications.length} notificações
                   </p>
-                  <p className="text-[10px] text-japhub-gray-medium mt-1">
+                  <p className="text-sm text-japhub-gray-medium mt-1">
                     Role para ver mais
                   </p>
                 </div>
@@ -375,7 +377,7 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
         <div className="px-5 py-3 border-t border-neutral-200 bg-japhub-gray-light/30">
             <button
               onClick={handleMarkAllAsRead}
-              className="w-full flex items-center justify-center gap-2 text-xs font-medium text-japhub-text hover:text-japhub-text transition-colors"
+              className="w-full flex items-center justify-center gap-2 text-sm font-medium text-japhub-text hover:text-japhub-text transition-colors"
             >
               <CheckCheck className="h-4 w-4" />
               Marcar todas como lidas

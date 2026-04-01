@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
-import { FileSpreadsheet, Table2, Filter } from 'lucide-react';
-import { Button } from '../../../components/ui/Button';
+import { useCallback, useEffect, useState, useMemo } from 'react';
+import { FileSpreadsheet, Table2 } from 'lucide-react';
+import clsx from 'clsx';
+import { PageToolbar, DesignTokens } from '@japhub/shared';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { japBudgetApi, type BudgetLineItem } from '../../../services/japBudgetApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
-import { DesignTokens } from '@japhub/shared';
-import clsx from 'clsx';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { jappayToolbarIconClass } from '../../jappay/jappayUi';
+import { LoadingView } from '../../../components/ui/LoadingView';
 
 export const BudgetLinesPage = () => {
   const [lines, setLines] = useState<BudgetLineItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
   const [year] = useState(new Date().getFullYear());
   const [month] = useState(new Date().getMonth() + 1);
 
@@ -32,75 +35,113 @@ export const BudgetLinesPage = () => {
     fetchLines();
   }, [fetchLines]);
 
-  return (
-    <div className="space-y-6">
-      <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-md flex flex-wrap items-center gap-4">
-        <Button variant="secondary" size="sm">
-          <Filter className="h-4 w-4 mr-2" />
-          Filtros
-        </Button>
-        <Button variant="primary" size="sm" onClick={() => toast('Exportação disponível quando o backend estiver ativo.')}>
-          <FileSpreadsheet className="h-4 w-4 mr-2" />
-          Exportar Excel / PDF
-        </Button>
-      </section>
+  const filtered = useMemo(() => {
+    if (!searchTerm) return lines;
+    const q = searchTerm.toLowerCase();
+    return lines.filter(
+      (r) =>
+        r.itemNome.toLowerCase().includes(q) ||
+        r.codigoCentroCusto.toLowerCase().includes(q) ||
+        r.categoria.toLowerCase().includes(q),
+    );
+  }, [lines, searchTerm]);
 
+  const handleExport = useCallback(() => {
+    if (!filtered.length) {
+      toast('Nenhum dado para exportar.');
+      return;
+    }
+    const statusLabel = (s: BudgetLineItem['status']) =>
+      s === 'estouro' ? 'Estourado' : s === 'atencao' ? 'Atenção' : 'OK';
+    const header = [
+      'Item',
+      'Código CC',
+      'Categoria',
+      'Orçado acum.',
+      'Realizado acum.',
+      'Saldo',
+      '% utilizado',
+      'Status',
+    ];
+    const rows = filtered.map((r) => [
+      r.itemNome ?? '',
+      r.codigoCentroCusto ?? '',
+      r.categoria ?? '',
+      String(r.orcadoAcumulado ?? 0),
+      String(r.realizadoAcumulado ?? 0),
+      String(r.saldo ?? 0),
+      String(r.pctConsumido ?? 0),
+      statusLabel(r.status),
+    ]);
+    const csv = [header, ...rows].map((row) => row.join(';')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'linhas-orcamentarias.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Arquivo exportado com sucesso!');
+  }, [filtered]);
+
+  return (
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          onSearchChange={setSearchTerm}
+          searchValue={searchTerm}
+          searchPlaceholder="Buscar item, centro de custo, categoria..."
+          rightActions={
+            <button
+              type="button"
+              onClick={handleExport}
+              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+              title="Exportar Excel / PDF"
+            >
+              <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
+              <span className="hidden sm:inline">Exportar</span>
+            </button>
+          }
+        />
+      }
+    >
       {isLoading ? (
-        <div className="rounded-2xl border border-zinc-200 bg-white overflow-hidden shadow-md">
-          <div className="animate-pulse h-64 bg-japhub-gray-light" />
-        </div>
-      ) : lines.length === 0 ? (
+        <LoadingView inline />
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={Table2}
-          title="Nenhuma linha de orçamento"
-          description="Importe a planilha de orçamento ou aguarde o backend popular os dados. Filtros por categoria e status (dentro / atenção / estourado) estarão disponíveis."
+          title={searchTerm ? 'Nenhum resultado' : 'Nenhuma linha de orçamento'}
+          description={searchTerm ? `Nenhum item corresponde a "${searchTerm}".` : 'Importe a planilha de orçamento ou aguarde o backend popular os dados.'}
         />
       ) : (
-        <div className="rounded-2xl border border-zinc-200 bg-white overflow-hidden shadow-md">
+        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-japhub-gray-light border-b border-zinc-200">
+              <thead className="bg-japhub-gray-light/60 border-b border-japhub-gray-medium/12">
                 <tr>
-                  <th className={clsx(DesignTokens.typography.label, '!font-semibold !text-japhub-text', 'text-left p-4')}>
-                    Item
-                  </th>
-                  <th className={clsx(DesignTokens.typography.label, '!font-semibold !text-japhub-text', 'text-left p-4')}>
-                    Código CC
-                  </th>
-                  <th className={clsx(DesignTokens.typography.label, '!font-semibold !text-japhub-text', 'text-left p-4')}>
-                    Categoria
-                  </th>
-                  <th className={clsx(DesignTokens.typography.label, '!font-semibold !text-japhub-text', 'text-right p-4')}>
-                    Orçado acum.
-                  </th>
-                  <th className={clsx(DesignTokens.typography.label, '!font-semibold !text-japhub-text', 'text-right p-4')}>
-                    Realizado acum.
-                  </th>
-                  <th className={clsx(DesignTokens.typography.label, '!font-semibold !text-japhub-text', 'text-right p-4')}>
-                    Saldo
-                  </th>
-                  <th className={clsx(DesignTokens.typography.label, '!font-semibold !text-japhub-text', 'text-right p-4')}>
-                    %
-                  </th>
-                  <th className={clsx(DesignTokens.typography.label, '!font-semibold !text-japhub-text', 'text-center p-4')}>
-                    Status
-                  </th>
+                  {['Item', 'Código CC', 'Categoria'].map((h) => (
+                    <th key={h} className="text-left p-3 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
+                  ))}
+                  {['Orçado acum.', 'Realizado acum.', 'Saldo', '%'].map((h) => (
+                    <th key={h} className="text-right p-3 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
+                  ))}
+                  <th className="text-center p-3 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">Status</th>
                 </tr>
               </thead>
               <tbody>
-                {lines.map((row, i) => (
-                  <tr key={row.itemNome + i} className="border-b border-zinc-100 hover:bg-zinc-50/50">
-                    <td className="p-4 text-japhub-text">{row.itemNome}</td>
-                    <td className="p-4 text-japhub-gray-medium">{row.codigoCentroCusto}</td>
-                    <td className="p-4 text-japhub-gray-medium">{row.categoria}</td>
-                    <td className="p-4 text-right font-medium text-japhub-text">{formatCurrencyBRL(row.orcadoAcumulado)}</td>
-                    <td className="p-4 text-right font-medium text-japhub-text">{formatCurrencyBRL(row.realizadoAcumulado)}</td>
-                    <td className="p-4 text-right font-medium text-japhub-text">{formatCurrencyBRL(row.saldo)}</td>
-                    <td className="p-4 text-right text-japhub-gray-medium">{row.pctConsumido.toFixed(1)}%</td>
-                    <td className="p-4 text-center">
-                      <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
-                        row.status === 'estouro' ? 'bg-red-100 text-red-800' :
-                        row.status === 'atencao' ? 'bg-amber-100 text-amber-800' : 'bg-zinc-100 text-japhub-text'
+                {filtered.map((row, i) => (
+                  <tr key={row.itemNome + i} className="border-b border-japhub-gray-medium/8 hover:bg-japhub-gray-light/20 transition-colors">
+                    <td className="max-w-[240px] truncate p-3 text-japhub-gray-dark" title={row.itemNome}>{row.itemNome}</td>
+                    <td className="max-w-[240px] truncate p-3 text-japhub-gray-medium" title={row.codigoCentroCusto}>{row.codigoCentroCusto}</td>
+                    <td className="max-w-[240px] truncate p-3 text-japhub-gray-medium" title={row.categoria}>{row.categoria}</td>
+                    <td className="p-3 text-right font-medium tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(row.orcadoAcumulado)}</td>
+                    <td className="p-3 text-right font-medium tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(row.realizadoAcumulado)}</td>
+                    <td className="p-3 text-right font-medium tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(row.saldo)}</td>
+                    <td className="p-3 text-right tabular-nums text-japhub-gray-medium">{row.pctConsumido.toFixed(1)}%</td>
+                    <td className="p-3 text-center">
+                      <span className={`inline-flex px-2 py-0.5 rounded-md text-sm font-medium ${
+                        row.status === 'estouro' ? 'bg-red-50 text-red-700' :
+                        row.status === 'atencao' ? 'bg-amber-50 text-amber-700' : 'bg-japhub-gray-light text-japhub-gray-dark'
                       }`}>
                         {row.status === 'estouro' ? 'Estourado' : row.status === 'atencao' ? 'Atenção' : 'OK'}
                       </span>
@@ -112,6 +153,6 @@ export const BudgetLinesPage = () => {
           </div>
         </div>
       )}
-    </div>
+    </JappayPageScaffold>
   );
 };

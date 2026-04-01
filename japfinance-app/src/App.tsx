@@ -26,6 +26,9 @@ const BudgetTopItemsPage = lazy(() => import('./modules/cost-centers/pages/Budge
 const BudgetPaymentsPage = lazy(() => import('./modules/cost-centers/pages/BudgetPaymentsPage').then(m => ({ default: m.BudgetPaymentsPage })));
 const BudgetAlertsPage = lazy(() => import('./modules/cost-centers/pages/BudgetAlertsPage').then(m => ({ default: m.BudgetAlertsPage })));
 const BudgetImportPage = lazy(() => import('./modules/cost-centers/pages/BudgetImportPage').then(m => ({ default: m.BudgetImportPage })));
+const JapReceiveLandingPage = lazy(() => import('./modules/japreceive/pages/JapReceiveLandingPage').then(m => ({ default: m.JapReceiveLandingPage })));
+const JapReceiveUserPage = lazy(() => import('./modules/japreceive/pages/JapReceiveUserPage').then(m => ({ default: m.JapReceiveUserPage })));
+const JapReceiveViewAsGuard = lazy(() => import('./modules/japreceive/pages/JapReceiveRedirect').then(m => ({ default: m.JapReceiveViewAsGuard })));
 
 function useHighContrastSync() {
   useEffect(() => {
@@ -218,6 +221,28 @@ const App = () => {
                         }
                       />
                       
+                      <Route
+                        path="/japreceive/user/:userId"
+                        element={
+                          <ModulePermissionGuard requireAccess moduleName="japreceive">
+                            <JapReceiveViewAsGuard>
+                              <JapReceiveUserPage />
+                            </JapReceiveViewAsGuard>
+                          </ModulePermissionGuard>
+                        }
+                      />
+                      <Route
+                        path="/japreceive"
+                        element={
+                          <ModulePermissionGuard requireAccess moduleName="japreceive">
+                            <JapReceiveLandingPage />
+                          </ModulePermissionGuard>
+                        }
+                      />
+                      <Route path="/japreceive/admin" element={<Navigate to="/japreceive" replace />} />
+                      <Route path="/japreceive/user" element={<Navigate to="/japreceive" replace />} />
+                      <Route path="/japreceive/user/me" element={<Navigate to="/japreceive" replace />} />
+
                       <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
                   </Suspense>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { redirectTo, DesignTokens } from '@japhub/shared';
@@ -15,14 +15,19 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   requiredRole,
 }) => {
   const { isAuthenticated, isLoading, user } = useAuth();
-  useLocation();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      redirectTo.loginWithRedirect(window.location.href);
+    }
+  }, [isAuthenticated, isLoading, location.key]);
 
   if (isLoading) {
     return <TransitionOverlay />;
   }
 
   if (!isAuthenticated) {
-    redirectTo.loginWithRedirect(window.location.href);
     return <TransitionOverlay />;
   }
 

@@ -283,7 +283,7 @@ export const SubscriptionFormModal = ({
                 required={!isUSD}
                 min={0.01}
               />
-              <p className="text-xs text-zinc-500 mt-1">
+              <p className="text-sm text-zinc-500 mt-1">
                 Valor mensal da assinatura em reais
               </p>
             </div>
@@ -304,7 +304,7 @@ export const SubscriptionFormModal = ({
                   className="w-full px-4 py-2 border border-zinc-300 rounded-lg focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus:border-transparent"
                   min={0.01}
                 />
-                <p className="text-xs text-zinc-500 mt-1">
+                <p className="text-sm text-zinc-500 mt-1">
                   Valor mensal da assinatura em dólares
                 </p>
               </div>
@@ -339,7 +339,7 @@ export const SubscriptionFormModal = ({
                     {exchangeRateLoading ? '...' : 'Atualizar'}
                   </button>
                 </div>
-                <p className="text-xs text-zinc-500 mt-1">
+                <p className="text-sm text-zinc-500 mt-1">
                   {exchangeRateFetchedAt
                     ? `Cotação em tempo real (atualizada em ${new Date(exchangeRateFetchedAt).toLocaleString('pt-BR')}). Você pode editar manualmente.`
                     : 'Cotação do dólar (preenchida automaticamente ou atualize).'}
@@ -360,7 +360,7 @@ export const SubscriptionFormModal = ({
               onChange={(e) => setStartDate(e.target.value)}
               className="w-full px-4 py-2 border border-zinc-300 rounded-lg focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus:border-transparent"
             />
-            <p className="text-xs text-zinc-500 mt-1">
+            <p className="text-sm text-zinc-500 mt-1">
               Data em que a assinatura foi iniciada
             </p>
           </div>
@@ -378,7 +378,7 @@ export const SubscriptionFormModal = ({
               rows={3}
               className="w-full px-4 py-2 border border-zinc-300 rounded-lg focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus:border-transparent resize-none"
             />
-            <p className="text-xs text-zinc-500 mt-1">
+            <p className="text-sm text-zinc-500 mt-1">
               Detalhe o propósito e como esta assinatura será utilizada
             </p>
           </div>
@@ -404,7 +404,7 @@ export const SubscriptionFormModal = ({
               className="w-full px-4 py-2 border border-zinc-300 rounded-lg focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus:border-transparent"
               required
             />
-            <p className="text-xs text-zinc-500 mt-1">
+            <p className="text-sm text-zinc-500 mt-1">
               Dia do mês em que a cobrança é feita (1 a 31)
             </p>
           </div>
@@ -428,7 +428,7 @@ export const SubscriptionFormModal = ({
                 </option>
               ))}
             </select>
-            <p className="text-xs text-zinc-500 mt-1">
+            <p className="text-sm text-zinc-500 mt-1">
               Setor responsável por esta assinatura
             </p>
           </div>
@@ -446,11 +446,11 @@ export const SubscriptionFormModal = ({
                 onChange={(e) => setComprovanteFile(e.target.files?.[0] ?? null)}
                 className="w-full px-4 py-2 border border-zinc-300 rounded-lg focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus:border-transparent text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
               />
-              <p className="text-xs text-zinc-500 mt-1">
+              <p className="text-sm text-zinc-500 mt-1">
                 PDF, imagem ou documento (máx. 10 MB). Comprovante da assinatura/contrato.
               </p>
               {comprovanteFile && (
-                <p className="text-xs text-green-600 mt-1">
+                <p className="text-sm text-green-600 mt-1">
                   Arquivo selecionado: {comprovanteFile.name}
                 </p>
               )}

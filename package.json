@@ -4,7 +4,8 @@
   "description": "Plataforma Digital Interna da Japurá Pneus",
   "main": "index.js",
   "scripts": {
-    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:sistema_admin\"",
+    "dev": "npm run dev:gateway",
+    "dev:backend-admin": "concurrently \"npm run dev:backend\" \"npm run dev:sistema_admin\"",
     "dev:login-and-admin": "concurrently -n backend,admin,auth \"npm run dev:backend\" \"npm run dev:sistema_admin\" \"npm run dev:auth\"",
     "dev:auth": "cd auth-app && npm run dev",
     "dev:with-dashboard": "concurrently -n backend,admin,dashboard \"npm run dev:backend\" \"npm run dev:sistema_admin\" \"npm run dev:dashboard\"",
@@ -15,6 +16,8 @@
     "dev:unified": "powershell -ExecutionPolicy Bypass -File ./start-unified.ps1",
     "dev:proxy": "node proxy-server.js",
     "dev:gateway": "node scripts/kill-dev-ports.js && concurrently -n backend,auth,japfinance,proxy -c blue,magenta,green,yellow \"npm run dev:backend\" \"npm run dev:auth\" \"cd japfinance-app && npm run dev\" \"node scripts/wait-for-backend.js && node proxy-server.js\"",
+    "dev:hub": "node scripts/kill-dev-ports.js && concurrently -n backend,admin,auth,japfinance,proxy -c blue,cyan,magenta,green,yellow \"npm run dev:backend\" \"npm run dev:sistema_admin\" \"npm run dev:auth\" \"cd japfinance-app && npm run dev\" \"node scripts/wait-for-backend.js && node proxy-server.js\"",
+    "dev:japhub": "node scripts/kill-dev-ports.js && concurrently -n backend,admin,auth,dashboard,submission,japfinance,japfleet,japstation,proxy -c blue,cyan,magenta,green,white,yellow,red,gray,bgBlue \"npm run dev:backend\" \"npm run dev:sistema_admin\" \"npm run dev:auth\" \"cd dashboard-app && npm run dev\" \"cd submission-app && npm run dev\" \"cd japfinance-app && npm run dev\" \"cd japfleet && npm run dev\" \"cd japstation-app && npm run dev\" \"node scripts/wait-for-backend.js && node proxy-server.js\"",
     "dev:japstation": "node scripts/kill-dev-ports.js && concurrently -n backend,auth,japstation,proxy -c blue,magenta,white,yellow \"npm run dev:backend\" \"npm run dev:auth\" \"cd japstation-app && npm run dev\" \"node scripts/wait-for-backend.js && node proxy-server.js\"",
     "build": "npm run build:sistema_admin && npm run build:backend",
     "build:all": "npm run build:shared && npm run build:backend && npm run build:sistema_admin && npm run build:dashboard && npm run build:submission && npm run build:auth && npm run build:japfinance",
@@ -67,7 +70,9 @@
     "esbuild": "^0.25.0",
     "dompurify": "^3.3.2",
     "webpack": "^5.104.1",
-    "webpack-dev-server": "^5.2.2",
+    "react-scripts": {
+      "webpack-dev-server": "4.15.2"
+    },
     "serialize-javascript": "^7.0.5",
     "postcss": "^8.4.49",
     "@tootallnate/once": "^3.0.1"

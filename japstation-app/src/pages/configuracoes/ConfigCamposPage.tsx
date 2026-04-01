@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Plus, Trash2, ArrowDownAZ, Shield } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -8,9 +8,9 @@ import { PageToolbar } from '@/components/layout/PageToolbar';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useConfig } from '@/context/ConfigContext';
-import { buildMockProjects } from '@/data/mockProjetos';
 import type { MockCustomField, CustomFieldScope, MemberRoleKey } from '@/data/mockConfiguracoes';
-import { MOCK_ROLES } from '@/data/mockConfiguracoes';
+import { projetosService } from '@/services/projetos.service';
+import { JAPSTATION_ROLES } from '@/data/mockConfiguracoes';
 import clsx from 'clsx';
 
 const CAMPO_FILTERS = [
@@ -73,7 +73,14 @@ export function ConfigCamposPage() {
     );
   }, [user]);
 
-  const projectOptions = buildMockProjects().filter((p) => !(p as { arquivado?: boolean }).arquivado);
+  const [projectOptions, setProjectOptions] = useState<{ id: string; nome: string; codigoInterno?: string }[]>([]);
+  useEffect(() => {
+    projetosService.listar().then((res) => {
+      if (res.data?.success && Array.isArray(res.data.data)) {
+        setProjectOptions(res.data.data.filter((p: any) => !p.arquivado));
+      }
+    }).catch(() => {});
+  }, []);
 
   if (!canAccessCampos) {
     return <Navigate to="/configuracoes" replace />;
@@ -208,9 +215,9 @@ export function ConfigCamposPage() {
                   <td className={`py-3 px-4 ${DesignTokens.text.secondary}`}>{f.required ? 'Sim' : 'Não'}</td>
                   <td className={`py-3 px-4 ${DesignTokens.text.secondary}`}>{scopeLabel(f)}</td>
                   <td className={`py-3 px-4 ${DesignTokens.text.secondary}`}>
-                    <span className={DesignTokens.typography.bodySmall}>{f.canView.map((r) => MOCK_ROLES.find((x) => x.key === r)?.name ?? r).join(', ')}</span>
+                    <span className={DesignTokens.typography.bodySmall}>{f.canView.map((r) => JAPSTATION_ROLES.find((x) => x.key === r)?.name ?? r).join(', ')}</span>
                     <span className="text-zinc-400"> / </span>
-                    <span className={DesignTokens.typography.bodySmall}>{f.canEdit.map((r) => MOCK_ROLES.find((x) => x.key === r)?.name ?? r).join(', ')}</span>
+                    <span className={DesignTokens.typography.bodySmall}>{f.canEdit.map((r) => JAPSTATION_ROLES.find((x) => x.key === r)?.name ?? r).join(', ')}</span>
                   </td>
                   <td className="py-3 px-4 text-right">
                     <button
@@ -309,7 +316,7 @@ export function ConfigCamposPage() {
             <div>
               <label className={clsx('block', DesignTokens.typography.label)}>{`Quem pode ver`}</label>
               <div className="mt-2 flex flex-wrap gap-2">
-                {MOCK_ROLES.map((r) => (
+                {JAPSTATION_ROLES.map((r) => (
                   <label key={r.id} className="inline-flex items-center gap-1.5">
                     <input
                       type="checkbox"
@@ -325,7 +332,7 @@ export function ConfigCamposPage() {
             <div>
               <label className={clsx('block', DesignTokens.typography.label)}>{`Quem pode editar`}</label>
               <div className="mt-2 flex flex-wrap gap-2">
-                {MOCK_ROLES.map((r) => (
+                {JAPSTATION_ROLES.map((r) => (
                   <label key={r.id} className="inline-flex items-center gap-1.5">
                     <input
                       type="checkbox"

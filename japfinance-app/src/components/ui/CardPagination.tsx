@@ -33,7 +33,7 @@ export const CardPagination = ({
   }
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-lg border border-zinc-200 bg-white px-4 py-3">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-lg border border-japhub-gray-medium/12 bg-japhub-gray-light/40 px-4 py-2.5">
       <div className="flex items-center gap-3">
         <span className="text-sm text-japhub-gray-medium">
           Mostrando <span className="font-medium text-japhub-text">{start}-{end}</span> de{' '}
@@ -41,11 +41,11 @@ export const CardPagination = ({
         </span>
         {showLimitSelector && onLimitChange && (
           <div className="flex items-center gap-2">
-            <label className="text-xs text-japhub-gray-medium">Por página:</label>
+            <label className="text-sm text-japhub-gray-medium">Por página:</label>
             <select
               value={limit}
               onChange={(e) => onLimitChange(Number(e.target.value))}
-              className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-japhub-text focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+              className="rounded border border-japhub-gray-medium/20 bg-white px-2 py-1 text-sm text-japhub-gray-dark focus:border-japhub-gray-medium/40 focus-visible:outline-none"
             >
               <option value={10}>10</option>
               <option value={20}>20</option>
@@ -81,8 +81,8 @@ export const CardPagination = ({
                   onClick={() => onPageChange(pageNum)}
                   className={`h-8 min-w-[32px] px-2 ${
                     pageNum === page
-                      ? 'bg-info-600 text-white'
-                      : 'text-japhub-gray-medium hover:text-japhub-text'
+                      ? 'bg-japhub-gray-dark text-white'
+                      : 'text-japhub-gray-medium hover:text-japhub-gray-dark'
                   }`}
                   aria-label={`Ir para página ${pageNum}`}
                   aria-current={pageNum === page ? 'page' : undefined}
@@ -92,14 +92,13 @@ export const CardPagination = ({
               ))
             ) : (
               <>
-                {/* Primeira página */}
                 {page > 3 && (
                   <>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => onPageChange(1)}
-                      className="h-8 min-w-[32px] px-2 text-japhub-gray-medium hover:text-japhub-text"
+                      className="h-8 min-w-[32px] px-2 text-japhub-gray-medium hover:text-japhub-gray-dark"
                     >
                       1
                     </Button>
@@ -109,7 +108,6 @@ export const CardPagination = ({
                   </>
                 )}
                 
-                {/* Páginas ao redor da atual */}
                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                   let pageNum: number;
                   if (page <= 3) {
@@ -130,8 +128,8 @@ export const CardPagination = ({
                       onClick={() => onPageChange(pageNum)}
                       className={`h-8 min-w-[32px] px-2 ${
                         pageNum === page
-                          ? 'bg-info-600 text-white'
-                          : 'text-japhub-gray-medium hover:text-japhub-text'
+                          ? 'bg-japhub-gray-dark text-white'
+                          : 'text-japhub-gray-medium hover:text-japhub-gray-dark'
                       }`}
                       aria-label={`Ir para página ${pageNum}`}
                       aria-current={pageNum === page ? 'page' : undefined}
@@ -151,7 +149,7 @@ export const CardPagination = ({
                       variant="ghost"
                       size="sm"
                       onClick={() => onPageChange(totalPages)}
-                      className="h-8 min-w-[32px] px-2 text-japhub-gray-medium hover:text-japhub-text"
+                      className="h-8 min-w-[32px] px-2 text-japhub-gray-medium hover:text-japhub-gray-dark"
                     >
                       {totalPages}
                     </Button>
