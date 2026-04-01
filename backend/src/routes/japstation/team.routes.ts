@@ -167,23 +167,20 @@ router.get('/workload', async (req: AuthRequest, res: Response) => {
       prazoFilter = { gte: new Date(2028, 0, 1), lte: new Date(2028, 11, 31, 23, 59, 59, 999) };
     }
 
-    const openStatuses = ['NAO_INICIADA', 'EM_ANDAMENTO', 'EM_REVISAO', 'BLOQUEADA'] as const;
     const taskWhere: Record<string, unknown> = {
       projetoId: { in: projectIds },
       responsavelId: { in: Array.from(uniqueUsers.keys()) },
-      status: { in: [...openStatuses] },
     };
     if (prazoFilter) {
       taskWhere['OR'] = [{ prazo: prazoFilter }, { prazo: null }];
     }
     const tasks = await prisma.japTask.findMany({
       where: taskWhere,
-      select: { responsavelId: true, prioridade: true, projetoId: true },
+      select: { responsavelId: true, prioridade: true, projetoId: true, status: true },
     });
 
     const tasksByUser = new Map<string, typeof tasks>();
     const projectsByUser = new Map<string, Set<string>>();
-    const complexityByUser = new Map<string, number[]>();
 
     for (const t of tasks) {
       const uid = t.responsavelId ?? '';
@@ -191,34 +188,31 @@ router.get('/workload', async (req: AuthRequest, res: Response) => {
       tasksByUser.get(uid)!.push(t);
       if (!projectsByUser.has(uid)) projectsByUser.set(uid, new Set());
       projectsByUser.get(uid)!.add(t.projetoId);
-      let complexity = 3;
-      if (t.prioridade === 'BAIXA') complexity = 1;
-      else if (t.prioridade === 'MEDIA') complexity = 3;
-      else if (t.prioridade === 'ALTA') complexity = 5;
-      else if (t.prioridade === 'CRITICA') complexity = 7;
-      if (!complexityByUser.has(uid)) complexityByUser.set(uid, []);
-      complexityByUser.get(uid)!.push(complexity);
     }
 
     const data = Array.from(uniqueUsers.values()).map((u) => {
-      const totalTarefas = tasksByUser.get(u.userId)?.length ?? 0;
+      const userTasks = tasksByUser.get(u.userId) ?? [];
+      const totalTarefas = userTasks.length;
       const totalProjetos = projectsByUser.get(u.userId)?.size ?? 0;
-      const complexities = complexityByUser.get(u.userId) ?? [];
-      const complexidadeMedia = complexities.length > 0
-        ? complexities.reduce((a, b) => a + b, 0) / complexities.length
-        : 0;
-      let status = 'DISPONIVEL';
-      let percentual = 0;
-      if (totalTarefas >= 20) {
-        status = 'SOBRECARREGADO';
-        percentual = 100;
-      } else if (totalTarefas >= 15) {
-        status = 'PARCIALMENTE_OCUPADO';
-        percentual = Math.round((totalTarefas / 20) * 100);
-      } else {
-        percentual = Math.round((totalTarefas / 20) * 100);
+
+      const tasksByStatus = {
+        NAO_INICIADA: 0,
+        EM_ANDAMENTO: 0,
+        EM_REVISAO: 0,
+        BLOQUEADA: 0,
+        CONCLUIDA: 0,
+      };
+      for (const t of userTasks) {
+        const s = t.status as keyof typeof tasksByStatus;
+        if (s in tasksByStatus) tasksByStatus[s]++;
       }
-      return { ...u, totalTarefas, totalProjetos, complexidadeMedia: Math.round(complexidadeMedia * 10) / 10, percentual, status };
+
+      const activeTasks = totalTarefas - tasksByStatus.CONCLUIDA;
+      let status = 'DISPONIVEL';
+      if (activeTasks >= 20) status = 'SOBRECARREGADO';
+      else if (activeTasks >= 15) status = 'PARCIALMENTE_OCUPADO';
+
+      return { ...u, totalTarefas, totalProjetos, tasksByStatus, status };
     });
     res.json({ success: true, data, period });
   } catch (e: any) {

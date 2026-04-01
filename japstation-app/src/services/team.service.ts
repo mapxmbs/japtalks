@@ -20,13 +20,20 @@ export interface TeamListResponse {
   data: TeamMember[];
 }
 
+export interface TasksByStatus {
+  NAO_INICIADA: number;
+  EM_ANDAMENTO: number;
+  EM_REVISAO: number;
+  BLOQUEADA: number;
+  CONCLUIDA: number;
+}
+
 export interface WorkloadItem {
   userId: string;
   name: string;
   totalTarefas: number;
   totalProjetos: number;
-  complexidadeMedia: number;
-  percentual: number;
+  tasksByStatus: TasksByStatus;
   status: string;
 }
 

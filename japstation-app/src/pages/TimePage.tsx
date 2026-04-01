@@ -17,6 +17,14 @@ const TABS = [
   { id: 'carga', label: 'Carga de trabalho', icon: BarChart3 },
 ] as const;
 
+const STATUS_SEGMENTS = [
+  { key: 'NAO_INICIADA', label: 'Não iniciadas', color: '#a1a1aa' },
+  { key: 'EM_ANDAMENTO', label: 'Em andamento', color: '#3b82f6' },
+  { key: 'EM_REVISAO', label: 'Em revisão', color: '#a855f7' },
+  { key: 'BLOQUEADA', label: 'Bloqueadas', color: '#ef4444' },
+  { key: 'CONCLUIDA', label: 'Concluídas', color: '#22c55e' },
+] as const;
+
 const ESPECIALIDADE_COLOR: Record<string, string> = {
   Backend: 'bg-blue-100 text-blue-800',
   Frontend: 'bg-violet-100 text-violet-800',
@@ -227,7 +235,7 @@ export const TimePage = () => {
 
       <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, 'min-h-[320px]', DesignTokens.animation.transition)}>
         <p className={clsx(DesignTokens.typography.bodySecondary, 'mb-6')}>
-          Disponibilidade baseada na quantidade de tarefas ativas. Disponível (menos de 15 tarefas), Parcialmente ocupado (15–19 tarefas), Sobrecarregado (20+ tarefas).
+          Distribuição de tarefas por status. Disponível (&lt;15 ativas), Parcialmente ocupado (15–19 ativas), Sobrecarregado (20+ ativas).
         </p>
 
         {tab === 'visao' && (
@@ -310,55 +318,83 @@ export const TimePage = () => {
               </div>
             ) : (
               <>
-                <div className="space-y-3 mb-8">
+                <div className="flex flex-wrap gap-4 mb-6">
+                  {STATUS_SEGMENTS.map((seg) => (
+                    <div key={seg.key} className="flex items-center gap-1.5">
+                      <span className="w-3 h-3 rounded-sm flex-shrink-0" style={{ backgroundColor: seg.color }} />
+                      <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary)}>{seg.label}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-4 mb-8">
                   {workload.map((w) => {
-                    const pct = Math.min(100, w.percentual);
+                    const total = w.totalTarefas || 1;
+                    const s = w.tasksByStatus;
                     return (
                       <div key={w.userId} className="flex items-center gap-4">
                         <div className={clsx('w-8 h-8 rounded-full', DesignTokens.bg.tertiary, 'flex items-center justify-center text-sm font-medium', DesignTokens.text.secondary, 'flex-shrink-0')}>
                           {w.name.slice(0, 2).toUpperCase()}
                         </div>
                         <span className={clsx('w-32', DesignTokens.typography.body, 'font-medium truncate')}>{w.name}</span>
-                        <div className="flex-1 h-6 rounded-full bg-zinc-200 overflow-hidden">
-                          <div
-                            className={clsx('h-full rounded-full', w.totalTarefas >= 20 ? 'bg-red-500' : w.totalTarefas >= 15 ? 'bg-amber-500' : 'bg-emerald-500')}
-                            style={{ width: `${Math.min(100, pct)}%` }}
-                          />
+                        <div className="flex-1 h-6 rounded bg-zinc-100 overflow-hidden flex">
+                          {STATUS_SEGMENTS.map((seg) => {
+                            const count = s[seg.key as keyof typeof s] ?? 0;
+                            if (count === 0) return null;
+                            const pct = (count / total) * 100;
+                            return (
+                              <div
+                                key={seg.key}
+                                className="h-full first:rounded-l last:rounded-r relative group"
+                                style={{ width: `${pct}%`, backgroundColor: seg.color, minWidth: count > 0 ? 4 : 0 }}
+                                title={`${seg.label}: ${count}`}
+                              />
+                            );
+                          })}
                         </div>
-                        <span className={clsx(DesignTokens.typography.bodySecondary, 'whitespace-nowrap')}>
-                          {w.totalTarefas} tarefas · {w.totalProjetos} projetos · Complexidade {w.complexidadeMedia.toFixed(1)}
+                        <span className={clsx(DesignTokens.typography.bodySecondary, 'whitespace-nowrap tabular-nums')}>
+                          {w.totalTarefas} tarefas · {w.totalProjetos} proj.
                         </span>
                       </div>
                     );
                   })}
                 </div>
+
                 <div className={clsx('overflow-x-auto', DesignTokens.border.radiusSmall, 'border-0 bg-white shadow-sm')}>
                   <table className={clsx('w-full', DesignTokens.typography.bodySmall)}>
                     <thead>
                       <tr className={clsx(DesignTokens.bg.tertiary, 'border-0')}>
                         <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Membro</th>
-                        <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Tarefas</th>
-                        <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Projetos</th>
-                        <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Complexidade</th>
-                        <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>%</th>
-                        <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Status</th>
+                        <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Não iniciadas</th>
+                        <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Em andamento</th>
+                        <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Em revisão</th>
+                        <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Bloqueadas</th>
+                        <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Concluídas</th>
+                        <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Total</th>
+                        <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Disponib.</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {workload.map((w) => (
-                        <tr key={w.userId} className="border-0 hover:bg-zinc-50/80">
-                          <td className={clsx('py-3 px-4 font-medium', DesignTokens.text.primary)}>{w.name}</td>
-                          <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{w.totalTarefas}</td>
-                          <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{w.totalProjetos}</td>
-                          <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{w.complexidadeMedia.toFixed(1)}</td>
-                          <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{w.percentual}%</td>
-                          <td className="py-3 px-4">
-                            <Badge variant={w.totalTarefas >= 20 ? 'danger' : w.totalTarefas >= 15 ? 'warning' : 'success'}>
-                              {w.totalTarefas >= 20 ? 'Sobrecarregado' : w.totalTarefas >= 15 ? 'Parcialmente ocupado' : 'Disponível'}
-                            </Badge>
-                          </td>
-                        </tr>
-                      ))}
+                      {workload.map((w) => {
+                        const s = w.tasksByStatus;
+                        const active = w.totalTarefas - s.CONCLUIDA;
+                        return (
+                          <tr key={w.userId} className="border-0 hover:bg-zinc-50/80">
+                            <td className={clsx('py-3 px-4 font-medium', DesignTokens.text.primary)}>{w.name}</td>
+                            <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{s.NAO_INICIADA}</td>
+                            <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{s.EM_ANDAMENTO}</td>
+                            <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{s.EM_REVISAO}</td>
+                            <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{s.BLOQUEADA}</td>
+                            <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{s.CONCLUIDA}</td>
+                            <td className={clsx('py-3 px-4 text-right font-medium', DesignTokens.text.primary)}>{w.totalTarefas}</td>
+                            <td className="py-3 px-4">
+                              <Badge variant={active >= 20 ? 'danger' : active >= 15 ? 'warning' : 'success'}>
+                                {active >= 20 ? 'Sobrecarregado' : active >= 15 ? 'Parc. ocupado' : 'Disponível'}
+                              </Badge>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
