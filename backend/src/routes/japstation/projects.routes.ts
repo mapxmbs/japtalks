@@ -125,9 +125,9 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         saude: ((body['saude'] as JapProjectSaude) ?? 'NO_TRILHO') as JapProjectSaude,
         prioridade: ((body['prioridade'] as JapPrioridade) ?? 'MEDIA') as JapPrioridade,
         visibilidade: ((body['visibilidade'] as JapVisibilidade) ?? 'TIME') as JapVisibilidade,
-        dataInicio: body['dataInicio'] ? new Date(body['dataInicio'] as string) : null,
-        dataTerminoPlanejada: body['dataTerminoPlanejada'] ? new Date(body['dataTerminoPlanejada'] as string) : null,
-        prazoHard: body['prazoHard'] ? new Date(body['prazoHard'] as string) : null,
+        dataInicio: body['dataInicio'] ? new Date((body['dataInicio'] as string) + 'T12:00:00') : null,
+        dataTerminoPlanejada: body['dataTerminoPlanejada'] ? new Date((body['dataTerminoPlanejada'] as string) + 'T12:00:00') : null,
+        prazoHard: body['prazoHard'] ? new Date((body['prazoHard'] as string) + 'T12:00:00') : null,
         categoria: (body['categoria'] as string) ?? null,
         tags: Array.isArray(body['tags']) ? (body['tags'] as string[]) : [],
         setores: Array.isArray(body['setores']) ? (body['setores'] as string[]) : [],
@@ -248,8 +248,8 @@ router.post('/:id/milestones', async (req: AuthRequest, res: Response) => {
         nome,
         ordem: body['ordem'] ?? count + 1,
         paraleloComId: body['paraleloComId'] || null,
-        dataInicio: body['dataInicio'] ? new Date(body['dataInicio']) : null,
-        dataFim: body['dataFim'] ? new Date(body['dataFim']) : null,
+        dataInicio: body['dataInicio'] ? new Date(String(body['dataInicio']).length === 10 ? body['dataInicio'] + 'T12:00:00' : String(body['dataInicio'])) : null,
+        dataFim: body['dataFim'] ? new Date(String(body['dataFim']).length === 10 ? body['dataFim'] + 'T12:00:00' : String(body['dataFim'])) : null,
       },
     });
     const userId = req.user!.id;
@@ -285,7 +285,8 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
     for (const k of allowed) {
       if (body[k] !== undefined) {
         if (k === 'dataInicio' || k === 'dataTerminoPlanejada' || k === 'prazoHard') {
-          data[k] = body[k] ? new Date(body[k]) : null;
+          const raw = String(body[k]);
+          data[k] = body[k] ? new Date(raw.length === 10 ? raw + 'T12:00:00' : raw) : null;
         } else {
           data[k] = body[k];
         }

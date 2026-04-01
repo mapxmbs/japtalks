@@ -115,8 +115,8 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         especialidadeRequerida: (body['especialidadeRequerida'] as string) ?? null,
         status: ((body['status'] as JapTaskStatus) ?? 'NAO_INICIADA') as JapTaskStatus,
         prioridade: ((body['prioridade'] as JapPrioridade) ?? 'MEDIA') as JapPrioridade,
-        dataInicio: body['dataInicio'] ? new Date(body['dataInicio'] as string) : null,
-        prazo: body['prazo'] ? new Date(body['prazo'] as string) : null,
+        dataInicio: body['dataInicio'] ? new Date((body['dataInicio'] as string) + 'T12:00:00') : null,
+        prazo: body['prazo'] ? new Date((body['prazo'] as string) + 'T12:00:00') : null,
         estimativaHoras: (body['estimativaHoras'] as number) ?? null,
         horasRealizadas: (body['horasRealizadas'] as number) ?? null,
         checklist: (body['checklist'] as object) ?? null,
@@ -192,7 +192,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
       const v = body[k];
       if (v !== undefined) {
         if (k === 'dataInicio' || k === 'prazo') {
-          data[k] = v ? new Date(v as string) : null;
+          data[k] = v ? new Date((v as string).length === 10 ? (v as string) + 'T12:00:00' : (v as string)) : null;
         } else {
           data[k] = v;
         }

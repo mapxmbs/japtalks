@@ -31,7 +31,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
       const v = body[k];
       if (v !== undefined) {
         if (k === 'dataInicio' || k === 'dataFim') {
-          data[k] = v ? new Date(v as string) : null;
+          data[k] = v ? new Date((v as string).length === 10 ? (v as string) + 'T12:00:00' : (v as string)) : null;
         } else {
           data[k] = v;
         }
