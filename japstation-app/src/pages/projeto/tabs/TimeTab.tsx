@@ -84,15 +84,15 @@ interface MemberProfileData {
 }
 
 function availabilityLabel(activeTasks: number): string {
-  if (activeTasks === 0) return 'Disponível';
-  if (activeTasks <= 3) return 'Ocupado';
-  return 'Sobrecarregado';
+  if (activeTasks >= 20) return 'Sobrecarregado';
+  if (activeTasks >= 15) return 'Parcialmente ocupado';
+  return 'Disponível';
 }
 
 function availabilityVariant(activeTasks: number): 'success' | 'warning' | 'danger' {
-  if (activeTasks === 0) return 'success';
-  if (activeTasks <= 3) return 'warning';
-  return 'danger';
+  if (activeTasks >= 20) return 'danger';
+  if (activeTasks >= 15) return 'warning';
+  return 'success';
 }
 
 const ROLE_LABELS: Record<JapMemberRole, string> = {
@@ -208,11 +208,11 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
       const t = (m as MemberWithTasks).activeTasks ?? 0;
       switch (memberAvailabilityFilter) {
         case 'disponiveis':
-          return t === 0;
+          return t < 15;
         case 'ocupados':
-          return t > 0 && t <= 3;
+          return t >= 15 && t < 20;
         case 'sobrecarregados':
-          return t > 3;
+          return t >= 20;
         default:
           return true;
       }
@@ -220,12 +220,12 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
   }, [searchFiltered, memberAvailabilityFilter]);
 
   const totalMembers = list.length;
-  const disponiveis = list.filter((m) => (m as MemberWithTasks).activeTasks === 0).length;
+  const disponiveis = list.filter((m) => ((m as MemberWithTasks).activeTasks ?? 0) < 15).length;
   const ocupados = list.filter((m) => {
     const tasks = (m as MemberWithTasks).activeTasks ?? 0;
-    return tasks > 0 && tasks <= 3;
+    return tasks >= 15 && tasks < 20;
   }).length;
-  const sobrecarregados = list.filter((m) => ((m as MemberWithTasks).activeTasks ?? 0) > 3).length;
+  const sobrecarregados = list.filter((m) => ((m as MemberWithTasks).activeTasks ?? 0) >= 20).length;
 
   const handleAddMember = async () => {
     if (!selectedUserId) {

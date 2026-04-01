@@ -207,14 +207,18 @@ router.get('/workload', async (req: AuthRequest, res: Response) => {
       const complexidadeMedia = complexities.length > 0
         ? complexities.reduce((a, b) => a + b, 0) / complexities.length
         : 0;
-      const tarefasScore = Math.min(100, (totalTarefas / 10) * 100);
-      const projetosScore = Math.min(100, (totalProjetos / 5) * 100);
-      const complexidadeScore = (complexidadeMedia / 7) * 100;
-      const pct = Math.round((tarefasScore * 0.4) + (projetosScore * 0.3) + (complexidadeScore * 0.3));
       let status = 'DISPONIVEL';
-      if (pct > 100) status = 'SOBRECARREGADO';
-      else if (pct >= 70) status = 'PARCIALMENTE_OCUPADO';
-      return { ...u, totalTarefas, totalProjetos, complexidadeMedia: Math.round(complexidadeMedia * 10) / 10, percentual: pct, status };
+      let percentual = 0;
+      if (totalTarefas >= 20) {
+        status = 'SOBRECARREGADO';
+        percentual = 100;
+      } else if (totalTarefas >= 15) {
+        status = 'PARCIALMENTE_OCUPADO';
+        percentual = Math.round((totalTarefas / 20) * 100);
+      } else {
+        percentual = Math.round((totalTarefas / 20) * 100);
+      }
+      return { ...u, totalTarefas, totalProjetos, complexidadeMedia: Math.round(complexidadeMedia * 10) / 10, percentual, status };
     });
     res.json({ success: true, data, period });
   } catch (e: any) {

@@ -58,15 +58,15 @@ function hashToColor(name: string): string {
 }
 
 function availabilityLabel(activeTasks: number): string {
-  if (activeTasks === 0) return 'Disponível';
-  if (activeTasks <= 3) return 'Ocupado';
-  return 'Sobrecarregado';
+  if (activeTasks >= 20) return 'Sobrecarregado';
+  if (activeTasks >= 15) return 'Parcialmente ocupado';
+  return 'Disponível';
 }
 
 function availabilityVariant(activeTasks: number): 'success' | 'warning' | 'danger' {
-  if (activeTasks === 0) return 'success';
-  if (activeTasks <= 3) return 'warning';
-  return 'danger';
+  if (activeTasks >= 20) return 'danger';
+  if (activeTasks >= 15) return 'warning';
+  return 'success';
 }
 
 function calculateTimeAtCompany(startDate: string): string {
@@ -227,7 +227,7 @@ export const TimePage = () => {
 
       <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, 'min-h-[320px]', DesignTokens.animation.transition)}>
         <p className={clsx(DesignTokens.typography.bodySecondary, 'mb-6')}>
-          Especialidade principal e secundárias. Ocupação baseada em quantidade de tarefas, projetos e nível de complexidade. Disponível (até 70%), Parcialmente ocupado (70–100%), Sobrecarregado (&gt;100%).
+          Disponibilidade baseada na quantidade de tarefas ativas. Disponível (menos de 15 tarefas), Parcialmente ocupado (15–19 tarefas), Sobrecarregado (20+ tarefas).
         </p>
 
         {tab === 'visao' && (
@@ -321,7 +321,7 @@ export const TimePage = () => {
                         <span className={clsx('w-32', DesignTokens.typography.body, 'font-medium truncate')}>{w.name}</span>
                         <div className="flex-1 h-6 rounded-full bg-zinc-200 overflow-hidden">
                           <div
-                            className={clsx('h-full rounded-full', pct > 100 ? 'bg-red-500' : pct >= 70 ? 'bg-amber-500' : 'bg-emerald-500')}
+                            className={clsx('h-full rounded-full', w.totalTarefas >= 20 ? 'bg-red-500' : w.totalTarefas >= 15 ? 'bg-amber-500' : 'bg-emerald-500')}
                             style={{ width: `${Math.min(100, pct)}%` }}
                           />
                         </div>
@@ -353,8 +353,8 @@ export const TimePage = () => {
                           <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{w.complexidadeMedia.toFixed(1)}</td>
                           <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{w.percentual}%</td>
                           <td className="py-3 px-4">
-                            <Badge variant={w.percentual > 100 ? 'danger' : w.percentual >= 70 ? 'warning' : 'success'}>
-                              {w.status}
+                            <Badge variant={w.totalTarefas >= 20 ? 'danger' : w.totalTarefas >= 15 ? 'warning' : 'success'}>
+                              {w.totalTarefas >= 20 ? 'Sobrecarregado' : w.totalTarefas >= 15 ? 'Parcialmente ocupado' : 'Disponível'}
                             </Badge>
                           </td>
                         </tr>
