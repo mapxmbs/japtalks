@@ -401,7 +401,7 @@ export function AdminCollectionPanel() {
 
   const pillBtn = clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive);
 
-  const toolbarActions = (
+  const toolbarActions = activeTab === 'cobradores' ? (
     <div className="flex items-center gap-1.5">
       <div className="flex items-center rounded-lg border border-japhub-gray-medium/15 overflow-hidden">
         <button
@@ -434,7 +434,7 @@ export function AdminCollectionPanel() {
         <span className="hidden sm:inline">EPU</span>
       </button>
     </div>
-  );
+  ) : undefined;
 
   const SortTh = ({ label, sortKey, align }: { label: string; sortKey: typeof listSortKey; align?: string }) => (
     <th
