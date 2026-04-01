@@ -94,6 +94,7 @@ export const MOCK_MEMBERS: MockMember[] = [
 ];
 
 /** Valores iniciais das permissões por perfil (marcar, não escrever) */
+export { MOCK_ROLES as JAPSTATION_ROLES };
 export const MOCK_ROLES: MockRole[] = [
   { id: 'r1', key: 'HEAD', name: 'Head', permissions: ['gerencia_plataforma', 'configuracoes', 'criar_projetos', 'visualizar_tudo', 'editar_projeto_designado', 'excluir_itens', 'somente_leitura'] },
   { id: 'r2', key: 'DIRETORA', name: 'Diretora', permissions: ['criar_projetos', 'visualizar_tudo', 'somente_leitura'] },

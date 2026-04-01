@@ -11,16 +11,14 @@ export const TableEmptyState = ({ onClearFilters }: TableEmptyStateProps) => {
   return (
     <div
       className={clsx(
-        'flex flex-col items-center justify-center rounded-2xl border border-zinc-200/90 py-16',
-        'bg-gradient-to-b from-zinc-100/90 to-zinc-50/80',
-        'shadow-[0_1px_3px_rgba(0,0,0,0.06)]'
+        'flex flex-col items-center justify-center rounded-xl border border-japhub-gray-medium/12 bg-japhub-gray-light/30 py-16',
       )}
     >
-      <FileSearch className="h-16 w-16 text-zinc-400" strokeWidth={1.25} />
+      <FileSearch className="h-12 w-12 text-japhub-gray-medium/50" strokeWidth={1.25} />
       <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mt-4')}>
         Nenhuma solicitação encontrada
       </h3>
-      <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2 max-w-md text-center text-zinc-600')}>
+      <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2 max-w-md text-center text-japhub-gray-medium')}>
         Tente ajustar os filtros ou criar uma nova solicitação
       </p>
       {onClearFilters && (

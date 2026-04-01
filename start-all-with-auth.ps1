@@ -23,13 +23,40 @@ Write-Host ""
 # Obter caminho base do script (usa caminhos relativos)
 $scriptPath = Split-Path -Parent $MyInvocation.MyCommand.Path
 
+function Stop-ProcessOnPort {
+    param(
+        [Parameter(Mandatory = $true)]
+        [int]$Port,
+        [string]$ServiceName = "Servico"
+    )
+
+    $connections = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
+    if (-not $connections) {
+        return
+    }
+
+    $pids = $connections | Select-Object -ExpandProperty OwningProcess -Unique
+    foreach ($procId in $pids) {
+        try {
+            $proc = Get-Process -Id $procId -ErrorAction Stop
+            Write-Host "[$ServiceName] Encerrando processo '$($proc.ProcessName)' (PID $procId) na porta $Port..." -ForegroundColor Yellow
+            Stop-Process -Id $procId -Force -ErrorAction Stop
+        } catch {
+            Write-Host "[$ServiceName] Nao foi possivel encerrar PID $procId na porta $Port." -ForegroundColor DarkYellow
+        }
+    }
+
+    Start-Sleep -Milliseconds 500
+}
+
 # Backend (porta 3001)
 Write-Host "[1/6] Backend (porta 3001)..." -ForegroundColor Cyan
 $backendPath = Join-Path $scriptPath "backend"
+Stop-ProcessOnPort -Port 3001 -ServiceName "Backend"
 Start-Process powershell -ArgumentList @(
     "-NoExit",
     "-Command",
-    "cd '$backendPath'; Write-Host 'Backend rodando em http://localhost:3001' -ForegroundColor Green; npx ts-node src/index.ts"
+    "cd '$backendPath'; Write-Host 'Backend rodando em http://localhost:3001 (nodemon watch)' -ForegroundColor Green; npm run dev"
 )
 
 Start-Sleep -Seconds 3

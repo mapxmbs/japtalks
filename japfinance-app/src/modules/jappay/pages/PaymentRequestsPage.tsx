@@ -2,7 +2,19 @@ import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { PlusCircle, Filter, Table2, FileText, AlertCircle, FileSpreadsheet } from 'lucide-react';
+import {
+  PlusCircle,
+  Filter,
+  Table2,
+  FileText,
+  AlertCircle,
+  FileSpreadsheet,
+  ClipboardList,
+  Tag,
+  User,
+  Building2,
+  Wallet,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { DesignTokens, PageToolbar } from '@japhub/shared';
 import { japFinanceApi, costCentersApi, filesApi } from '../../../services/japFinanceApi';
@@ -23,7 +35,7 @@ import {
 } from '../../../services/types';
 import { Button } from '../../../components/ui/Button';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
-import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
+import { LoadingView } from '../../../components/ui/LoadingView';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
 import { CancelRequestModal } from '../../../components/requests/CancelRequestModal';
@@ -41,6 +53,14 @@ import {
   isRequestPending,
   isRequestRejected,
 } from '../../../utils/status';
+import {
+  jappayNotice,
+  jappayToolbarIconClass,
+  JappayListLoadingBanner,
+  jappayCardStack,
+  jappayListBlock,
+} from '../jappayUi';
+import { JappayPageScaffold } from '../JappayPageScaffold';
 
 // Configuração: Emails dos usuários permitidos para ver "MM Enterprise" (além do admin)
 const ALLOWED_USERS_FOR_MM_ENTERPRISE = [
@@ -469,9 +489,9 @@ export const PaymentRequestsPage = () => {
 
   // Buscar itens quando centro de custo ou busca mudar
   const fetchExpenseItems = useCallback(async (search: string = '') => {
-    console.log('📦 fetchExpenseItems chamado:', { search, selectedCostCenter });
+    console.log('[fetchExpenseItems]', { search, selectedCostCenter });
     if (!selectedCostCenter) {
-      console.log('⚠️ Sem centro de custo selecionado');
+      console.log('[fetchExpenseItems] Sem centro de custo selecionado');
       setExpenseItems([]);
       return;
     }
@@ -480,22 +500,22 @@ export const PaymentRequestsPage = () => {
       setIsLoadingExpenseItems(true);
       const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
       if (!costCenter) {
-        console.log('⚠️ Centro de custo não encontrado:', selectedCostCenter);
+        console.log('[fetchExpenseItems] Centro de custo não encontrado:', selectedCostCenter);
         setExpenseItems([]);
         return;
       }
 
-      console.log('🔄 Buscando itens...', { costCenterId: costCenter.id, search });
+      console.log('[fetchExpenseItems] Buscando itens', { costCenterId: costCenter.id, search });
       const data = await costCentersApi.listExpenseItems({
         costCenterId: costCenter.id,
         search,
         limit: 20,
         activeOnly: true, // Apenas itens da última planilha importada
       });
-      console.log('✅ Itens carregados:', data.length);
+      console.log('[fetchExpenseItems] Itens carregados:', data.length);
       setExpenseItems(data);
     } catch (error) {
-      console.error('❌ Erro ao carregar itens:', error);
+      console.error('[fetchExpenseItems] Erro ao carregar itens:', error);
     } finally {
       setIsLoadingExpenseItems(false);
     }
@@ -547,7 +567,7 @@ export const PaymentRequestsPage = () => {
   // Carregar itens quando centro de custo mudar (carregar todos inicialmente)
   useEffect(() => {
     if (selectedCostCenter) {
-      console.log('🔄 Centro de custo mudou, carregando todos os itens');
+      console.log('[fetchExpenseItems] Centro de custo mudou, recarregando itens');
       fetchExpenseItems(''); // Busca vazia = retorna todos os itens
     } else {
       setExpenseItems([]);
@@ -1203,6 +1223,9 @@ export const PaymentRequestsPage = () => {
         }
       }
 
+      // Campos extras do formulário sem tipagem completa no tipo do payload
+      const payloadAny = payload as any;
+
       // Validar guias de ISS se item for ISS (próprio, retido ou genérico com tipo selecionado)
       const itemNormalizedForISS = payload.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
       const hasISSForISS = /\bISS\b/.test(itemNormalizedForISS);
@@ -1313,16 +1336,15 @@ export const PaymentRequestsPage = () => {
 
       // Validar campos de pessoa física para ALUGUEL COMERCIAL com tipo PF
       if (isAluguelComercialPF) {
-        const payloadAnyLocal = payload as any;
-        if (!(payloadAnyLocal.physicalPersonName || '').trim()) {
+        if (!(payloadAny.physicalPersonName || '').trim()) {
           toast.error('Nome do locador (pessoa física) é obrigatório');
           return;
         }
-        if (!(payloadAnyLocal.cpf || '').trim()) {
+        if (!(payloadAny.cpf || '').trim()) {
           toast.error('CPF do locador é obrigatório');
           return;
         }
-        if (!validateCPF(payloadAnyLocal.cpf)) {
+        if (!validateCPF(payloadAny.cpf)) {
           setCpfError('CPF inválido. Verifique os dígitos verificadores.');
           toast.error('CPF inválido. Verifique os dígitos verificadores.');
           return;
@@ -1446,7 +1468,6 @@ export const PaymentRequestsPage = () => {
       }
       
       // Extrair valores de isAlreadyPaid e executedDate do payload (que pode não ter tipagem completa)
-      const payloadAny = payload as any;
       const isAlreadyPaidValue = payloadAny.isAlreadyPaid || false;
       const executedDateValue = isAlreadyPaidValue && payloadAny.executedDate ? new Date(payloadAny.executedDate).toISOString() : undefined;
       
@@ -1668,105 +1689,110 @@ export const PaymentRequestsPage = () => {
   };
 
   return (
-    <div className="space-y-4">
-      <PageToolbar
-        filters={STATUS_TABS.map((t) => ({ id: t.id, label: t.label }))}
-        activeFilter={statusFilter}
-        onFilterChange={(id) => setStatusFilter(id as StatusFilterKey)}
-        onSearchChange={setSearchTerm}
-        searchValue={searchTerm}
-        searchPlaceholder="Buscar por ID, fornecedor, CNPJ, item..."
-        rightActions={
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => navigate('/jappay/requests/table')}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Ver em tabela"
-            >
-              <Table2 className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowAdvancedFilters(true)}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Filtros avançados"
-            >
-              <Filter className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowReportGenerator(true)}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Gerar relatório"
-            >
-              <FileSpreadsheet className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
-            </button>
-            {canCreateRequests() && (
-              <button
-                type="button"
-                onClick={() => setShowCreateModal(true)}
-                className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-                title="Nova solicitação"
-              >
-                <PlusCircle className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
-                <span className="hidden sm:inline">Nova</span>
-              </button>
-            )}
-          </div>
+    <>
+      <JappayPageScaffold
+        toolbar={
+          <PageToolbar
+            filters={STATUS_TABS.map((t) => ({ id: t.id, label: t.label }))}
+            activeFilter={statusFilter}
+            onFilterChange={(id) => setStatusFilter(id as StatusFilterKey)}
+            onSearchChange={setSearchTerm}
+            searchValue={searchTerm}
+            searchPlaceholder="Buscar por ID, fornecedor, CNPJ, item..."
+            rightActions={
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => navigate('/jappay/requests/table')}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Ver em tabela"
+                >
+                  <Table2 className={jappayToolbarIconClass} strokeWidth={2} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedFilters(true)}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Filtros avançados"
+                >
+                  <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowReportGenerator(true)}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Gerar relatório"
+                >
+                  <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
+                </button>
+                {canCreateRequests() && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateModal(true)}
+                    className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                    title="Nova solicitação"
+                  >
+                    <PlusCircle className={jappayToolbarIconClass} strokeWidth={2} />
+                    <span className="hidden sm:inline">Nova</span>
+                  </button>
+                )}
+              </div>
+            }
+          />
         }
-      />
-      <AdvancedFilters
-        filters={advancedFilters}
-        onApply={(filters) => {
-          setAdvancedFilters(filters);
-          setShowAdvancedFilters(false);
-        }}
-        onClear={() => {
-          setAdvancedFilters({});
-        }}
-        isOpen={showAdvancedFilters}
-        onClose={() => setShowAdvancedFilters(false)}
-      />
-
-      {!canViewAllRequests() && !canApprove() && !canExecutePayments() && (
-        <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
-          <AlertCircle className="h-3.5 w-3.5 text-zinc-400 flex-shrink-0" />
-          <p className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>
-            Mostrando apenas suas solicitações. Você só tem acesso às solicitações que criou.
-          </p>
-        </div>
-      )}
-
-      {isLoading && requests.length === 0 ? (
-        <PaymentRequestCardSkeleton count={5} />
-      ) : requests.length === 0 && !isLoading ? (
-        <EmptyState
-          icon={FileText}
-          title="Nenhum resultado para o filtro atual"
-          description={emptyDescription}
-          action={
-            canCreateRequests()
-              ? {
-                  label: 'Registrar solicitação',
-                  onClick: () => setShowCreateModal(true)
-                }
-              : undefined
-          }
-        />
-      ) : (
-        <>
-          {/* Loading indicator quando troca de página */}
-          {isLoading && requests.length > 0 && (
-            <div className="flex items-center justify-center py-2.5 text-xs text-japhub-gray-medium">
-              <span className="inline-flex h-4 w-4 animate-spin rounded-full border-2 border-zinc-300 border-t-japhub-gray-dark mr-2" />
-              Atualizando...
+        filters={
+          <AdvancedFilters
+            filters={advancedFilters}
+            onApply={(filters) => {
+              setAdvancedFilters(filters);
+              setShowAdvancedFilters(false);
+            }}
+            onClear={() => {
+              setAdvancedFilters({});
+            }}
+            isOpen={showAdvancedFilters}
+            onClose={() => setShowAdvancedFilters(false)}
+          />
+        }
+        notice={
+          !canViewAllRequests() && !canApprove() && !canExecutePayments() ? (
+            <div className={jappayNotice}>
+              <AlertCircle className="h-3.5 w-3.5 flex-shrink-0 text-japhub-gray-medium" />
+              <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-dark')}>
+                Mostrando apenas suas solicitações. Você só tem acesso às solicitações que criou.
+              </p>
             </div>
-          )}
-          <div className={clsx('space-y-3', isLoading && 'opacity-50 pointer-events-none')}>
-            {requests.map((request) => {
-              const isExpanded = expandedCards.has(request.id);
-              return (
+          ) : undefined
+        }
+      >
+        {isLoading && requests.length === 0 ? (
+          <LoadingView inline />
+        ) : requests.length === 0 && !isLoading ? (
+          <EmptyState
+            icon={FileText}
+            title="Nenhum resultado para o filtro atual"
+            description={emptyDescription}
+            action={
+              canCreateRequests()
+                ? {
+                    label: 'Registrar solicitação',
+                    onClick: () => setShowCreateModal(true),
+                  }
+                : undefined
+            }
+          />
+        ) : (
+          <div className={jappayListBlock}>
+            {isLoading && requests.length > 0 && <JappayListLoadingBanner compact message="Atualizando…" />}
+            <div
+              className={clsx(
+                jappayCardStack,
+                isLoading && requests.length > 0 && 'pointer-events-none opacity-50',
+              )}
+            >
+              {requests.map((request) => {
+                const isExpanded = expandedCards.has(request.id);
+                return (
                   <PaymentRequestCard
                     key={request.id}
                     request={request}
@@ -1787,24 +1813,23 @@ export const PaymentRequestsPage = () => {
                     onDeleteDraft={request.status === 'DRAFT' ? () => handleDeleteDraft(request) : undefined}
                     hidePrimaryAction={true}
                   />
-              );
-            })}
+                );
+              })}
+            </div>
+            {total > 0 && (
+              <CardPagination
+                page={currentPage}
+                limit={20}
+                total={total}
+                onPageChange={(newPage) => {
+                  setCurrentPage(newPage);
+                  fetchRequests(newPage);
+                }}
+              />
+            )}
           </div>
-          
-          {/* Paginação tradicional */}
-          {total > 0 && (
-            <CardPagination
-              page={currentPage}
-              limit={20}
-              total={total}
-              onPageChange={(newPage) => {
-                setCurrentPage(newPage);
-                fetchRequests(newPage);
-              }}
-            />
-          )}
-        </>
-      )}
+        )}
+      </JappayPageScaffold>
 
       <OverlayModal
         isOpen={showCreateModal}
@@ -1843,7 +1868,8 @@ export const PaymentRequestsPage = () => {
           {/* Seção 1: Informações Básicas */}
           <div className="space-y-4 pb-4 border-b border-zinc-200">
             <h3 className={clsx(DesignTokens.typography.label, 'font-semibold uppercase tracking-wider flex items-center gap-2')}>
-              📋 Informações Básicas
+              <ClipboardList className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
+              Informações Básicas
             </h3>
             <div className="grid gap-3 md:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm">
@@ -1866,12 +1892,12 @@ export const PaymentRequestsPage = () => {
                 ))}
               </select>
               {departments.length === 0 && (
-                <span className="text-xs text-warning-600">
+                <span className="text-sm text-warning-600">
                   Cadastre departamentos no sistema administrativo primeiro
                 </span>
               )}
               {errors.departmentId && (
-                <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                   <AlertCircle className="h-3 w-3" />
                   {errors.departmentId.message as string}
                 </span>
@@ -1919,7 +1945,7 @@ export const PaymentRequestsPage = () => {
                     ))}
                   </select>
                   {errors.costCenter && (
-                    <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                    <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                       <AlertCircle className="h-3 w-3" />
                       {errors.costCenter.message as string}
                     </span>
@@ -1963,7 +1989,7 @@ export const PaymentRequestsPage = () => {
                       ))}
                     </select>
                     {errors.expenseUnitId && (
-                      <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                      <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                         <AlertCircle className="h-3 w-3" />
                         {errors.expenseUnitId.message as string}
                       </span>
@@ -2013,14 +2039,14 @@ export const PaymentRequestsPage = () => {
                 />
                 <div className="flex justify-between">
                   {(errors as any).unplannedJustification ? (
-                    <span className="text-xs text-error-500 flex items-center gap-1">
+                    <span className="text-sm text-error-500 flex items-center gap-1">
                       <AlertCircle className="h-3 w-3" />
                       {(errors as any).unplannedJustification.message as string}
                     </span>
                   ) : (
-                    <span className="text-xs text-orange-500">Mínimo 20 caracteres</span>
+                    <span className="text-sm text-orange-500">Mínimo 20 caracteres</span>
                   )}
-                  <span className="text-xs text-japhub-gray-medium">
+                  <span className="text-sm text-japhub-gray-medium">
                     {(watch('unplannedJustification') || '').length} caracteres
                   </span>
                 </div>
@@ -2031,7 +2057,8 @@ export const PaymentRequestsPage = () => {
           {/* Seção 2: Item e Categoria */}
           <div className="space-y-4 pb-4 border-b border-zinc-200">
             <h3 className={clsx(DesignTokens.typography.label, 'font-semibold uppercase tracking-wider flex items-center gap-2')}>
-              🏷️ Item e Categoria
+              <Tag className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
+              Item e Categoria
             </h3>
             
             {/* Para departamentos INSUMOS: opção de escolher entre item único ou lote */}
@@ -2110,7 +2137,7 @@ export const PaymentRequestsPage = () => {
                           {canSeeMMEnterprise && <option value="MM Enterprise">MM Enterprise</option>}
                         </select>
                         {errors.itemCompany && (
-                          <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                          <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                             <AlertCircle className="h-3 w-3" />
                             {errors.itemCompany.message as string}
                           </span>
@@ -2150,21 +2177,21 @@ export const PaymentRequestsPage = () => {
                         }))}
                         value={watch('item') || ''}
                         onChange={(value) => {
-                          console.log('🔍 Autocomplete onChange:', { value, selectedCostCenter });
+                          console.log('[Autocomplete item] onChange', { value, selectedCostCenter });
                           setValue('item', value, { shouldValidate: true });
                           if (selectedCostCenter) {
                             debouncedFetchExpenseItems(value);
                           }
                         }}
                         onFocus={() => {
-                          console.log('👁️ Campo Item focado, buscando itens...');
+                          console.log('[Autocomplete item] foco, buscando itens');
                           if (selectedCostCenter && expenseItems.length === 0) {
                             fetchExpenseItems('');
                           }
                         }}
                         onSelect={(option) => {
                           if (option) {
-                            console.log('✅ Item selecionado:', option);
+                            console.log('[Autocomplete item] selecionado:', option);
                             setSelectedExpenseItem(option);
                             setValue('item', option.item, { shouldValidate: true });
                             setValue('itemId', option.id);
@@ -2203,7 +2230,7 @@ export const PaymentRequestsPage = () => {
                       />
                       )}
                       {errors.item && (
-                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                           <AlertCircle className="h-3 w-3" />
                           {errors.item.message as string}
                         </span>
@@ -2228,7 +2255,7 @@ export const PaymentRequestsPage = () => {
                         {canSeeMMEnterprise && <option value="MM Enterprise">MM Enterprise</option>}
                       </select>
                       {errors.itemCompany && (
-                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                           <AlertCircle className="h-3 w-3" />
                           {errors.itemCompany.message as string}
                         </span>
@@ -2268,21 +2295,21 @@ export const PaymentRequestsPage = () => {
                   }))}
                   value={watch('item') || ''}
                   onChange={(value) => {
-                    console.log('🔍 Autocomplete onChange:', { value, selectedCostCenter });
+                    console.log('[Autocomplete item] onChange', { value, selectedCostCenter });
                     setValue('item', value, { shouldValidate: true });
                     if (selectedCostCenter) {
                       debouncedFetchExpenseItems(value);
                     }
                   }}
                   onFocus={() => {
-                    console.log('👁️ Campo Item focado, buscando itens...');
+                    console.log('[Autocomplete item] foco, buscando itens');
                     if (selectedCostCenter && expenseItems.length === 0) {
                       fetchExpenseItems('');
                     }
                   }}
                   onSelect={(option) => {
                     if (option) {
-                      console.log('✅ Item selecionado:', option);
+                      console.log('[Autocomplete item] selecionado:', option);
                       setSelectedExpenseItem(option);
                       setValue('item', option.item, { shouldValidate: true });
                       setValue('itemId', option.id);
@@ -2321,7 +2348,7 @@ export const PaymentRequestsPage = () => {
                 />
                 )}
               {errors.item && (
-                <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                   <AlertCircle className="h-3 w-3" />
                   {errors.item.message as string}
                 </span>
@@ -2350,7 +2377,7 @@ export const PaymentRequestsPage = () => {
                     {canSeeMMEnterprise && <option value="MM Enterprise">MM Enterprise</option>}
                   </select>
                   {errors.itemCompany && (
-                    <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                    <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                       <AlertCircle className="h-3 w-3" />
                       {errors.itemCompany.message as string}
                     </span>
@@ -2402,7 +2429,7 @@ export const PaymentRequestsPage = () => {
                     {canSeeMMEnterprise && <option value="MM Enterprise">MM Enterprise</option>}
                   </select>
                   {errors.itemCompany && (
-                    <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                    <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                       <AlertCircle className="h-3 w-3" />
                       {errors.itemCompany.message as string}
                     </span>
@@ -2462,7 +2489,7 @@ export const PaymentRequestsPage = () => {
 
                   <div className="p-3 bg-info-50 rounded-md border border-info-200 flex items-start gap-2">
                     <AlertCircle className="h-4 w-4 text-japhub-gray-medium mt-0.5 flex-shrink-0" />
-                    <p className="text-xs text-japhub-text">
+                    <p className="text-sm text-japhub-text">
                       Para <strong>Aluguel</strong> no Comercial, selecione se o locador é <strong>Pessoa Jurídica (PJ)</strong> ou <strong>Pessoa Física (PF)</strong>.
                     </p>
                   </div>
@@ -2512,7 +2539,7 @@ export const PaymentRequestsPage = () => {
                           })}
                         />
                         {(errors as any).physicalPersonName && (
-                          <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                          <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                             <AlertCircle className="h-3 w-3" />
                             {(errors as any).physicalPersonName.message as string}
                           </span>
@@ -2550,7 +2577,7 @@ export const PaymentRequestsPage = () => {
                           })}
                         />
                         {cpfError && (
-                          <span className="flex items-center gap-1 text-xs text-error-600">
+                          <span className="flex items-center gap-1 text-sm text-error-600">
                             <AlertCircle className="h-3 w-3" />
                             {cpfError}
                           </span>
@@ -2572,7 +2599,7 @@ export const PaymentRequestsPage = () => {
                           {...register('supplierName', { required: 'Fornecedor é obrigatório' })}
                         />
                         {errors.supplierName && (
-                          <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                          <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                             <AlertCircle className="h-3 w-3" />
                             {errors.supplierName.message as string}
                           </span>
@@ -2608,7 +2635,7 @@ export const PaymentRequestsPage = () => {
                           })}
                         />
                         {cnpjError && (
-                          <span className="flex items-center gap-1 text-xs text-error-600">
+                          <span className="flex items-center gap-1 text-sm text-error-600">
                             <AlertCircle className="h-3 w-3" />
                             {cnpjError}
                           </span>
@@ -2622,7 +2649,7 @@ export const PaymentRequestsPage = () => {
 
             // Para itens de pessoa física (RPA, PENSÃO ALIMENTÍCIA): mostrar campos de pessoa física e CPF
             if (isPhysicalPersonItem) {
-              const sectionTitle = isPensao ? '👤 Dados do Beneficiário (Pessoa Física)' : '👤 Dados do Autônomo (RPA)';
+              const sectionTitle = isPensao ? 'Dados do Beneficiário (Pessoa Física)' : 'Dados do Autônomo (RPA)';
               const sectionDescription = isPensao
                 ? 'Para <strong>Pensão</strong>, preencha os dados da pessoa física beneficiária.'
                 : 'Para <strong>RPA (Recibo de Pagamento a Autônomo)</strong>, preencha os dados da pessoa física ao invés de fornecedor.';
@@ -2630,13 +2657,14 @@ export const PaymentRequestsPage = () => {
                 <div className="space-y-4 pb-4 border-b border-zinc-200">
                   <div className="flex items-center justify-between">
                     <h3 className={clsx(DesignTokens.typography.label, 'font-semibold uppercase tracking-wider flex items-center gap-2')}>
+                      <User className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
                       {sectionTitle}
                     </h3>
                   </div>
                   
                   <div className="p-3 bg-info-50 rounded-md border border-info-200 flex items-start gap-2">
                     <AlertCircle className="h-4 w-4 text-japhub-gray-medium mt-0.5 flex-shrink-0" />
-                    <p className="text-xs text-japhub-text" dangerouslySetInnerHTML={{ __html: sectionDescription }} />
+                    <p className="text-sm text-japhub-text" dangerouslySetInnerHTML={{ __html: sectionDescription }} />
                   </div>
 
                   <label className="flex flex-col gap-1 text-sm">
@@ -2653,7 +2681,7 @@ export const PaymentRequestsPage = () => {
                       })}
                     />
                     {(errors as any).physicalPersonName && (
-                      <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                      <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                         <AlertCircle className="h-3 w-3" />
                         {(errors as any).physicalPersonName.message as string}
                       </span>
@@ -2691,7 +2719,7 @@ export const PaymentRequestsPage = () => {
                       })}
                     />
                     {cpfError && (
-                      <span className="flex items-center gap-1 text-xs text-error-600">
+                      <span className="flex items-center gap-1 text-sm text-error-600">
                         <AlertCircle className="h-3 w-3" />
                         {cpfError}
                       </span>
@@ -2711,7 +2739,7 @@ export const PaymentRequestsPage = () => {
                     <span className="flex items-center gap-2">
                       Número do documento {!isUnaccountedExpense && !isDocumentOptionalForDept && '*'}
                       {isDocumentOptionalForDept && (
-                        <span className="px-2 py-0.5 text-xs font-medium bg-zinc-100 text-japhub-gray-dark rounded">
+                        <span className="px-2 py-0.5 text-sm font-medium bg-zinc-100 text-japhub-gray-dark rounded">
                           Opcional
                         </span>
                       )}
@@ -2727,7 +2755,7 @@ export const PaymentRequestsPage = () => {
                       disabled={isUnaccountedExpense}
                     />
                     {isUnaccountedExpense && (
-                      <p className="text-xs text-zinc-500 mt-1">Não obrigatório para despesa não contabilizada</p>
+                      <p className="text-sm text-zinc-500 mt-1">Não obrigatório para despesa não contabilizada</p>
                     )}
                   </label>
 
@@ -2755,14 +2783,15 @@ export const PaymentRequestsPage = () => {
               <div className="space-y-4 pb-4 border-b border-zinc-200">
                 <div className="flex items-center justify-between">
                   <h3 className={clsx(DesignTokens.typography.label, 'font-semibold uppercase tracking-wider flex items-center gap-2')}>
-                    🏢 Dados do Fornecedor
+                    <Building2 className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
+                    Dados do Fornecedor
                   </h3>
                 </div>
                 
                 {shouldMakeSupplierOptional && (
                   <div className="p-3 bg-info-50 rounded-md border border-info-200 flex items-start gap-2">
                     <AlertCircle className="h-4 w-4 text-japhub-gray-medium mt-0.5 flex-shrink-0" />
-                    <p className="text-xs text-japhub-text">
+                    <p className="text-sm text-japhub-text">
                       {isDPJapura || isDPMSM ? (
                         <>
                           <strong>Para os departamentos DP Japurá e DP MSM</strong>, os campos Fornecedor, CNPJ e Número do Documento são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
@@ -2784,7 +2813,7 @@ export const PaymentRequestsPage = () => {
                   <span className="flex items-center gap-2">
                     Fornecedor {!isSupplierOptional && '*'}
                     {shouldMakeSupplierOptional && (
-                      <span className="px-2 py-0.5 text-xs font-medium bg-zinc-100 text-japhub-gray-dark rounded">
+                      <span className="px-2 py-0.5 text-sm font-medium bg-zinc-100 text-japhub-gray-dark rounded">
                         Opcional
                       </span>
                     )}
@@ -2805,7 +2834,7 @@ export const PaymentRequestsPage = () => {
                     <span className="flex items-center gap-2">
                       CNPJ {!isSupplierOptional && '*'}
                       {shouldMakeSupplierOptional && (
-                        <span className="px-2 py-0.5 text-xs font-medium bg-zinc-100 text-japhub-gray-dark rounded">
+                        <span className="px-2 py-0.5 text-sm font-medium bg-zinc-100 text-japhub-gray-dark rounded">
                           Opcional
                         </span>
                       )}
@@ -2840,13 +2869,13 @@ export const PaymentRequestsPage = () => {
                       })}
                     />
                     {cnpjError && (
-                      <span className="flex items-center gap-1 text-xs text-error-600">
+                      <span className="flex items-center gap-1 text-sm text-error-600">
                         <AlertCircle className="h-3 w-3" />
                         {cnpjError}
                       </span>
                     )}
                     {shouldMakeSupplierOptional && !cnpjError && (
-                      <p className="text-xs text-japhub-gray-medium mt-1">
+                      <p className="text-sm text-japhub-gray-medium mt-1">
                         {isDPJapura || isDPMSM
                           ? 'Este campo é opcional para os departamentos DP Japurá e DP MSM'
                           : isFiscalJapura || isFiscalMSM 
@@ -2860,7 +2889,7 @@ export const PaymentRequestsPage = () => {
                     <span className="flex items-center gap-2">
                       Número do documento {!isUnaccountedExpenseOther && !isDocumentOptionalForDept && '*'}
                       {isDocumentOptionalForDept && (
-                        <span className="px-2 py-0.5 text-xs font-medium bg-zinc-100 text-japhub-gray-dark rounded">
+                        <span className="px-2 py-0.5 text-sm font-medium bg-zinc-100 text-japhub-gray-dark rounded">
                           Opcional
                         </span>
                       )}
@@ -2876,10 +2905,10 @@ export const PaymentRequestsPage = () => {
                       disabled={isUnaccountedExpenseOther}
                     />
                     {isUnaccountedExpenseOther && (
-                      <p className="text-xs text-zinc-500 mt-1">Não obrigatório para despesa não contabilizada</p>
+                      <p className="text-sm text-zinc-500 mt-1">Não obrigatório para despesa não contabilizada</p>
                     )}
                     {isDocumentOptionalForDept && !isUnaccountedExpenseOther && (
-                      <p className="text-xs text-japhub-gray-medium mt-1">Este campo é opcional para os departamentos DP Japurá e DP MSM</p>
+                      <p className="text-sm text-japhub-gray-medium mt-1">Este campo é opcional para os departamentos DP Japurá e DP MSM</p>
                     )}
                   </label>
                 </div>
@@ -2904,7 +2933,8 @@ export const PaymentRequestsPage = () => {
           {/* Seção 4: Valores e Pagamento */}
           <div className="space-y-4 pb-4 border-b border-zinc-200">
             <h3 className={clsx(DesignTokens.typography.label, 'font-semibold uppercase tracking-wider flex items-center gap-2')}>
-              💰 Valores e Pagamento
+              <Wallet className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
+              Valores e Pagamento
             </h3>
             
             {/* Checkbox para lançar pagamento já realizado */}
@@ -2956,7 +2986,7 @@ export const PaymentRequestsPage = () => {
                   })}
                 />
                 {(errors as any).executedDate && (
-                  <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                  <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                     <AlertCircle className="h-3 w-3" />
                     {(errors as any).executedDate.message as string}
                   </span>
@@ -2991,7 +3021,7 @@ export const PaymentRequestsPage = () => {
                     <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
                       {watch('amount').toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                     </div>
-                    <p className="text-xs text-amber-700 mt-1">
+                    <p className="text-sm text-amber-700 mt-1">
                       Valor calculado automaticamente pela soma das guias
                     </p>
                   </>
@@ -3032,7 +3062,7 @@ export const PaymentRequestsPage = () => {
                   <option value="DEBITO_AUTOMATICO">DÉBITO AUTOMÁTICO</option>
                 </select>
                 {errors.paymentMethod && (
-                  <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                  <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                     <AlertCircle className="h-3 w-3" />
                     {errors.paymentMethod.message as string}
                   </span>
@@ -3059,7 +3089,7 @@ export const PaymentRequestsPage = () => {
                         })}
                       />
                       {errors.beneficiaryName && (
-                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                           <AlertCircle className="h-3 w-3" />
                           {errors.beneficiaryName.message as string}
                         </span>
@@ -3079,7 +3109,7 @@ export const PaymentRequestsPage = () => {
                         })}
                       />
                       {errors.bankName && (
-                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                           <AlertCircle className="h-3 w-3" />
                           {errors.bankName.message as string}
                         </span>
@@ -3099,7 +3129,7 @@ export const PaymentRequestsPage = () => {
                         })}
                       />
                       {errors.pixKey && (
-                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                           <AlertCircle className="h-3 w-3" />
                           {errors.pixKey.message as string}
                         </span>
@@ -3134,7 +3164,7 @@ export const PaymentRequestsPage = () => {
                       })}
                     />
                     {errors.cardLastDigits && (
-                      <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                      <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                         <AlertCircle className="h-3 w-3" />
                         {errors.cardLastDigits.message as string}
                       </span>
@@ -3158,7 +3188,7 @@ export const PaymentRequestsPage = () => {
                         })}
                       />
                       {errors.bankName && (
-                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                           <AlertCircle className="h-3 w-3" />
                           {errors.bankName.message as string}
                         </span>
@@ -3186,7 +3216,7 @@ export const PaymentRequestsPage = () => {
                         })}
                       />
                       {errors.agency && (
-                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                           <AlertCircle className="h-3 w-3" />
                           {errors.agency.message as string}
                         </span>
@@ -3214,7 +3244,7 @@ export const PaymentRequestsPage = () => {
                         })}
                       />
                       {errors.account && (
-                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                           <AlertCircle className="h-3 w-3" />
                           {errors.account.message as string}
                         </span>
@@ -3237,13 +3267,13 @@ export const PaymentRequestsPage = () => {
                       })}
                     />
                     {errors.dueDate && (
-                      <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                      <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                         <AlertCircle className="h-3 w-3" />
                         {errors.dueDate.message as string}
                       </span>
                     )}
                     {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
-                      <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                      <span className="text-sm text-warning-600 flex items-center gap-1 mt-1">
                         <AlertCircle className="h-3 w-3" />
                         Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
                       </span>
@@ -3265,13 +3295,13 @@ export const PaymentRequestsPage = () => {
                       })}
                     />
                     {errors.dueDate && (
-                      <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                      <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                         <AlertCircle className="h-3 w-3" />
                         {errors.dueDate.message as string}
                       </span>
                     )}
                     {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
-                      <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                      <span className="text-sm text-warning-600 flex items-center gap-1 mt-1">
                         <AlertCircle className="h-3 w-3" />
                         Atenção: A data de vencimento já passou.
                       </span>
@@ -3289,7 +3319,8 @@ export const PaymentRequestsPage = () => {
               {issItemInfo.isGeneric && (
                 <div className="space-y-3">
                   <h3 className={clsx(DesignTokens.typography.label, 'font-semibold uppercase tracking-wider flex items-center gap-2')}>
-                    📋 Tipo de ISS
+                    <ClipboardList className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
+                    Tipo de ISS
                   </h3>
                   <div className="flex gap-3">
                     <button
@@ -3306,9 +3337,9 @@ export const PaymentRequestsPage = () => {
                       }`}
                     >
                       <div className="flex flex-col items-center gap-1">
-                        <span className="text-lg">🏢</span>
+                        <Building2 className="h-6 w-6 text-zinc-600" aria-hidden />
                         <span>ISS Próprio</span>
-                        <span className="text-xs font-normal text-zinc-500">(a recolher)</span>
+                        <span className="text-sm font-normal text-zinc-500">(a recolher)</span>
                       </div>
                     </button>
                     <button
@@ -3325,9 +3356,9 @@ export const PaymentRequestsPage = () => {
                       }`}
                     >
                       <div className="flex flex-col items-center gap-1">
-                        <span className="text-lg">📄</span>
+                        <FileText className="h-6 w-6 text-zinc-600" aria-hidden />
                         <span>ISS Retido</span>
-                        <span className="text-xs font-normal text-zinc-500">(retido na fonte)</span>
+                        <span className="text-sm font-normal text-zinc-500">(retido na fonte)</span>
                       </div>
                     </button>
                   </div>
@@ -3345,7 +3376,8 @@ export const PaymentRequestsPage = () => {
           {/* Seção 5: Detalhes e Anexos */}
           <div className="space-y-4">
             <h3 className={clsx(DesignTokens.typography.label, 'font-semibold uppercase tracking-wider flex items-center gap-2')}>
-              📄 Detalhes e Anexos
+              <FileText className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
+              Detalhes e Anexos
             </h3>
             <label className="flex flex-col gap-1 text-sm">
               <span className="flex items-center gap-2">
@@ -3359,7 +3391,7 @@ export const PaymentRequestsPage = () => {
               {...register('description', { required: 'Descrição detalhada é obrigatória' })}
             />
             {errors.description && (
-              <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+              <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                 <AlertCircle className="h-3 w-3" />
                 {errors.description.message as string}
               </span>
@@ -3475,7 +3507,7 @@ export const PaymentRequestsPage = () => {
                         className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                       />
                       {firstInstallmentDate && isDateInPast(firstInstallmentDate) && !isAlreadyPaid && (
-                        <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                        <span className="text-sm text-warning-600 flex items-center gap-1 mt-1">
                           <AlertCircle className="h-3 w-3" />
                           Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
                         </span>
@@ -3508,7 +3540,7 @@ export const PaymentRequestsPage = () => {
                           className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                         />
                         {firstInstallmentDate && isDateInPast(firstInstallmentDate) && !isAlreadyPaid && (
-                          <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                          <span className="text-sm text-warning-600 flex items-center gap-1 mt-1">
                             <AlertCircle className="h-3 w-3" />
                             Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
                           </span>
@@ -3571,7 +3603,7 @@ export const PaymentRequestsPage = () => {
                           className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                         />
                         {firstInstallmentDate && isDateInPast(firstInstallmentDate) && !isAlreadyPaid && (
-                          <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                          <span className="text-sm text-warning-600 flex items-center gap-1 mt-1">
                             <AlertCircle className="h-3 w-3" />
                             Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
                           </span>
@@ -3626,7 +3658,7 @@ export const PaymentRequestsPage = () => {
                           onClick={() => {
                             setInstallmentAmountOverrides(new Map());
                           }}
-                          className="text-xs text-japhub-gray-medium hover:text-japhub-text underline"
+                          className="text-sm text-japhub-gray-medium hover:text-japhub-text underline"
                         >
                           Recalcular valores
                         </button>
@@ -3636,16 +3668,16 @@ export const PaymentRequestsPage = () => {
                       <table className="min-w-full divide-y divide-zinc-200">
                         <thead className="bg-zinc-50">
                           <tr>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase">
+                            <th className="px-4 py-2 text-left text-sm font-medium text-zinc-500 uppercase">
                               Parcela
                             </th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase">
+                            <th className="px-4 py-2 text-left text-sm font-medium text-zinc-500 uppercase">
                               Valor
                             </th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase">
+                            <th className="px-4 py-2 text-left text-sm font-medium text-zinc-500 uppercase">
                               Vencimento
                             </th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase">
+                            <th className="px-4 py-2 text-left text-sm font-medium text-zinc-500 uppercase">
                               Tipo
                             </th>
                           </tr>
@@ -3663,7 +3695,7 @@ export const PaymentRequestsPage = () => {
                                 </td>
                                 <td className="px-4 py-2 text-sm text-japhub-text">
                                   <div className="flex items-center gap-1">
-                                    <span className="text-zinc-500 text-xs">R$</span>
+                                    <span className="text-zinc-500 text-sm">R$</span>
                                     <input
                                       type="number"
                                       step="0.01"
@@ -3694,13 +3726,13 @@ export const PaymentRequestsPage = () => {
                                       } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1`}
                                     />
                                     {hasOrderError && (
-                                      <span className="text-xs text-error-600 flex items-center gap-1" title="Data de vencimento fora de ordem">
+                                      <span className="text-sm text-error-600 flex items-center gap-1" title="Data de vencimento fora de ordem">
                                         <AlertCircle className="h-3 w-3" />
                                         Ordem inválida
                                       </span>
                                     )}
                                     {!hasOrderError && isDateInPast(inst.dueDate) && !isAlreadyPaid && (
-                                      <span className="text-xs text-warning-600 flex items-center gap-1" title="Data de vencimento já passou">
+                                      <span className="text-sm text-warning-600 flex items-center gap-1" title="Data de vencimento já passou">
                                         <AlertCircle className="h-3 w-3" />
                                       </span>
                                     )}
@@ -3781,7 +3813,7 @@ export const PaymentRequestsPage = () => {
                   {...register('dueDate', { required: true })}
                 />
                 {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
-                  <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                  <span className="text-sm text-warning-600 flex items-center gap-1 mt-1">
                     <AlertCircle className="h-3 w-3" />
                     Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
                   </span>
@@ -3802,7 +3834,7 @@ export const PaymentRequestsPage = () => {
                   {...register('dueDate', { required: true })}
                 />
                 {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
-                  <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                  <span className="text-sm text-warning-600 flex items-center gap-1 mt-1">
                     <AlertCircle className="h-3 w-3" />
                     Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
                   </span>
@@ -3823,7 +3855,7 @@ export const PaymentRequestsPage = () => {
                   {...register('dueDate', { required: true })}
                 />
                 {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
-                  <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                  <span className="text-sm text-warning-600 flex items-center gap-1 mt-1">
                     <AlertCircle className="h-3 w-3" />
                     Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
                   </span>
@@ -3844,7 +3876,7 @@ export const PaymentRequestsPage = () => {
                   {...register('dueDate', { required: true })}
                 />
                 {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
-                  <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                  <span className="text-sm text-warning-600 flex items-center gap-1 mt-1">
                     <AlertCircle className="h-3 w-3" />
                     Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
                   </span>
@@ -3865,7 +3897,7 @@ export const PaymentRequestsPage = () => {
                   {...register('dueDate', { required: true })}
                 />
                 {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
-                  <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                  <span className="text-sm text-warning-600 flex items-center gap-1 mt-1">
                     <AlertCircle className="h-3 w-3" />
                     Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
                   </span>
@@ -3921,7 +3953,7 @@ export const PaymentRequestsPage = () => {
         onClose={() => setShowReportGenerator(false)}
         fetchAllData={fetchAllDataForReport}
       />
-    </div>
+    </>
   );
 };
 

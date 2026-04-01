@@ -17,6 +17,9 @@
 | Banco de Dados | [backend/database.md](./backend/database.md) | Schema, migrations, índices |
 | Frontend | [frontend/overview.md](./frontend/overview.md) | Apps (auth, JAPForm, JAPFinance, JAPLog) |
 | JAPLog / JapFleet | [documentacao/01_JAPLOG_PLATAFORMA.md](./documentacao/01_JAPLOG_PLATAFORMA.md) · [02_JAPFLEET_IMPLEMENTADO.md](./documentacao/02_JAPFLEET_IMPLEMENTADO.md) | Frota, mapa, checklist, rotas |
+| JapStation (app) | [../japstation-app/docs/JAPSTATION.md](../japstation-app/docs/JAPSTATION.md) | Projetos, configurações, permissões UI |
+| JapStation (backend) | [../backend/JAPSTATION_BACKEND_MANUAL.md](../backend/JAPSTATION_BACKEND_MANUAL.md) | API `/api/japstation`, `/team/access*`, Prisma, auth do módulo |
+| Design system (loading + cross-app) | [../DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md) §14 | Tokens, checklist, `JapHubLoadingView` |
 | Deploy | [deployment/producao.md](./deployment/producao.md) | Vercel/Railway |
 | Troubleshooting | [user-guide/troubleshooting.md](./user-guide/troubleshooting.md) | Problemas comuns |
 

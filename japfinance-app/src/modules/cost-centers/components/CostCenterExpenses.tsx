@@ -15,9 +15,8 @@ import { costCentersApi } from '../../../services/japFinanceApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { LoadingView } from '../../../components/ui/LoadingView';
 import toast from 'react-hot-toast';
-import { DesignTokens } from '@japhub/shared';
-import clsx from 'clsx';
 
 interface CostCenterExpensesProps {
   costCenterId: string;
@@ -136,15 +135,8 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
 
   if (isLoading && !data) {
     return (
-      <div className="rounded-xl border border-zinc-200 bg-white shadow-sm p-6">
-        <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-zinc-200 rounded w-1/4"></div>
-          <div className="grid gap-4 md:grid-cols-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-24 bg-zinc-200 rounded"></div>
-            ))}
-          </div>
-        </div>
+      <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-4">
+        <LoadingView inline />
       </div>
     );
   }
@@ -154,25 +146,21 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex-1 min-w-0">
-          <h3 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-text', 'font-sans')}>
+          <h3 className="text-sm font-semibold text-japhub-gray-dark font-sans">
             Insights Operacionais
           </h3>
-          <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium', 'mt-1')}>
+          <p className="text-sm text-japhub-gray-medium mt-1">
             Análise detalhada de solicitações de pagamento do centro de custo
           </p>
         </div>
         <button
           onClick={() => setShowFilters(!showFilters)}
-          className={clsx(
-            DesignTokens.typography.label,
-            '!text-japhub-text',
-            'flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2 transition-colors hover:bg-japhub-gray-light flex-shrink-0',
-          )}
+          className="text-sm font-medium text-japhub-gray-dark flex items-center gap-2 rounded-lg border border-japhub-gray-medium/12 bg-white px-4 py-2 transition-colors hover:bg-japhub-gray-light flex-shrink-0"
         >
           <Filter className="h-4 w-4" />
           Filtros
           {hasActiveFilters && (
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-japhub-gray-dark text-xs font-semibold text-white">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-japhub-gray-dark text-sm font-semibold text-white">
               {[itemId, category, supplierName, dueStart, selectedStatuses.length > 0].filter(Boolean).length}
             </span>
           )}
@@ -181,11 +169,11 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
 
       {/* Filtros */}
       {showFilters && (
-        <div className="rounded-xl border border-zinc-200 bg-white shadow-sm p-6">
+        <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-4">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {/* Item */}
             <div>
-              <label className={clsx(DesignTokens.typography.label, '!text-japhub-gray-medium', 'mb-2 block')}>
+              <label className="text-sm font-medium text-japhub-gray-medium mb-2 block">
                 Item
               </label>
               <select
@@ -194,7 +182,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                   setItemId(e.target.value);
                   setPage(1);
                 }}
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                className="w-full rounded-lg border border-japhub-gray-medium/12 bg-white px-3 py-2 text-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option value="">Todos os itens</option>
                 {expenseItems.map((item) => (
@@ -207,7 +195,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
 
             {/* Categoria */}
             <div>
-              <label className={clsx(DesignTokens.typography.label, '!text-japhub-gray-medium', 'mb-2 block')}>
+              <label className="text-sm font-medium text-japhub-gray-medium mb-2 block">
                 Categoria
               </label>
               <select
@@ -216,7 +204,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                   setCategory(e.target.value);
                   setPage(1);
                 }}
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                className="w-full rounded-lg border border-japhub-gray-medium/12 bg-white px-3 py-2 text-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option value="">Todas as categorias</option>
                 {uniqueCategories.map((cat: string) => (
@@ -229,7 +217,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
 
             {/* Fornecedor */}
             <div>
-              <label className={clsx(DesignTokens.typography.label, '!text-japhub-gray-medium', 'mb-2 block')}>
+              <label className="text-sm font-medium text-japhub-gray-medium mb-2 block">
                 Fornecedor
               </label>
               <input
@@ -240,13 +228,13 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                   setPage(1);
                 }}
                 placeholder="Buscar fornecedor..."
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                className="w-full rounded-lg border border-japhub-gray-medium/12 bg-white px-3 py-2 text-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               />
             </div>
 
             {/* Período */}
             <div>
-              <label className={clsx(DesignTokens.typography.label, '!text-japhub-gray-medium', 'mb-2 block')}>
+              <label className="text-sm font-medium text-japhub-gray-medium mb-2 block">
                 Período (Vencimento)
               </label>
               <div className="flex gap-2">
@@ -257,7 +245,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                     setDueStart(e.target.value);
                     setPage(1);
                   }}
-                  className="flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                  className="flex-1 rounded-lg border border-japhub-gray-medium/12 bg-white px-3 py-2 text-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
                 />
                 <input
                   type="date"
@@ -266,7 +254,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                     setDueEnd(e.target.value);
                     setPage(1);
                   }}
-                  className="flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                  className="flex-1 rounded-lg border border-japhub-gray-medium/12 bg-white px-3 py-2 text-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
                 />
               </div>
             </div>
@@ -276,11 +264,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
             <div className="mt-4 flex justify-end">
               <button
                 onClick={clearFilters}
-                className={clsx(
-                  DesignTokens.typography.label,
-                  '!text-japhub-gray-medium hover:!text-japhub-text',
-                  'flex items-center gap-2 transition-colors',
-                )}
+                className="text-sm font-medium text-japhub-gray-medium hover:text-japhub-gray-dark flex items-center gap-2 transition-colors"
               >
                 <X className="h-4 w-4" />
                 Limpar filtros
@@ -292,8 +276,8 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
 
       {/* Pipeline por Status - Visão Gerencial */}
       {data?.summaryByStatus && data.summaryByStatus.length > 0 && (
-        <div className="rounded-xl border border-zinc-200 bg-white shadow-sm p-6">
-          <h4 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-text', 'font-sans mb-4')}>
+        <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-4">
+          <h4 className="text-sm font-semibold text-japhub-gray-dark font-sans mb-4">
             Pipeline por Status
           </h4>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -303,39 +287,36 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                 <button
                   key={statusItem.status}
                   onClick={() => toggleStatusFilter(statusItem.status)}
-                  className={`text-left rounded-lg border-2 p-4 transition-all hover:shadow-md ${
+                  className={`text-left rounded-lg border-2 p-4 transition-all ${
                     isSelected
                       ? 'border-info-500 bg-info-50'
-                      : 'border-zinc-200 bg-white hover:border-info-300'
+                      : 'border-japhub-gray-medium/12 bg-white hover:border-info-300'
                   }`}
                   title={`Clique para ${isSelected ? 'remover' : 'adicionar'} filtro`}
                 >
                   <div className="flex items-start justify-between gap-2 mb-2">
-                    <span className={`text-xs font-semibold uppercase tracking-wide truncate flex-1 ${
+                    <span className={`text-sm font-semibold uppercase tracking-wide truncate flex-1 ${
                       isSelected ? 'text-info-700' : 'text-japhub-gray-medium'
                     }`}>
                       {statusLabels[statusItem.status] || statusItem.status}
                     </span>
                     {isSelected && (
                       <div className="flex-shrink-0 h-4 w-4 rounded-full bg-info-500 flex items-center justify-center">
-                        <span className="text-white text-xs">✓</span>
+                        <span className="text-white text-sm">✓</span>
                       </div>
                     )}
                   </div>
                   <div
-                    className={clsx(
-                      DesignTokens.typography.value,
-                      'mb-1',
-                      isSelected ? '!text-info-700' : '!text-japhub-text',
-                    )}
+                    className={`font-sans text-2xl font-semibold mb-1 ${
+                      isSelected ? 'text-info-700' : 'text-japhub-gray-dark'
+                    }`}
                   >
                     {statusItem.count}
                   </div>
                   <div
-                    className={clsx(
-                      DesignTokens.typography.valueSmall,
-                      isSelected ? '!text-info-600' : '!text-japhub-gray-medium',
-                    )}
+                    className={`font-sans text-xl font-semibold ${
+                      isSelected ? 'text-info-600' : 'text-japhub-gray-medium'
+                    }`}
                   >
                     {formatCurrencyBRL(statusItem.totalAmount)}
                   </div>
@@ -344,8 +325,8 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
             })}
           </div>
           {selectedStatuses.length > 0 && (
-            <div className="mt-4 pt-4 border-t border-zinc-200 flex items-center justify-between">
-              <span className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
+            <div className="mt-4 pt-4 border-t border-japhub-gray-medium/12 flex items-center justify-between">
+              <span className="text-sm text-japhub-gray-medium">
                 Filtrando por {selectedStatuses.length} status selecionado{selectedStatuses.length > 1 ? 's' : ''}
               </span>
               <button
@@ -394,25 +375,25 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
       {/* Tabela detalhada de solicitações */}
       <div>
         <div className="mb-4 flex items-center justify-between">
-          <h4 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-text', 'font-sans')}>
+          <h4 className="text-sm font-semibold text-japhub-gray-dark font-sans">
             Detalhamento de Solicitações
           </h4>
           {data?.pagination && (
-            <span className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
+            <span className="text-sm text-japhub-gray-medium">
               {data.pagination.total} solicitaç{data.pagination.total === 1 ? 'ão' : 'ões'} encontrada{data.pagination.total === 1 ? '' : 's'}
             </span>
           )}
         </div>
         
-        <div className="rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
-          <div className="p-6 border-b border-zinc-200">
-            <h5 className={clsx(DesignTokens.typography.cardTitle, '!text-base !text-japhub-text')}>
+        <div className="rounded-xl border border-japhub-gray-medium/12 bg-white overflow-hidden">
+          <div className="p-4 border-b border-japhub-gray-medium/12">
+            <h5 className="text-sm font-semibold text-japhub-gray-dark">
               Todas as Solicitações
             </h5>
           </div>
 
         {!data?.data || data.data.length === 0 ? (
-          <div className="p-6">
+          <div className="p-4">
             <EmptyState
               icon={Receipt}
               title="Nenhuma solicitação encontrada"
@@ -423,99 +404,75 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
           <>
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="border-y border-zinc-200 bg-japhub-gray-light/50">
+                <thead className="border-y border-japhub-gray-medium/12 bg-japhub-gray-light/50">
                   <tr>
                     <th
-                      className={clsx(
-                        DesignTokens.typography.sectionSubtitle,
-                        '!text-xs !text-japhub-gray-medium',
-                        'px-6 py-3 text-left uppercase tracking-wider',
-                      )}
+                      className="font-sans text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-left"
                     >
                       Status
                     </th>
                     <th
-                      className={clsx(
-                        DesignTokens.typography.sectionSubtitle,
-                        '!text-xs !text-japhub-gray-medium',
-                        'px-6 py-3 text-left uppercase tracking-wider',
-                      )}
+                      className="font-sans text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-left"
                     >
                       Fornecedor/Item
                     </th>
                     <th
-                      className={clsx(
-                        DesignTokens.typography.sectionSubtitle,
-                        '!text-xs !text-japhub-gray-medium',
-                        'px-6 py-3 text-left uppercase tracking-wider',
-                      )}
+                      className="font-sans text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-left"
                     >
                       Categoria
                     </th>
                     <th
-                      className={clsx(
-                        DesignTokens.typography.sectionSubtitle,
-                        '!text-xs !text-japhub-gray-medium',
-                        'px-6 py-3 text-right uppercase tracking-wider',
-                      )}
+                      className="font-sans text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-right"
                     >
                       Valor
                     </th>
                     <th
-                      className={clsx(
-                        DesignTokens.typography.sectionSubtitle,
-                        '!text-xs !text-japhub-gray-medium',
-                        'px-6 py-3 text-left uppercase tracking-wider',
-                      )}
+                      className="font-sans text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-left"
                     >
                       Vencimento
                     </th>
                     <th
-                      className={clsx(
-                        DesignTokens.typography.sectionSubtitle,
-                        '!text-xs !text-japhub-gray-medium',
-                        'px-6 py-3 text-left uppercase tracking-wider',
-                      )}
+                      className="font-sans text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-left"
                     >
                       Criado em
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-200 bg-white">
+                <tbody className="divide-y divide-japhub-gray-medium/12 bg-white">
                   {data.data.map((request: any) => (
                     <tr key={request.id} className="transition-colors hover:bg-japhub-gray-light/30">
-                      <td className="whitespace-nowrap px-6 py-4 text-sm">
-                        <span className="inline-flex rounded-full px-2 py-1 text-xs font-semibold bg-info-100 text-info-700">
+                      <td className="whitespace-nowrap px-4 py-3 text-sm">
+                        <span className="inline-flex rounded-full px-2 py-1 text-sm font-semibold bg-info-100 text-info-700">
                           {statusLabels[request.status] || request.status}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-sm max-w-xs">
-                        <div className="font-medium text-japhub-text truncate" title={request.supplierName || 'Sem fornecedor'}>
+                      <td className="px-4 py-3 text-sm max-w-xs">
+                        <div className="font-medium text-japhub-gray-dark truncate" title={request.supplierName || 'Sem fornecedor'}>
                           {request.supplierName || 'Sem fornecedor'}
                         </div>
                         {request.item && (
-                          <div className="text-xs text-japhub-gray-medium truncate" title={request.item}>
+                          <div className="text-sm text-japhub-gray-medium truncate" title={request.item}>
                             {request.item}
                           </div>
                         )}
                         {request.isBatchRequest && (
-                          <div className="mt-1 inline-flex items-center gap-1 rounded bg-warning-100 px-2 py-0.5 text-xs font-medium text-warning-700">
+                          <div className="mt-1 inline-flex items-center gap-1 rounded bg-warning-100 px-2 py-0.5 text-sm font-medium text-warning-700">
                             Em lote ({request.items?.length || 0} itens)
                           </div>
                         )}
                       </td>
-                      <td className="px-6 py-4 text-sm text-japhub-gray-medium max-w-xs">
+                      <td className="px-4 py-3 text-sm text-japhub-gray-medium max-w-xs">
                         <span className="truncate block" title={request.expenseItem?.category || request.itemCategory || 'Sem categoria'}>
                           {request.expenseItem?.category || request.itemCategory || 'Sem categoria'}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-right text-sm font-semibold text-japhub-text">
+                      <td className="whitespace-nowrap px-4 py-3 text-right text-sm font-semibold text-japhub-gray-dark">
                         {formatCurrencyBRL(request.grossAmount)}
                       </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-sm text-japhub-gray-medium">
+                      <td className="whitespace-nowrap px-4 py-3 text-sm text-japhub-gray-medium">
                         {new Date(request.dueDate).toLocaleDateString('pt-BR')}
                       </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-sm text-japhub-gray-medium">
+                      <td className="whitespace-nowrap px-4 py-3 text-sm text-japhub-gray-medium">
                         {new Date(request.createdAt).toLocaleDateString('pt-BR')}
                       </td>
                     </tr>
@@ -526,30 +483,22 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
 
             {/* Paginação */}
             {data.pagination && data.pagination.pages > 1 && (
-              <div className="flex items-center justify-between border-t border-zinc-200 bg-white px-6 py-4">
-                <div className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
+              <div className="flex items-center justify-between border-t border-japhub-gray-medium/12 bg-white px-4 py-3">
+                <div className="text-sm text-japhub-gray-medium">
                   Página {data.pagination.page} de {data.pagination.pages} ({data.pagination.total} total)
                 </div>
                 <div className="flex gap-2">
                   <button
                     onClick={() => setPage(page - 1)}
                     disabled={page === 1}
-                    className={clsx(
-                      DesignTokens.typography.label,
-                      '!text-japhub-text',
-                      'rounded-lg border border-zinc-200 bg-white px-3 py-2 transition-colors hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed',
-                    )}
+                    className="text-sm font-medium text-japhub-gray-dark rounded-lg border border-japhub-gray-medium/12 bg-white px-3 py-2 transition-colors hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Anterior
                   </button>
                   <button
                     onClick={() => setPage(page + 1)}
                     disabled={page >= data.pagination.pages}
-                    className={clsx(
-                      DesignTokens.typography.label,
-                      '!text-japhub-text',
-                      'rounded-lg border border-zinc-200 bg-white px-3 py-2 transition-colors hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed',
-                    )}
+                    className="text-sm font-medium text-japhub-gray-dark rounded-lg border border-japhub-gray-medium/12 bg-white px-3 py-2 transition-colors hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Próxima
                   </button>
@@ -563,34 +512,34 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
 
       {/* Top 10 - Rankings */}
       <div>
-        <h4 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-text', 'font-sans mb-4')}>
+        <h4 className="text-sm font-semibold text-japhub-gray-dark font-sans mb-4">
           Rankings de Gastos
         </h4>
         <div className="grid gap-6 md:grid-cols-3">
           {/* Top Itens */}
-          <div className="rounded-xl border border-zinc-200 bg-white shadow-sm p-6">
+          <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-4">
             <div className="mb-4 flex items-center gap-2">
               <Package className="h-5 w-5 text-success-600 flex-shrink-0" />
-              <h5 className={clsx(DesignTokens.typography.cardTitle, '!text-base !text-japhub-text')}>
+              <h5 className="text-sm font-semibold text-japhub-gray-dark">
                 Top 10 Itens
               </h5>
             </div>
             <div className="space-y-3">
               {data?.topItems?.slice(0, 10).map((item: any, index: number) => (
                 <div key={index} className="flex items-start gap-2 min-w-0">
-                  <span className="flex-shrink-0 text-xs font-semibold text-japhub-gray-medium w-5">
+                  <span className="flex-shrink-0 text-sm font-semibold text-japhub-gray-medium w-5">
                     {index + 1}.
                   </span>
                   <span className="flex-1 min-w-0 truncate text-sm text-japhub-gray-medium" title={item.itemName}>
                     {item.itemName}
                   </span>
-                  <span className="flex-shrink-0 text-sm font-semibold text-japhub-text whitespace-nowrap">
+                  <span className="flex-shrink-0 text-sm font-semibold text-japhub-gray-dark whitespace-nowrap">
                     {formatCurrencyBRL(item.totalAmount)}
                   </span>
                 </div>
               ))}
               {(!data?.topItems || data.topItems.length === 0) && (
-                <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium italic')}>
+                <p className="text-sm text-japhub-gray-medium italic">
                   Nenhum item encontrado
                 </p>
               )}
@@ -598,29 +547,29 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
           </div>
 
           {/* Top Categorias */}
-          <div className="rounded-xl border border-zinc-200 bg-white shadow-sm p-6">
+          <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-4">
             <div className="mb-4 flex items-center gap-2">
               <Tag className="h-5 w-5 text-warning-600 flex-shrink-0" />
-              <h5 className={clsx(DesignTokens.typography.cardTitle, '!text-base !text-japhub-text')}>
+              <h5 className="text-sm font-semibold text-japhub-gray-dark">
                 Top 10 Categorias
               </h5>
             </div>
             <div className="space-y-3">
               {data?.topCategories?.slice(0, 10).map((cat: any, index: number) => (
                 <div key={index} className="flex items-start gap-2 min-w-0">
-                  <span className="flex-shrink-0 text-xs font-semibold text-japhub-gray-medium w-5">
+                  <span className="flex-shrink-0 text-sm font-semibold text-japhub-gray-medium w-5">
                     {index + 1}.
                   </span>
                   <span className="flex-1 min-w-0 truncate text-sm text-japhub-gray-medium" title={cat.category}>
                     {cat.category}
                   </span>
-                  <span className="flex-shrink-0 text-sm font-semibold text-japhub-text whitespace-nowrap">
+                  <span className="flex-shrink-0 text-sm font-semibold text-japhub-gray-dark whitespace-nowrap">
                     {formatCurrencyBRL(cat.totalAmount)}
                   </span>
                 </div>
               ))}
               {(!data?.topCategories || data.topCategories.length === 0) && (
-                <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium italic')}>
+                <p className="text-sm text-japhub-gray-medium italic">
                   Nenhuma categoria encontrada
                 </p>
               )}
@@ -628,29 +577,29 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
           </div>
 
           {/* Top Fornecedores */}
-          <div className="rounded-xl border border-zinc-200 bg-white shadow-sm p-6">
+          <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-4">
             <div className="mb-4 flex items-center gap-2">
               <Building className="h-5 w-5 text-info-600 flex-shrink-0" />
-              <h5 className={clsx(DesignTokens.typography.cardTitle, '!text-base !text-japhub-text')}>
+              <h5 className="text-sm font-semibold text-japhub-gray-dark">
                 Top 10 Fornecedores
               </h5>
             </div>
             <div className="space-y-3">
               {data?.topSuppliers?.slice(0, 10).map((supplier: any, index: number) => (
                 <div key={index} className="flex items-start gap-2 min-w-0">
-                  <span className="flex-shrink-0 text-xs font-semibold text-japhub-gray-medium w-5">
+                  <span className="flex-shrink-0 text-sm font-semibold text-japhub-gray-medium w-5">
                     {index + 1}.
                   </span>
                   <span className="flex-1 min-w-0 truncate text-sm text-japhub-gray-medium" title={supplier.supplierName}>
                     {supplier.supplierName}
                   </span>
-                  <span className="flex-shrink-0 text-sm font-semibold text-japhub-text whitespace-nowrap">
+                  <span className="flex-shrink-0 text-sm font-semibold text-japhub-gray-dark whitespace-nowrap">
                     {formatCurrencyBRL(supplier.totalAmount)}
                   </span>
                 </div>
               ))}
               {(!data?.topSuppliers || data.topSuppliers.length === 0) && (
-                <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium italic')}>
+                <p className="text-sm text-japhub-gray-medium italic">
                   Nenhum fornecedor encontrado
                 </p>
               )}

@@ -4,7 +4,6 @@ import toast from 'react-hot-toast';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
 import type { MockIntegration } from '@/data/mockConfiguracoes';
-import { MOCK_INTEGRATIONS as INITIAL_INTEGRATIONS } from '@/data/mockConfiguracoes';
 import clsx from 'clsx';
 
 const INTEG_FILTERS = [
@@ -13,9 +12,7 @@ const INTEG_FILTERS = [
 ] as const;
 
 export function ConfigIntegracoesPage() {
-  const [integrations, setIntegrations] = useState<MockIntegration[]>(() =>
-    INITIAL_INTEGRATIONS.map((i) => ({ ...i }))
-  );
+  const [integrations, setIntegrations] = useState<MockIntegration[]>([]);
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState<string>('');
 

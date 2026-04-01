@@ -83,7 +83,9 @@ function MotoristasTab() {
     setLoading(true);
     try {
       const token = getToken();
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      const headers: HeadersInit | undefined = token
+        ? { Authorization: `Bearer ${token}` }
+        : undefined;
       const [d, v, vd, usersRes] = await Promise.all([
         vehicleApi.listDrivers(),
         vehicleApi.listVehicles({ limit: 500 }).then((list) => list ?? []),

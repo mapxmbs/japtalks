@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 import { useModuleSidebar } from '../../hooks/useModuleSidebar';
 import { ModuleSidebarContent } from './ModuleSidebarContent';
 import { icons } from '../../config/icons';
@@ -58,7 +59,7 @@ export const ModuleSidebar = () => {
 
   return (
     <>
-      <div className="lg:hidden fixed top-4 left-4 z-50">
+      <div className={clsx('lg:hidden fixed top-4 left-4', DesignTokens.layer.sidebarFloatingToggle)}>
         <button
           onClick={() => setIsMobileOpen(!isMobileOpen)}
           className="p-3 rounded-xl bg-[#ffffff] border border-zinc-200 shadow-card hover:bg-japhub-gray-light transition-colors"

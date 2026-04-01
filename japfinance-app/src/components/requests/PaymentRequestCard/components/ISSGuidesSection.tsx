@@ -132,14 +132,14 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
   // Se é ISS mas não conseguiu fazer parse (descrição diferente), mostrar versão simplificada
   if (!issData) {
     return (
-      <div className="mt-3 pt-3 border-t border-neutral-200 bg-amber-50 rounded-lg p-3">
+      <div className="mt-3 pt-3 border-t border-japhub-gray-light bg-amber-50 rounded-lg p-3">
         <div className="flex items-center gap-2 mb-2">
           <Receipt className="h-4 w-4 text-amber-600" />
-          <span className="text-xs font-semibold text-amber-900 uppercase tracking-wide">
+          <span className="text-sm font-semibold text-amber-900 uppercase tracking-wide">
             Guia de ISS
           </span>
         </div>
-        <p className="text-xs text-amber-700">
+        <p className="text-sm text-amber-700">
           Esta é uma solicitação de guia de ISS. Consulte os detalhes para mais informações.
         </p>
       </div>
@@ -166,23 +166,23 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
   const titleColor = viewContext === 'paid' ? 'text-green-900' : 'text-amber-900';
 
   return (
-    <div className={`mt-3 pt-3 border-t border-neutral-200 ${bgColor} rounded-lg p-3 space-y-3`}>
+    <div className={`mt-3 pt-3 border-t border-japhub-gray-light ${bgColor} rounded-lg p-3 space-y-3`}>
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Receipt className={`h-4 w-4 ${iconColor}`} />
-          <span className={`text-xs font-semibold ${titleColor} uppercase tracking-wide`}>
+          <span className={`text-sm font-semibold ${titleColor} uppercase tracking-wide`}>
             {issData.tipoISS === 'ISS_PROPRIO' ? 'ISS Próprio' : 'ISS Retido'}
           </span>
         </div>
         <div className="flex items-center gap-2">
           {guiasPagas > 0 && (
-            <span className="text-xs font-medium text-green-600 bg-green-100 px-2 py-0.5 rounded-full">
+            <span className="text-sm font-medium text-green-600 bg-green-100 px-2 py-0.5 rounded-full">
               {guiasPagas} paga{guiasPagas !== 1 ? 's' : ''}
             </span>
           )}
           {guiasPendentes > 0 && (
-            <span className="text-xs font-medium text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">
+            <span className="text-sm font-medium text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">
               {guiasPendentes} pendente{guiasPendentes !== 1 ? 's' : ''}
             </span>
           )}
@@ -191,37 +191,37 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
       
       {/* Tabela de Guias */}
       <div className={`border ${borderColor} rounded-lg overflow-hidden bg-white`}>
-        <table className="w-full text-xs">
-          <thead className="bg-neutral-50 border-b border-neutral-200">
+        <table className="w-full text-sm">
+          <thead className="bg-japhub-gray-light border-b border-japhub-gray-light">
             <tr>
-              <th className="px-2 py-1.5 text-left font-semibold text-neutral-600">#</th>
+              <th className="px-2 py-1.5 text-left font-semibold text-japhub-gray-medium">#</th>
               {issData.tipoISS === 'ISS_PROPRIO' && issData.guias.some(g => g.pessoaTipo) && (
-                <th className="px-2 py-1.5 text-center font-semibold text-neutral-600">Tipo</th>
+                <th className="px-2 py-1.5 text-center font-semibold text-japhub-gray-medium">Tipo</th>
               )}
               {issData.guias.some(g => g.unidade) && (
-                <th className="px-2 py-1.5 text-left font-semibold text-neutral-600">Loja</th>
+                <th className="px-2 py-1.5 text-left font-semibold text-japhub-gray-medium">Loja</th>
               )}
-              <th className="px-2 py-1.5 text-right font-semibold text-neutral-600">Valor</th>
-              <th className="px-2 py-1.5 text-left font-semibold text-neutral-600">Vencimento</th>
-              <th className="px-2 py-1.5 text-center font-semibold text-neutral-600">Status</th>
+              <th className="px-2 py-1.5 text-right font-semibold text-japhub-gray-medium">Valor</th>
+              <th className="px-2 py-1.5 text-left font-semibold text-japhub-gray-medium">Vencimento</th>
+              <th className="px-2 py-1.5 text-center font-semibold text-japhub-gray-medium">Status</th>
               {(viewContext === 'scheduling' || viewContext === 'payable') && (
-                <th className="px-2 py-1.5 text-center font-semibold text-neutral-600 w-8">Ação</th>
+                <th className="px-2 py-1.5 text-center font-semibold text-japhub-gray-medium w-8">Ação</th>
               )}
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-100">
+          <tbody className="divide-y divide-japhub-gray-light">
             {issData.guias.map((guia) => {
               // Encontrar a parcela correspondente (por número/índice)
               const installment = installments.find(inst => inst.installmentNumber === guia.numero);
               const isPaid = installment?.paidAt;
               
               return (
-                <tr key={guia.numero} className={`hover:bg-neutral-50 transition-colors ${isPaid ? 'bg-green-50/50' : ''}`}>
-                  <td className="px-2 py-1.5 font-medium text-neutral-500">{guia.numero}</td>
+                <tr key={guia.numero} className={`hover:bg-japhub-gray-light transition-colors ${isPaid ? 'bg-green-50/50' : ''}`}>
+                  <td className="px-2 py-1.5 font-medium text-japhub-gray-medium">{guia.numero}</td>
                   {issData.tipoISS === 'ISS_PROPRIO' && issData.guias.some(g => g.pessoaTipo) && (
                     <td className="px-2 py-1.5 text-center">
                       {guia.pessoaTipo && (
-                        <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-medium ${
+                        <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-sm font-medium ${
                           guia.pessoaTipo === 'PJ'
                             ? 'bg-blue-100 text-blue-700'
                             : 'bg-purple-100 text-purple-700'
@@ -237,29 +237,29 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
                     </td>
                   )}
                   {issData.guias.some(g => g.unidade) && (
-                    <td className="px-2 py-1.5 text-neutral-700 max-w-[120px] truncate" title={guia.unidade}>
+                    <td className="px-2 py-1.5 text-japhub-gray-dark max-w-[120px] truncate" title={guia.unidade}>
                       {guia.unidade ? (
                         <span className="inline-flex items-center gap-1">
-                          <Building2 className="h-3 w-3 text-neutral-400 shrink-0" />
+                          <Building2 className="h-3 w-3 text-japhub-gray-medium/70 shrink-0" />
                           <span className="truncate">{guia.unidade}</span>
                         </span>
                       ) : (
-                        <span className="text-neutral-300">—</span>
+                        <span className="text-japhub-gray-medium/40">—</span>
                       )}
                     </td>
                   )}
-                  <td className={`px-2 py-1.5 text-right font-semibold ${isPaid ? 'text-green-700' : 'text-neutral-800'}`}>
+                  <td className={`px-2 py-1.5 text-right font-semibold ${isPaid ? 'text-green-700' : 'text-japhub-gray-dark'}`}>
                     {guia.valorFormatted}
                   </td>
-                  <td className="px-2 py-1.5 text-neutral-700">{guia.vencimento}</td>
+                  <td className="px-2 py-1.5 text-japhub-gray-dark">{guia.vencimento}</td>
                   <td className="px-2 py-1.5 text-center">
                     {isPaid ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-xs font-medium">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-sm font-medium">
                         <CheckCircle2 className="h-3 w-3" />
                         Pago
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-xs font-medium">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-sm font-medium">
                         Pendente
                       </span>
                     )}
@@ -275,7 +275,7 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
                           <Copy className="h-3.5 w-3.5" />
                         </button>
                       ) : (
-                        <span className="text-neutral-300">—</span>
+                        <span className="text-japhub-gray-medium/40">—</span>
                       )}
                     </td>
                   )}
@@ -284,9 +284,9 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
             })}
           </tbody>
           {/* Footer com Total */}
-          <tfoot className="bg-neutral-50 border-t border-neutral-200">
+          <tfoot className="bg-japhub-gray-light border-t border-japhub-gray-light">
             <tr>
-              <td colSpan={2} className="px-2 py-2 font-semibold text-neutral-700">
+              <td colSpan={2} className="px-2 py-2 font-semibold text-japhub-gray-dark">
                 Total
               </td>
               <td className="px-2 py-2 text-right font-bold text-japhub-text">
@@ -294,7 +294,7 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
               </td>
               <td className="px-2 py-2">
                 {totalPago > 0 && (
-                  <span className="text-xs text-green-600">
+                  <span className="text-sm text-green-600">
                     Pago: R$ {totalPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </span>
                 )}
@@ -307,7 +307,7 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
       
       {/* Ações rápidas para Compliance */}
       {viewContext === 'compliance' && (
-        <div className="flex items-center gap-2 text-xs text-amber-700">
+        <div className="flex items-center gap-2 text-sm text-amber-700">
           <FileText className="h-3.5 w-3.5" />
           <span>Cada guia é uma parcela com vencimento próprio. Verifique os comprovantes anexados.</span>
         </div>
@@ -315,7 +315,7 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
       
       {/* Info para Pagamento */}
       {(viewContext === 'scheduling' || viewContext === 'payable') && guiasPendentes > 0 && (
-        <div className="flex items-center gap-2 text-xs text-amber-700">
+        <div className="flex items-center gap-2 text-sm text-amber-700">
           <ExternalLink className="h-3.5 w-3.5" />
           <span>
             {guiasPendentes} guia{guiasPendentes !== 1 ? 's' : ''} pendente{guiasPendentes !== 1 ? 's' : ''} de pagamento. 
@@ -327,7 +327,7 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
       {/* Observações */}
       {issData.observacoes && (
         <div className="pt-2 border-t border-amber-200">
-          <p className="text-xs text-neutral-600">
+          <p className="text-sm text-japhub-gray-medium">
             <strong>Obs:</strong> {issData.observacoes}
           </p>
         </div>

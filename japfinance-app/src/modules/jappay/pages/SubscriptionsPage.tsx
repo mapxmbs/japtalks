@@ -1,17 +1,51 @@
 import { useCallback, useEffect, useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CreditCard, Plus, Edit, Trash2, Calendar, DollarSign, Package, X, ArrowUpDown, CheckCircle2, XCircle, Building2, Eye } from 'lucide-react';
+import {
+  CreditCard,
+  Plus,
+  Edit,
+  Trash2,
+  Calendar,
+  DollarSign,
+  Package,
+  X,
+  ArrowUpDown,
+  CheckCircle2,
+  XCircle,
+  Building2,
+  Eye,
+  Bell,
+  Repeat,
+  Wallet,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { subscriptionApi, GroupedSubscription, Card, Subscription } from '../../../services/subscriptionApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import { playNotificationSound } from '../../../utils/notificationSound';
 import { Button } from '../../../components/ui/Button';
+import { MetricCard } from '../../../components/ui/MetricCard';
+import { EmptyState } from '../../../components/ui/EmptyState';
+import { LoadingView } from '../../../components/ui/LoadingView';
 import { SubscriptionFormModal } from '../../../components/subscriptions/SubscriptionFormModal';
 import { CardFormModal } from '../../../components/subscriptions/CardFormModal';
 import { SubscriptionDetailsModal } from '../../../components/subscriptions/SubscriptionDetailsModal';
 import { FilterTab } from '../../../components/ui/FilterTabs';
 import clsx from 'clsx';
 import { PageToolbar, DesignTokens } from '@japhub/shared';
+import {
+  jappayMetricGrid4,
+  jappayMetricCardClass,
+  jappaySelect,
+  jappayCardStack,
+  jappayIconTile,
+  jappayListBlock,
+  jappaySecondaryBar,
+  jappayPayListGroupRoot,
+  jappaySurfaceCardHeader,
+  jappaySurfaceBodyPadding,
+  jappayNestedListRow,
+} from '../jappayUi';
+import { JappayPageScaffold } from '../JappayPageScaffold';
 
 type StatusFilter = 'all' | 'active' | 'canceled';
 
@@ -118,7 +152,7 @@ export const SubscriptionsPage = () => {
     if (hasAnyDueSoon) {
       playNotificationSound();
       toast('Você tem assinatura(s) vencendo. Acesse Ver detalhes para renovar ou cancelar.', {
-        icon: '🔔',
+        icon: <Bell className="h-5 w-5 text-zinc-600" aria-hidden />,
         duration: 6000,
       });
       setHasPlayedDueSoonSound(true);
@@ -324,296 +358,304 @@ export const SubscriptionsPage = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className={clsx(DesignTokens.typography.bodySecondary)}>Carregando assinaturas...</p>
-        </div>
-      </div>
+      <JappayPageScaffold toolbar={<PageToolbar filters={[]} activeFilter="" onFilterChange={() => {}} />}>
+        <LoadingView inline />
+      </JappayPageScaffold>
     );
   }
 
   return (
-    <div className="space-y-4">
-      {/* Ações — título no header do layout */}
-      <div className="flex flex-wrap justify-end gap-2">
-          <Button
-            variant="outline"
-            onClick={handleCreateCard}
-            className="flex items-center gap-2"
-          >
-            <CreditCard className="w-4 h-4" />
-            Novo Cartão
-          </Button>
-          <Button
-            onClick={handleCreateSubscription}
-            className="flex items-center gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            Nova Assinatura
-          </Button>
-        </div>
-
-      {/* Estatísticas */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-200">
-          <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1')}>Total Mensal</p>
-          <p className={clsx(DesignTokens.typography.value, '!text-japhub-text')}>{formatCurrencyBRL(stats.totalMonthly)}</p>
-        </div>
-        <div className="bg-white rounded-lg p-4 border border-zinc-200">
-          <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1')}>Total Anual</p>
-          <p className={clsx(DesignTokens.typography.value, '!text-japhub-text')}>{formatCurrencyBRL(stats.totalYearly)}</p>
-        </div>
-        <div className="bg-white rounded-lg p-4 border border-zinc-200">
-          <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1')}>Assinaturas Ativas</p>
-          <p className={clsx(DesignTokens.typography.value, '!text-green-600')}>{stats.active}</p>
-        </div>
-        <div className="bg-white rounded-lg p-4 border border-zinc-200">
-          <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1')}>Total de Assinaturas</p>
-          <p className={clsx(DesignTokens.typography.value, '!text-japhub-text')}>{stats.total}</p>
-        </div>
-      </div>
-
-      <PageToolbar
-        filters={STATUS_TABS.map((tab) => ({
-          id: tab.id,
-          label: tab.label,
-          badge: tab.id === 'all' ? stats.total : tab.id === 'active' ? stats.active : stats.canceled,
-        }))}
-        activeFilter={statusFilter}
-        onFilterChange={(id) => setStatusFilter(id as StatusFilter)}
-        onSearchChange={setSearchTerm}
-        searchValue={searchTerm}
-        searchPlaceholder="Buscar por nome do serviço ou cartão..."
-        rightActions={
-          <div className="flex items-center gap-1 flex-wrap">
-            <select
-              value={cardFilter}
-              onChange={(e) => setCardFilter(e.target.value)}
-              className="px-3 py-1.5 border border-zinc-300 rounded-full text-sm focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
-            >
-              <option value="all">Cartões</option>
-              {activeCards.map((card) => (
-                <option key={card.id} value={card.id}>
-                  {card.name} (**** {card.lastDigits})
-                </option>
-              ))}
-            </select>
-            <select
-              value={sectorFilter}
-              onChange={(e) => setSectorFilter(e.target.value)}
-              className="px-3 py-1.5 border border-zinc-300 rounded-full text-sm focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
-            >
-              <option value="all">Setores</option>
-              {visibleSectors.map((sector) => (
-                <option key={sector} value={sector}>
-                  {sector}
-                </option>
-              ))}
-            </select>
-          </div>
+    <>
+      <JappayPageScaffold
+        toolbar={
+          <PageToolbar
+            filters={STATUS_TABS.map((tab) => ({
+              id: tab.id,
+              label: tab.label,
+              badge: tab.id === 'all' ? stats.total : tab.id === 'active' ? stats.active : stats.canceled,
+            }))}
+            activeFilter={statusFilter}
+            onFilterChange={(id) => setStatusFilter(id as StatusFilter)}
+            onSearchChange={setSearchTerm}
+            searchValue={searchTerm}
+            searchPlaceholder="Buscar por nome do serviço ou cartão..."
+            rightActions={
+              <div className="flex min-w-0 flex-wrap items-center justify-end gap-1">
+                <Button variant="outline" size="sm" onClick={handleCreateCard} className="flex shrink-0 items-center gap-2">
+                  <CreditCard className="h-4 w-4" />
+                  Novo Cartão
+                </Button>
+                <Button size="sm" onClick={handleCreateSubscription} className="flex shrink-0 items-center gap-2">
+                  <Plus className="h-4 w-4" />
+                  Nova Assinatura
+                </Button>
+                <select
+                  value={cardFilter}
+                  onChange={(e) => setCardFilter(e.target.value)}
+                  className={clsx(jappaySelect, 'appearance-none')}
+                >
+                  <option value="all">Cartões</option>
+                  {activeCards.map((card) => (
+                    <option key={card.id} value={card.id}>
+                      {card.name} (**** {card.lastDigits})
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={sectorFilter}
+                  onChange={(e) => setSectorFilter(e.target.value)}
+                  className={clsx(jappaySelect, 'appearance-none')}
+                >
+                  <option value="all">Setores</option>
+                  {visibleSectors.map((sector) => (
+                    <option key={sector} value={sector}>
+                      {sector}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            }
+          />
         }
-      />
-
-      <div className={clsx('flex flex-wrap items-center', DesignTokens.spacing.gapSmall)}>
-        <div className="relative">
-          <select
-            value={sortBy}
-            onChange={(e) => handleSort(e.target.value as SortOption)}
-            className="px-3 py-1.5 border border-zinc-300 rounded-full text-sm focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 appearance-none pr-8"
-          >
-            {SORT_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label} {sortBy === opt.value && (sortOrder === 'asc' ? '↑' : '↓')}
-              </option>
-            ))}
-          </select>
-          <ArrowUpDown className="w-4 h-4 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-400" />
-        </div>
-        {hasActiveFilters && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setStatusFilter('all');
-              setCardFilter('all');
-              setSectorFilter('all');
-              setSearchTerm('');
-            }}
-            className="flex items-center gap-1"
-          >
-            <X className="w-4 h-4" />
-            Limpar
-          </Button>
-        )}
-      </div>
-
-      {/* Lista Agrupada por Cartão */}
-      {filteredAndSortedData.length === 0 ? (
-        <div className="rounded-xl border border-zinc-200 bg-white shadow-sm p-8 sm:p-12 text-center">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-zinc-100 mb-6">
-            <Package className="h-10 w-10 text-japhub-gray-medium opacity-50" />
-          </div>
-          <h3 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-text', 'mb-2', 'font-sans')}>
-            {hasActiveFilters ? "Nenhuma assinatura encontrada" : "Nenhuma assinatura cadastrada"}
-          </h3>
-          <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium', 'mb-6 max-w-md mx-auto')}>
-            {hasActiveFilters ? "Tente ajustar os filtros ou criar uma nova assinatura." : "Comece criando um cartão e depois adicione suas assinaturas recorrentes."}
-          </p>
-          <div className="flex gap-2 justify-center">
-            {hasActiveFilters ? (
-              <Button variant="outline" onClick={() => {
-                setStatusFilter('all');
-                setCardFilter('all');
-                setSectorFilter('all');
-                setSearchTerm('');
-              }}>
-                Limpar Filtros
+        metrics={
+          <section className={jappayMetricGrid4}>
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Total Mensal"
+              value={formatCurrencyBRL(stats.totalMonthly)}
+              caption="Soma das assinaturas ativas"
+              icon={Wallet}
+            />
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Total Anual"
+              value={formatCurrencyBRL(stats.totalYearly)}
+              caption="Projeção anual"
+              icon={Calendar}
+            />
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Assinaturas Ativas"
+              value={`${stats.active}`}
+              caption="Recorrências vigentes"
+              icon={Repeat}
+            />
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Total de Assinaturas"
+              value={`${stats.total}`}
+              caption="Ativas + canceladas"
+              icon={Package}
+            />
+          </section>
+        }
+        secondaryBar={
+          <div className={jappaySecondaryBar}>
+            <div className="relative">
+              <select
+                value={sortBy}
+                onChange={(e) => handleSort(e.target.value as SortOption)}
+                className={clsx(jappaySelect, 'appearance-none pr-8')}
+              >
+                {SORT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label} {sortBy === opt.value && (sortOrder === 'asc' ? '↑' : '↓')}
+                  </option>
+                ))}
+              </select>
+              <ArrowUpDown className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-japhub-gray-medium" />
+            </div>
+            {hasActiveFilters && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setStatusFilter('all');
+                  setCardFilter('all');
+                  setSectorFilter('all');
+                  setSearchTerm('');
+                }}
+                className="flex items-center gap-1"
+              >
+                <X className="h-4 w-4" />
+                Limpar
               </Button>
-            ) : (
-              <>
-                <Button variant="outline" onClick={handleCreateCard}>
-                  Criar Cartão
-                </Button>
-                <Button onClick={handleCreateSubscription}>
-                  Criar Assinatura
-                </Button>
-              </>
             )}
           </div>
-        </div>
+        }
+      >
+      {filteredAndSortedData.length === 0 ? (
+        <EmptyState
+          icon={Package}
+          title={hasActiveFilters ? 'Nenhuma assinatura encontrada' : 'Nenhuma assinatura cadastrada'}
+          description={
+            hasActiveFilters
+              ? 'Tente ajustar os filtros ou criar uma nova assinatura.'
+              : 'Comece criando um cartão e depois adicione suas assinaturas recorrentes.'
+          }
+          action={
+            hasActiveFilters
+              ? {
+                  label: 'Limpar Filtros',
+                  onClick: () => {
+                    setStatusFilter('all');
+                    setCardFilter('all');
+                    setSectorFilter('all');
+                    setSearchTerm('');
+                  },
+                }
+              : { label: 'Criar Assinatura', onClick: handleCreateSubscription }
+          }
+        />
       ) : (
-        <div className="space-y-4">
+        <div className={jappayListBlock}>
+          <div className={jappayCardStack}>
           {filteredAndSortedData.map((group) => (
-            <div
-              key={group.card.id}
-              className="bg-white rounded-lg border border-zinc-200 shadow-sm overflow-hidden"
-            >
-              {/* Header do Cartão */}
-              <div className="bg-gradient-to-r from-zinc-50 to-zinc-100 px-6 py-4 border-b border-zinc-200">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="bg-blue-100 rounded-lg p-2">
-                      <CreditCard className="w-5 h-5 text-japhub-gray-dark" />
-                    </div>
-                    <div>
-                      <h3 className={clsx(DesignTokens.typography.cardTitle, '!text-base', '!text-japhub-text')}>{group.card.name}</h3>
-                      <p className={clsx(DesignTokens.typography.bodySmall)}>**** {group.card.lastDigits}</p>
-                    </div>
+            <div key={group.card.id} className={jappayPayListGroupRoot}>
+              <div
+                className={clsx(
+                  jappaySurfaceCardHeader,
+                  'flex items-center justify-between gap-2 px-3 py-2.5',
+                )}
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className={jappayIconTile}>
+                    <CreditCard className="h-4 w-4" strokeWidth={2} />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="font-sans text-sm font-semibold leading-snug text-japhub-gray-dark">
+                      {group.card.name}
+                    </h3>
+                    <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 text-japhub-gray-medium')}>
+                      **** {group.card.lastDigits}
+                    </p>
                   </div>
-                  <div className="flex items-center gap-4">
-                    <div className="text-right">
-                      <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs')}>Total Mensal</p>
-                      <p className={clsx(DesignTokens.typography.valueSmall, '!text-lg', '!text-japhub-text')}>
-                        {formatCurrencyBRL(Number(group.total))}
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleEditCard(cards.find(c => c.id === group.card.id)!)}
-                        className="text-zinc-600 hover:text-japhub-text"
-                      >
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                    </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <div className="text-right">
+                    <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm', 'text-japhub-gray-medium')}>
+                      Total Mensal
+                    </p>
+                    <p className="font-sans text-base font-semibold tabular-nums text-japhub-gray-dark">
+                      {formatCurrencyBRL(Number(group.total))}
+                    </p>
                   </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleEditCard(cards.find(c => c.id === group.card.id)!)}
+                    className="text-japhub-gray-medium hover:text-japhub-text"
+                  >
+                    <Edit className="h-4 w-4" />
+                  </Button>
                 </div>
               </div>
 
-              {/* Lista de Assinaturas */}
-              <div className="p-6">
+              <div className={jappaySurfaceBodyPadding}>
                 {group.subscriptions.length === 0 ? (
-                  <div className={clsx('text-center py-8', DesignTokens.typography.bodySmall, '!text-zinc-500')}>
-                    <Package className="w-12 h-12 mx-auto mb-2 opacity-50" />
-                    <p>Nenhuma assinatura encontrada neste cartão</p>
+                  <div className={clsx('py-6 text-center', DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
+                    <Package className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                    <p>Nenhuma assinatura neste cartão</p>
                   </div>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="flex flex-col gap-2">
                     {group.subscriptions.map((subscription) => (
                       <div
                         key={subscription.id}
                         className={clsx(
-                          "flex items-center justify-between p-4 rounded-lg border transition-colors",
+                          'flex items-center justify-between',
+                          jappayNestedListRow,
                           subscription.status === 'ACTIVE'
-                            ? "bg-zinc-50 border-zinc-200 hover:border-blue-300"
-                            : "bg-red-50 border-red-200 opacity-75"
+                            ? 'border-japhub-gray-medium/25 bg-japhub-gray-light/40'
+                            : 'border-red-200/90 bg-red-50/80 opacity-75 hover:border-red-300/80',
                         )}
                       >
-                        <div className="flex items-center gap-4 flex-1">
-                          <div className={clsx(
-                            "rounded-lg p-2 border",
-                            subscription.status === 'ACTIVE'
-                              ? "bg-white border-zinc-200"
-                              : "bg-red-100 border-red-200"
-                          )}>
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          <div
+                            className={clsx(
+                              'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border',
+                              subscription.status === 'ACTIVE'
+                                ? 'border-japhub-gray-medium/20 bg-white'
+                                : 'border-red-200 bg-red-100',
+                            )}
+                          >
                             {subscription.status === 'ACTIVE' ? (
-                              <CheckCircle2 className="w-5 h-5 text-green-600" />
+                              <CheckCircle2 className="h-4 w-4 text-success-600" />
                             ) : (
-                              <XCircle className="w-5 h-5 text-red-600" />
+                              <XCircle className="h-4 w-4 text-red-600" />
                             )}
                           </div>
-                          <div className="flex-1">
+                          <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                              <h4 className={clsx(DesignTokens.typography.body, 'font-medium', '!text-japhub-text')}>{subscription.serviceName}</h4>
+                              <h4 className="truncate font-sans text-sm font-semibold leading-snug text-japhub-gray-dark">
+                                {subscription.serviceName}
+                              </h4>
                               {subscription.status === 'ACTIVE' ? (
-                                <span className="px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800 rounded-full">
+                                <span className="shrink-0 rounded-full bg-success-100 px-2 py-0.5 text-sm font-medium text-success-800">
                                   Ativa
                                 </span>
                               ) : (
-                                <span className="px-2 py-0.5 text-xs font-medium bg-red-100 text-red-800 rounded-full">
+                                <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-sm font-medium text-red-800">
                                   Cancelada
                                 </span>
                               )}
                             </div>
-                            <div className={clsx('flex items-center gap-4 mt-1', DesignTokens.typography.bodySmall)}>
-                              <span className="flex items-center gap-1">
-                                <Building2 className="w-4 h-4" />
+                            <div
+                              className={clsx(
+                                'mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 leading-tight text-japhub-gray-medium',
+                                DesignTokens.typography.bodySmall,
+                              )}
+                            >
+                              <span className="inline-flex items-center gap-1">
+                                <Building2 className="h-3 w-3 flex-shrink-0 text-japhub-gray-medium/70" />
                                 {subscription.sector}
                               </span>
-                              <span className="flex items-center gap-1">
-                                <Calendar className="w-4 h-4" />
+                              <span className="inline-flex items-center gap-1">
+                                <Calendar className="h-3 w-3 flex-shrink-0 text-japhub-gray-medium/70" />
                                 Dia {subscription.dueDay}
                               </span>
-                              <span className="flex items-center gap-1">
-                                <DollarSign className="w-4 h-4" />
+                              <span className="inline-flex items-center gap-1">
+                                <DollarSign className="h-3 w-3 flex-shrink-0 text-japhub-gray-medium/70" />
                                 {formatCurrencyBRL(subscription.amount)}
                               </span>
                             </div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex shrink-0 items-center gap-1">
                           {subscription.status === 'ACTIVE' && (
-                            <div className="flex items-center gap-1">
+                            <>
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleViewDetails(subscription)}
-                                className="text-zinc-600 hover:text-japhub-gray-dark"
+                                className="text-japhub-gray-medium hover:text-japhub-gray-dark"
                                 title="Ver detalhes"
                               >
-                                <Eye className="w-4 h-4" />
+                                <Eye className="h-4 w-4" />
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleEditSubscription(subscription)}
-                                className="text-zinc-600 hover:text-japhub-gray-dark"
+                                className="text-japhub-gray-medium hover:text-japhub-gray-dark"
                                 title="Editar"
                               >
-                                <Edit className="w-4 h-4" />
+                                <Edit className="h-4 w-4" />
                               </Button>
-                            </div>
+                            </>
                           )}
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleDeleteSubscription(subscription)}
-                            className="text-zinc-600 hover:text-red-600"
+                            className="text-japhub-gray-medium hover:text-red-600"
                             title="Cancelar assinatura"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
                       </div>
@@ -623,8 +665,10 @@ export const SubscriptionsPage = () => {
               </div>
             </div>
           ))}
+          </div>
         </div>
       )}
+      </JappayPageScaffold>
 
       {/* Modais */}
       {showSubscriptionModal && (
@@ -666,6 +710,6 @@ export const SubscriptionsPage = () => {
           onUpdated={fetchData}
         />
       )}
-    </div>
+    </>
   );
 };

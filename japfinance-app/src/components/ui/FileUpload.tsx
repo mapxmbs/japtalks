@@ -238,7 +238,7 @@ export const FileUpload = ({
           <p className="text-sm font-medium text-japhub-text mb-1">
             Arraste arquivos aqui ou clique para selecionar
           </p>
-          <p className="text-xs text-japhub-gray-medium mb-4">
+          <p className="text-sm text-japhub-gray-medium mb-4">
             Máximo {maxFiles} arquivos, {maxSizeMB}MB cada
             {uploadedFiles.length > 0 && ` (${uploadedFiles.length} enviado${uploadedFiles.length > 1 ? 's' : ''})`}
           </p>
@@ -255,7 +255,7 @@ export const FileUpload = ({
           <label
             htmlFor={inputId}
             className={`
-              inline-flex items-center gap-2 rounded-full border border-neutral-300 px-3 py-1.5 text-xs font-semibold transition duration-150
+              inline-flex items-center gap-2 rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-semibold transition duration-150
               ${uploading || (uploadedFiles.length + files.length) >= maxFiles 
                 ? 'cursor-not-allowed border-neutral-200 bg-neutral-100 text-neutral-400 pointer-events-none' 
                 : 'cursor-pointer border-neutral-300 text-japhub-text hover:border-info-300 hover:text-info-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1'
@@ -292,7 +292,7 @@ export const FileUpload = ({
                   )}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-japhub-text truncate">{file.name}</p>
-                    <p className="text-xs text-japhub-gray-medium">
+                    <p className="text-sm text-japhub-gray-medium">
                       {uploading ? 'Enviando...' : formatFileSize(file.size)}
                     </p>
                   </div>
@@ -323,7 +323,7 @@ export const FileUpload = ({
                   <File className="h-5 w-5 text-success-600 shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-japhub-text truncate">{file.originalName}</p>
-                    <p className="text-xs text-japhub-gray-medium">{formatFileSize(file.size)}</p>
+                    <p className="text-sm text-japhub-gray-medium">{formatFileSize(file.size)}</p>
                   </div>
                 </div>
                 <button

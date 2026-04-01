@@ -10,33 +10,33 @@ export const DesignTokens = {
     mainHeaderTitle: 'font-sans text-2xl font-bold tracking-tight leading-none',
 
     // Nível 2: Títulos gerais das páginas (segundo maior)
-    pageTitle: 'text-xl font-bold text-zinc-900',
-    sectionTitle: 'text-xl font-semibold text-zinc-900',
-    modalTitle: 'text-xl font-bold text-zinc-900',
-    cardTitle: 'text-xl font-semibold text-zinc-900',
+    pageTitle: 'font-sans text-xl font-bold text-zinc-900',
+    sectionTitle: 'font-sans text-xl font-semibold text-zinc-900',
+    modalTitle: 'font-sans text-xl font-bold text-zinc-900',
+    cardTitle: 'font-sans text-xl font-semibold text-zinc-900',
 
     // Nível 3: Subtítulos (terceiro maior)
-    sidebarHeaderSubtitle: 'text-sm font-semibold uppercase tracking-widest',
-    mainHeaderSubtitle: 'text-sm font-semibold uppercase tracking-widest',
-    pageSubtitle: 'text-sm font-semibold text-zinc-600',
-    sectionSubtitle: 'text-sm font-semibold text-zinc-600 uppercase tracking-wide',
-    cardSubtitle: 'text-sm text-zinc-600',
+    sidebarHeaderSubtitle: 'font-sans text-sm font-semibold uppercase tracking-widest',
+    mainHeaderSubtitle: 'font-sans text-sm font-semibold uppercase tracking-widest',
+    pageSubtitle: 'font-sans text-sm font-semibold text-zinc-600',
+    sectionSubtitle: 'font-sans text-sm font-semibold text-zinc-600 uppercase tracking-wide',
+    cardSubtitle: 'font-sans text-sm text-zinc-600',
 
     // Nível 4: Texto corrido (padrão, menor)
-    body: 'text-base text-zinc-900',
-    bodySecondary: 'text-base text-zinc-600',
-    bodySmall: 'text-sm text-zinc-600',
+    body: 'font-sans text-base text-zinc-900',
+    bodySecondary: 'font-sans text-base text-zinc-600',
+    bodySmall: 'font-sans text-sm text-zinc-600',
     /**
      * Texto legível sobre fundo escuro (`bg-zinc-900`, `DesignTokens.bg.dark`).
      * Usar em badges, tooltips e botões escuros — `!text-white` evita que `bodySmall` (`text-zinc-600`)
      * ganhe a especificidade no mesmo elemento e deixe o texto ilegível.
      */
-    onDarkSurface: 'text-sm font-medium !text-white',
-    label: 'text-sm font-medium text-zinc-700',
+    onDarkSurface: 'font-sans text-sm font-medium !text-white',
+    label: 'font-sans text-sm font-medium text-zinc-700',
 
     // Números/Valores (mantidos para compatibilidade)
-    value: 'text-2xl font-bold text-zinc-900',
-    valueSmall: 'text-xl font-semibold text-zinc-900',
+    value: 'font-sans text-2xl font-bold text-zinc-900',
+    valueSmall: 'font-sans text-xl font-semibold text-zinc-900',
   },
 
   // Cards (sem contorno fino — só sombra)
@@ -52,10 +52,12 @@ export const DesignTokens = {
 
   // Botões
   button: {
-    primary: 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 text-white text-base font-medium hover:bg-zinc-800 hover:text-white transition-colors shadow-sm',
+    primary:
+      'inline-flex items-center justify-center gap-2 min-h-[2.75rem] px-4 py-2.5 rounded-xl bg-zinc-900 text-white text-base font-medium hover:bg-zinc-800 hover:text-white transition-colors shadow-sm',
     secondary:
-      'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-0 bg-zinc-100 text-zinc-800 text-base font-medium hover:bg-zinc-200/80 transition-colors shadow-sm',
-    ghost: 'inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-zinc-600 text-base font-medium hover:bg-zinc-100 hover:text-zinc-900 transition-colors',
+      'inline-flex items-center justify-center gap-2 min-h-[2.75rem] px-4 py-2.5 rounded-xl border-0 bg-zinc-100 text-zinc-800 text-base font-medium hover:bg-zinc-200/80 transition-colors shadow-sm',
+    ghost:
+      'inline-flex items-center justify-center gap-2 min-h-[2.75rem] px-3 py-2 rounded-lg text-zinc-600 text-base font-medium hover:bg-zinc-100 hover:text-zinc-900 transition-colors',
     danger: 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 text-white text-base font-medium hover:bg-red-700 hover:text-white transition-colors shadow-sm',
     icon: 'p-1.5 rounded-lg text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition-colors',
     // Botão ativo/selecionado com fundo escuro — texto branco com ! para vencer utilities de tipografia (ex.: bodySmall)
@@ -150,20 +152,21 @@ export const DesignTokens = {
     },
     button: {
       primary:
-        'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-japhub-gray-dark text-white text-base font-medium hover:bg-japhub-gray-dark/90 transition-colors shadow-sm',
+        'inline-flex items-center justify-center gap-2 min-h-[2.5rem] px-4 py-2 rounded-lg bg-japhub-gray-dark text-white text-sm font-medium hover:bg-japhub-gray-dark/90 transition-colors',
       secondary:
-        'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-0 bg-white text-japhub-gray-dark text-base font-medium hover:bg-japhub-gray-light transition-colors shadow-sm border border-zinc-200',
+        'inline-flex items-center justify-center gap-2 min-h-[2.5rem] px-4 py-2 rounded-lg border border-japhub-gray-medium/20 bg-white text-japhub-gray-dark text-sm font-medium hover:bg-japhub-gray-light/50 transition-colors',
     },
     card: {
       base: 'bg-white rounded-xl border-0 shadow-card transition-all duration-200',
-      baseBordered: 'bg-white rounded-xl border border-zinc-200 shadow-sm transition-all duration-200',
-      sectionLabel: 'text-sm font-semibold uppercase tracking-widest text-japhub-gray-medium',
+      baseBordered:
+        'bg-white rounded-xl border border-japhub-gray-medium/15 transition-colors duration-150',
+      sectionLabel: 'text-sm font-medium uppercase tracking-wide text-japhub-gray-medium',
     },
     form: {
       control:
-        'w-full rounded-xl px-3 py-2.5 border border-zinc-200 bg-white text-japhub-gray-dark placeholder:text-japhub-gray-medium transition-colors focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0',
+        'w-full rounded-lg px-3 py-2 border border-japhub-gray-medium/20 bg-white text-japhub-gray-dark placeholder:text-japhub-gray-medium transition-colors focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15',
       controlWithIcon:
-        'w-full rounded-xl border border-zinc-200 bg-white py-2.5 pr-3 text-sm text-japhub-gray-dark placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0',
+        'w-full rounded-lg border border-japhub-gray-medium/20 bg-white py-2 pr-3 text-sm text-japhub-gray-dark placeholder:text-japhub-gray-medium focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15',
     },
   },
 
@@ -234,8 +237,8 @@ export const DesignTokens = {
       'relative z-0 min-h-10 min-w-0 flex-1 overflow-x-auto overflow-y-hidden [-webkit-overflow-scrolling:touch] -mx-1 px-1',
     pillsRow: 'flex min-h-10 w-max min-w-0 items-center gap-2',
     pill: 'flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg transition-[background-color,color,box-shadow,transform] duration-200 text-sm font-medium active:scale-[0.98] outline-none ring-0',
-    pillActive: 'bg-zinc-900 text-white shadow-md',
-    pillInactive: 'bg-zinc-50 border-0 text-zinc-900 shadow-sm hover:bg-zinc-200/70 hover:shadow-md',
+    pillActive: 'bg-zinc-900 text-white',
+    pillInactive: 'bg-white border border-zinc-200 text-zinc-900 hover:border-zinc-300',
     /** @deprecated use trailCluster — mantido para compat se algum import externo referenciar */
     controlsRow: 'flex flex-col sm:flex-row items-stretch sm:items-center gap-2',
     trailCluster: 'flex shrink-0 flex-wrap items-center gap-2 border-l border-zinc-200/90 pl-2 sm:flex-nowrap sm:pl-3',
@@ -248,10 +251,10 @@ export const DesignTokens = {
     toolbarSearchInput:
       'box-border h-10 min-h-10 w-full min-w-0 rounded-lg border-0 bg-zinc-100 pl-10 pr-3 py-0 text-sm font-medium leading-5 text-zinc-900 placeholder:text-zinc-400 shadow-none transition-colors focus:border-0 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-300/70',
     iconBtn:
-      'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-50 text-zinc-600 shadow-sm transition-[background-color,color,box-shadow,transform] duration-200 hover:bg-zinc-200/80 hover:shadow-md active:scale-[0.98] outline-none ring-0',
+      'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-[background-color,color,transform] duration-200 hover:border-zinc-300 active:scale-[0.98] outline-none ring-0',
     iconBtnPrimary:
-      'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-900 text-white shadow-sm transition-[background-color,color,box-shadow,transform] duration-200 hover:bg-zinc-800 hover:shadow-md active:scale-[0.98] outline-none ring-0',
-    viewSegment: 'flex h-10 items-stretch overflow-hidden rounded-xl border-0 bg-zinc-100 shadow-sm px-1',
+      'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-900 text-white transition-[background-color,color,transform] duration-200 hover:bg-zinc-800 active:scale-[0.98] outline-none ring-0',
+    viewSegment: 'flex h-10 items-stretch overflow-hidden rounded-xl border-0 bg-zinc-100 px-1',
     viewSegmentBtn:
       'inline-flex h-full min-h-0 min-w-0 flex-1 items-center justify-center px-2.5 transition-[background-color,color,box-shadow,transform] duration-200 rounded-lg active:scale-[0.98] outline-none ring-0',
     viewSegmentBtnActive: 'bg-zinc-900 text-white',

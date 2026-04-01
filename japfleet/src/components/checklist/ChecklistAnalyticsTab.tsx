@@ -150,8 +150,8 @@ export const ChecklistAnalyticsTab: React.FC<ChecklistAnalyticsTabProps> = ({ ve
               />
               <YAxis tick={{ fontSize: 10, fill: '#9ca3af' }} allowDecimals={false} />
               <Tooltip
-                formatter={(v: number) => [v, 'Inspeções']}
-                labelFormatter={(l: string) => l}
+                formatter={(value) => [typeof value === 'number' ? value : 0, 'Inspeções']}
+                labelFormatter={(label) => (typeof label === 'string' ? label : String(label ?? ''))}
               />
               <Line
                 type="monotone"
@@ -221,7 +221,7 @@ export const ChecklistAnalyticsTab: React.FC<ChecklistAnalyticsTabProps> = ({ ve
                   width={120}
                   tickFormatter={(v: string) => v.length > 18 ? v.slice(0, 18) + '…' : v}
                 />
-                <Tooltip formatter={(v: number) => [v, 'Reprovações']} />
+                <Tooltip formatter={(value) => [typeof value === 'number' ? value : 0, 'Reprovações']} />
                 <Bar dataKey="count" radius={[0, 4, 4, 0]}>
                   {data.topFailedItems.slice(0, 8).map((_, i) => (
                     <Cell key={i} fill={i === 0 ? '#ef4444' : i <= 2 ? '#f97316' : '#fbbf24'} />

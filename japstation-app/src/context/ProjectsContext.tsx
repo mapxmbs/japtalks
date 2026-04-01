@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useCallback, useState } from 'react';
 import type { Project, ProjectMember, Milestone, Task } from '@/types/project';
 
-/** Usuários disponíveis para adicionar a projetos — legado (ProjectHeader); preferir API de time */
-export const MOCK_AVAILABLE_USERS: ProjectMember[] = [];
+/** Usuários disponíveis para adicionar a projetos — carregados via API /team */
+export const AVAILABLE_USERS: ProjectMember[] = [];
 
 type ProjectsState = {
   projects: Project[];

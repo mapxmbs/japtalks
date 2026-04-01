@@ -205,7 +205,7 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
 
   const inputClass = 'w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 disabled:bg-zinc-50 disabled:cursor-not-allowed';
 
-  const chipClass = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-100 text-zinc-700 text-xs font-medium';
+  const chipClass = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-100 text-zinc-700 text-sm font-medium';
 
   return (
     <div className="rounded-3xl bg-white shadow-dashboard-container p-5 lg:p-6">

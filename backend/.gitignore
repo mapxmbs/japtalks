@@ -4,14 +4,10 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Environment variables
-.env
+# Environment variables — NUNCA versionar nenhum .env
+.env*
+!.env.example
 env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-.env.production
 
 # Build output
 dist/
@@ -83,3 +79,8 @@ prisma/migrations/**
 
 # Debug dumps (JotForm raw JSON)
 debug/
+
+# GoTo — mapa local (User.id JAPHub → lineId). Copie de data/goto-line-map.example.json
+data/goto-line-map.json
+# GoTo — tokens OAuth locais (NUNCA versionar)
+data/goto-tokens.json

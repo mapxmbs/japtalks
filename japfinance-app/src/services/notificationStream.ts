@@ -38,7 +38,7 @@ export class NotificationStream {
    * Conectar ao stream SSE
    */
   connect(): void {
-    console.log('🔌 [NotificationStream] connect() chamado', {
+    console.log('[NotificationStream] connect() chamado', {
       currentReadyState: this.eventSource?.readyState,
       isConnecting: this.isConnecting,
       reconnectAttempts: this.reconnectAttempts,
@@ -47,13 +47,13 @@ export class NotificationStream {
     
     // Se já está conectado e aberto, não fazer nada
     if (this.eventSource?.readyState === EventSource.OPEN) {
-      console.log('📡 [NotificationStream] Stream SSE já está conectado (OPEN)');
+      console.log('[NotificationStream] Stream SSE já está conectado (OPEN)');
       return;
     }
 
     // Se está conectando, não tentar novamente
     if (this.isConnecting) {
-      console.log('📡 [NotificationStream] Conexão SSE já está em andamento');
+      console.log('[NotificationStream] Conexão SSE já está em andamento');
       return;
     }
 
@@ -61,7 +61,7 @@ export class NotificationStream {
     if (this.eventSource) {
       const readyState = this.eventSource.readyState;
       if (readyState === EventSource.CLOSED || (readyState === EventSource.CONNECTING && this.reconnectAttempts > 0)) {
-        console.log('📡 [NotificationStream] Fechando conexão SSE antiga antes de reconectar', {
+        console.log('[NotificationStream] Fechando conexão SSE antiga antes de reconectar', {
           readyState,
           reconnectAttempts: this.reconnectAttempts
         });
@@ -73,7 +73,7 @@ export class NotificationStream {
     const token = getToken();
     
     if (!token) {
-      console.error('❌ Token não encontrado, não é possível conectar ao SSE');
+      console.error('[NotificationStream] Token não encontrado, não é possível conectar ao SSE');
       this.isConnecting = false;
       return;
     }
@@ -95,7 +95,7 @@ export class NotificationStream {
       // Criar EventSource com token no header (via query param, já que EventSource não suporta headers customizados)
       // Alternativa: usar fetch com stream ou implementar autenticação via cookie
       const fullUrl = `${streamUrl}?token=${encodeURIComponent(token)}`;
-      console.log('🔌 [DEBUG] Tentando conectar SSE:', {
+      console.log('[NotificationStream] Tentando conectar SSE:', {
         url: fullUrl.replace(token, '***'),
         streamUrl,
         apiUrl,
@@ -106,19 +106,19 @@ export class NotificationStream {
       this.eventSource = new EventSource(fullUrl);
 
       this.eventSource.onopen = () => {
-        console.log('✅ [NotificationStream] onopen disparado - Conexão SSE estabelecida', {
+        console.log('[NotificationStream] onopen — conexão SSE estabelecida', {
           readyState: this.eventSource?.readyState,
           url: this.eventSource?.url,
           timestamp: new Date().toISOString()
         });
         this.isConnecting = false;
         this.reconnectAttempts = 0;
-        console.log('✅ [NotificationStream] Estado atualizado: isConnecting=false, reconnectAttempts=0');
+        console.log('[NotificationStream] Estado atualizado: isConnecting=false, reconnectAttempts=0');
       };
 
       this.eventSource.onerror = (error) => {
         const readyState = this.eventSource?.readyState;
-        console.error('❌ [DEBUG] Erro na conexão SSE:', {
+        console.error('[NotificationStream] Erro na conexão SSE:', {
           error,
           readyState,
           readyStateText: readyState === EventSource.CONNECTING ? 'CONNECTING' : readyState === EventSource.OPEN ? 'OPEN' : readyState === EventSource.CLOSED ? 'CLOSED' : 'UNKNOWN',
@@ -129,7 +129,7 @@ export class NotificationStream {
         
         // Se readyState é CLOSED, significa que a conexão foi fechada pelo servidor ou falhou
         if (readyState === EventSource.CLOSED) {
-          console.error('❌ [DEBUG] Conexão SSE foi fechada. Verifique se o servidor está respondendo corretamente.');
+          console.error('[NotificationStream] Conexão SSE foi fechada. Verifique se o servidor está respondendo corretamente.');
         }
         
         this.isConnecting = false;
@@ -138,13 +138,13 @@ export class NotificationStream {
 
       // Escutar eventos customizados
       this.eventSource.addEventListener('connected', (event: any) => {
-        console.log('✅ [DEBUG] Evento "connected" recebido:', event);
+        console.log('[NotificationStream] Evento "connected" recebido:', event);
         try {
           const data = JSON.parse(event.data);
-          console.log('✅ [DEBUG] Dados do evento connected:', data);
+          console.log('[NotificationStream] Dados do evento connected:', data);
           this.emit('connected', data);
         } catch (error) {
-          console.error('❌ [DEBUG] Erro ao fazer parse do evento connected:', error, event.data);
+          console.error('[NotificationStream] Erro ao fazer parse do evento connected:', error, event.data);
         }
       });
 
@@ -180,7 +180,7 @@ export class NotificationStream {
       // Escutar comentários SSE (usados para ping)
       // EventSource não tem evento específico para comentários, mas eles mantêm a conexão viva
     } catch (error) {
-      console.error('❌ Erro ao criar conexão SSE:', error);
+      console.error('[NotificationStream] Erro ao criar conexão SSE:', error);
       this.isConnecting = false;
       this.handleReconnect();
     }
@@ -195,7 +195,7 @@ export class NotificationStream {
       this.eventSource = null;
       this.isConnecting = false;
       this.reconnectAttempts = 0;
-      console.log('📡 Conexão SSE desconectada');
+      console.log('[NotificationStream] Conexão SSE desconectada');
     }
   }
 
@@ -204,14 +204,14 @@ export class NotificationStream {
    */
   private handleReconnect(): void {
     if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-      console.error('❌ Máximo de tentativas de reconexão atingido');
+      console.error('[NotificationStream] Máximo de tentativas de reconexão atingido');
       return;
     }
 
     this.reconnectAttempts++;
     const delay = this.reconnectDelay * this.reconnectAttempts; // Backoff exponencial
 
-    console.log(`🔄 Tentando reconectar SSE em ${delay}ms (tentativa ${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
+    console.log(`[NotificationStream] Tentando reconectar SSE em ${delay}ms (tentativa ${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
 
     setTimeout(() => {
       this.disconnect();

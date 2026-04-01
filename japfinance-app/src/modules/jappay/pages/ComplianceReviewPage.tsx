@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ShieldCheck, FileCheck2, AlertTriangle, FileSpreadsheet, Calendar, Pencil, Check, X, Filter } from 'lucide-react';
 import clsx from 'clsx';
 import { PageToolbar, DesignTokens } from '@japhub/shared';
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { formatDateLocal } from '../../../utils/transformers';
-import { useModulePermissions } from '../../../contexts/ModulePermissionContext';
 import {
   ComplianceReviewPayload,
   PaymentComplianceStatus,
@@ -16,6 +15,7 @@ import {
   ListPaymentRequestsQuery,
 } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { LoadingView } from '../../../components/ui/LoadingView';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
@@ -25,7 +25,17 @@ import type { FilterTab } from '../../../components/ui/FilterTabs';
 import { CardPagination } from '../../../components/ui/CardPagination';
 import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
 import { ReportGenerator } from '../../../components/reports/ReportGenerator';
-import { getComplianceStatusStyle } from '../../../utils/status';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { complianceInput, complianceLabel, compliancePanel, compliancePanelMuted } from '../complianceUi';
+import {
+  jappayMetricGrid3,
+  jappayMetricCardClass,
+  jappayToolbarIconClass,
+  JappayListLoadingBanner,
+  jappayCardStack,
+  jappayListBlock,
+} from '../jappayUi';
+import { JappayPageScaffold } from '../JappayPageScaffold';
 
 const TARGET_STATUSES: PaymentRequestStatus[] = [
   'COMPLIANCE_PENDING',
@@ -38,7 +48,11 @@ const TARGET_STATUSES: PaymentRequestStatus[] = [
 
 type ComplianceTabKey = 'pending' | 'completed';
 
+/** Na aba Concluído: lista completa ou só reprovadas em compliance (métrica “checklist crítico”) */
+type CompletedListFocus = 'all' | 'rejected';
+
 export const ComplianceReviewPage = () => {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [summaryData, setSummaryData] = useState<{
@@ -51,6 +65,7 @@ export const ComplianceReviewPage = () => {
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [tabFilter, setTabFilter] = useState<ComplianceTabKey>('pending');
+  const [completedListFocus, setCompletedListFocus] = useState<CompletedListFocus>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [sortBy, setSortBy] = useState<string>('dueDate');
@@ -91,12 +106,13 @@ export const ComplianceReviewPage = () => {
     try {
       setIsLoading(true);
       
-      // Determinar status baseado na aba
+      // Determinar status baseado na aba (e filtro “só reprovadas” na aba Concluído)
       let statusFilter: PaymentRequestStatus[] | undefined;
       if (tabFilter === 'pending') {
         statusFilter = ['COMPLIANCE_PENDING'];
+      } else if (completedListFocus === 'rejected') {
+        statusFilter = ['COMPLIANCE_REJECTED'];
       } else {
-        // Para "completed", buscar status pós-compliance (aprovados ou rejeitados)
         statusFilter = ['COMPLIANCE_REJECTED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
       }
       
@@ -130,7 +146,7 @@ export const ComplianceReviewPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [tabFilter, sortBy, sortOrder, searchTerm, advancedFilters]);
+  }, [tabFilter, completedListFocus, sortBy, sortOrder, searchTerm, advancedFilters]);
 
 
   // Calcular totais para as abas usando o summary da API
@@ -168,6 +184,8 @@ export const ComplianceReviewPage = () => {
     let statusFilter: PaymentRequestStatus[] | undefined;
     if (tabFilter === 'pending') {
       statusFilter = ['COMPLIANCE_PENDING'];
+    } else if (completedListFocus === 'rejected') {
+      statusFilter = ['COMPLIANCE_REJECTED'];
     } else {
       statusFilter = ['COMPLIANCE_REJECTED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
     }
@@ -205,13 +223,55 @@ export const ComplianceReviewPage = () => {
       toast.error('Erro ao carregar dados para relatório.');
       return [];
     }
-  }, [tabFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
+  }, [tabFilter, completedListFocus, searchTerm, advancedFilters, sortBy, sortOrder]);
+
+  // Deep link: ?tab=pending|completed&focus=rejected
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    const focus = searchParams.get('focus');
+    if (tab === 'pending') {
+      setTabFilter('pending');
+      setCompletedListFocus('all');
+    } else if (tab === 'completed') {
+      setTabFilter('completed');
+      setCompletedListFocus(focus === 'rejected' ? 'rejected' : 'all');
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     setCurrentPage(1);
     fetchRequests(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tabFilter, sortBy, sortOrder, searchTerm, advancedFilters]);
+  }, [tabFilter, completedListFocus, sortBy, sortOrder, searchTerm, advancedFilters]);
+
+  const applyToolbarTab = useCallback(
+    (id: ComplianceTabKey) => {
+      setTabFilter(id);
+      setCompletedListFocus('all');
+      const next = new URLSearchParams(searchParams);
+      next.set('tab', id);
+      next.delete('focus');
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const goMetricPending = useCallback(() => {
+    applyToolbarTab('pending');
+  }, [applyToolbarTab]);
+
+  const goMetricScheduling = useCallback(() => {
+    navigate('/jappay/scheduling?tab=pending');
+  }, [navigate]);
+
+  const goMetricRejected = useCallback(() => {
+    setTabFilter('completed');
+    setCompletedListFocus('rejected');
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', 'completed');
+    next.set('focus', 'rejected');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   // Função helper para extrair data YYYY-MM-DD de uma string ISO
   const extractDateString = (isoDate: string | null | undefined): string => {
@@ -372,136 +432,166 @@ export const ComplianceReviewPage = () => {
   }, [summaryData]);
 
   return (
-    <div className="space-y-4">
-      <PageToolbar
-        filters={complianceTabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
-        activeFilter={tabFilter}
-        onFilterChange={(id) => setTabFilter(id as ComplianceTabKey)}
-        onSearchChange={setSearchTerm}
-        searchValue={searchTerm}
-        searchPlaceholder="Buscar por ID, fornecedor, CNPJ, documento, item..."
-        rightActions={
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setShowAdvancedFilters(true)}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Filtros avançados"
-            >
-              <Filter className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowReportGenerator(true)}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Gerar relatório"
-            >
-              <FileSpreadsheet className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
-              <span className="hidden sm:inline">Relatório</span>
-            </button>
-          </div>
-        }
-      />
-      <AdvancedFilters
-        filters={advancedFilters}
-        onApply={(filters) => {
-          setAdvancedFilters(filters);
-          setShowAdvancedFilters(false);
-        }}
-        onClear={() => {
-          setAdvancedFilters({});
-        }}
-        isOpen={showAdvancedFilters}
-        onClose={() => setShowAdvancedFilters(false)}
-      />
-
-      <section className="grid gap-4 md:grid-cols-3">
-        <MetricCard
-          title="Revisões pendentes"
-          value={`${summary.pending}`}
-          caption="Solicitações aguardando checklist de compliance."
-          icon={<ShieldCheck className="h-8 w-8" />}
-        />
-        <MetricCard
-          title="Aguardando programação"
-          value={`${summary.awaitingSchedule}`}
-          caption="Solicitações aprovadas em compliance aguardando etapa de pagamento."
-          icon={<FileCheck2 className="h-8 w-8" />}
-        />
-        <MetricCard
-          title="Checklist crítico"
-          value={`${summary.rejected}`}
-          caption="Solicitações com não conformidades ou pendências severas."
-          icon={<AlertTriangle className="h-8 w-8" />}
-        />
-      </section>
-
-  {requests.length === 0 ? (
-    <EmptyState
-      icon={ShieldCheck}
-      title={isLoading ? 'Carregando' : 'Nenhuma revisão pendente'}
-      description={
-        isLoading
-          ? 'Buscando solicitações aguardando compliance.'
-          : 'Todas as solicitações estão revisadas. Excelente governança!'
-      }
-    />
-  ) : (
     <>
-      {/* Loading indicator quando troca de página */}
-      {isLoading && requests.length > 0 && (
-        <div className={clsx('flex items-center justify-center py-3 bg-zinc-50 rounded-md border border-zinc-200', DesignTokens.typography.bodySmall, '!text-zinc-500')}>
-          <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-japhub-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-          </svg>
-          Carregando...
-        </div>
-      )}
-      <div className={`space-y-3 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
-        {sortedRequests.map((request) => {
-          const isExpanded = expandedCards.has(request.id);
-          return (
-              <PaymentRequestCard
-                key={request.id}
-                request={request}
-                expanded={isExpanded}
-                onToggle={() => {
-                  setExpandedCards((prev) => {
-                    const next = new Set(prev);
-                    if (next.has(request.id)) next.delete(request.id);
-                    else next.add(request.id);
-                    return next;
-                  });
+      <JappayPageScaffold
+        toolbar={
+          <PageToolbar
+            filters={complianceTabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
+            activeFilter={tabFilter}
+            onFilterChange={(id) => applyToolbarTab(id as ComplianceTabKey)}
+            onSearchChange={setSearchTerm}
+            searchValue={searchTerm}
+            searchPlaceholder="Buscar por ID, fornecedor, CNPJ, documento, item..."
+            rightActions={
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedFilters(true)}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Filtros avançados"
+                >
+                  <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowReportGenerator(true)}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Gerar relatório"
+                >
+                  <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
+                  <span className="hidden sm:inline">Relatório</span>
+                </button>
+              </div>
+            }
+          />
+        }
+        filters={
+          <AdvancedFilters
+            filters={advancedFilters}
+            onApply={(filters) => {
+              setAdvancedFilters(filters);
+              setShowAdvancedFilters(false);
+            }}
+            onClear={() => {
+              setAdvancedFilters({});
+            }}
+            isOpen={showAdvancedFilters}
+            onClose={() => setShowAdvancedFilters(false)}
+          />
+        }
+        metrics={
+          <section className={jappayMetricGrid3}>
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Revisões pendentes"
+              value={`${summary.pending}`}
+              caption="Aguardando checklist."
+              icon={ShieldCheck}
+              onActivate={goMetricPending}
+            />
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Aguardando programação"
+              value={`${summary.awaitingSchedule}`}
+              caption="Abre programação de pagamento."
+              icon={FileCheck2}
+              onActivate={goMetricScheduling}
+            />
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Checklist crítico"
+              value={`${summary.rejected}`}
+              caption="Só reprovadas em compliance."
+              icon={AlertTriangle}
+              onActivate={goMetricRejected}
+            />
+          </section>
+        }
+        afterMetrics={
+          tabFilter === 'completed' && completedListFocus === 'rejected' ? (
+            <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
+              Mostrando apenas solicitações{' '}
+              <span className="font-medium text-japhub-gray-dark">reprovadas em compliance</span>. Use a aba{' '}
+              <span className="font-medium">Concluído</span> sem este filtro para ver todo o pós-compliance.
+            </p>
+          ) : undefined
+        }
+      >
+        {isLoading && requests.length === 0 ? (
+          <LoadingView inline />
+        ) : requests.length === 0 ? (
+          <EmptyState
+            icon={ShieldCheck}
+            title={
+              tabFilter === 'pending'
+                ? 'Nenhuma revisão pendente'
+                : completedListFocus === 'rejected'
+                  ? 'Nenhuma reprovação em compliance'
+                  : 'Nada na aba Concluído'
+            }
+            description={
+              tabFilter === 'pending'
+                ? 'Todas as solicitações foram revisadas ou não há itens nesta aba.'
+                : completedListFocus === 'rejected'
+                  ? 'Não há solicitações com status reprovado em compliance no momento.'
+                  : 'Não há registros com os filtros atuais na aba Concluído.'
+            }
+          />
+        ) : (
+          <div className={jappayListBlock}>
+            {isLoading && requests.length > 0 && <JappayListLoadingBanner />}
+            <div
+              className={clsx(
+                jappayCardStack,
+                isLoading && requests.length > 0 && 'pointer-events-none opacity-50'
+              )}
+            >
+              {sortedRequests.map((request) => {
+                const isExpanded = expandedCards.has(request.id);
+                return (
+                  <PaymentRequestCard
+                    key={request.id}
+                    request={request}
+                    expanded={isExpanded}
+                    onToggle={() => {
+                      setExpandedCards((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(request.id)) next.delete(request.id);
+                        else next.add(request.id);
+                        return next;
+                      });
+                    }}
+                    onCompliance={openComplianceModal}
+                    onOpenDetails={() => setSelectedRequestForDetails(request)}
+                    viewContext="compliance"
+                  />
+                );
+              })}
+            </div>
+            {total > 0 && (
+              <CardPagination
+                page={currentPage}
+                limit={20}
+                total={total}
+                onPageChange={(newPage) => {
+                  setCurrentPage(newPage);
+                  fetchRequests(newPage);
                 }}
-                onCompliance={openComplianceModal}
-                onOpenDetails={() => setSelectedRequestForDetails(request)}
-                viewContext="compliance"
               />
-          );
-        })}
-      </div>
-      
-      {/* Paginação */}
-      {total > 0 && (
-        <CardPagination
-          page={currentPage}
-          limit={20}
-          total={total}
-          onPageChange={(newPage) => {
-            setCurrentPage(newPage);
-            fetchRequests(newPage);
-          }}
-        />
-      )}
-    </>
-  )}
+            )}
+          </div>
+        )}
+      </JappayPageScaffold>
 
       <OverlayModal
         isOpen={!!selectedRequest}
         onClose={() => setSelectedRequest(null)}
         title="Checklist de compliance"
-        description="Realize a validação manual dos documentos e políticas antes de avançar para pagamento."
+        description="Valide documentos e políticas antes de liberar para programação de pagamento."
+        size="lg"
         footer={
           <>
             <Button variant="ghost" onClick={() => setSelectedRequest(null)}>
@@ -514,81 +604,111 @@ export const ComplianceReviewPage = () => {
         }
       >
         {selectedRequest && (
-          <form className="space-y-4">
-            <div className="rounded-xl border border-zinc-200 bg-japhub-gray-light p-4 text-sm">
-              <p className="text-japhub-gray-medium">
-                CNPJ: <span className="font-semibold text-japhub-text">{selectedRequest.supplierCnpj ?? 'Não informado'}</span>
+          <form className="space-y-5">
+            <div className={compliancePanel}>
+              <p
+                className={clsx(
+                  DesignTokens.typography.bodySmall,
+                  'mb-3 font-semibold text-japhub-gray-dark'
+                )}
+              >
+                Dados da solicitação
               </p>
-              <p className="text-japhub-gray-medium">
-                Tipo de Despesa: <span className="font-semibold text-japhub-text">{selectedRequest.expenseType || selectedRequest.itemCategory || '—'}</span>
-              </p>
+              <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                <div className="min-w-0">
+                  <dt className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
+                    CNPJ
+                  </dt>
+                  <dd className="mt-0.5 font-medium text-japhub-gray-dark">
+                    {selectedRequest.supplierCnpj ?? 'Não informado'}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
+                    Tipo de despesa
+                  </dt>
+                  <dd className="mt-0.5 font-medium text-japhub-gray-dark">
+                    {selectedRequest.expenseType || selectedRequest.itemCategory || '—'}
+                  </dd>
+                </div>
+              </dl>
             </div>
 
-            {/* Seção de Data de Vencimento - Editável pelo analista de compliance */}
-            <div className="rounded-xl border border-zinc-200 bg-japhub-gray-light p-4 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-japhub-text">
-                <Calendar className="h-4 w-4" />
-                Data de Vencimento
+            <div className={compliancePanelMuted}>
+              <div className="mb-3 flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white shadow-sm ring-1 ring-japhub-gray-medium/20">
+                  <Calendar className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+                </span>
+                <div>
+                  <p className={clsx(complianceLabel)}>Data de vencimento</p>
+                  <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
+                    Ajuste antes de registrar o compliance, se necessário.
+                  </p>
+                </div>
               </div>
-              
-              {/* Data de vencimento principal da solicitação */}
+
               {(!selectedRequest.installments || selectedRequest.installments.length <= 1) && (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {isEditingDueDate ? (
-                    <div className="flex items-center gap-2 flex-1">
+                    <div className="flex flex-1 flex-wrap items-center gap-2">
                       <input
                         type="date"
                         value={editedDueDate}
                         onChange={(e) => setEditedDueDate(e.target.value)}
-                        className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 flex-1"
+                        className={clsx(complianceInput, 'min-w-[10rem] flex-1')}
                       />
-                      <button
+                      <Button
                         type="button"
+                        variant="success"
+                        size="sm"
+                        className="!min-h-9 !px-3"
                         onClick={() => setIsEditingDueDate(false)}
-                        className="p-1.5 rounded-lg bg-green-100 text-green-700 hover:bg-green-200 transition-colors"
-                        title="Confirmar"
+                        title="Confirmar data"
                       >
                         <Check className="h-4 w-4" />
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="!min-h-9 !px-3 text-error-600 hover:bg-error-50"
                         onClick={() => {
                           setEditedDueDate(extractDateString(selectedRequest.dueDate));
                           setIsEditingDueDate(false);
                         }}
-                        className="p-1.5 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 transition-colors"
-                        title="Cancelar"
+                        title="Descartar alteração"
                       >
                         <X className="h-4 w-4" />
-                      </button>
+                      </Button>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2 flex-1">
-                      <span className="text-sm text-japhub-text font-medium">
+                    <div className="flex flex-1 flex-wrap items-center gap-2">
+                      <span className="text-sm font-medium text-japhub-gray-dark">
                         {formatDateLocal(editedDueDate || selectedRequest.dueDate)}
                       </span>
                       {editedDueDate !== extractDateString(selectedRequest.dueDate) && (
-                        <span className="text-xs text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full font-medium">
+                        <span className="rounded-full border border-warning-200 bg-warning-50 px-2 py-0.5 text-sm font-medium text-warning-800">
                           Alterada (era {formatDateLocal(selectedRequest.dueDate)})
                         </span>
                       )}
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
+                        className="!min-h-9 !px-3 sm:ml-auto"
                         onClick={() => setIsEditingDueDate(true)}
-                        className="p-1.5 rounded-lg bg-blue-100 text-japhub-gray-dark hover:bg-blue-200 transition-colors ml-auto"
                         title="Alterar data de vencimento"
                       >
                         <Pencil className="h-3.5 w-3.5" />
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
               )}
 
-              {/* Datas de vencimento das parcelas */}
               {selectedRequest.installments && selectedRequest.installments.length > 1 && (
                 <div className="space-y-2">
-                  <p className="text-xs text-japhub-text font-medium">
+                  <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-japhub-gray-dark')}>
                     Parcelas ({selectedRequest.installments.length})
                   </p>
                   {selectedRequest.installments.map((inst) => {
@@ -599,16 +719,25 @@ export const ComplianceReviewPage = () => {
                     const isPaid = !!inst.paidAt;
 
                     return (
-                      <div key={instKey} className={`flex items-center gap-2 rounded-lg border ${isPaid ? 'border-green-200 bg-green-50/50' : 'border-zinc-200 bg-white'} px-3 py-2`}>
-                        <span className="text-xs font-semibold text-japhub-gray-medium min-w-[60px]">
+                      <div
+                        key={instKey}
+                        className={clsx(
+                          'flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2',
+                          isPaid
+                            ? 'border-success-200/80 bg-success-50/35'
+                            : 'border-japhub-gray-medium/25 bg-white'
+                        )}
+                      >
+                        <span className="min-w-[4.5rem] text-sm font-semibold text-japhub-gray-medium">
                           {inst.installmentNumber}ª parcela
                         </span>
                         {isPaid ? (
-                          <span className="text-xs text-green-600 font-medium">
-                            Paga em {formatDateLocal(inst.paidAt!)} — Venc: {formatDateLocal(inst.dueDate)}
+                          <span className="text-sm font-medium text-success-700">
+                            Paga em {formatDateLocal(inst.paidAt!)} — Venc.:{' '}
+                            {formatDateLocal(inst.dueDate)}
                           </span>
                         ) : isEditing ? (
-                          <div className="flex items-center gap-2 flex-1">
+                          <div className="flex flex-1 flex-wrap items-center gap-2">
                             <input
                               type="date"
                               value={currentDate}
@@ -617,48 +746,54 @@ export const ComplianceReviewPage = () => {
                                 newMap.set(instKey, e.target.value);
                                 setInstallmentDueDates(newMap);
                               }}
-                              className="rounded-xl border border-blue-300 bg-white px-3 py-1 text-xs text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 flex-1"
+                              className={clsx(complianceInput, '!py-1.5 text-sm')}
                             />
-                            <button
+                            <Button
                               type="button"
+                              variant="success"
+                              size="sm"
+                              className="!min-h-8 !px-2.5"
                               onClick={() => setEditingInstallmentId(null)}
-                              className="p-1 rounded-lg bg-green-100 text-green-700 hover:bg-green-200 transition-colors"
                               title="Confirmar"
                             >
                               <Check className="h-3.5 w-3.5" />
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="!min-h-8 !px-2.5 text-error-600 hover:bg-error-50"
                               onClick={() => {
                                 const newMap = new Map(installmentDueDates);
                                 newMap.set(instKey, originalDate);
                                 setInstallmentDueDates(newMap);
                                 setEditingInstallmentId(null);
                               }}
-                              className="p-1 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 transition-colors"
                               title="Cancelar"
                             >
                               <X className="h-3.5 w-3.5" />
-                            </button>
+                            </Button>
                           </div>
                         ) : (
-                          <div className="flex items-center gap-2 flex-1">
-                            <span className="text-xs text-japhub-text font-medium">
+                          <div className="flex flex-1 flex-wrap items-center gap-2">
+                            <span className="text-sm font-medium text-japhub-gray-dark">
                               {formatDateLocal(currentDate)}
                             </span>
                             {currentDate !== originalDate && (
-                              <span className="text-[10px] text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-full font-medium">
+                              <span className="rounded-full border border-warning-200 bg-warning-50 px-1.5 py-0.5 text-sm font-medium text-warning-800">
                                 Alterada (era {formatDateLocal(originalDate)})
                               </span>
                             )}
-                            <button
+                            <Button
                               type="button"
+                              variant="secondary"
+                              size="sm"
+                              className="!min-h-8 !px-2.5 sm:ml-auto"
                               onClick={() => setEditingInstallmentId(instKey)}
-                              className="p-1 rounded-lg bg-blue-100 text-japhub-gray-dark hover:bg-blue-200 transition-colors ml-auto"
                               title="Alterar vencimento desta parcela"
                             >
                               <Pencil className="h-3 w-3" />
-                            </button>
+                            </Button>
                           </div>
                         )}
                       </div>
@@ -668,67 +803,79 @@ export const ComplianceReviewPage = () => {
               )}
             </div>
 
-            <div className="grid gap-3 md:grid-cols-2">
-              <label className="flex flex-col gap-1 text-sm">
-                Resultado
-                <select
-                  className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
-                  {...register('status')}
-                >
-                  <option value="APPROVED">Aprovado</option>
-                  <option value="REJECTED">Reprovado</option>
-                  <option value="PENDING">Pendente</option>
-                </select>
-              </label>
-              <div className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-japhub-gray-medium">
-                {getComplianceStatusStyle(selectedStatus as PaymentComplianceStatus).label}
+            <div className={compliancePanel}>
+              <div className="grid gap-4 md:grid-cols-2 md:items-end">
+                <label className="flex flex-col gap-1.5">
+                  <span className={complianceLabel}>Resultado da revisão</span>
+                  <select className={complianceInput} {...register('status')}>
+                    <option value="APPROVED">Aprovado</option>
+                    <option value="REJECTED">Reprovado</option>
+                    <option value="PENDING">Pendente</option>
+                  </select>
+                </label>
+                <div className="flex flex-col gap-1.5">
+                  <span className={complianceLabel}>Pré-visualização</span>
+                  <div className="flex min-h-[42px] items-center rounded-xl border border-japhub-gray-medium/25 bg-japhub-gray-light/60 px-3 py-2">
+                    <StatusBadge
+                      kind="compliance"
+                      value={selectedStatus as PaymentComplianceStatus}
+                      size="md"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="grid gap-3 md:grid-cols-2">
-              {[
-                { field: 'invoiceValid', label: 'Nota fiscal válida' },
-                { field: 'cnpjValid', label: 'CNPJ ativo e regular' },
-                { field: 'contractAttached', label: 'Contrato / pedido anexado' },
-                { field: 'documentsComplete', label: 'Documentação completa' },
-                { field: 'policyCompliant', label: 'Aderência às políticas internas' },
-                { field: 'bankDataVerified', label: 'Dados bancários conferidos' },
-              ].map((item) => {
-                // Verificar se é o campo CNPJ e se não há CNPJ informado
-                const isCnpjField = item.field === 'cnpjValid';
-                const hasCnpj = selectedRequest?.supplierCnpj && selectedRequest.supplierCnpj.trim().length > 0;
-                const shouldDisableCnpjField = isCnpjField && !hasCnpj;
+            <div className={compliancePanel}>
+              <p className={clsx(complianceLabel, 'mb-3')}>Checklist</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {[
+                  { field: 'invoiceValid', label: 'Nota fiscal válida' },
+                  { field: 'cnpjValid', label: 'CNPJ ativo e regular' },
+                  { field: 'contractAttached', label: 'Contrato / pedido anexado' },
+                  { field: 'documentsComplete', label: 'Documentação completa' },
+                  { field: 'policyCompliant', label: 'Aderência às políticas internas' },
+                  { field: 'bankDataVerified', label: 'Dados bancários conferidos' },
+                ].map((item) => {
+                  const isCnpjField = item.field === 'cnpjValid';
+                  const hasCnpj =
+                    selectedRequest?.supplierCnpj && selectedRequest.supplierCnpj.trim().length > 0;
+                  const shouldDisableCnpjField = isCnpjField && !hasCnpj;
 
-                return (
-                  <label 
-                    key={item.field} 
-                    className={`flex items-center gap-2 text-sm ${shouldDisableCnpjField ? 'opacity-60' : ''}`}
-                  >
-                    <input 
-                      type="checkbox" 
-                      className="h-4 w-4 rounded border-japhub-gray-medium disabled:cursor-not-allowed disabled:opacity-50" 
-                      {...register(item.field as keyof ComplianceReviewPayload)}
-                      disabled={shouldDisableCnpjField}
-                    />
-                    <div className="flex flex-col">
-                      <span>{item.label}</span>
-                      {shouldDisableCnpjField && (
-                        <span className="text-xs text-japhub-gray-medium italic">
-                          Não se aplica (CNPJ não informado)
-                        </span>
+                  return (
+                    <label
+                      key={item.field}
+                      className={clsx(
+                        'flex cursor-pointer items-start gap-3 rounded-lg border border-japhub-gray-medium/20 bg-japhub-gray-light/50 px-3 py-2.5 transition-colors hover:border-japhub-gray-medium/35 hover:bg-japhub-gray-light',
+                        shouldDisableCnpjField && 'cursor-not-allowed opacity-55'
                       )}
-                    </div>
-                  </label>
-                );
-              })}
+                    >
+                      <input
+                        type="checkbox"
+                        className="mt-0.5 h-4 w-4 rounded border-japhub-gray-medium text-japhub-gray-dark focus:ring-japhub-gray-dark/20 disabled:cursor-not-allowed"
+                        {...register(item.field as keyof ComplianceReviewPayload)}
+                        disabled={shouldDisableCnpjField}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <span className="text-sm font-medium text-japhub-gray-dark">{item.label}</span>
+                        {shouldDisableCnpjField && (
+                          <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 text-japhub-gray-medium')}>
+                            Não se aplica (CNPJ não informado)
+                          </p>
+                        )}
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
             </div>
 
-            <label className="flex flex-col gap-1 text-sm">
-              Observações
+            <label className="flex flex-col gap-1.5">
+              <span className={complianceLabel}>Observações</span>
               <textarea
                 rows={4}
-                className="rounded-2xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
-                placeholder="Inclua orientações, pendências ou motivos da reprovação."
+                className={clsx(complianceInput, 'min-h-[6rem] resize-y rounded-2xl')}
+                placeholder="Orientações, pendências ou motivos da reprovação."
                 {...register('notes')}
               />
             </label>
@@ -749,7 +896,7 @@ export const ComplianceReviewPage = () => {
         onClose={() => setShowReportGenerator(false)}
         fetchAllData={fetchAllDataForReport}
       />
-    </div>
+    </>
   );
 };
 

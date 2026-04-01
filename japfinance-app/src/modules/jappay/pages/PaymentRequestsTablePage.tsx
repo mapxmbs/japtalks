@@ -26,6 +26,8 @@ import { useTablePreferences } from '../../../hooks/useTablePreferences';
 import { useModulePermissions } from '../../../contexts/ModulePermissionContext';
 import { useSearchHistory } from '../../../hooks/useSearchHistory';
 import { ReportGenerator } from '../../../components/reports/ReportGenerator';
+import { jappayFilterStrip } from '../jappayUi';
+import { JappayPageScaffold } from '../JappayPageScaffold';
 
 import {
   isRequestCompleted,
@@ -846,35 +848,38 @@ export const PaymentRequestsTablePage = () => {
   const showFiltersAndBulkStrip = advancedFilterChipCount > 0 || selectedIds.size > 0;
 
   return (
-    <div className="space-y-6">
-      <TableToolbar
-        searchTerm={searchTerm}
-        onSearchChange={setSearchTerm}
-        statusFilter={statusFilter}
-        onStatusFilterChange={handleStatusFilterChange}
-        advancedFilters={advancedFilters}
-        onAdvancedFiltersChange={(filters) => {
-          if (countsTimeoutRef.current) {
-            clearTimeout(countsTimeoutRef.current);
-            countsTimeoutRef.current = null;
-          }
+    <>
+      <JappayPageScaffold
+        toolbar={
+          <TableToolbar
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            statusFilter={statusFilter}
+            onStatusFilterChange={handleStatusFilterChange}
+            advancedFilters={advancedFilters}
+            onAdvancedFiltersChange={(filters) => {
+              if (countsTimeoutRef.current) {
+                clearTimeout(countsTimeoutRef.current);
+                countsTimeoutRef.current = null;
+              }
 
-          setAdvancedFilters(filters);
-          setPage(1);
-          cacheRef.current.clear();
-        }}
-        onExport={handleExport}
-        onGenerateReport={() => setShowReportGenerator(true)}
-        onColumnConfig={() => setShowColumnConfig(true)}
-        canCreate={canCreateRequests()}
-        onNavigateToCards={() => navigate('/jappay/requests')}
-        onNewRequest={() => navigate('/jappay/requests')}
-        statusCounts={statusCounts}
-        selectedCount={selectedIds.size}
-      />
-
+              setAdvancedFilters(filters);
+              setPage(1);
+              cacheRef.current.clear();
+            }}
+            onExport={handleExport}
+            onGenerateReport={() => setShowReportGenerator(true)}
+            onColumnConfig={() => setShowColumnConfig(true)}
+            canCreate={canCreateRequests()}
+            onNavigateToCards={() => navigate('/jappay/requests')}
+            onNewRequest={() => navigate('/jappay/requests')}
+            statusCounts={statusCounts}
+            selectedCount={selectedIds.size}
+          />
+        }
+      >
       {showFiltersAndBulkStrip && (
-        <section className="rounded-2xl border border-zinc-200/80 bg-white p-3 shadow-card md:p-4">
+        <section className={jappayFilterStrip}>
           <ActiveFiltersChips
             filters={advancedFilters}
             onRemoveFilter={(key) => {
@@ -931,6 +936,7 @@ export const PaymentRequestsTablePage = () => {
           onLimitChange={setLimit}
         />
       </div>
+      </JappayPageScaffold>
 
       <PaymentRequestDetailsModal
         request={selectedRequestForDetails}
@@ -1000,7 +1006,7 @@ export const PaymentRequestsTablePage = () => {
           fetchAllData={fetchAllDataForReport}
         />
       )}
-    </div>
+    </>
   );
 };
 

@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import clsx from 'clsx';
 import { PaymentRequest, ComplianceReview } from '../../../../services/types';
 import { 
   AlertCircle, 
@@ -12,6 +13,10 @@ import {
 } from 'lucide-react';
 import { Button } from '../../../ui/Button';
 import { ViewContext } from './ContextualInfoSection';
+import {
+  complianceCardFrame,
+  compliancePanelMuted,
+} from '../../../../modules/jappay/complianceUi';
 
 interface ComplianceFeedbackSectionProps {
   request: PaymentRequest;
@@ -68,16 +73,31 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
   // Se estamos na tela de compliance (analista) e a solicitação foi editada,
   // mostrar uma mensagem específica para o analista
   const isComplianceView = viewContext === 'compliance';
-  
-  // Determinar cores e ícones baseados no status
+
   const isRejected = request.status === 'COMPLIANCE_REJECTED';
-  
-  // Se foi editado após a revisão, usar cores de "aguardando nova análise"
-  const borderColor = wasEditedAfterReview ? 'border-l-info-500' : (isRejected ? 'border-l-error-500' : 'border-l-warning-500');
-  const bgColor = wasEditedAfterReview ? 'bg-info-50' : (isRejected ? 'bg-error-50' : 'bg-warning-50');
-  const iconColor = wasEditedAfterReview ? 'text-info-600' : (isRejected ? 'text-error-600' : 'text-warning-600');
-  const titleColor = wasEditedAfterReview ? 'text-info-700' : (isRejected ? 'text-error-700' : 'text-warning-700');
-  const Icon = wasEditedAfterReview ? (isComplianceView ? RefreshCw : CheckCircle2) : (isRejected ? AlertCircle : ShieldAlert);
+
+  const borderColor = wasEditedAfterReview
+    ? 'border-l-info-500'
+    : isRejected
+      ? 'border-l-error-500'
+      : 'border-l-warning-500';
+  const accentBar = wasEditedAfterReview
+    ? 'bg-info-500'
+    : isRejected
+      ? 'bg-error-500'
+      : 'bg-warning-500';
+  const iconColor = wasEditedAfterReview
+    ? 'text-info-600'
+    : isRejected
+      ? 'text-error-600'
+      : 'text-warning-600';
+  const Icon = wasEditedAfterReview
+    ? isComplianceView
+      ? RefreshCw
+      : CheckCircle2
+    : isRejected
+      ? AlertCircle
+      : ShieldAlert;
   
   // Pegar observações (prioridade: review.notes > request.complianceNotes)
   const notes = lastReview.notes || request.complianceNotes;
@@ -94,169 +114,166 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
     : null;
   
   return (
-    <div className={`mt-3 pt-3 border-t border-neutral-200 ${bgColor} rounded-lg p-4 border-l-4 ${borderColor} space-y-3`}>
-      {/* Cabeçalho */}
-      <div className="flex items-start gap-2">
-        <Icon className={`h-5 w-5 ${iconColor} flex-shrink-0 mt-0.5`} />
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <span className={`text-sm font-semibold ${titleColor} uppercase tracking-wide`}>
-              {wasEditedAfterReview 
-                ? (isComplianceView 
-                    ? 'Solicitação Reeditada - Verificar Correções' 
-                    : 'Solicitação Corrigida - Aguardando Nova Análise')
-                : (isRejected ? 'Solicitação Reprovada em Compliance' : 'Solicitação Pendente em Compliance')}
-            </span>
-          </div>
-          {reviewDate && lastReview.analyst && (
-            <div className="text-xs text-neutral-600">
-              Revisado por <span className="font-medium">{lastReview.analyst.name}</span>
-              {reviewDate && ` em ${reviewDate}`}
-            </div>
-          )}
-          {reviewDate && !lastReview.analyst && (
-            <div className="text-xs text-neutral-600">
-              Revisado em {reviewDate}
-            </div>
-          )}
-        </div>
-      </div>
-      
-      {/* Checklist */}
-      <div className="space-y-2">
-        <div className="text-xs font-semibold text-neutral-700 uppercase tracking-wide">
-          Checklist de Compliance
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-          {CHECKLIST_ITEMS.map((item) => {
-            const isChecked = lastReview[item.field] === true;
-            const isUnchecked = lastReview[item.field] === false;
-            
-            return (
-              <div 
-                key={item.field} 
-                className="flex items-center gap-2 text-sm"
-              >
-                {isChecked ? (
-                  <CheckCircle2 className="h-4 w-4 text-success-600 flex-shrink-0" />
-                ) : isUnchecked ? (
-                  <XCircle className="h-4 w-4 text-error-600 flex-shrink-0" />
-                ) : (
-                  <Circle className="h-4 w-4 text-neutral-400 flex-shrink-0" />
-                )}
-                <span className={`${
-                  isChecked ? 'text-success-700' : 
-                  isUnchecked ? 'text-error-700' : 
-                  'text-neutral-600'
-                }`}>
-                  {item.label}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      
-      {/* Observações */}
-      {notes && (
-        <div className="pt-2 border-t border-neutral-200 space-y-1">
-          <div className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-neutral-500" />
-            <span className="text-xs font-semibold text-neutral-700 uppercase tracking-wide">
-              Observações do Analista
-            </span>
-          </div>
-          <div className={`text-sm text-neutral-800 whitespace-pre-wrap bg-white rounded-md p-3 border border-neutral-200 ${
-            isRejected ? 'border-error-200' : 'border-warning-200'
-          }`}>
-            {notes}
-          </div>
-        </div>
+    <div
+      className={clsx(
+        'overflow-hidden border-t border-japhub-gray-medium/20',
+        'mt-3 pt-3',
+        complianceCardFrame,
+        'border-l-4 shadow-sm',
+        borderColor
       )}
-      
-      {/* Mensagem quando não há observações */}
-      {!notes && (
-        <div className="pt-2 border-t border-neutral-200">
-          <div className="text-xs text-neutral-600 italic">
-            {isRejected 
-              ? 'Nenhuma observação adicional foi registrada. Verifique os itens do checklist acima para identificar o que precisa ser corrigido.'
-              : 'Aguardando revisão completa. Verifique os itens do checklist acima.'}
+    >
+      <div className={clsx('h-1 w-full', accentBar)} aria-hidden />
+      <div className="space-y-4 p-4">
+        <div className="flex items-start gap-3">
+          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-japhub-gray-light ring-1 ring-japhub-gray-medium/15">
+            <Icon className={clsx('h-5 w-5', iconColor)} strokeWidth={2} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h4 className="text-sm font-semibold leading-snug text-japhub-gray-dark">
+              {wasEditedAfterReview
+                ? isComplianceView
+                  ? 'Reeditada — verificar correções'
+                  : 'Corrigida — aguardando nova análise'
+                : isRejected
+                  ? 'Reprovada em compliance'
+                  : 'Pendente em compliance'}
+            </h4>
+            {reviewDate && lastReview.analyst && (
+              <p className="mt-1 text-sm text-japhub-gray-medium">
+                Revisado por <span className="font-medium text-japhub-gray-dark">{lastReview.analyst.name}</span>
+                {` em ${reviewDate}`}
+              </p>
+            )}
+            {reviewDate && !lastReview.analyst && (
+              <p className="mt-1 text-sm text-japhub-gray-medium">Revisado em {reviewDate}</p>
+            )}
           </div>
         </div>
-      )}
-      
-      {/* Botão Editar - só mostra se NÃO foi editado após a revisão */}
-      {onEdit && !wasEditedAfterReview && (
-        <div className="pt-3 border-t border-neutral-200">
-          <div className="mb-2">
-            <p className="text-xs font-medium text-neutral-700 mb-2">
-              Ação necessária
+
+        <div className={clsx(compliancePanelMuted, '!p-3')}>
+          <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-japhub-gray-dark">
+            Checklist
+          </p>
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            {CHECKLIST_ITEMS.map((item) => {
+              const isChecked = lastReview[item.field] === true;
+              const isUnchecked = lastReview[item.field] === false;
+
+              return (
+                <div
+                  key={item.field}
+                  className="flex items-center gap-1.5 rounded-lg border border-japhub-gray-medium/15 bg-white/80 px-2.5 py-1.5 text-sm text-japhub-gray-dark"
+                >
+                  {isChecked ? (
+                    <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-success-600" />
+                  ) : isUnchecked ? (
+                    <XCircle className="h-4 w-4 flex-shrink-0 text-error-600" />
+                  ) : (
+                    <Circle className="h-4 w-4 flex-shrink-0 text-japhub-gray-medium/60" />
+                  )}
+                  <span
+                    className={
+                      isChecked
+                        ? 'font-medium text-japhub-gray-dark'
+                        : isUnchecked
+                          ? 'font-medium text-error-800'
+                          : 'text-japhub-gray-medium'
+                    }
+                  >
+                    {item.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {notes && (
+          <div className="space-y-2 border-t border-japhub-gray-medium/15 pt-3">
+            <div className="flex items-center gap-2">
+              <FileText className="h-4 w-4 text-japhub-gray-medium" />
+              <span className="text-sm font-semibold text-japhub-gray-dark">Observações do analista</span>
+            </div>
+            <div
+              className={clsx(
+                'whitespace-pre-wrap rounded-xl border bg-white p-3 text-sm text-japhub-gray-dark',
+                isRejected ? 'border-error-200/80' : 'border-japhub-gray-medium/25',
+              )}
+            >
+              {notes}
+            </div>
+          </div>
+        )}
+
+        {!notes && (
+          <div className="border-t border-japhub-gray-medium/15 pt-3">
+            <p className="text-sm italic leading-relaxed text-japhub-gray-medium">
+              {isRejected
+                ? 'Nenhuma observação adicional. Use o checklist acima para ver o que precisa ser corrigido.'
+                : 'Aguardando revisão completa. Confira o checklist acima.'}
             </p>
+          </div>
+        )}
+
+        {onEdit && !wasEditedAfterReview && (
+          <div className="border-t border-japhub-gray-medium/15 pt-3">
+            <p className="mb-2 text-sm font-medium text-japhub-gray-dark">Ação necessária</p>
             <Button
               variant="primary"
               size="md"
               onClick={onEdit}
-              className="w-full font-semibold shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
+              className="w-full font-semibold"
               aria-label="Editar solicitação para corrigir itens pendentes"
             >
               <Edit className="h-5 w-5" />
-              Editar Solicitação
+              Editar solicitação
             </Button>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Mensagem quando foi editado após a revisão */}
-      {wasEditedAfterReview ? (
-        <div className="pt-3 border-t border-neutral-200">
-          {isComplianceView ? (
-            /* Mensagem para o ANALISTA de compliance */
-            <div className="flex items-start gap-2 p-3 bg-info-50 rounded-md border border-info-200">
-              <RefreshCw className="h-4 w-4 text-info-600 flex-shrink-0 mt-0.5" />
-              <div className="flex-1">
-                <p className="text-xs text-info-800 font-semibold mb-1">
-                  ⟳ Solicitação foi editada pelo solicitante
-                </p>
-                <p className="text-xs text-info-700 leading-relaxed">
-                  O solicitante corrigiu esta solicitação após o feedback. Por favor, revise novamente os dados e o checklist antes de aprovar.
-                </p>
+        {wasEditedAfterReview ? (
+          <div className="border-t border-japhub-gray-medium/15 pt-3">
+            {isComplianceView ? (
+              <div className="flex items-start gap-3 rounded-xl border border-info-200/80 bg-info-50/50 p-3">
+                <RefreshCw className="mt-0.5 h-4 w-4 flex-shrink-0 text-info-600" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-info-900">Solicitação editada pelo solicitante</p>
+                  <p className="mt-1 text-sm leading-relaxed text-info-800/90">
+                    Revise novamente os dados e o checklist antes de aprovar.
+                  </p>
+                </div>
               </div>
-            </div>
-          ) : (
-            /* Mensagem para o SOLICITANTE */
-            <div className="flex items-start gap-2 p-3 bg-success-50 rounded-md border border-success-200">
-              <CheckCircle2 className="h-4 w-4 text-success-600 flex-shrink-0 mt-0.5" />
-              <div className="flex-1">
-                <p className="text-xs text-success-800 font-semibold mb-1">
-                  ✓ Solicitação corrigida com sucesso
-                </p>
-                <p className="text-xs text-success-700 leading-relaxed">
-                  A solicitação foi editada e está aguardando nova análise do compliance. O analista será notificado automaticamente.
-                </p>
+            ) : (
+              <div className="flex items-start gap-3 rounded-xl border border-success-200/80 bg-success-50/40 p-3">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-success-600" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-success-900">Correção enviada</p>
+                  <p className="mt-1 text-sm leading-relaxed text-success-800/90">
+                    Aguardando nova análise do compliance. O analista será notificado.
+                  </p>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-      ) : (
-        /* Mensagem informativa sobre reenvio automático - só mostra para o solicitante se ainda não foi editado */
-        !isComplianceView && (
-          <div className="pt-3 border-t border-neutral-200">
-            <div className="flex items-start gap-2 p-3 bg-info-50 rounded-md border border-info-200">
-              <AlertCircle className="h-4 w-4 text-info-600 flex-shrink-0 mt-0.5" />
-              <div className="flex-1">
-                <p className="text-xs text-info-800 font-semibold mb-1.5">
-                  Como corrigir esta solicitação
-                </p>
-                <p className="text-xs text-info-700 leading-relaxed">
-                  {onEdit 
-                    ? 'Use o botão Editar acima para corrigir os itens pendentes do checklist. Após salvar as alterações, a solicitação será reenviada automaticamente para compliance.'
-                    : 'Edite a solicitação para corrigir os itens pendentes do checklist. Após salvar as alterações, a solicitação será reenviada automaticamente para compliance.'}
-                </p>
-              </div>
-            </div>
+            )}
           </div>
-        )
-      )}
+        ) : (
+          !isComplianceView && (
+            <div className="border-t border-japhub-gray-medium/15 pt-3">
+              <div className="flex items-start gap-3 rounded-xl border border-japhub-gray-medium/25 bg-japhub-gray-light/60 p-3">
+                <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-japhub-gray-dark" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-japhub-gray-dark">Como corrigir</p>
+                  <p className="mt-1 text-sm leading-relaxed text-japhub-gray-medium">
+                    {onEdit
+                      ? 'Use Editar para ajustar o checklist. Ao salvar, a solicitação volta ao compliance automaticamente.'
+                      : 'Edite a solicitação para corrigir pendências. Ao salvar, ela será reenviada ao compliance.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )
+        )}
+      </div>
     </div>
   );
 }, (prevProps, nextProps) => {

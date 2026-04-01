@@ -122,7 +122,7 @@ export const UnifiedFilters = ({
         <div className="flex flex-wrap items-center gap-2">
           {/* Status */}
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-medium text-japhub-gray-medium">Status:</span>
+            <span className="text-sm font-medium text-japhub-gray-medium">Status:</span>
             <div className="flex gap-1">
               {(['all', 'pending', 'completed', 'rejected'] as const).map((status) => {
                 const isActive = localFilters.statusFilter === status;
@@ -137,7 +137,7 @@ export const UnifiedFilters = ({
                     key={status}
                     type="button"
                     onClick={() => updateFilter('statusFilter', status)}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors ${
+                    className={`px-2.5 py-1 text-sm font-medium rounded-lg transition-colors ${
                       isActive
                         ? 'bg-japhub-gray-dark text-white'
                         : 'bg-white border border-neutral-200 text-japhub-text hover:bg-japhub-gray-light'
@@ -152,7 +152,7 @@ export const UnifiedFilters = ({
 
           {/* Tipo de Solicitação */}
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-medium text-japhub-gray-medium">Tipo:</span>
+            <span className="text-sm font-medium text-japhub-gray-medium">Tipo:</span>
             <div className="flex gap-1">
               {(['all', 'INTERNAL', 'SUPPLIER', 'BILLS'] as const).map((type) => {
                 const isActive = localFilters.requestTypeFilter === type;
@@ -161,7 +161,7 @@ export const UnifiedFilters = ({
                     key={type}
                     type="button"
                     onClick={() => updateFilter('requestTypeFilter', type)}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors ${
+                    className={`px-2.5 py-1 text-sm font-medium rounded-lg transition-colors ${
                       isActive
                         ? 'bg-japhub-gray-dark text-white'
                         : 'bg-white border border-neutral-200 text-japhub-text hover:bg-japhub-gray-light'
@@ -176,7 +176,7 @@ export const UnifiedFilters = ({
 
           {/* Método de Pagamento */}
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-medium text-japhub-gray-medium">Método:</span>
+            <span className="text-sm font-medium text-japhub-gray-medium">Método:</span>
             <div className="flex gap-1">
               {(['all', 'PIX', 'BOLETO', 'TRANSFER'] as const).map((method) => {
                 const isActive = localFilters.paymentMethodFilter === method;
@@ -185,7 +185,7 @@ export const UnifiedFilters = ({
                     key={method}
                     type="button"
                     onClick={() => updateFilter('paymentMethodFilter', method)}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors ${
+                    className={`px-2.5 py-1 text-sm font-medium rounded-lg transition-colors ${
                       isActive
                         ? 'bg-japhub-gray-dark text-white'
                         : 'bg-white border border-neutral-200 text-japhub-text hover:bg-japhub-gray-light'
@@ -203,11 +203,11 @@ export const UnifiedFilters = ({
             const value = localFilters[cf.key as keyof UnifiedFiltersType] as string | undefined;
             return (
               <div key={cf.key} className="flex items-center gap-1.5">
-                <span className="text-xs font-medium text-japhub-gray-medium">{cf.label}:</span>
+                <span className="text-sm font-medium text-japhub-gray-medium">{cf.label}:</span>
                 <select
                   value={value || 'all'}
                   onChange={(e) => updateFilter(cf.key as keyof UnifiedFiltersType, e.target.value === 'all' ? undefined : e.target.value)}
-                  className="px-2.5 py-1 text-xs font-medium rounded-lg border border-neutral-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                  className="px-2.5 py-1 text-sm font-medium rounded-lg border border-neutral-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 >
                   <option value="all">Todos</option>
                   {cf.options.map((opt) => (
@@ -231,7 +231,7 @@ export const UnifiedFilters = ({
               <Filter className="h-3.5 w-3.5" />
               Filtros Avançados
               {hasActiveFilters && (
-                <span className="ml-1 px-1.5 py-0.5 text-[10px] font-bold bg-info-500 text-white rounded-full">
+                <span className="ml-1 px-1.5 py-0.5 text-sm font-bold bg-info-500 text-white rounded-full">
                   !
                 </span>
               )}
@@ -256,7 +256,7 @@ export const UnifiedFilters = ({
       {hasActiveFilters && (
         <div className="flex flex-wrap gap-2">
           {localFilters.statusFilter && localFilters.statusFilter !== 'all' && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-info-100 px-2 py-1 text-xs text-info-700">
+            <span className="inline-flex items-center gap-1 rounded-full bg-info-100 px-2 py-1 text-sm text-info-700">
               Status: {localFilters.statusFilter === 'pending' ? 'Pendentes' : localFilters.statusFilter === 'completed' ? 'Concluídas' : 'Reprovadas'}
               <button
                 type="button"
@@ -268,7 +268,7 @@ export const UnifiedFilters = ({
             </span>
           )}
           {localFilters.requestTypeFilter && localFilters.requestTypeFilter !== 'all' && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-info-100 px-2 py-1 text-xs text-info-700">
+            <span className="inline-flex items-center gap-1 rounded-full bg-info-100 px-2 py-1 text-sm text-info-700">
               Tipo: {REQUEST_TYPE_LABELS[localFilters.requestTypeFilter]}
               <button
                 type="button"
@@ -280,7 +280,7 @@ export const UnifiedFilters = ({
             </span>
           )}
           {localFilters.paymentMethodFilter && localFilters.paymentMethodFilter !== 'all' && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-info-100 px-2 py-1 text-xs text-info-700">
+            <span className="inline-flex items-center gap-1 rounded-full bg-info-100 px-2 py-1 text-sm text-info-700">
               Método: {PAYMENT_METHOD_LABELS[localFilters.paymentMethodFilter]}
               <button
                 type="button"
@@ -292,7 +292,7 @@ export const UnifiedFilters = ({
             </span>
           )}
           {localFilters.supplierName && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-info-100 px-2 py-1 text-xs text-info-700">
+            <span className="inline-flex items-center gap-1 rounded-full bg-info-100 px-2 py-1 text-sm text-info-700">
               Fornecedor: {localFilters.supplierName}
               <button
                 type="button"
@@ -304,7 +304,7 @@ export const UnifiedFilters = ({
             </span>
           )}
           {localFilters.costCenter && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-info-100 px-2 py-1 text-xs text-info-700">
+            <span className="inline-flex items-center gap-1 rounded-full bg-info-100 px-2 py-1 text-sm text-info-700">
               Centro: {localFilters.costCenter}
               <button
                 type="button"
@@ -316,7 +316,7 @@ export const UnifiedFilters = ({
             </span>
           )}
           {(localFilters.amountMin !== undefined || localFilters.amountMax !== undefined) && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-info-100 px-2 py-1 text-xs text-info-700">
+            <span className="inline-flex items-center gap-1 rounded-full bg-info-100 px-2 py-1 text-sm text-info-700">
               Valor: R$ {localFilters.amountMin?.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) || '0,00'}
               {' - '}
               R$ {localFilters.amountMax?.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) || '∞'}

@@ -1,5 +1,6 @@
 import { ButtonHTMLAttributes, forwardRef } from 'react';
 import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'outline' | 'success' | 'error' | 'info';
 type ButtonSize = 'sm' | 'md' | 'lg';
@@ -10,44 +11,34 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   isLoading?: boolean;
 }
 
+const sizeModifier: Record<ButtonSize, string> = {
+  sm: '!min-h-8 !px-2.5 !py-1.5 !text-sm !rounded-md',
+  md: '!min-h-[2.5rem]',
+  lg: '!min-h-11 !px-5 !py-2.5 !rounded-lg',
+};
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ variant = 'primary', size = 'md', isLoading = false, disabled, className, children, ...props }, ref) => {
-    const styles: Record<ButtonVariant, string> = {
-      // Primary: Base cinza escuro (95% - Base Cinza)
-      primary: 'bg-japhub-gray-dark text-white shadow-md hover:bg-black hover:shadow-lg active:scale-[0.98] disabled:bg-japhub-gray-medium disabled:shadow-none disabled:cursor-not-allowed',
-      
-      // Secondary: Neutro com borda
-      secondary: 'bg-white border border-neutral-300 text-japhub-text shadow-sm hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-md active:scale-[0.98] disabled:text-neutral-400 disabled:border-neutral-200 disabled:shadow-none disabled:cursor-not-allowed',
-      
-      // Ghost: Transparente com hover sutil
-      ghost: 'bg-transparent text-japhub-text hover:bg-japhub-gray-light active:scale-[0.98] disabled:text-neutral-400 disabled:cursor-not-allowed',
-      
-      // Outline: Borda apenas
-      outline: 'border border-neutral-300 bg-white text-japhub-text shadow-sm hover:border-japhub-gray-dark hover:bg-japhub-gray-light hover:shadow-md active:scale-[0.98] disabled:text-neutral-400 disabled:border-neutral-200 disabled:shadow-none disabled:cursor-not-allowed',
-      
-      // Success: Acento contextual (5% - Verde)
-      success: 'bg-success-600 text-white shadow-md hover:bg-success-700 hover:shadow-lg active:scale-[0.98] disabled:bg-success-300 disabled:shadow-none disabled:cursor-not-allowed',
-      
-      // Error: Acento contextual (5% - Vermelho)
-      error: 'bg-error-600 text-white shadow-md hover:bg-error-700 hover:shadow-lg active:scale-[0.98] disabled:bg-error-300 disabled:shadow-none disabled:cursor-not-allowed',
-      
-      // Info: Acento contextual (5% - Azul)
-      info: 'bg-info-600 text-white shadow-md hover:bg-info-700 hover:shadow-lg active:scale-[0.98] disabled:bg-info-300 disabled:shadow-none disabled:cursor-not-allowed',
-    };
+    const base = 'inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors';
 
-    const sizes: Record<ButtonSize, string> = {
-      sm: 'px-3 py-1.5 text-xs',
-      md: 'px-4 py-2.5 text-sm',
-      lg: 'px-6 py-3 text-base',
+    const styles: Record<ButtonVariant, string> = {
+      primary: clsx(base, 'bg-japhub-gray-dark text-white hover:bg-japhub-gray-dark/90'),
+      secondary: clsx(base, 'border border-japhub-gray-medium/20 bg-white text-japhub-gray-dark hover:bg-japhub-gray-light/50'),
+      ghost: clsx(base, 'text-japhub-gray-dark hover:bg-japhub-gray-light/50'),
+      outline: clsx(base, 'border border-japhub-gray-medium/20 bg-white text-japhub-gray-dark hover:bg-japhub-gray-light/40'),
+      success: clsx(base, 'bg-success-600 text-white hover:bg-success-700 disabled:bg-success-300 disabled:cursor-not-allowed'),
+      error: clsx(base, 'bg-error-600 text-white hover:bg-error-700 disabled:bg-error-300 disabled:cursor-not-allowed'),
+      info: clsx(base, 'bg-japhub-gray-dark text-white hover:bg-japhub-gray-dark/90 disabled:bg-japhub-gray-medium disabled:cursor-not-allowed'),
     };
 
     return (
       <button
         ref={ref}
         className={clsx(
-          'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 whitespace-nowrap',
+          'focus:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20',
+          'disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap',
           styles[variant],
-          sizes[size],
+          sizeModifier[size],
           isLoading && 'pointer-events-none',
           className,
         )}
@@ -56,20 +47,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {isLoading && (
-          <span 
-            className="inline-flex h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent opacity-70" 
+          <span
+            className="inline-flex h-3.5 w-3.5 animate-spin rounded-full border-[1.5px] border-current border-t-transparent opacity-80"
             aria-hidden="true"
           />
         )}
-        {isLoading ? (
-          <span className={clsx('opacity-70')}>{children}</span>
-        ) : (
-          children
-        )}
+        {isLoading ? <span className="opacity-80">{children}</span> : children}
       </button>
     );
   },
 );
 
 Button.displayName = 'Button';
-

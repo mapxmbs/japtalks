@@ -1,20 +1,29 @@
+#!/usr/bin/env node
 /**
- * Mata processos nas portas de desenvolvimento antes de iniciar.
+ * Liberta portas usadas pelo hub local (admin, API, proxy, Vites — JapFinance / JapStation).
+ * macOS/Linux: lsof + kill. No Windows não faz nada (use start-unified.ps1).
  */
 const { execSync } = require('child_process');
 
-const PORTS = [3001, 5175, 5176, 5177, 5178, 5179];
+const ports = [3000, 3001, 5173, 5174, 5175, 5176, 5177, 5178, 5179];
 
-for (const port of PORTS) {
+if (process.platform === 'win32') {
+  process.exit(0);
+}
+
+for (const port of ports) {
   try {
     const pids = execSync(`lsof -ti :${port} 2>/dev/null`, { encoding: 'utf-8' }).trim();
     if (pids) {
       pids.split('\n').forEach((pid) => {
-        try { process.kill(Number(pid), 'SIGKILL'); } catch (_) {}
+        try {
+          process.kill(Number(pid), 'SIGKILL');
+        } catch (_) {}
       });
-      console.log(`Porta ${port}: processos encerrados`);
     }
-  } catch (_) {}
+  } catch (_) {
+    /* sem processo na porta */
+  }
 }
 
 console.log('Portas de dev limpas.');

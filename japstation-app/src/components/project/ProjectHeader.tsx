@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useParams, useLocation } from 'react-router-dom';
 import { ChevronRight, UserPlus, Pencil, X } from 'lucide-react';
-import { useProjects, MOCK_AVAILABLE_USERS } from '@/context/ProjectsContext';
+import { useProjects, AVAILABLE_USERS } from '@/context/ProjectsContext';
 import type { Project, ProjectStatus, ProjectHealth, ProjectMember } from '@/types/project';
 
 const STATUS_OPTIONS: { value: ProjectStatus; label: string }[] = [
@@ -268,7 +268,7 @@ function AddMemberModal({
   onRemove: (memberId: string) => void;
   onSetPM: (pmId: string | null, pmName?: string) => void;
 }) {
-  const available = MOCK_AVAILABLE_USERS.filter((u) => !project.members.some((m) => m.id === u.id));
+  const available = AVAILABLE_USERS.filter((u) => !project.members.some((m) => m.id === u.id));
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
       <div

@@ -26,7 +26,7 @@ import {
   ListPaymentRequestsQuery,
 } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
-import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
+import { LoadingView } from '../../../components/ui/LoadingView';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -42,6 +42,15 @@ import { InstallmentSchedule } from '../../../services/types';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
 import { validateAgency, validateAccount } from '../../../utils/validators';
+import {
+  jappayMetricGrid3,
+  jappayMetricCardClass,
+  jappayToolbarIconClass,
+  JappayListLoadingBanner,
+  jappayCardStack,
+  jappayListBlock,
+} from '../jappayUi';
+import { JappayPageScaffold } from '../JappayPageScaffold';
 
 const SCHEDULING_STATUSES: PaymentRequestStatus[] = ['AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
 
@@ -231,6 +240,14 @@ export const SchedulingPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tabFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
 
+  // Deep link a partir do compliance (métrica “Aguardando programação”): ?tab=pending|completed
+  useEffect(() => {
+    const t = searchParams.get('tab');
+    if (t === 'pending' || t === 'completed') {
+      setTabFilter(t);
+    }
+  }, [searchParams]);
+
   // Abrir modal de detalhes se houver requestId na query string (vindo de notificação)
   useEffect(() => {
     const requestId = searchParams.get('requestId');
@@ -347,7 +364,7 @@ export const SchedulingPage = () => {
         if (unpaidInstallments.length > 0) {
           const schedules = unpaidInstallments.map(inst => {
             if (!inst.id) {
-              console.error('⚠️ Parcela sem ID encontrada:', inst);
+              console.error('[Scheduling] Parcela sem ID encontrada:', inst);
               return null;
             }
             return {
@@ -489,96 +506,97 @@ export const SchedulingPage = () => {
   }, [summaryData]);
 
   return (
-    <div className="space-y-8">
-      <PageToolbar
-        filters={schedulingTabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
-        activeFilter={tabFilter}
-        onFilterChange={(id) => setTabFilter(id as SchedulingTabKey)}
-        onSearchChange={setSearchTerm}
-        searchValue={searchTerm}
-        searchPlaceholder="Buscar por ID, fornecedor, CNPJ, item, beneficiário..."
-        rightActions={
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setShowAdvancedFilters(true)}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Filtros avançados"
-            >
-              <Filter className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowReportGenerator(true)}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Gerar relatório"
-            >
-              <FileSpreadsheet className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
-              <span className="hidden sm:inline">Relatório</span>
-            </button>
-          </div>
+    <>
+      <JappayPageScaffold
+        toolbar={
+          <PageToolbar
+            filters={schedulingTabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
+            activeFilter={tabFilter}
+            onFilterChange={(id) => setTabFilter(id as SchedulingTabKey)}
+            onSearchChange={setSearchTerm}
+            searchValue={searchTerm}
+            searchPlaceholder="Buscar por ID, fornecedor, CNPJ, item, beneficiário..."
+            rightActions={
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedFilters(true)}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Filtros avançados"
+                >
+                  <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowReportGenerator(true)}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Gerar relatório"
+                >
+                  <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
+                  <span className="hidden sm:inline">Relatório</span>
+                </button>
+              </div>
+            }
+          />
         }
-      />
-      <AdvancedFilters
-        filters={advancedFilters}
-        onApply={(filters) => {
-          setAdvancedFilters(filters);
-          setShowAdvancedFilters(false);
-        }}
-        onClear={() => {
-          setAdvancedFilters({});
-        }}
-        isOpen={showAdvancedFilters}
-        onClose={() => setShowAdvancedFilters(false)}
-      />
-
-      {/* Filtros de data estão no AdvancedFilters */}
-
-      <section className="grid gap-6 md:grid-cols-3">
-        <MetricCard
-          title="Aguardando programação"
-          value={`${summary.awaiting}`}
-          caption="Solicitações prontas para definir forma de pagamento e data."
-          icon={<Clock4 className="h-8 w-8" />}
-        />
-        <MetricCard
-          title="Pagamentos programados"
-          value={`${summary.scheduled}`}
-          caption="Pagamentos com data definida aguardando execução."
-          icon={<CreditCard className="h-8 w-8" />}
-        />
-        <MetricCard
-          title="Valor programado"
-          value={formatCurrencyBRL(summary.totalScheduledValue)}
-          caption="Somatório de pagamentos já em fila."
-          icon={<Receipt className="h-8 w-8" />}
-        />
-      </section>
-
-      {isLoading && requests.length === 0 ? (
-        <PaymentRequestCardSkeleton count={5} />
-      ) : requests.length === 0 ? (
-        <EmptyState
-          icon={CreditCard}
-          title="Nenhum pagamento pendente"
-          description="Todos os pagamentos foram executados ou não há solicitações aprovadas."
-        />
-      ) : (
-        <>
-          {/* Loading indicator quando troca de página */}
-          {isLoading && requests.length > 0 && (
-            <div className={clsx('flex items-center justify-center py-3 bg-zinc-50 rounded-md border border-zinc-200', DesignTokens.typography.bodySmall, '!text-zinc-500')}>
-              <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-japhub-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              Carregando...
-            </div>
-          )}
-          <div className={`space-y-3 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
-            {requests.map((request) => {
-              const isExpanded = expandedCards.has(request.id);
-              return (
+        filters={
+          <AdvancedFilters
+            filters={advancedFilters}
+            onApply={(filters) => {
+              setAdvancedFilters(filters);
+              setShowAdvancedFilters(false);
+            }}
+            onClear={() => {
+              setAdvancedFilters({});
+            }}
+            isOpen={showAdvancedFilters}
+            onClose={() => setShowAdvancedFilters(false)}
+          />
+        }
+        metrics={
+          <section className={jappayMetricGrid3}>
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Aguardando programação"
+              value={`${summary.awaiting}`}
+              caption="Solicitações prontas para definir forma de pagamento e data."
+              icon={Clock4}
+            />
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Pagamentos programados"
+              value={`${summary.scheduled}`}
+              caption="Pagamentos com data definida aguardando execução."
+              icon={CreditCard}
+            />
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Valor programado"
+              value={formatCurrencyBRL(summary.totalScheduledValue)}
+              caption="Somatório de pagamentos já em fila."
+              icon={Receipt}
+            />
+          </section>
+        }
+      >
+        {isLoading && requests.length === 0 ? (
+          <LoadingView inline />
+        ) : requests.length === 0 ? (
+          <EmptyState
+            icon={CreditCard}
+            title="Nenhum pagamento pendente"
+            description="Todos os pagamentos foram executados ou não há solicitações aprovadas."
+          />
+        ) : (
+          <div className={jappayListBlock}>
+            {isLoading && requests.length > 0 && <JappayListLoadingBanner message="Carregando…" />}
+            <div className={clsx(jappayCardStack, isLoading && requests.length > 0 && 'pointer-events-none opacity-50')}>
+              {requests.map((request) => {
+                const isExpanded = expandedCards.has(request.id);
+                return (
                   <PaymentRequestCard
                     key={request.id}
                     request={request}
@@ -596,24 +614,23 @@ export const SchedulingPage = () => {
                     onViewHistory={() => setSelectedRequestForHistory(request)}
                     viewContext="scheduling"
                   />
-              );
-            })}
+                );
+              })}
+            </div>
+            {total > 0 && (
+              <CardPagination
+                page={currentPage}
+                limit={20}
+                total={total}
+                onPageChange={(newPage) => {
+                  setCurrentPage(newPage);
+                  fetchRequests(newPage);
+                }}
+              />
+            )}
           </div>
-          
-          {/* Paginação */}
-          {total > 0 && (
-            <CardPagination
-              page={currentPage}
-              limit={20}
-              total={total}
-              onPageChange={(newPage) => {
-                setCurrentPage(newPage);
-                fetchRequests(newPage);
-              }}
-            />
-          )}
-        </>
-      )}
+        )}
+      </JappayPageScaffold>
 
       <OverlayModal
         isOpen={!!selectedRequest}
@@ -641,11 +658,11 @@ export const SchedulingPage = () => {
       >
         {isLoadingRequestDetails ? (
           <div className="flex items-center justify-center py-8">
-            <p className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-500')}>Carregando dados da solicitação...</p>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>Carregando dados da solicitação...</p>
           </div>
         ) : selectedRequest && (
           <form className="space-y-4 text-sm">
-            <div className="rounded-xl border border-zinc-200 bg-japhub-gray-light p-4">
+            <div className="rounded-xl border border-japhub-gray-medium/25 bg-japhub-gray-light p-4">
               <p className="text-japhub-gray-medium">
                 Valor solicitado:{' '}
                 <span className="font-semibold text-japhub-text">{formatCurrencyBRL(selectedRequest.grossAmount)}</span>
@@ -677,7 +694,7 @@ export const SchedulingPage = () => {
                   <button
                     type="button"
                     onClick={() => setIsEditingPaymentData(true)}
-                    className="flex items-center gap-1.5 text-xs text-japhub-text hover:text-japhub-gray-dark transition-colors"
+                    className="flex items-center gap-1.5 text-sm text-japhub-text hover:text-japhub-gray-dark transition-colors"
                     title="Editar dados de pagamento"
                   >
                     <Edit className="h-3.5 w-3.5" />
@@ -701,7 +718,7 @@ export const SchedulingPage = () => {
                           notes: watch('notes'),
                         });
                       }}
-                      className="flex items-center gap-1.5 text-xs text-japhub-gray-dark hover:text-japhub-text transition-colors"
+                      className="flex items-center gap-1.5 text-sm text-japhub-gray-dark hover:text-japhub-text transition-colors"
                       title="Cancelar edição"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -710,7 +727,7 @@ export const SchedulingPage = () => {
                     <button
                       type="button"
                       onClick={() => setIsEditingPaymentData(false)}
-                      className="flex items-center gap-1.5 text-xs text-japhub-text hover:text-japhub-gray-dark transition-colors"
+                      className="flex items-center gap-1.5 text-sm text-japhub-text hover:text-japhub-gray-dark transition-colors"
                       title="Confirmar alterações"
                     >
                       <Check className="h-3.5 w-3.5" />
@@ -725,7 +742,7 @@ export const SchedulingPage = () => {
                   <span className="font-medium">{METHOD_LABELS[selectedRequest.paymentMethod || watch('paymentMethod') || 'PIX']}</span>
                   {(selectedRequest.paymentMethod || watch('paymentMethod')) && 
                    (selectedRequest.paymentMethod || watch('paymentMethod')) !== 'CARD' && (
-                    <div className="mt-2 space-y-1 text-xs text-japhub-gray-dark">
+                    <div className="mt-2 space-y-1 text-sm text-japhub-gray-dark">
                       {(selectedRequest.bankName || watch('bankName')) && (
                         <p>Banco: <span className="font-medium text-japhub-text">{selectedRequest.bankName || watch('bankName') || '—'}</span></p>
                       )}
@@ -775,7 +792,7 @@ export const SchedulingPage = () => {
                 <div className="flex items-center justify-between">
                   <span>Data programada</span>
                   {selectedRequest.dueDate && selectedRequest.paymentMethod !== 'ENCONTRO_DE_CONTAS' && (
-                    <span className="text-xs text-japhub-gray-medium">
+                    <span className="text-sm text-japhub-gray-medium">
                       {(selectedRequest.paymentMethod === 'PIX' || selectedRequest.paymentMethod === 'ARQUIVO_BANCARIO') ? 'Prazo' : 'Vence'} em: {new Date(selectedRequest.dueDate).toLocaleDateString('pt-BR', {
                         day: '2-digit',
                         month: '2-digit',
@@ -800,10 +817,10 @@ export const SchedulingPage = () => {
                   <table className="min-w-full divide-y divide-zinc-200">
                     <thead className="bg-zinc-50">
                       <tr>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase">Parcela</th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase">Valor</th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase">Vencimento Original</th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase">Data de Pagamento</th>
+                        <th className="px-4 py-2 text-left text-sm font-medium text-zinc-500 uppercase">Parcela</th>
+                        <th className="px-4 py-2 text-left text-sm font-medium text-zinc-500 uppercase">Valor</th>
+                        <th className="px-4 py-2 text-left text-sm font-medium text-zinc-500 uppercase">Vencimento Original</th>
+                        <th className="px-4 py-2 text-left text-sm font-medium text-zinc-500 uppercase">Data de Pagamento</th>
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-zinc-200">
@@ -880,7 +897,7 @@ export const SchedulingPage = () => {
                         })}
                       />
                       {errors.agency && (
-                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                           <AlertCircle className="h-3 w-3" />
                           {errors.agency.message as string}
                         </span>
@@ -904,7 +921,7 @@ export const SchedulingPage = () => {
                         })}
                       />
                       {errors.account && (
-                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                           <AlertCircle className="h-3 w-3" />
                           {errors.account.message as string}
                         </span>
@@ -969,7 +986,7 @@ export const SchedulingPage = () => {
         onClose={() => setShowReportGenerator(false)}
         fetchAllData={fetchAllDataForReport}
       />
-    </div>
+    </>
   );
 };
 

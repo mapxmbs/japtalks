@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Calendar, ChevronDown, X } from 'lucide-react';
 import { Button } from './Button';
 import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 
 export type DateRangePreset = 'today' | 'thisWeek' | 'thisMonth' | 'last30Days' | 'custom';
 
@@ -232,15 +233,16 @@ export const DateRangePicker = ({
       <div
         ref={ref}
         className={clsx(
-          "absolute top-full mt-2 z-50 w-80 rounded-xl border border-neutral-200 bg-white shadow-lg p-4",
-          "max-w-[calc(100vw-2rem)]",
-          isMobile ? "right-0 left-auto" : "left-0"
+          'absolute top-full mt-2 w-80 rounded-xl border border-neutral-200 bg-white shadow-lg p-4',
+          DesignTokens.layer.dropdown,
+          'max-w-[calc(100vw-2rem)]',
+          isMobile ? 'right-0 left-auto' : 'left-0',
         )}
       >
         <div className="space-y-4">
           {/* Presets */}
           <div>
-            <div className="text-xs font-semibold text-neutral-500 uppercase tracking-wide mb-2">
+            <div className="text-sm font-semibold text-neutral-500 uppercase tracking-wide mb-2">
               Períodos Rápidos
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -264,12 +266,12 @@ export const DateRangePicker = ({
 
           {/* Custom Range */}
           <div className="border-t border-neutral-200 pt-4">
-            <div className="text-xs font-semibold text-neutral-500 uppercase tracking-wide mb-2">
+            <div className="text-sm font-semibold text-neutral-500 uppercase tracking-wide mb-2">
               Período Personalizado
             </div>
             <div className="space-y-2">
               <div>
-                <label className="block text-xs text-neutral-600 mb-1">Data Inicial</label>
+                <label className="block text-sm text-neutral-600 mb-1">Data Inicial</label>
                 <input
                   type="date"
                   value={customRange.startDate}
@@ -278,7 +280,7 @@ export const DateRangePicker = ({
                 />
               </div>
               <div>
-                <label className="block text-xs text-neutral-600 mb-1">Data Final</label>
+                <label className="block text-sm text-neutral-600 mb-1">Data Final</label>
                 <input
                   type="date"
                   value={customRange.endDate}

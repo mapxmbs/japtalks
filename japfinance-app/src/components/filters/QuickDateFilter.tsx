@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Calendar, ChevronDown, X } from 'lucide-react';
 import { Button } from '../ui/Button';
 import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -203,11 +204,16 @@ export const QuickDateFilter = ({
       </Button>
 
       {isOpen && (
-        <div className="absolute top-full right-0 mt-1 z-50 w-72 rounded-lg border border-neutral-200 bg-white shadow-lg p-3">
+        <div
+          className={clsx(
+            'absolute top-full right-0 mt-1 w-72 rounded-lg border border-neutral-200 bg-white shadow-lg p-3',
+            DesignTokens.layer.dropdown,
+          )}
+        >
           <div className="space-y-3">
             {/* Períodos Rápidos */}
             <div>
-              <div className="text-xs font-semibold text-japhub-gray-medium uppercase mb-2">
+              <div className="text-sm font-semibold text-japhub-gray-medium uppercase mb-2">
                 Períodos Rápidos
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -216,7 +222,7 @@ export const QuickDateFilter = ({
                     key={period.id}
                     onClick={() => handlePeriodSelect(period.id)}
                     className={clsx(
-                      'px-2.5 py-1.5 text-xs rounded-lg border transition-all text-left',
+                      'px-2.5 py-1.5 text-sm rounded-lg border transition-all text-left',
                       selectedPeriod === period.id
                         ? 'border-info-500 bg-info-50 text-info-700 font-medium'
                         : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 text-japhub-text'
@@ -230,12 +236,12 @@ export const QuickDateFilter = ({
 
             {/* Período Personalizado */}
             <div className="border-t border-neutral-200 pt-3">
-              <div className="text-xs font-semibold text-japhub-gray-medium uppercase mb-2">
+              <div className="text-sm font-semibold text-japhub-gray-medium uppercase mb-2">
                 Período Personalizado
               </div>
               <div className="space-y-2">
                 <div>
-                  <label className="block text-xs text-japhub-gray-medium mb-1">Data inicial</label>
+                  <label className="block text-sm text-japhub-gray-medium mb-1">Data inicial</label>
                   <input
                     type="date"
                     value={customStart}
@@ -243,11 +249,11 @@ export const QuickDateFilter = ({
                       setCustomStart(e.target.value);
                       setSelectedPeriod('custom');
                     }}
-                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-japhub-text focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-sm text-japhub-text focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-japhub-gray-medium mb-1">Data final</label>
+                  <label className="block text-sm text-japhub-gray-medium mb-1">Data final</label>
                   <input
                     type="date"
                     value={customEnd}
@@ -255,7 +261,7 @@ export const QuickDateFilter = ({
                       setCustomEnd(e.target.value);
                       setSelectedPeriod('custom');
                     }}
-                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-japhub-text focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-sm text-japhub-text focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                 </div>
                 <div className="flex gap-2 pt-1">
@@ -263,7 +269,7 @@ export const QuickDateFilter = ({
                     variant="primary"
                     size="sm"
                     onClick={handleCustomDateApply}
-                    className="flex-1 text-xs h-7"
+                    className="flex-1 text-sm h-7"
                     disabled={!customStart && !customEnd}
                   >
                     Aplicar
@@ -272,7 +278,7 @@ export const QuickDateFilter = ({
                     variant="ghost"
                     size="sm"
                     onClick={handleClear}
-                    className="text-xs h-7"
+                    className="text-sm h-7"
                   >
                     Limpar
                   </Button>

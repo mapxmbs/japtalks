@@ -1,5 +1,7 @@
 import { ReactNode, useState } from 'react';
 import { HelpCircle } from 'lucide-react';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 
 interface TooltipProps {
   content: string;
@@ -41,8 +43,14 @@ export const Tooltip = ({ content, children, position = 'top', icon = true }: To
       </div>
       
       {isVisible && (
-        <div className={`absolute z-50 ${positionClasses[position]} animate-in fade-in-0 zoom-in-95 duration-200`}>
-          <div className="bg-zinc-900 text-white text-xs rounded-lg py-2 px-3 max-w-xs shadow-lg">
+        <div
+          className={clsx(
+            'absolute animate-in fade-in-0 zoom-in-95 duration-200',
+            DesignTokens.layer.dropdown,
+            positionClasses[position],
+          )}
+        >
+          <div className="bg-zinc-900 text-white text-sm rounded-lg py-2 px-3 max-w-xs shadow-lg">
             {content}
           </div>
           <div className={`absolute border-4 ${arrowClasses[position]}`} />

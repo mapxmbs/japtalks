@@ -72,7 +72,7 @@ const getPeriodDates = (period: QuickPeriod): { start: string; end: string } | n
 };
 
 const inputClass =
-  'w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1';
+  'w-full rounded-lg border border-japhub-gray-medium/20 bg-white px-3 py-2 text-sm text-japhub-gray-dark focus:border-japhub-gray-medium/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15';
 
 interface AdvancedFiltersProps {
   filters: Partial<ListPaymentRequestsQuery>;
@@ -116,7 +116,7 @@ const PeriodSection = ({
           type="button"
           onClick={() => onPeriodSelect(period.id)}
           className={clsx(
-            'px-3 py-1.5 text-xs rounded-full border transition-all font-medium',
+            'px-3 py-1.5 text-sm rounded-xl border transition-all font-medium',
             selectedPeriod === period.id
               ? 'border-japhub-gray-dark bg-japhub-gray-dark text-white shadow-sm'
               : 'border-zinc-200 bg-white text-japhub-gray-medium hover:border-zinc-300 hover:bg-zinc-50',
@@ -128,7 +128,7 @@ const PeriodSection = ({
     </div>
 
     <div className="grid gap-3 grid-cols-2">
-      <label className="flex flex-col gap-1 text-xs font-medium text-japhub-gray-medium">
+      <label className="flex flex-col gap-1 text-sm font-medium text-japhub-gray-medium">
         Data inicial
         <input
           type="date"
@@ -137,7 +137,7 @@ const PeriodSection = ({
           className={inputClass}
         />
       </label>
-      <label className="flex flex-col gap-1 text-xs font-medium text-japhub-gray-medium">
+      <label className="flex flex-col gap-1 text-sm font-medium text-japhub-gray-medium">
         Data final
         <input
           type="date"
@@ -322,7 +322,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
             <span className={clsx('text-sm font-semibold', DesignTokens.japhub.text.primary)}>Faixa de Valor</span>
           </div>
           <div className="grid gap-3 grid-cols-2">
-            <label className="flex flex-col gap-1 text-xs font-medium text-japhub-gray-medium">
+            <label className="flex flex-col gap-1 text-sm font-medium text-japhub-gray-medium">
               Valor mínimo (R$)
               <CurrencyInput
                 value={localFilters.amountMin}
@@ -332,7 +332,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                 min={0}
               />
             </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-japhub-gray-medium">
+            <label className="flex flex-col gap-1 text-sm font-medium text-japhub-gray-medium">
               Valor máximo (R$)
               <CurrencyInput
                 value={localFilters.amountMax}
@@ -384,40 +384,40 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
           <>
             <div className="border-t border-zinc-100" />
             <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-3">
-              <p className={clsx('text-xs font-semibold mb-2', DesignTokens.japhub.text.primary)}>Filtros ativos</p>
+              <p className={clsx('text-sm font-semibold mb-2', DesignTokens.japhub.text.primary)}>Filtros ativos</p>
               <div className="flex flex-wrap gap-1.5">
                 {localFilters.dueStart && (
-                  <span className="inline-flex items-center rounded-full bg-japhub-gray-dark/10 px-2.5 py-1 text-[11px] font-medium text-japhub-gray-dark">
+                  <span className="inline-flex items-center rounded-full bg-japhub-gray-dark/10 px-2.5 py-1 text-sm font-medium text-japhub-gray-dark">
                     Vencimento: {new Date(localFilters.dueStart).toLocaleDateString('pt-BR')}
                     {localFilters.dueEnd && ` – ${new Date(localFilters.dueEnd).toLocaleDateString('pt-BR')}`}
                   </span>
                 )}
                 {localFilters.createdStart && (
-                  <span className="inline-flex items-center rounded-full bg-japhub-gray-dark/10 px-2.5 py-1 text-[11px] font-medium text-japhub-gray-dark">
+                  <span className="inline-flex items-center rounded-full bg-japhub-gray-dark/10 px-2.5 py-1 text-sm font-medium text-japhub-gray-dark">
                     Criação: {new Date(localFilters.createdStart).toLocaleDateString('pt-BR')}
                     {localFilters.createdEnd && ` – ${new Date(localFilters.createdEnd).toLocaleDateString('pt-BR')}`}
                   </span>
                 )}
                 {localFilters.paidStart && (
-                  <span className="inline-flex items-center rounded-full bg-japhub-gray-dark/10 px-2.5 py-1 text-[11px] font-medium text-japhub-gray-dark">
+                  <span className="inline-flex items-center rounded-full bg-japhub-gray-dark/10 px-2.5 py-1 text-sm font-medium text-japhub-gray-dark">
                     Pagamento: {new Date(localFilters.paidStart).toLocaleDateString('pt-BR')}
                     {localFilters.paidEnd && ` – ${new Date(localFilters.paidEnd).toLocaleDateString('pt-BR')}`}
                   </span>
                 )}
                 {(localFilters.amountMin !== undefined || localFilters.amountMax !== undefined) && (
-                  <span className="inline-flex items-center rounded-full bg-japhub-gray-dark/10 px-2.5 py-1 text-[11px] font-medium text-japhub-gray-dark">
+                  <span className="inline-flex items-center rounded-full bg-japhub-gray-dark/10 px-2.5 py-1 text-sm font-medium text-japhub-gray-dark">
                     Valor: R$ {localFilters.amountMin?.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) || '0,00'}
                     {' – '}
                     R$ {localFilters.amountMax?.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) || '∞'}
                   </span>
                 )}
                 {localFilters.costCenter && (
-                  <span className="inline-flex items-center rounded-full bg-japhub-gray-dark/10 px-2.5 py-1 text-[11px] font-medium text-japhub-gray-dark">
+                  <span className="inline-flex items-center rounded-full bg-japhub-gray-dark/10 px-2.5 py-1 text-sm font-medium text-japhub-gray-dark">
                     Centro: {localFilters.costCenter}
                   </span>
                 )}
                 {localFilters.supplierName && (
-                  <span className="inline-flex items-center rounded-full bg-japhub-gray-dark/10 px-2.5 py-1 text-[11px] font-medium text-japhub-gray-dark">
+                  <span className="inline-flex items-center rounded-full bg-japhub-gray-dark/10 px-2.5 py-1 text-sm font-medium text-japhub-gray-dark">
                     Fornecedor: {localFilters.supplierName}
                   </span>
                 )}

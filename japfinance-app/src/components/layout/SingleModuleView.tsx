@@ -4,6 +4,7 @@ import { CheckCircle2, FileText, ShieldCheck, CreditCard, Building2, Wallet, Clo
 import clsx from 'clsx';
 import { DesignTokens, hubSidebarNavItemClass } from '@japhub/shared';
 import { Module } from '../../hooks/useModuleSidebar';
+import { isSidebarRouteActive } from '../../utils/sidebarRoutes';
 
 const ROUTE_ICONS: Record<string, React.ComponentType<any>> = {
   '/jappay/dashboard': Home,
@@ -19,6 +20,7 @@ const ROUTE_ICONS: Record<string, React.ComponentType<any>> = {
 const MODULE_ICONS: Record<string, React.ComponentType<any>> = {
   jappay: Wallet,
   'cost-centers': Building2,
+  japreceive: Receipt,
 };
 
 interface SingleModuleViewProps {
@@ -34,29 +36,10 @@ interface SingleModuleViewProps {
   darkMode?: boolean;
 }
 
-/** pathname casa com a rota (exata ou sub-rota). */
-function pathMatchesRoute(pathname: string, routeTo: string): boolean {
-  return pathname === routeTo || pathname.startsWith(routeTo + '/');
-}
-
-/**
- * Apenas uma item do menu fica ativo: se `/cost-centers` e `/cost-centers/lines` existem,
- * em `/cost-centers/lines` só a rota mais longa que casa ganha (evita Dashboard + Item ativos).
- * O NavLink do RR também marca o prefixo; por isso não usamos isActive do RR no estilo.
- */
-function isSidebarRouteActive(pathname: string, routeTo: string, siblingPaths: string[]): boolean {
-  if (!pathMatchesRoute(pathname, routeTo)) return false;
-  return !siblingPaths.some(
-    (other) =>
-      other !== routeTo &&
-      other.length > routeTo.length &&
-      pathMatchesRoute(pathname, other),
-  );
-}
-
 export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, routes, onNavigate, darkMode }) => {
   const location = useLocation();
   const pathname = location.pathname;
+  const search = location.search;
   const Icon = MODULE_ICONS[module.id] || Wallet;
 
   const siblingPaths = routes.filter((r) => r.hasAccess !== false).map((r) => r.to);
@@ -66,7 +49,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
       <nav className="space-y-0.5" aria-label={`Navegação do módulo ${module.label}`}>
         {routes.map((route) => {
           const RouteIcon = ROUTE_ICONS[route.to] || FileText;
-          const isActive = isSidebarRouteActive(pathname, route.to, siblingPaths);
+          const isActive = isSidebarRouteActive(pathname, search, route.to, siblingPaths);
           const hasAccess = route.hasAccess !== false;
           if (!hasAccess) return null;
           return (
@@ -98,11 +81,11 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
             <Icon className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
           </div>
           <div>
-            <h2 className={clsx(DesignTokens.typography.sectionTitle, '!text-lg !text-japhub-text')}>
+            <h2 className={clsx(DesignTokens.typography.sectionTitle, '!text-xl !text-japhub-text')}>
               {module.label}
             </h2>
-            <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs !text-japhub-gray-medium')}>
-              {module.id === 'jappay' ? 'Módulo de pagamentos' : 'Gestão de orçamento por departamento'}
+            <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>
+              {module.id === 'jappay' ? 'Módulo de pagamentos' : module.id === 'japreceive' ? 'Gestão de cobrança e recebíveis' : 'Gestão de orçamento por departamento'}
             </p>
           </div>
         </div>
@@ -111,7 +94,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
       {/* Rotas como cards diretos */}
       {routes.map((route) => {
         const RouteIcon = ROUTE_ICONS[route.to] || FileText;
-        const isActive = isSidebarRouteActive(pathname, route.to, siblingPaths);
+        const isActive = isSidebarRouteActive(pathname, search, route.to, siblingPaths);
         const hasAccess = route.hasAccess !== false; // Default true se não especificado
 
         if (!hasAccess) {
@@ -139,14 +122,14 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
                     <h2 className={clsx(DesignTokens.typography.label, '!text-sm !text-japhub-gray-medium')}>
                       {route.label}
                     </h2>
-                    <span className="text-xs bg-japhub-gray-light text-japhub-text px-2 py-0.5 rounded font-medium">
+                    <span className="text-sm bg-japhub-gray-light text-japhub-text px-2 py-0.5 rounded font-medium">
                       Acesso Restrito
                     </span>
                   </div>
                   <p
                     className={clsx(
                       DesignTokens.typography.bodySmall,
-                      '!text-xs !leading-relaxed mt-0.5 !text-japhub-gray-medium',
+                      '!text-sm !leading-relaxed mt-0.5 !text-japhub-gray-medium',
                     )}
                   >
                     {route.description}
@@ -196,7 +179,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
                 <p
                   className={clsx(
                     DesignTokens.typography.bodySmall,
-                    '!text-xs !leading-relaxed mt-0.5 transition-colors',
+                    '!text-sm !leading-relaxed mt-0.5 transition-colors',
                     isActive
                       ? 'text-white/90'
                       : 'text-japhub-gray-medium group-hover:text-japhub-text',

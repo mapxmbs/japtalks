@@ -207,7 +207,7 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
 
   if (loading) {
     return (
-      <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-8 text-center">
+      <div className="rounded-xl border border-japhub-gray-light bg-japhub-gray-light p-8 text-center">
         <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-info-600 border-t-transparent"></div>
         <p className="mt-3 text-sm text-japhub-gray-medium">Carregando anexos...</p>
       </div>
@@ -216,10 +216,10 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
 
   if (attachments.length === 0) {
     return (
-      <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-8 text-center">
+      <div className="rounded-xl border border-japhub-gray-light bg-japhub-gray-light p-8 text-center">
         <FileText className="h-12 w-12 text-japhub-gray-medium mx-auto mb-3" />
         <p className="text-sm font-medium text-japhub-gray-medium">Nenhum anexo encontrado</p>
-        <p className="mt-1 text-xs text-japhub-gray-medium">Esta solicitação não possui arquivos anexados</p>
+        <p className="mt-1 text-sm text-japhub-gray-medium">Esta solicitação não possui arquivos anexados</p>
       </div>
     );
   }
@@ -233,7 +233,7 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
             <h4 className="text-sm font-semibold text-japhub-text">
               {attachments.length} arquivo{attachments.length > 1 ? 's' : ''} anexado{attachments.length > 1 ? 's' : ''}
             </h4>
-            <p className="mt-1 text-xs text-japhub-gray-medium">
+            <p className="mt-1 text-sm text-japhub-gray-medium">
               Organizados por tipo de arquivo
             </p>
           </div>
@@ -247,10 +247,10 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
 
             return (
               <div key={category} className="space-y-3">
-                <div className="flex items-center gap-2 border-b border-neutral-200 pb-2">
+                <div className="flex items-center gap-2 border-b border-japhub-gray-light pb-2">
                   <Icon className="h-4 w-4 text-japhub-gray-medium" />
                   <h5 className="text-sm font-semibold text-japhub-text">{categoryLabel}</h5>
-                  <span className="ml-auto text-xs text-japhub-gray-medium">
+                  <span className="ml-auto text-sm text-japhub-gray-medium">
                     {files.length} arquivo{files.length > 1 ? 's' : ''}
                   </span>
                 </div>
@@ -264,15 +264,15 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
                     return (
                       <div
                         key={file.id}
-                        className="group relative overflow-hidden rounded-xl border border-neutral-200 bg-white transition-all hover:border-info-300 hover:shadow-md"
+                        className="group relative overflow-hidden rounded-xl border border-japhub-gray-light bg-white transition-all hover:border-info-300 hover:shadow-md"
                       >
                         {/* Thumbnail para imagens */}
                         {isImage && (
-                          <div className="relative aspect-video w-full overflow-hidden bg-neutral-100">
+                          <div className="relative aspect-video w-full overflow-hidden bg-japhub-gray-light">
                             <button
                               onClick={() => handlePreview(file)}
                               disabled={loadingPreview}
-                              className="absolute inset-0 flex items-center justify-center bg-neutral-900/0 transition-all hover:bg-neutral-900/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                              className="absolute inset-0 flex items-center justify-center bg-japhub-black/0 transition-all hover:bg-japhub-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
                               onMouseEnter={async () => {
                                 // Carregar thumbnail sob demanda
                                 if (!imageThumbnails[file.id] && !loadingPreview) {
@@ -295,11 +295,11 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
                                     className="h-full w-full object-cover"
                                   />
                                 ) : (
-                                  <div className="flex h-full w-full items-center justify-center bg-neutral-100">
+                                  <div className="flex h-full w-full items-center justify-center bg-japhub-gray-light">
                                     <ImageIcon className="h-8 w-8 text-japhub-gray-medium" />
                                   </div>
                                 )}
-                                <div className="absolute inset-0 flex items-center justify-center bg-neutral-900/0 opacity-0 transition-opacity group-hover:opacity-100">
+                                <div className="absolute inset-0 flex items-center justify-center bg-japhub-black/0 opacity-0 transition-opacity group-hover:opacity-100">
                                   <div className="rounded-full bg-white/90 p-2 shadow-lg">
                                     <ZoomIn className="h-5 w-5 text-japhub-text" />
                                   </div>
@@ -321,7 +321,7 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
                               <p className="text-sm font-medium text-japhub-text truncate" title={file.originalName || file.filename}>
                                 {file.originalName || file.filename}
                               </p>
-                              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-japhub-gray-medium">
+                              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-japhub-gray-medium">
                                 <span>{formatFileSize(file.size)}</span>
                                 {file.createdAt && (
                                   <>
@@ -380,20 +380,20 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
           title={previewFile.originalName || previewFile.filename || 'Preview'}
           size="xl"
         >
-          <div className="relative flex h-[calc(100vh-200px)] items-center justify-center bg-neutral-900">
+          <div className="relative flex h-[calc(100vh-200px)] items-center justify-center bg-japhub-gray-dark">
             {/* Navegação entre arquivos */}
             {allPreviewableFiles.length > 1 && (
               <>
                 <button
                   onClick={() => navigatePreview('prev')}
-                  className="absolute left-4 z-10 rounded-full bg-white/90 p-2 shadow-lg transition-all hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                  className="absolute left-4 z-10 rounded-full bg-white/90 p-2 shadow-lg transition-all hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
                   title="Arquivo anterior"
                 >
                   <ChevronLeft className="h-6 w-6 text-japhub-text" />
                 </button>
                 <button
                   onClick={() => navigatePreview('next')}
-                  className="absolute right-4 z-10 rounded-full bg-white/90 p-2 shadow-lg transition-all hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                  className="absolute right-4 z-10 rounded-full bg-white/90 p-2 shadow-lg transition-all hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
                   title="Próximo arquivo"
                 >
                   <ChevronRight className="h-6 w-6 text-japhub-text" />
