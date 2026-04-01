@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Calendar, CheckCircle, Clock, DollarSign, Mail, PhoneCall, Target, TrendingUp, Users } from 'lucide-react';
+import { Calendar, CheckCircle, ChevronDown, ChevronUp, Clock, DollarSign, Mail, PhoneCall, Target, TrendingUp, Users } from 'lucide-react';
 import clsx from 'clsx';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
@@ -39,12 +39,17 @@ const PERF_COLORS = {
   ruim: '#DC2626',
 };
 
-export function AdminCollectionDashboard() {
+interface AdminCollectionDashboardProps {
+  onNavigate?: (tabId: string) => void;
+}
+
+export function AdminCollectionDashboard({ onNavigate }: AdminCollectionDashboardProps) {
   const [stats, setStats] = useState<JapReceiveDashboardStats | null>(null);
   const [historicos, setHistoricos] = useState<JapReceiveHistoricoItem[] | null>(null);
   const [cobradores, setCobradores] = useState<CobradorResumoItem[]>([]);
   const [loadingStats, setLoadingStats] = useState(true);
   const [loadingHist, setLoadingHist] = useState(true);
+  const [expandedPerf, setExpandedPerf] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -142,6 +147,18 @@ export function AdminCollectionDashboard() {
 
   const perfTotal = perfCategory.reduce((acc, item) => acc + item.value, 0);
 
+  const cobradoresByPerf = useMemo(() => {
+    const groups: Record<string, CobradorResumoItem[]> = { p1: [], p2: [], p3: [], p4: [] };
+    cobradores.forEach((c) => {
+      const level = String(c.performanceLevel ?? '').toLowerCase();
+      if (level.includes('excel')) groups.p1.push(c);
+      else if (level.includes('ot')) groups.p2.push(c);
+      else if (level.includes('bom')) groups.p3.push(c);
+      else groups.p4.push(c);
+    });
+    return groups;
+  }, [cobradores]);
+
   const cobradorBarData = useMemo(() =>
     cobradores.map(c => ({
       name: c.name.split(' ')[0],
@@ -175,17 +192,17 @@ export function AdminCollectionDashboard() {
     return 'bg-warning-100 text-warning-800 border-warning-200';
   };
 
-  type CardDef = { label: string; value: string | null; icon: typeof DollarSign; iconBg: string; iconColor: string };
+  type CardDef = { label: string; value: string | null; icon: typeof DollarSign; iconBg: string; iconColor: string; action?: string };
 
   const cards: CardDef[] = [
-    { label: 'Cobrado Hoje', value: histMetrics ? fmtCompact(histMetrics.paidToday) : null, icon: DollarSign, iconBg: 'bg-success-50', iconColor: 'text-success-700' },
-    { label: 'Ligações', value: histMetrics ? String(histMetrics.totalCalls) : null, icon: PhoneCall, iconBg: 'bg-violet-50', iconColor: 'text-violet-700' },
-    { label: 'Acordos Fechados', value: histMetrics ? String(histMetrics.paidCount) : null, icon: CheckCircle, iconBg: 'bg-info-50', iconColor: 'text-info-700' },
+    { label: 'Cobrado Hoje', value: histMetrics ? fmtCompact(histMetrics.paidToday) : null, icon: DollarSign, iconBg: 'bg-success-50', iconColor: 'text-success-700', action: 'admin-relatorios' },
+    { label: 'Ligações', value: histMetrics ? String(histMetrics.totalCalls) : null, icon: PhoneCall, iconBg: 'bg-violet-50', iconColor: 'text-violet-700', action: 'cobradores' },
+    { label: 'Acordos Fechados', value: histMetrics ? String(histMetrics.paidCount) : null, icon: CheckCircle, iconBg: 'bg-info-50', iconColor: 'text-info-700', action: 'admin-relatorios' },
     { label: 'Conversão', value: histMetrics ? `${Math.min(histMetrics.conversion, 100).toFixed(1)}%` : null, icon: Target, iconBg: 'bg-warning-50', iconColor: 'text-warning-700' },
     { label: 'E-mails Enviados', value: histMetrics ? String(histMetrics.totalEmails) : null, icon: Mail, iconBg: 'bg-cyan-50', iconColor: 'text-cyan-700' },
-    { label: 'Promessas', value: stats ? String(stats.cobrancasPendentes) : null, icon: Calendar, iconBg: 'bg-amber-50', iconColor: 'text-amber-700' },
+    { label: 'Promessas', value: stats ? String(stats.cobrancasPendentes) : null, icon: Calendar, iconBg: 'bg-amber-50', iconColor: 'text-amber-700', action: 'admin-regua' },
     { label: 'Títulos Abertos', value: stats ? String(stats.totalTitulosAbertos) : null, icon: Clock, iconBg: 'bg-error-50', iconColor: 'text-error-700' },
-    { label: 'Cobradores Ativos', value: !loadingStats ? `${activeCollectors}/${cobradores.length || 0}` : null, icon: Users, iconBg: 'bg-zinc-100', iconColor: 'text-zinc-700' },
+    { label: 'Cobradores Ativos', value: !loadingStats ? `${activeCollectors}/${cobradores.length || 0}` : null, icon: Users, iconBg: 'bg-zinc-100', iconColor: 'text-zinc-700', action: 'cobradores' },
   ];
 
   if (loadingStats && loadingHist) return <LoadingView inline />;
@@ -196,12 +213,22 @@ export function AdminCollectionDashboard() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {cards.map((c) => {
           const Icon = c.icon;
+          const isClickable = !!c.action && !!onNavigate;
+          const Wrapper = isClickable ? 'button' : 'div';
           return (
-            <div key={c.label} className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3.5 flex items-center gap-3">
+            <Wrapper
+              key={c.label}
+              type={isClickable ? 'button' : undefined}
+              onClick={isClickable ? () => onNavigate!(c.action!) : undefined}
+              className={clsx(
+                'rounded-xl border border-japhub-gray-medium/15 bg-white p-3.5 flex items-center gap-3 text-left transition-all',
+                isClickable && 'hover:border-japhub-gray-medium/30 hover:shadow-sm cursor-pointer group'
+              )}
+            >
               <div className={clsx('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', c.iconBg)}>
                 <Icon className={clsx('w-4 h-4', c.iconColor)} strokeWidth={1.5} />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 {c.value === null ? (
                   <div className="h-5 w-16 bg-japhub-gray-light rounded animate-pulse" />
                 ) : (
@@ -209,7 +236,10 @@ export function AdminCollectionDashboard() {
                 )}
                 <p className="text-xs text-japhub-gray-medium truncate">{c.label}</p>
               </div>
-            </div>
+              {isClickable && (
+                <span className="text-japhub-gray-medium/0 group-hover:text-japhub-gray-medium transition-colors text-sm">→</span>
+              )}
+            </Wrapper>
           );
         })}
       </div>
@@ -257,10 +287,10 @@ export function AdminCollectionDashboard() {
             <LoadingView inline />
           ) : (
             <>
-              <div className="h-44 flex items-center justify-center">
+              <div className="h-40 flex items-center justify-center">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={perfCategory} dataKey="value" cx="50%" cy="50%" innerRadius={40} outerRadius={70} paddingAngle={3} label={false} isAnimationActive={false}>
+                    <Pie data={perfCategory} dataKey="value" cx="50%" cy="50%" innerRadius={38} outerRadius={65} paddingAngle={3} label={false} isAnimationActive={false}>
                       {perfCategory.map((entry) => (
                         <Cell key={entry.id} fill={entry.color} />
                       ))}
@@ -269,15 +299,55 @@ export function AdminCollectionDashboard() {
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-              <div className="space-y-2 mt-2">
-                {perfCategory.map((item) => (
-                  <div key={item.id} className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />
-                    <span className="text-sm text-japhub-black font-medium flex-1">{item.name}</span>
-                    <span className="text-xs text-japhub-gray-medium">{item.range}</span>
-                    <span className="text-sm font-bold text-japhub-black tabular-nums w-6 text-right">{item.value}</span>
-                  </div>
-                ))}
+              <div className="space-y-1 mt-2">
+                {perfCategory.map((item) => {
+                  const isExpanded = expandedPerf === item.id;
+                  const members = cobradoresByPerf[item.id] ?? [];
+                  return (
+                    <div key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedPerf(isExpanded ? null : item.id)}
+                        className={clsx(
+                          'w-full flex items-center gap-2 py-1.5 px-2 rounded-lg text-left transition-colors',
+                          isExpanded ? 'bg-japhub-gray-light/60' : 'hover:bg-japhub-gray-light/40'
+                        )}
+                      >
+                        <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />
+                        <span className="text-sm text-japhub-black font-medium flex-1">{item.name}</span>
+                        <span className="text-xs text-japhub-gray-medium">{item.range}</span>
+                        <span className="text-sm font-bold text-japhub-black tabular-nums w-6 text-right">{item.value}</span>
+                        {members.length > 0 ? (
+                          isExpanded ? <ChevronUp className="w-3.5 h-3.5 text-japhub-gray-medium" /> : <ChevronDown className="w-3.5 h-3.5 text-japhub-gray-medium" />
+                        ) : (
+                          <span className="w-3.5" />
+                        )}
+                      </button>
+                      {isExpanded && members.length > 0 && (
+                        <div className="ml-5 mt-1 mb-1 space-y-1">
+                          {members.map((c) => {
+                            const pct = c.meta > 0 ? (c.collected / c.meta) * 100 : 0;
+                            return (
+                              <div key={c.id} className="flex items-center gap-2 py-1 px-2 rounded-md bg-white border border-japhub-gray-medium/10">
+                                <div className="w-6 h-6 rounded-full flex items-center justify-center text-white text-[9px] font-bold flex-shrink-0" style={{ backgroundColor: item.color }}>
+                                  {c.avatar}
+                                </div>
+                                <span className="text-sm text-japhub-black font-medium flex-1 truncate">{c.name}</span>
+                                <span className={clsx('text-xs font-bold tabular-nums', pct >= 100 ? 'text-success-600' : pct >= 70 ? 'text-japhub-black' : 'text-warning-600')}>
+                                  {pct.toFixed(0)}%
+                                </span>
+                                <span className="text-xs text-japhub-gray-medium tabular-nums">{fmtMoney(c.collected)}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                      {isExpanded && members.length === 0 && (
+                        <p className="ml-5 mt-1 mb-1 text-xs text-japhub-gray-medium py-1 px-2">Nenhum cobrador nesta categoria</p>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </>
           )}
@@ -293,6 +363,11 @@ export function AdminCollectionDashboard() {
               <TrendingUp className="w-4 h-4 text-success-600" />
               Ranking de Cobradores
             </h3>
+            {onNavigate && (
+              <button type="button" onClick={() => onNavigate('cobradores')} className="text-xs text-japhub-gray-medium hover:text-japhub-black transition-colors underline underline-offset-2">
+                Ver todos
+              </button>
+            )}
           </div>
           {loadingStats ? (
             <LoadingView inline />

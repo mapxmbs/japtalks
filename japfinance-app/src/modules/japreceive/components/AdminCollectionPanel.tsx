@@ -718,7 +718,7 @@ export function AdminCollectionPanel() {
 
       {activeTab === 'admin-dashboard' && (
         <div className="pb-6">
-          <AdminCollectionDashboard />
+          <AdminCollectionDashboard onNavigate={handleTabChange} />
         </div>
       )}
 
