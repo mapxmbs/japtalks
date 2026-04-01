@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Filter, Search } from 'lucide-react';
 import clsx from 'clsx';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { DesignTokens } from '@japhub/shared';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { SoluteListPage } from '../../../services/japreceive/types';
@@ -39,6 +40,46 @@ function num(v: unknown): number {
 }
 
 /** Comparação base asc; o caller inverte com sortDir. */
+const INSIGHT_BAR_COLORS = [
+  '#52525b',
+  '#71717a',
+  '#a1a1aa',
+  '#3f3f46',
+  '#8b5cf6',
+  '#6366f1',
+  '#0d9488',
+  '#b45309',
+  '#be185d',
+  '#0369a1',
+];
+
+function truncateInsightLabel(s: string, max = 20): string {
+  const t = s.trim() || '—';
+  if (t.length <= max) return t;
+  return `${t.slice(0, max)}…`;
+}
+
+/** Contagem por campo para gráficos (top N por frequência). */
+function countByField(
+  rows: unknown[],
+  getKey: (r: Record<string, unknown>) => string
+): { name: string; fullName: string; value: number }[] {
+  const m = new Map<string, number>();
+  for (const row of rows) {
+    const r = asRec(row);
+    const k = getKey(r).trim() || '—';
+    m.set(k, (m.get(k) ?? 0) + 1);
+  }
+  return [...m.entries()]
+    .map(([fullName, value]) => ({
+      name: truncateInsightLabel(fullName),
+      fullName,
+      value,
+    }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 12);
+}
+
 function compareSoluteRow(tab: SoluteTab, a: unknown, b: unknown, key: string): number {
   const ra = asRec(a);
   const rb = asRec(b);
@@ -199,6 +240,7 @@ export function SoluteCobCloudPanel({
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchWrapRef = useRef<HTMLDivElement>(null);
+  const filterPopoverRef = useRef<HTMLDivElement>(null);
 
   const pillInactive = clsx(
     'rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
@@ -290,6 +332,17 @@ export function SoluteCobCloudPanel({
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
   }, [searchExpanded, search, toolbarControlled]);
+
+  useEffect(() => {
+    if (toolbarControlled) return;
+    if (!filtersPanelOpen) return;
+    const onDocDown = (e: MouseEvent) => {
+      if (filterPopoverRef.current?.contains(e.target as Node)) return;
+      setFiltersPanelOpen(false);
+    };
+    document.addEventListener('mousedown', onDocDown);
+    return () => document.removeEventListener('mousedown', onDocDown);
+  }, [filtersPanelOpen, toolbarControlled]);
 
   const handleSort = useCallback(
     (key: string) => {
@@ -394,30 +447,68 @@ export function SoluteCobCloudPanel({
                     DesignTokens.spacing.gapSmall
                   )}
                 >
-                  <button
-                    type="button"
-                    onClick={() => setFiltersPanelOpen((p) => !p)}
-                    className={clsx(
-                      DesignTokens.projectTab.pill,
-                      filtersPanelOpen || filterTextActive
-                        ? DesignTokens.projectTab.pillActive
-                        : DesignTokens.projectTab.pillInactive,
-                      'h-10 gap-1.5 px-3'
-                    )}
-                    title="Filtros nesta página"
-                    aria-expanded={filtersPanelOpen}
-                  >
-                    <Filter className={jappayToolbarIconClass} strokeWidth={2} />
-                    <span className="hidden sm:inline">Filtros</span>
-                    {filterTextActive ? (
-                      <span
-                        className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white bg-white/20"
-                        aria-hidden
+                  <div className="relative shrink-0" ref={filterPopoverRef}>
+                    <button
+                      type="button"
+                      onClick={() => setFiltersPanelOpen((p) => !p)}
+                      className={clsx(
+                        DesignTokens.projectTab.pill,
+                        filtersPanelOpen || filterTextActive
+                          ? DesignTokens.projectTab.pillActive
+                          : DesignTokens.projectTab.pillInactive,
+                        'h-10 gap-1.5 px-3'
+                      )}
+                      title="Filtros nesta página"
+                      aria-expanded={filtersPanelOpen}
+                      aria-haspopup="dialog"
+                    >
+                      <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+                      <span className="hidden sm:inline">Filtros</span>
+                      {filterTextActive ? (
+                        <span
+                          className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-white/20 px-1 text-[10px] font-bold text-white"
+                          aria-hidden
+                        >
+                          ·
+                        </span>
+                      ) : null}
+                    </button>
+                    {filtersPanelOpen ? (
+                      <div
+                        className="absolute right-0 top-full z-[100] mt-1.5 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-zinc-200/90 bg-white p-3 shadow-lg"
+                        role="dialog"
+                        aria-label="Filtros da lista Solute"
+                        onMouseDown={(e) => e.stopPropagation()}
                       >
-                        ·
-                      </span>
+                        <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                          Filtrar nesta página
+                        </p>
+                        <input
+                          type="search"
+                          autoFocus
+                          value={search}
+                          onChange={(e) => setSearchValue(e.target.value)}
+                          placeholder="Título, devedor, documento, status…"
+                          className={clsx(
+                            DesignTokens.typography.body,
+                            'mb-2 h-10 w-full rounded-lg border border-japhub-gray-medium/20 bg-japhub-gray-light/40 px-3 text-sm text-japhub-black',
+                            'placeholder:text-japhub-gray-medium/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20'
+                          )}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setSearchValue('')}
+                          className={clsx(
+                            DesignTokens.projectTab.pill,
+                            DesignTokens.projectTab.pillInactive,
+                            'h-9 w-full text-xs font-medium'
+                          )}
+                        >
+                          Limpar filtro
+                        </button>
+                      </div>
                     ) : null}
-                  </button>
+                  </div>
                   <div className="relative flex-shrink-0" ref={searchWrapRef}>
                     {!searchExpanded ? (
                       <button
@@ -532,37 +623,6 @@ export function SoluteCobCloudPanel({
               </button>
             </div>
           </div>
-          {!toolbarControlled && filtersPanelOpen ? (
-            <div className="rounded-lg border border-japhub-gray-medium/15 bg-white px-3 py-3 sm:px-4">
-              <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Filtrar linhas desta página</p>
-              <div className="flex flex-wrap items-end gap-2">
-                <div className="min-w-[min(100%,240px)] flex-1">
-                  <input
-                    type="search"
-                    value={search}
-                    onChange={(e) => setSearchValue(e.target.value)}
-                    placeholder="Texto em título, devedor, documento, status…"
-                    className={clsx(
-                      DesignTokens.typography.body,
-                      'h-10 w-full rounded-lg border border-japhub-gray-medium/20 bg-japhub-gray-light/40 px-3 text-sm text-japhub-black',
-                      'placeholder:text-japhub-gray-medium/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20'
-                    )}
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSearchValue('')}
-                  className={clsx(
-                    DesignTokens.projectTab.pill,
-                    DesignTokens.projectTab.pillInactive,
-                    'h-10 px-3 text-xs font-medium'
-                  )}
-                >
-                  Limpar
-                </button>
-              </div>
-            </div>
-          ) : null}
         </div>
         {data ? (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-japhub-gray-medium/8 bg-white px-3 py-2 text-xs text-japhub-gray-medium sm:px-4">
@@ -605,6 +665,9 @@ export function SoluteCobCloudPanel({
       {emptyClientsBanner}
       {errorBanner}
       {controlStrip}
+      {clients.length > 0 && !loading && data ? (
+        <SoluteInsights tab={tab} filteredRows={filteredRows} filterActive={filterTextActive} />
+      ) : null}
       {tableShell}
     </div>
   );
@@ -614,6 +677,142 @@ export function SoluteCobCloudPanel({
   }
 
   return inner;
+}
+
+function SoluteInsights({
+  tab,
+  filteredRows,
+  filterActive,
+}: {
+  tab: SoluteTab;
+  filteredRows: unknown[];
+  filterActive: boolean;
+}) {
+  const { chartData, chartTitle, kpis } = useMemo(() => {
+    const n = filteredRows.length;
+    let chartDataInner: { name: string; fullName: string; value: number }[] = [];
+    let chartTitleInner = '';
+    const kpisInner: { label: string; value: string }[] = [];
+
+    switch (tab) {
+      case 'titulos': {
+        chartDataInner = countByField(filteredRows, (r) => String(r.status ?? ''));
+        chartTitleInner = 'Registros por status';
+        let sum = 0;
+        for (const row of filteredRows) {
+          sum += num(asRec(row).valor);
+        }
+        kpisInner.push({ label: 'Títulos visíveis', value: String(n) });
+        kpisInner.push({ label: 'Valor total', value: formatMoney(sum) });
+        const statuses = new Set(
+          filteredRows.map((row) => String(asRec(row).status ?? '').trim() || '—')
+        );
+        kpisInner.push({ label: 'Status distintos', value: String(statuses.size) });
+        break;
+      }
+      case 'devedores': {
+        chartDataInner = countByField(filteredRows, (r) => String(r.status_processo ?? ''));
+        chartTitleInner = 'Devedores por status do processo';
+        kpisInner.push({ label: 'Devedores visíveis', value: String(n) });
+        const procs = new Set(
+          filteredRows.map((row) => String(asRec(row).processo ?? '').trim()).filter(Boolean)
+        );
+        kpisInner.push({ label: 'Processos na lista', value: String(procs.size) });
+        break;
+      }
+      case 'ocorrencias': {
+        chartDataInner = countByField(filteredRows, (r) => String(r.tabulacao ?? ''));
+        chartTitleInner = 'Ocorrências por tabulação';
+        kpisInner.push({ label: 'Ocorrências visíveis', value: String(n) });
+        const tabs = new Set(
+          filteredRows.map((row) => String(asRec(row).tabulacao ?? '').trim() || '—')
+        );
+        kpisInner.push({ label: 'Tabulações distintas', value: String(tabs.size) });
+        break;
+      }
+      case 'devolucoes': {
+        chartDataInner = countByField(filteredRows, (r) => String(r.motivo ?? ''));
+        chartTitleInner = 'Devoluções por motivo';
+        let titulosVinc = 0;
+        for (const row of filteredRows) {
+          const t = asRec(row).titulos;
+          titulosVinc += Array.isArray(t) ? t.length : 0;
+        }
+        kpisInner.push({ label: 'Devoluções visíveis', value: String(n) });
+        kpisInner.push({ label: 'Títulos vinculados (soma)', value: String(titulosVinc) });
+        break;
+      }
+      default:
+        break;
+    }
+
+    return { chartData: chartDataInner, chartTitle: chartTitleInner, kpis: kpisInner };
+  }, [tab, filteredRows]);
+
+  return (
+    <div className={clsx(jappaySurfaceCard, 'p-4')}>
+      <div className="mb-3">
+        <p className="text-sm font-semibold text-japhub-black">Resumo desta página</p>
+        <p className="text-xs text-japhub-gray-medium">
+          Visão dos registros carregados nesta página na CobCloud
+          {filterActive ? ' · filtro de texto ativo' : ''}
+        </p>
+      </div>
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {kpis.map((k) => (
+          <div
+            key={k.label}
+            className="rounded-lg border border-japhub-gray-medium/12 bg-japhub-gray-light/25 px-3 py-2.5"
+          >
+            <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">{k.label}</p>
+            <p className="mt-0.5 text-lg font-semibold tabular-nums text-japhub-black">{k.value}</p>
+          </div>
+        ))}
+      </div>
+      <div>
+        <p className="mb-2 text-xs font-medium text-zinc-600">{chartTitle}</p>
+        {chartData.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-zinc-200 py-8 text-center text-sm text-japhub-gray-medium">
+            Sem dados para o gráfico nesta página.
+          </p>
+        ) : (
+          <div className="h-56 min-h-[14rem] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 48 }}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-zinc-200" />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fontSize: 10, fill: '#52525b' }}
+                  interval={0}
+                  angle={-28}
+                  textAnchor="end"
+                  height={56}
+                />
+                <YAxis tick={{ fontSize: 10, fill: '#52525b' }} allowDecimals={false} width={40} />
+                <Tooltip
+                  content={({ active, payload }) => {
+                    if (!active || !payload?.length) return null;
+                    const p = payload[0].payload as { fullName: string; name: string; value: number };
+                    return (
+                      <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs shadow-md">
+                        <p className="max-w-xs font-medium text-zinc-900">{p.fullName}</p>
+                        <p className="mt-0.5 text-zinc-600">{p.value} registro(s)</p>
+                      </div>
+                    );
+                  }}
+                />
+                <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={48}>
+                  {chartData.map((_, i) => (
+                    <Cell key={i} fill={INSIGHT_BAR_COLORS[i % INSIGHT_BAR_COLORS.length]} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function SoluteTable({
