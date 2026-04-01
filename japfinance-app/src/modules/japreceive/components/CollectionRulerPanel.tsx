@@ -928,52 +928,71 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
             </div>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15">
-              <table className="w-full text-sm min-w-[800px]">
+              <table className="w-full text-left min-w-[900px]">
                 <thead>
-                  <tr className="bg-zinc-200/80 border-b border-zinc-300">
+                  <tr className="border-b border-zinc-300 bg-zinc-200/80">
                     <SortThSem label="Cliente" sortKey="cliente" />
                     <SortThSem label="Empresa" sortKey="empresa" />
                     <SortThSem label="Vencimento" sortKey="vencimento" />
-                    <SortThSem label="Dias Atraso" sortKey="diasAtraso" align="text-right" />
+                    <SortThSem label="Atraso" sortKey="diasAtraso" align="text-center" />
                     <SortThSem label="Valor" sortKey="valor" align="text-right" />
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center">Situação</th>
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center w-20">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-japhub-gray-light">
-                  {cobrancasSemanaisFiltradas.map((c) => (
-                    <tr key={c.id} onClick={() => openModalCobranca(c)} className="hover:bg-japhub-gray-light/50 cursor-pointer transition-colors">
-                      <td className="px-3 py-2">
-                        <p className="font-medium text-japhub-black truncate max-w-[200px]">{c.cliente}</p>
-                        {c.doc && <p className="text-[11px] text-japhub-gray-medium">{c.doc}</p>}
-                      </td>
-                      <td className="px-3 py-2 text-sm text-japhub-gray-medium">{c.empresa}</td>
-                      <td className="px-3 py-2 text-sm text-japhub-black tabular-nums whitespace-nowrap">{formatDateBR(c.vencimento)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        <span className={clsx('font-bold', c.diasAtraso >= 60 ? 'text-error-700' : c.diasAtraso >= 30 ? 'text-warning-700' : 'text-japhub-black')}>{c.diasAtraso}d</span>
-                      </td>
-                      <td className="px-3 py-2 text-right font-semibold text-japhub-black tabular-nums">{formatCurrency(c.valor)}</td>
-                      <td className="px-3 py-2 text-center">
-                        {c.situacaoTitulo === 'spc' ? (
-                          <span className="inline-flex items-center gap-1 rounded border border-error-300 bg-error-50 px-1.5 py-0.5 text-xs font-semibold text-error-800">
-                            <AlertTriangle className="size-3" /> SPC
+                  {cobrancasSemanaisFiltradas.map((c) => {
+                    const atrasoBadge = c.diasAtraso >= 30
+                      ? { cls: 'text-error-700 bg-error-50', label: `${c.diasAtraso}d` }
+                      : c.diasAtraso >= 15
+                        ? { cls: 'text-warning-700 bg-warning-50', label: `${c.diasAtraso}d` }
+                        : c.diasAtraso > 0
+                          ? { cls: 'text-japhub-gray-dark bg-japhub-gray-light', label: `${c.diasAtraso}d` }
+                          : null;
+                    return (
+                      <tr key={c.id} onClick={() => openModalCobranca(c)} className="group hover:bg-japhub-gray-light/50 transition-colors cursor-pointer">
+                        <td className="px-3 py-2 max-w-[200px]">
+                          <p className="text-sm font-medium text-japhub-black truncate" title={c.cliente}>{c.cliente}</p>
+                          {c.doc && <p className="text-xs text-japhub-gray-medium truncate" title={c.doc}>{c.doc}</p>}
+                        </td>
+                        <td className="px-3 py-2">
+                          <span className="inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold bg-zinc-100 text-zinc-700 border-zinc-200">
+                            {c.empresa}
                           </span>
-                        ) : (
-                          <span className="text-xs text-japhub-gray-medium">Normal</span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-center">
-                        <div className="flex justify-center gap-1">
-                          <button type="button" className="p-1.5 rounded-lg hover:bg-japhub-gray-light transition-colors" aria-label="Ligar" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
-                            <Phone className="size-3.5 text-japhub-gray-medium" />
-                          </button>
-                          <button type="button" className="p-1.5 rounded-lg hover:bg-japhub-gray-light transition-colors" aria-label="Mensagem" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
-                            <MessageSquare className="size-3.5 text-japhub-gray-medium" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="px-3 py-2 text-sm text-japhub-black tabular-nums whitespace-nowrap">{formatDateBR(c.vencimento)}</td>
+                        <td className="px-3 py-2 text-center">
+                          {atrasoBadge ? (
+                            <span className={clsx('inline-flex items-center rounded px-1.5 py-0.5 text-xs font-bold tabular-nums', atrasoBadge.cls)}>
+                              {atrasoBadge.label}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-japhub-gray-medium">—</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2 text-sm font-medium text-japhub-black text-right tabular-nums whitespace-nowrap">{formatCurrency(c.valor)}</td>
+                        <td className="px-3 py-2 text-center">
+                          {c.situacaoTitulo === 'spc' ? (
+                            <span className="inline-flex items-center gap-1 rounded border border-error-200 bg-error-100 px-1.5 py-0.5 text-xs font-semibold text-error-800">
+                              <AlertTriangle className="size-3" /> SPC
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center rounded border border-success-200 bg-success-50 px-1.5 py-0.5 text-xs font-semibold text-success-700">Normal</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2 text-center">
+                          <div className="flex justify-center gap-1">
+                            <button type="button" className="p-1.5 rounded-lg hover:bg-zinc-200 transition-colors" aria-label="Ligar" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
+                              <Phone className="size-3.5 text-zinc-500 group-hover:text-zinc-700" />
+                            </button>
+                            <button type="button" className="p-1.5 rounded-lg hover:bg-zinc-200 transition-colors" aria-label="Mensagem" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
+                              <MessageSquare className="size-3.5 text-zinc-500 group-hover:text-zinc-700" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -1007,9 +1026,9 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
             <p className="text-japhub-gray-medium py-12 text-center">Nenhuma ligação reativa no momento.</p>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15">
-              <table className="w-full text-sm min-w-[700px]">
+              <table className="w-full text-left min-w-[800px]">
                 <thead>
-                  <tr className="bg-zinc-200/80 border-b border-zinc-300">
+                  <tr className="border-b border-zinc-300 bg-zinc-200/80">
                     <SortThLig label="Cliente" sortKey="cliente" />
                     <SortThLig label="Data" sortKey="dataLigacao" />
                     <SortThLig label="Tipo Solicitação" sortKey="tipoSolicitacao" />
@@ -1019,21 +1038,27 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
                 </thead>
                 <tbody className="divide-y divide-japhub-gray-light">
                   {ligacoesReativasFiltradas.map((ligacao) => (
-                    <tr key={ligacao.id} onClick={() => { setLigacaoSelecionada(ligacao); setModalLigacaoViewOpen(true); }} className="hover:bg-japhub-gray-light/50 cursor-pointer transition-colors">
-                      <td className="px-3 py-2">
-                        <p className="font-medium text-japhub-black truncate max-w-[200px]">{ligacao.cliente}</p>
-                        {ligacao.doc && <p className="text-[11px] text-japhub-gray-medium">{ligacao.doc}</p>}
+                    <tr key={ligacao.id} onClick={() => { setLigacaoSelecionada(ligacao); setModalLigacaoViewOpen(true); }} className="group hover:bg-japhub-gray-light/50 transition-colors cursor-pointer">
+                      <td className="px-3 py-2 max-w-[200px]">
+                        <p className="text-sm font-medium text-japhub-black truncate" title={ligacao.cliente}>{ligacao.cliente}</p>
+                        {ligacao.doc && <p className="text-xs text-japhub-gray-medium truncate" title={ligacao.doc}>{ligacao.doc}</p>}
                       </td>
                       <td className="px-3 py-2 text-sm text-japhub-black tabular-nums whitespace-nowrap">
                         {formatDateTimeBR(ligacao.dataLigacao)}
                       </td>
-                      <td className="px-3 py-2 text-sm text-japhub-gray-medium">{tipoSolicitacaoMap[ligacao.tipoSolicitacao] || ligacao.tipoSolicitacao}</td>
+                      <td className="px-3 py-2">
+                        <span className="inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold bg-zinc-100 text-zinc-700 border-zinc-200">
+                          {tipoSolicitacaoMap[ligacao.tipoSolicitacao] || ligacao.tipoSolicitacao}
+                        </span>
+                      </td>
                       <td className="px-3 py-2">
                         <span className={clsx('inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold', statusReativaMap[ligacao.status]?.color || 'bg-japhub-gray-light text-japhub-gray-medium')}>
                           {statusReativaMap[ligacao.status]?.label || ligacao.status}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-sm text-japhub-gray-medium truncate max-w-[200px]">{ligacao.descricao}</td>
+                      <td className="px-3 py-2 text-sm text-japhub-gray-medium max-w-[250px]">
+                        <p className="truncate" title={ligacao.descricao}>{ligacao.descricao}</p>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -1074,24 +1099,24 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
             </div>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15">
-              <table className="w-full text-sm min-w-[800px]">
+              <table className="w-full text-left min-w-[900px]">
                 <thead>
-                  <tr className="bg-zinc-200/80 border-b border-zinc-300">
+                  <tr className="border-b border-zinc-300 bg-zinc-200/80">
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cliente</th>
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Régua</th>
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Canal</th>
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Status</th>
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Vencimento</th>
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Valor</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Situação</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center">Situação</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-japhub-gray-light">
                   {titulosFiltrados.map((titulo) => (
-                    <tr key={titulo.id} className="hover:bg-japhub-gray-light/50 transition-colors">
-                      <td className="px-3 py-2">
-                        <p className="font-medium text-japhub-black truncate max-w-[180px]">{titulo.cliente}</p>
-                        <p className="text-[11px] text-japhub-gray-medium">{titulo.doc ?? '—'}</p>
+                    <tr key={titulo.id} className="group hover:bg-japhub-gray-light/50 transition-colors cursor-pointer">
+                      <td className="px-3 py-2 max-w-[200px]">
+                        <p className="text-sm font-medium text-japhub-black truncate" title={titulo.cliente}>{titulo.cliente}</p>
+                        <p className="text-xs text-japhub-gray-medium truncate">{titulo.doc ?? '—'}</p>
                       </td>
                       <td className="px-3 py-2">
                         <span className={clsx('inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold', getRegraColor(titulo.regraAtual))}>
@@ -1110,14 +1135,14 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
                         </span>
                       </td>
                       <td className="px-3 py-2 text-sm text-japhub-black tabular-nums whitespace-nowrap">{formatDateBR(titulo.vencimento)}</td>
-                      <td className="px-3 py-2 text-right font-semibold text-japhub-black tabular-nums">{formatCurrency(titulo.valor)}</td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 text-sm font-medium text-japhub-black text-right tabular-nums whitespace-nowrap">{formatCurrency(titulo.valor)}</td>
+                      <td className="px-3 py-2 text-center">
                         {titulo.situacaoTitulo === 'spc' ? (
-                          <span className="inline-flex items-center gap-1 rounded border border-error-300 bg-error-50 px-1.5 py-0.5 text-xs font-semibold text-error-800">
+                          <span className="inline-flex items-center gap-1 rounded border border-error-200 bg-error-100 px-1.5 py-0.5 text-xs font-semibold text-error-800">
                             <AlertTriangle className="size-3" /> SPC
                           </span>
                         ) : (
-                          <span className="text-xs text-japhub-gray-medium">Normal</span>
+                          <span className="inline-flex items-center rounded border border-success-200 bg-success-50 px-1.5 py-0.5 text-xs font-semibold text-success-700">Normal</span>
                         )}
                       </td>
                     </tr>
@@ -1223,27 +1248,34 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
             <p className="text-japhub-gray-medium py-12 text-center">Nenhum histórico encontrado com os filtros aplicados</p>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15">
-              <table className="w-full text-sm min-w-[900px]">
+              <table className="w-full text-left min-w-[1000px]">
                 <thead>
-                  <tr className="bg-zinc-200/80 border-b border-zinc-300">
+                  <tr className="border-b border-zinc-300 bg-zinc-200/80">
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cliente</th>
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cobrador</th>
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Status</th>
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Régua</th>
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Vencimento</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Dias Atraso</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center">Atraso</th>
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Valor</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Fonte</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center">Fonte</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-japhub-gray-light">
                   {historicosFiltrados.map((h) => {
                     const isGo = isGoToRawHistorico(h);
+                    const hAtrasoBadge = h.diasAtraso >= 30
+                      ? { cls: 'text-error-700 bg-error-50', label: `${h.diasAtraso}d` }
+                      : h.diasAtraso >= 15
+                        ? { cls: 'text-warning-700 bg-warning-50', label: `${h.diasAtraso}d` }
+                        : h.diasAtraso > 0
+                          ? { cls: 'text-japhub-gray-dark bg-japhub-gray-light', label: `${h.diasAtraso}d` }
+                          : null;
                     return (
-                      <tr key={h.id} onClick={() => handleOpenHistoricoDetalhe(h)} className="hover:bg-japhub-gray-light/50 cursor-pointer transition-colors">
-                        <td className="px-3 py-2">
-                          <p className="font-medium text-japhub-black truncate max-w-[180px]">{isGo ? (h.peerLabel?.trim() || h.cliente || '—') : h.cliente}</p>
-                          <p className="text-[11px] text-japhub-gray-medium">{h.empresa || h.estabelecimento || '—'}</p>
+                      <tr key={h.id} onClick={() => handleOpenHistoricoDetalhe(h)} className="group hover:bg-japhub-gray-light/50 cursor-pointer transition-colors">
+                        <td className="px-3 py-2 max-w-[200px]">
+                          <p className="text-sm font-medium text-japhub-black truncate" title={isGo ? (h.peerLabel?.trim() || h.cliente || '—') : h.cliente}>{isGo ? (h.peerLabel?.trim() || h.cliente || '—') : h.cliente}</p>
+                          <p className="text-xs text-japhub-gray-medium truncate">{h.empresa || h.estabelecimento || '—'}</p>
                         </td>
                         <td className="px-3 py-2 text-sm text-japhub-black truncate max-w-[120px]">{h.cobrador !== '—' ? h.cobrador : '—'}</td>
                         <td className="px-3 py-2">
@@ -1252,20 +1284,24 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
                           </span>
                         </td>
                         <td className="px-3 py-2">
-                          {h.reguaAtual ? <span className="text-xs font-medium text-japhub-black">{h.reguaAtual}</span> : <span className="text-xs text-japhub-gray-medium">—</span>}
-                        </td>
-                        <td className="px-3 py-2 text-sm text-japhub-black tabular-nums whitespace-nowrap">{safeFormatDateBR(h.vencimento)}</td>
-                        <td className="px-3 py-2 text-sm text-right tabular-nums">
-                          {h.diasAtraso > 0 ? (
-                            <span className={clsx('font-bold', h.diasAtraso >= 60 ? 'text-error-700' : h.diasAtraso >= 30 ? 'text-warning-700' : 'text-japhub-black')}>{h.diasAtraso}d</span>
+                          {h.reguaAtual ? (
+                            <span className="inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold bg-zinc-100 text-zinc-700 border-zinc-200">{h.reguaAtual}</span>
                           ) : <span className="text-xs text-japhub-gray-medium">—</span>}
                         </td>
-                        <td className="px-3 py-2 text-sm text-right font-semibold text-japhub-black tabular-nums whitespace-nowrap">{formatCurrency(h.valor)}</td>
-                        <td className="px-3 py-2">
+                        <td className="px-3 py-2 text-sm text-japhub-black tabular-nums whitespace-nowrap">{safeFormatDateBR(h.vencimento)}</td>
+                        <td className="px-3 py-2 text-center">
+                          {hAtrasoBadge ? (
+                            <span className={clsx('inline-flex items-center rounded px-1.5 py-0.5 text-xs font-bold tabular-nums', hAtrasoBadge.cls)}>
+                              {hAtrasoBadge.label}
+                            </span>
+                          ) : <span className="text-xs text-japhub-gray-medium">—</span>}
+                        </td>
+                        <td className="px-3 py-2 text-sm font-medium text-japhub-black text-right tabular-nums whitespace-nowrap">{formatCurrency(h.valor)}</td>
+                        <td className="px-3 py-2 text-center">
                           {isGo ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-info-600"><Phone className="size-3" /> GoTo</span>
+                            <span className="inline-flex items-center gap-1 rounded border border-info-200 bg-info-50 px-1.5 py-0.5 text-xs font-semibold text-info-700"><Phone className="size-3" /> GoTo</span>
                           ) : (
-                            <span className="text-xs text-japhub-gray-medium">Interno</span>
+                            <span className="inline-flex items-center rounded border border-zinc-200 bg-zinc-100 px-1.5 py-0.5 text-xs font-semibold text-zinc-600">Interno</span>
                           )}
                         </td>
                       </tr>
@@ -1306,39 +1342,60 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
             <p className="text-japhub-gray-medium py-12 text-center">Nenhum título em revisita no momento.</p>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15">
-              <table className="w-full text-sm">
+              <table className="w-full text-left min-w-[800px]">
                 <thead>
-                  <tr className="bg-zinc-200/80 border-b border-zinc-300">
+                  <tr className="border-b border-zinc-300 bg-zinc-200/80">
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cliente</th>
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Empresa</th>
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Vencimento</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Dias Atraso</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center">Atraso</th>
                     <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Valor</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Status</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-japhub-gray-light">
-                  {revisitas.map((r) => (
-                    <tr key={r.id} className="hover:bg-japhub-gray-light/50 transition-colors">
-                      <td className="px-3 py-2">
-                        <p className="font-medium text-japhub-black">{r.cliente}</p>
-                        {r.doc && <p className="text-[11px] text-japhub-gray-medium">{r.doc}</p>}
-                      </td>
-                      <td className="px-3 py-2 text-sm text-japhub-gray-medium">{r.empresa}</td>
-                      <td className="px-3 py-2 text-sm text-japhub-black tabular-nums">{new Date(r.vencimento).toLocaleDateString('pt-BR')}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        <span className={clsx('font-bold', r.diasAtraso >= 60 ? 'text-error-700' : r.diasAtraso >= 30 ? 'text-warning-700' : 'text-japhub-black')}>{r.diasAtraso}d</span>
-                      </td>
-                      <td className="px-3 py-2 text-right font-semibold text-japhub-black tabular-nums">{formatCurrency(r.valor)}</td>
-                      <td className="px-3 py-2">
-                        {r.statusCobranca ? (
-                          <span className="inline-flex items-center rounded border border-japhub-gray-medium/20 px-1.5 py-0.5 text-xs font-medium text-japhub-gray-medium">
-                            {r.statusCobranca}
+                  {revisitas.map((r) => {
+                    const rAtrasoBadge = r.diasAtraso >= 30
+                      ? { cls: 'text-error-700 bg-error-50', label: `${r.diasAtraso}d` }
+                      : r.diasAtraso >= 15
+                        ? { cls: 'text-warning-700 bg-warning-50', label: `${r.diasAtraso}d` }
+                        : r.diasAtraso > 0
+                          ? { cls: 'text-japhub-gray-dark bg-japhub-gray-light', label: `${r.diasAtraso}d` }
+                          : null;
+                    return (
+                      <tr key={r.id} className="group hover:bg-japhub-gray-light/50 transition-colors cursor-pointer">
+                        <td className="px-3 py-2 max-w-[200px]">
+                          <p className="text-sm font-medium text-japhub-black truncate" title={r.cliente}>{r.cliente}</p>
+                          {r.doc && <p className="text-xs text-japhub-gray-medium truncate" title={r.doc}>{r.doc}</p>}
+                        </td>
+                        <td className="px-3 py-2">
+                          <span className="inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold bg-zinc-100 text-zinc-700 border-zinc-200">
+                            {r.empresa}
                           </span>
-                        ) : <span className="text-xs text-japhub-gray-medium">—</span>}
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="px-3 py-2 text-sm text-japhub-black tabular-nums whitespace-nowrap">{formatDateBR(r.vencimento)}</td>
+                        <td className="px-3 py-2 text-center">
+                          {rAtrasoBadge ? (
+                            <span className={clsx('inline-flex items-center rounded px-1.5 py-0.5 text-xs font-bold tabular-nums', rAtrasoBadge.cls)}>
+                              {rAtrasoBadge.label}
+                            </span>
+                          ) : <span className="text-xs text-japhub-gray-medium">—</span>}
+                        </td>
+                        <td className="px-3 py-2 text-sm font-medium text-japhub-black text-right tabular-nums whitespace-nowrap">{formatCurrency(r.valor)}</td>
+                        <td className="px-3 py-2 text-center">
+                          {r.statusCobranca ? (
+                            <span className={clsx('inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold',
+                              r.statusCobranca === 'Em Andamento' ? 'bg-warning-100 text-warning-800 border-warning-200' :
+                              r.statusCobranca === 'Aguardando' ? 'bg-info-100 text-info-800 border-info-200' :
+                              'bg-zinc-100 text-zinc-700 border-zinc-200'
+                            )}>
+                              {r.statusCobranca}
+                            </span>
+                          ) : <span className="text-xs text-japhub-gray-medium">—</span>}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
