@@ -2,6 +2,11 @@ import { prisma } from '../../lib/prisma';
 import { digitsOnly, normalizeDialNumber } from './gotoService';
 import type { GoToCallHistoryItem } from './gotoService';
 
+function isUndefinedTableError(e: unknown): boolean {
+  const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message: string }).message) : String(e);
+  return msg.includes('42P01') || msg.includes('does not exist') || msg.includes('não existe');
+}
+
 type GotoDbRow = {
   event_id: string;
   account_key: string | null;
@@ -98,16 +103,27 @@ export async function listGoToCallsFromDb(opts: { lineId?: string; limit: number
       synced_at`;
   const orderLimit = `ORDER BY COALESCE(chamada_criada, chamada_encerrada, synced_at) DESC`;
 
-  const rows = useLineFilter
-    ? await prisma.$queryRawUnsafe<GotoDbRow[]>(
-        `SELECT ${selectCols} FROM public.jap_receive_goto_call_events WHERE lower(line_id) = lower($1) ${orderLimit} LIMIT $2`,
-        rawLineId,
-        limit
-      )
-    : await prisma.$queryRawUnsafe<GotoDbRow[]>(
-        `SELECT ${selectCols} FROM public.jap_receive_goto_call_events ${orderLimit} LIMIT $1`,
-        limit
+  let rows: GotoDbRow[];
+  try {
+    rows = useLineFilter
+      ? await prisma.$queryRawUnsafe<GotoDbRow[]>(
+          `SELECT ${selectCols} FROM public.jap_receive_goto_call_events WHERE lower(line_id) = lower($1) ${orderLimit} LIMIT $2`,
+          rawLineId,
+          limit
+        )
+      : await prisma.$queryRawUnsafe<GotoDbRow[]>(
+          `SELECT ${selectCols} FROM public.jap_receive_goto_call_events ${orderLimit} LIMIT $1`,
+          limit
+        );
+  } catch (e) {
+    if (isUndefinedTableError(e)) {
+      console.warn(
+        '[gotoDbService] Tabela public.jap_receive_goto_call_events ausente — execute a migration Prisma (jap_receive_goto_call_events). Retornando lista vazia.'
       );
+      return [];
+    }
+    throw e;
+  }
 
   return rows.map((row) => {
     const startedAt = toIsoMaybe(row.chamada_criada) ?? toIsoMaybe(row.chamada_atendida);

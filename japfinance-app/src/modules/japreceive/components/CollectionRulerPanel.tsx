@@ -198,6 +198,15 @@ interface HistoricoTitulo {
   extensionNumber?: string;
 }
 
+/** Opções do filtro (UI) → valores que vêm da API (status do título) */
+const STATUS_HIST_FILTER_TO_API: Record<string, string[]> = {
+  'Em Andamento': ['Em Andamento', 'ABERTO', 'PARCIAL'],
+  Pago: ['Pago', 'PAGO'],
+  Negativado: ['Negativado', 'CANCELADO'],
+  Juridico: ['Juridico', 'Jurídico', 'RENEGOCIADO'],
+  Aguardando: ['Aguardando'],
+};
+
 const MOCK_REGUA_TITULOS: ReguaTitulo[] = [
   { id: 'rt1', cliente: 'Bemol Comércio LTDA', doc: '04.149.079/0001-34', valor: 32000, vencimento: '2026-04-07', empresa: 'MSM Distribuidora', estabelecimento: 'Matriz', regraAtual: 'D-7', canalEnvio: 'WhatsApp', statusEnvio: 'Enviado', dataUltimoEnvio: '2026-03-31T08:00:00', situacaoTitulo: 'normal' },
   { id: 'rt2', cliente: 'Casas Bahia S/A', doc: '59.291.534/0001-67', valor: 18500, vencimento: '2026-04-03', empresa: 'JAPURA Comércio', estabelecimento: 'Filial 02', regraAtual: 'D-3', canalEnvio: 'Email', statusEnvio: 'Pendente', dataUltimoEnvio: '2026-03-28T10:30:00', situacaoTitulo: 'normal' },
@@ -405,7 +414,7 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
     return list;
   }, [cobrancasSemanais, effectiveSearch, semSortKey, semSortDir]);
 
-  type LigSortKey = 'cliente' | 'dataLigacao' | 'tipoSolicitacao' | 'status';
+  type LigSortKey = 'cliente' | 'dataLigacao' | 'tipoSolicitacao' | 'status' | 'descricao';
   const [ligSortKey, setLigSortKey] = useState<LigSortKey | null>(null);
   const [ligSortDir, setLigSortDir] = useState<'asc' | 'desc'>('asc');
   const toggleLigSort = (key: LigSortKey) => {
@@ -413,16 +422,42 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
     else { setLigSortKey(key); setLigSortDir('asc'); }
   };
 
-  const titulosFiltrados = titulos.filter((titulo) => {
-    const matchBusca = !effectiveSearch.trim() ||
-      titulo.cliente.toLowerCase().includes(effectiveSearch.toLowerCase()) ||
-      (titulo.doc ?? '').includes(effectiveSearch);
-    const matchRegra = filtroRegra === 'todos' || titulo.regraAtual === filtroRegra;
-    const matchCanal = filtroCanal === 'todos' || titulo.canalEnvio === filtroCanal;
-    const matchStatus = filtroStatus === 'todos' || titulo.statusEnvio === filtroStatus;
-    const matchSituacaoTitulo = filtroSituacaoTitulo === 'todos' || titulo.situacaoTitulo === filtroSituacaoTitulo;
-    return matchBusca && matchRegra && matchCanal && matchStatus && matchSituacaoTitulo;
-  });
+  type RegSortKey = 'cliente' | 'regraAtual' | 'canalEnvio' | 'statusEnvio' | 'vencimento' | 'valor' | 'situacaoTitulo';
+  const [regSortKey, setRegSortKey] = useState<RegSortKey | null>(null);
+  const [regSortDir, setRegSortDir] = useState<'asc' | 'desc'>('asc');
+  const toggleRegSort = (key: RegSortKey) => {
+    if (regSortKey === key) { if (regSortDir === 'asc') setRegSortDir('desc'); else { setRegSortKey(null); setRegSortDir('asc'); } }
+    else { setRegSortKey(key); setRegSortDir('asc'); }
+  };
+
+  const titulosFiltrados = useMemo(() => {
+    let list = titulos.filter((titulo) => {
+      const matchBusca = !effectiveSearch.trim() ||
+        titulo.cliente.toLowerCase().includes(effectiveSearch.toLowerCase()) ||
+        (titulo.doc ?? '').includes(effectiveSearch);
+      const matchRegra = filtroRegra === 'todos' || titulo.regraAtual === filtroRegra;
+      const matchCanal = filtroCanal === 'todos' || titulo.canalEnvio === filtroCanal;
+      const matchStatus = filtroStatus === 'todos' || titulo.statusEnvio === filtroStatus;
+      const matchSituacaoTitulo = filtroSituacaoTitulo === 'todos' || titulo.situacaoTitulo === filtroSituacaoTitulo;
+      return matchBusca && matchRegra && matchCanal && matchStatus && matchSituacaoTitulo;
+    });
+    if (regSortKey) {
+      list = [...list].sort((a, b) => {
+        let cmp = 0;
+        switch (regSortKey) {
+          case 'cliente': cmp = a.cliente.localeCompare(b.cliente, 'pt-BR'); break;
+          case 'regraAtual': cmp = a.regraAtual.localeCompare(b.regraAtual); break;
+          case 'canalEnvio': cmp = a.canalEnvio.localeCompare(b.canalEnvio); break;
+          case 'statusEnvio': cmp = a.statusEnvio.localeCompare(b.statusEnvio); break;
+          case 'vencimento': cmp = a.vencimento.localeCompare(b.vencimento); break;
+          case 'valor': cmp = a.valor - b.valor; break;
+          case 'situacaoTitulo': cmp = a.situacaoTitulo.localeCompare(b.situacaoTitulo); break;
+        }
+        return regSortDir === 'desc' ? -cmp : cmp;
+      });
+    }
+    return list;
+  }, [titulos, effectiveSearch, filtroRegra, filtroCanal, filtroStatus, filtroSituacaoTitulo, regSortKey, regSortDir]);
 
   const [ligacoesReativas, setLigacoesReativas] = useState<LigacaoReativa[]>(MOCK_LIGACOES_REATIVAS);
   const [ligacaoSelecionada, setLigacaoSelecionada] = useState<LigacaoReativa | null>(null);
@@ -462,6 +497,7 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
           case 'dataLigacao': cmp = a.dataLigacao.localeCompare(b.dataLigacao); break;
           case 'tipoSolicitacao': cmp = a.tipoSolicitacao.localeCompare(b.tipoSolicitacao); break;
           case 'status': cmp = a.status.localeCompare(b.status); break;
+          case 'descricao': cmp = a.descricao.localeCompare(b.descricao, 'pt-BR'); break;
         }
         return ligSortDir === 'desc' ? -cmp : cmp;
       });
@@ -557,6 +593,33 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
     }
   }, [activeTab]);
 
+  type RevSortKey = 'cliente' | 'empresa' | 'vencimento' | 'diasAtraso' | 'valor' | 'statusCobranca';
+  const [revSortKey, setRevSortKey] = useState<RevSortKey | null>(null);
+  const [revSortDir, setRevSortDir] = useState<'asc' | 'desc'>('asc');
+  const toggleRevSort = (key: RevSortKey) => {
+    if (revSortKey === key) { if (revSortDir === 'asc') setRevSortDir('desc'); else { setRevSortKey(null); setRevSortDir('asc'); } }
+    else { setRevSortKey(key); setRevSortDir('asc'); }
+  };
+
+  const revisitasOrdenadas = useMemo(() => {
+    let list = [...revisitas];
+    if (revSortKey) {
+      list.sort((a, b) => {
+        let cmp = 0;
+        switch (revSortKey) {
+          case 'cliente': cmp = a.cliente.localeCompare(b.cliente, 'pt-BR'); break;
+          case 'empresa': cmp = a.empresa.localeCompare(b.empresa, 'pt-BR'); break;
+          case 'vencimento': cmp = a.vencimento.localeCompare(b.vencimento); break;
+          case 'diasAtraso': cmp = a.diasAtraso - b.diasAtraso; break;
+          case 'valor': cmp = a.valor - b.valor; break;
+          case 'statusCobranca': cmp = String(a.statusCobranca ?? '').localeCompare(String(b.statusCobranca ?? ''), 'pt-BR'); break;
+        }
+        return revSortDir === 'desc' ? -cmp : cmp;
+      });
+    }
+    return list;
+  }, [revisitas, revSortKey, revSortDir]);
+
   // Históricos – filtros e regras de negócio (HistoricosInterface)
   const [historicos, setHistoricos] = useState<HistoricoTitulo[]>(MOCK_HISTORICOS);
   const [loadingHistoricos, setLoadingHistoricos] = useState(false);
@@ -608,45 +671,68 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
     }
   }, [activeTab, filtroCobradorHist, filtroFonteHist]);
 
-  // Mapeamento: opções do filtro (UI) → valores que vêm da API (status do título)
-  const statusHistFilterToApi: Record<string, string[]> = {
-    'Em Andamento': ['Em Andamento', 'ABERTO', 'PARCIAL'],
-    'Pago': ['Pago', 'PAGO'],
-    'Negativado': ['Negativado', 'CANCELADO'],
-    'Juridico': ['Juridico', 'Jurídico', 'RENEGOCIADO'],
-    'Aguardando': ['Aguardando'],
+  type HistSortKey = 'cliente' | 'cobrador' | 'statusCobranca' | 'reguaAtual' | 'vencimento' | 'diasAtraso' | 'valor' | 'fonte';
+  const [histSortKey, setHistSortKey] = useState<HistSortKey | null>(null);
+  const [histSortDir, setHistSortDir] = useState<'asc' | 'desc'>('asc');
+  const toggleHistSort = (key: HistSortKey) => {
+    if (histSortKey === key) { if (histSortDir === 'asc') setHistSortDir('desc'); else { setHistSortKey(null); setHistSortDir('asc'); } }
+    else { setHistSortKey(key); setHistSortDir('asc'); }
   };
 
-  const historicosFiltrados = historicos.filter((historico) => {
-    const matchBusca = !buscaHist.trim() ||
-      historico.cliente.toLowerCase().includes(buscaHist.toLowerCase()) ||
-      (historico.doc ?? '').includes(buscaHist);
-    const statusMatch =
-      filtroStatusHist === 'todos' ||
-      historico.statusCobranca === filtroStatusHist ||
-      (statusHistFilterToApi[filtroStatusHist]?.includes(historico.statusCobranca) ?? false);
-    const matchCobrador = filtroCobradorHist === 'todos' || historico.cobradorId === filtroCobradorHist;
-    const matchSituacao = filtroSituacaoHist === 'todos' || historico.situacaoTitulo === filtroSituacaoHist;
-    const matchRegua = filtroReguaHist === 'todos' || historico.reguaAtual === filtroReguaHist;
-    const matchFonte = filtroFonteHist === 'todos' ||
-      (filtroFonteHist === 'goto' ? historico.fonteHistorico === 'GOTO' : historico.fonteHistorico === 'INTERNO');
-    let matchValor = true;
-    if (filtroValorHist === 'acima20k') matchValor = historico.valor >= 20000;
-    else if (filtroValorHist === 'abaixo20k') matchValor = historico.valor < 20000;
-    let matchData = true;
-    const dataAcao = new Date(historico.dataUltimaAcao);
-    if (dataInicioHist) {
-      const inicio = new Date(dataInicioHist);
-      inicio.setHours(0, 0, 0, 0);
-      matchData = matchData && dataAcao >= inicio;
-    }
-    if (dataFimHist) {
-      const fim = new Date(dataFimHist);
-      fim.setHours(23, 59, 59, 999);
-      matchData = matchData && dataAcao <= fim;
-    }
-    return matchBusca && statusMatch && matchCobrador && matchSituacao && matchRegua && matchFonte && matchValor && matchData;
-  });
+  const historicosFiltrados = useMemo(() => {
+    const filtered = historicos.filter((historico) => {
+      const matchBusca = !buscaHist.trim() ||
+        historico.cliente.toLowerCase().includes(buscaHist.toLowerCase()) ||
+        (historico.doc ?? '').includes(buscaHist);
+      const statusMatch =
+        filtroStatusHist === 'todos' ||
+        historico.statusCobranca === filtroStatusHist ||
+        (STATUS_HIST_FILTER_TO_API[filtroStatusHist]?.includes(historico.statusCobranca) ?? false);
+      const matchCobrador = filtroCobradorHist === 'todos' || historico.cobradorId === filtroCobradorHist;
+      const matchSituacao = filtroSituacaoHist === 'todos' || historico.situacaoTitulo === filtroSituacaoHist;
+      const matchRegua = filtroReguaHist === 'todos' || historico.reguaAtual === filtroReguaHist;
+      const matchFonte = filtroFonteHist === 'todos' ||
+        (filtroFonteHist === 'goto' ? historico.fonteHistorico === 'GOTO' : historico.fonteHistorico === 'INTERNO');
+      let matchValor = true;
+      if (filtroValorHist === 'acima20k') matchValor = historico.valor >= 20000;
+      else if (filtroValorHist === 'abaixo20k') matchValor = historico.valor < 20000;
+      let matchData = true;
+      const dataAcao = new Date(historico.dataUltimaAcao);
+      if (dataInicioHist) {
+        const inicio = new Date(dataInicioHist);
+        inicio.setHours(0, 0, 0, 0);
+        matchData = matchData && dataAcao >= inicio;
+      }
+      if (dataFimHist) {
+        const fim = new Date(dataFimHist);
+        fim.setHours(23, 59, 59, 999);
+        matchData = matchData && dataAcao <= fim;
+      }
+      return matchBusca && statusMatch && matchCobrador && matchSituacao && matchRegua && matchFonte && matchValor && matchData;
+    });
+    if (!histSortKey) return filtered;
+    return [...filtered].sort((a, b) => {
+      let cmp = 0;
+      switch (histSortKey) {
+        case 'cliente': cmp = a.cliente.localeCompare(b.cliente, 'pt-BR'); break;
+        case 'cobrador': cmp = a.cobrador.localeCompare(b.cobrador, 'pt-BR'); break;
+        case 'statusCobranca': cmp = String(a.statusCobranca).localeCompare(String(b.statusCobranca), 'pt-BR'); break;
+        case 'reguaAtual': cmp = (a.reguaAtual ?? '').localeCompare(b.reguaAtual ?? '', 'pt-BR'); break;
+        case 'vencimento': cmp = a.vencimento.localeCompare(b.vencimento); break;
+        case 'diasAtraso': cmp = a.diasAtraso - b.diasAtraso; break;
+        case 'valor': cmp = a.valor - b.valor; break;
+        case 'fonte': {
+          const ord = (f?: string) => (f === 'GOTO' ? 0 : f === 'INTERNO' ? 1 : 2);
+          cmp = ord(a.fonteHistorico) - ord(b.fonteHistorico);
+          break;
+        }
+      }
+      return histSortDir === 'desc' ? -cmp : cmp;
+    });
+  }, [
+    historicos, buscaHist, filtroStatusHist, filtroCobradorHist, filtroSituacaoHist, filtroReguaHist,
+    filtroFonteHist, filtroValorHist, dataInicioHist, dataFimHist, histSortKey, histSortDir,
+  ]);
 
   const cobradoresHist = Array.from(
     new Map(
@@ -872,6 +958,33 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
     </th>
   );
 
+  const SortThReg = ({ label, sortKey: sk, align }: { label: string; sortKey: RegSortKey; align?: string }) => (
+    <th className={clsx('px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider whitespace-nowrap select-none cursor-pointer hover:text-zinc-900 transition-colors', align)} onClick={() => toggleRegSort(sk)}>
+      <span className={clsx('inline-flex items-center gap-1', align === 'text-right' ? 'justify-end' : align === 'text-center' ? 'justify-center' : '')}>
+        {label}
+        {regSortKey === sk ? (regSortDir === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+      </span>
+    </th>
+  );
+
+  const SortThHist = ({ label, sortKey: sk, align }: { label: string; sortKey: HistSortKey; align?: string }) => (
+    <th className={clsx('px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider whitespace-nowrap select-none cursor-pointer hover:text-zinc-900 transition-colors', align)} onClick={() => toggleHistSort(sk)}>
+      <span className={clsx('inline-flex items-center gap-1', align === 'text-right' ? 'justify-end' : align === 'text-center' ? 'justify-center' : '')}>
+        {label}
+        {histSortKey === sk ? (histSortDir === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+      </span>
+    </th>
+  );
+
+  const SortThRev = ({ label, sortKey: sk, align }: { label: string; sortKey: RevSortKey; align?: string }) => (
+    <th className={clsx('px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider whitespace-nowrap select-none cursor-pointer hover:text-zinc-900 transition-colors', align)} onClick={() => toggleRevSort(sk)}>
+      <span className={clsx('inline-flex items-center gap-1', align === 'text-right' ? 'justify-end' : align === 'text-center' ? 'justify-center' : '')}>
+        {label}
+        {revSortKey === sk ? (revSortDir === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+      </span>
+    </th>
+  );
+
   const INPUT_FILTER = 'h-9 rounded-lg border border-japhub-gray-medium/20 bg-white px-3 text-sm text-japhub-black focus-visible:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15';
 
   const reguaFiltersPanel = showFiltersPanel ? (
@@ -1041,7 +1154,7 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
                     <SortThLig label="Data" sortKey="dataLigacao" />
                     <SortThLig label="Tipo Solicitação" sortKey="tipoSolicitacao" />
                     <SortThLig label="Status" sortKey="status" />
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Descrição</th>
+                    <SortThLig label="Descrição" sortKey="descricao" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-japhub-gray-light">
@@ -1110,13 +1223,13 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
               <table className="w-full text-left min-w-[900px]">
                 <thead>
                   <tr className="border-b border-zinc-300 bg-zinc-200/80">
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cliente</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Régua</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Canal</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Status</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Vencimento</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Valor</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center">Situação</th>
+                    <SortThReg label="Cliente" sortKey="cliente" />
+                    <SortThReg label="Régua" sortKey="regraAtual" />
+                    <SortThReg label="Canal" sortKey="canalEnvio" />
+                    <SortThReg label="Status" sortKey="statusEnvio" />
+                    <SortThReg label="Vencimento" sortKey="vencimento" />
+                    <SortThReg label="Valor" sortKey="valor" align="text-right" />
+                    <SortThReg label="Situação" sortKey="situacaoTitulo" align="text-center" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-japhub-gray-light">
@@ -1259,14 +1372,14 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
               <table className="w-full text-left min-w-[1000px]">
                 <thead>
                   <tr className="border-b border-zinc-300 bg-zinc-200/80">
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cliente</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cobrador</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Status</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Régua</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Vencimento</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center">Atraso</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Valor</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center">Fonte</th>
+                    <SortThHist label="Cliente" sortKey="cliente" />
+                    <SortThHist label="Cobrador" sortKey="cobrador" />
+                    <SortThHist label="Status" sortKey="statusCobranca" />
+                    <SortThHist label="Régua" sortKey="reguaAtual" />
+                    <SortThHist label="Vencimento" sortKey="vencimento" />
+                    <SortThHist label="Atraso" sortKey="diasAtraso" align="text-center" />
+                    <SortThHist label="Valor" sortKey="valor" align="text-right" />
+                    <SortThHist label="Fonte" sortKey="fonte" align="text-center" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-japhub-gray-light">
@@ -1353,16 +1466,16 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
               <table className="w-full text-left min-w-[800px]">
                 <thead>
                   <tr className="border-b border-zinc-300 bg-zinc-200/80">
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cliente</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Empresa</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Vencimento</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center">Atraso</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Valor</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center">Status</th>
+                    <SortThRev label="Cliente" sortKey="cliente" />
+                    <SortThRev label="Empresa" sortKey="empresa" />
+                    <SortThRev label="Vencimento" sortKey="vencimento" />
+                    <SortThRev label="Atraso" sortKey="diasAtraso" align="text-center" />
+                    <SortThRev label="Valor" sortKey="valor" align="text-right" />
+                    <SortThRev label="Status" sortKey="statusCobranca" align="text-center" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-japhub-gray-light">
-                  {revisitas.map((r) => {
+                  {revisitasOrdenadas.map((r) => {
                     const rAtrasoBadge = r.diasAtraso >= 30
                       ? { cls: 'text-error-700 bg-error-50', label: `${r.diasAtraso}d` }
                       : r.diasAtraso >= 15

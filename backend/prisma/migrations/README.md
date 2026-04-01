@@ -14,6 +14,8 @@
 
 Os `.sql` antigos desta pasta podem ser referência histórica; alinhar com o time se ainda precisam ser aplicados manualmente em algum ambiente.
 
+**JapReceive / GoTo:** script versionado em [`../sql/jap_receive_goto_call_events.sql`](../sql/jap_receive_goto_call_events.sql) para criar `public.jap_receive_goto_call_events` quando o banco ainda não tiver a tabela.
+
 ## Migração falha ou histórico só no banco
 
 Se `npx prisma migrate status` listar uma migração como **failed** ou referir um nome que **não existe** neste repositório:
