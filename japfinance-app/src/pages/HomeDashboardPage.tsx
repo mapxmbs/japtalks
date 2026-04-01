@@ -301,7 +301,7 @@ export const HomeDashboardPage: React.FC = () => {
   }, [metrics]);
 
   if (permissionsLoading) {
-    return <LoadingView />;
+    return <LoadingView inline />;
   }
 
   const hasAnyAccess = hasJappayAccess || hasJAPBudgetAccess || hasJapReceiveAccess;

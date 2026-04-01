@@ -155,7 +155,7 @@ export const BudgetDashboardPage = () => {
   };
 
   if (isLoading && !summary) {
-    return <LoadingView />;
+    return <LoadingView inline />;
   }
 
   return (

@@ -1,9 +1,16 @@
 import { icons } from '../../config/icons';
 
+interface LoadingViewProps {
+  /** Usa altura do container em vez de tela cheia (para dentro de layouts). */
+  inline?: boolean;
+}
+
 /** Tela de carregamento padronizada JAPHub: cubinho/logo girando. */
-export const LoadingView = () => (
+export const LoadingView = ({ inline }: LoadingViewProps = {}) => (
   <div
-    className="flex min-h-screen flex-col items-center justify-center bg-japhub-gray-light px-4 font-sans"
+    className={`flex flex-col items-center justify-center px-4 font-sans ${
+      inline ? 'min-h-[400px]' : 'min-h-screen bg-japhub-gray-light'
+    }`}
     role="status"
     aria-live="polite"
     aria-label="Carregando aplicação"

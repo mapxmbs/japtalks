@@ -836,7 +836,7 @@ export const DashboardPage = () => {
   }, [navigate]);
 
   if (isLoadingPermissions) {
-    return <LoadingView />;
+    return <LoadingView inline />;
   }
 
   // Dashboard simplificado para usuários que só podem criar solicitações
@@ -953,7 +953,7 @@ export const DashboardPage = () => {
   }
 
   if (isLoading || !metrics) {
-    return <LoadingView />;
+    return <LoadingView inline />;
   }
 
   return (
