@@ -17,15 +17,7 @@ const CardExpensesPage = lazy(() => import('./modules/jappay/pages/CardExpensesP
 const AccountsPayablePage = lazy(() => import('./modules/jappay/pages/AccountsPayablePage').then(m => ({ default: m.AccountsPayablePage })));
 const AccountsPaidPage = lazy(() => import('./modules/jappay/pages/AccountsPaidPage').then(m => ({ default: m.AccountsPaidPage })));
 const SubscriptionsPage = lazy(() => import('./modules/jappay/pages/SubscriptionsPage').then(m => ({ default: m.SubscriptionsPage })));
-const BudgetDashboardPage = lazy(() => import('./modules/cost-centers/pages/BudgetDashboardPage').then(m => ({ default: m.BudgetDashboardPage })));
-const DepartmentsPage = lazy(() => import('./modules/cost-centers/pages/DepartmentsPage').then(m => ({ default: m.DepartmentsPage })));
-const DepartmentDetailPage = lazy(() => import('./modules/cost-centers/pages/DepartmentDetailPage').then(m => ({ default: m.DepartmentDetailPage })));
-const BudgetLinesPage = lazy(() => import('./modules/cost-centers/pages/BudgetLinesPage').then(m => ({ default: m.BudgetLinesPage })));
-const BudgetTopSuppliersPage = lazy(() => import('./modules/cost-centers/pages/BudgetTopSuppliersPage').then(m => ({ default: m.BudgetTopSuppliersPage })));
-const BudgetTopItemsPage = lazy(() => import('./modules/cost-centers/pages/BudgetTopItemsPage').then(m => ({ default: m.BudgetTopItemsPage })));
-const BudgetPaymentsPage = lazy(() => import('./modules/cost-centers/pages/BudgetPaymentsPage').then(m => ({ default: m.BudgetPaymentsPage })));
-const BudgetAlertsPage = lazy(() => import('./modules/cost-centers/pages/BudgetAlertsPage').then(m => ({ default: m.BudgetAlertsPage })));
-const BudgetImportPage = lazy(() => import('./modules/cost-centers/pages/BudgetImportPage').then(m => ({ default: m.BudgetImportPage })));
+// JAPBudget lazy imports removidos — módulo bloqueado (não está pronto)
 const JapReceiveLandingPage = lazy(() => import('./modules/japreceive/pages/JapReceiveLandingPage').then(m => ({ default: m.JapReceiveLandingPage })));
 const JapReceiveUserPage = lazy(() => import('./modules/japreceive/pages/JapReceiveUserPage').then(m => ({ default: m.JapReceiveUserPage })));
 const JapReceiveViewAsGuard = lazy(() => import('./modules/japreceive/pages/JapReceiveRedirect').then(m => ({ default: m.JapReceiveViewAsGuard })));
@@ -148,78 +140,9 @@ const App = () => {
                         }
                       />
                       
-                      <Route
-                        path="/cost-centers"
-                        element={
-                          <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
-                            <BudgetDashboardPage />
-                          </ModulePermissionGuard>
-                        }
-                      />
-                      <Route
-                        path="/cost-centers/departments"
-                        element={
-                          <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
-                            <DepartmentsPage />
-                          </ModulePermissionGuard>
-                        }
-                      />
-                      <Route
-                        path="/cost-centers/departments/:id"
-                        element={
-                          <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
-                            <DepartmentDetailPage />
-                          </ModulePermissionGuard>
-                        }
-                      />
-                      <Route
-                        path="/cost-centers/lines"
-                        element={
-                          <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
-                            <BudgetLinesPage />
-                          </ModulePermissionGuard>
-                        }
-                      />
-                      <Route
-                        path="/cost-centers/top-suppliers"
-                        element={
-                          <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
-                            <BudgetTopSuppliersPage />
-                          </ModulePermissionGuard>
-                        }
-                      />
-                      <Route
-                        path="/cost-centers/top-items"
-                        element={
-                          <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
-                            <BudgetTopItemsPage />
-                          </ModulePermissionGuard>
-                        }
-                      />
-                      <Route
-                        path="/cost-centers/payments"
-                        element={
-                          <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
-                            <BudgetPaymentsPage />
-                          </ModulePermissionGuard>
-                        }
-                      />
-                      <Route
-                        path="/cost-centers/alerts"
-                        element={
-                          <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
-                            <BudgetAlertsPage />
-                          </ModulePermissionGuard>
-                        }
-                      />
-                      <Route
-                        path="/cost-centers/import"
-                        element={
-                          <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
-                            <BudgetImportPage />
-                          </ModulePermissionGuard>
-                        }
-                      />
+                      {/* JAPBudget bloqueado — módulo ainda não está pronto */}
+                      <Route path="/cost-centers/*" element={<Navigate to="/modules" replace />} />
+                      <Route path="/cost-centers" element={<Navigate to="/modules" replace />} />
                       
                       <Route
                         path="/japreceive/user/:userId"
