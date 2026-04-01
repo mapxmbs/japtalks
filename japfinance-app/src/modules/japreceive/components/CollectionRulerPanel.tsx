@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, forwardRef, useImperativeHandle, type Ref } from 'react';
+import { useState, useEffect, useCallback, useMemo, forwardRef, useImperativeHandle, type Ref } from 'react';
 import {
   ArrowLeft,
   FileText,
@@ -24,6 +24,9 @@ import {
   Building2,
   DollarSign,
   RotateCcw,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { Button } from '../../../components/ui/Button';
@@ -364,6 +367,44 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
 
   const effectiveSearch = embedded ? (parentSearch ?? '') : busca;
 
+  type SemSortKey = 'cliente' | 'empresa' | 'vencimento' | 'diasAtraso' | 'valor';
+  const [semSortKey, setSemSortKey] = useState<SemSortKey | null>(null);
+  const [semSortDir, setSemSortDir] = useState<'asc' | 'desc'>('asc');
+  const toggleSemSort = (key: SemSortKey) => {
+    if (semSortKey === key) { if (semSortDir === 'asc') setSemSortDir('desc'); else { setSemSortKey(null); setSemSortDir('asc'); } }
+    else { setSemSortKey(key); setSemSortDir('asc'); }
+  };
+
+  const cobrancasSemanaisFiltradas = useMemo(() => {
+    let list = cobrancasSemanais.filter((c) => {
+      if (!effectiveSearch.trim()) return true;
+      const q = effectiveSearch.toLowerCase();
+      return c.cliente.toLowerCase().includes(q) || c.empresa.toLowerCase().includes(q) || (c.doc ?? '').includes(q);
+    });
+    if (semSortKey) {
+      list = [...list].sort((a, b) => {
+        let cmp = 0;
+        switch (semSortKey) {
+          case 'cliente': cmp = a.cliente.localeCompare(b.cliente, 'pt-BR'); break;
+          case 'empresa': cmp = a.empresa.localeCompare(b.empresa, 'pt-BR'); break;
+          case 'vencimento': cmp = a.vencimento.localeCompare(b.vencimento); break;
+          case 'diasAtraso': cmp = a.diasAtraso - b.diasAtraso; break;
+          case 'valor': cmp = a.valor - b.valor; break;
+        }
+        return semSortDir === 'desc' ? -cmp : cmp;
+      });
+    }
+    return list;
+  }, [cobrancasSemanais, effectiveSearch, semSortKey, semSortDir]);
+
+  type LigSortKey = 'cliente' | 'dataLigacao' | 'tipoSolicitacao' | 'status';
+  const [ligSortKey, setLigSortKey] = useState<LigSortKey | null>(null);
+  const [ligSortDir, setLigSortDir] = useState<'asc' | 'desc'>('asc');
+  const toggleLigSort = (key: LigSortKey) => {
+    if (ligSortKey === key) { if (ligSortDir === 'asc') setLigSortDir('desc'); else { setLigSortKey(null); setLigSortDir('asc'); } }
+    else { setLigSortKey(key); setLigSortDir('asc'); }
+  };
+
   const titulosFiltrados = titulos.filter((titulo) => {
     const matchBusca = !effectiveSearch.trim() ||
       titulo.cliente.toLowerCase().includes(effectiveSearch.toLowerCase()) ||
@@ -398,6 +439,27 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
   });
   const [resumoModalOpen, setResumoModalOpen] = useState(false);
   const [tipoResumo, setTipoResumo] = useState<'semanais' | 'resgatar' | 'realizadas' | 'pendentes' | null>(null);
+
+  const ligacoesReativasFiltradas = useMemo(() => {
+    let list = ligacoesReativas.filter((l) => {
+      if (!effectiveSearch.trim()) return true;
+      const q = effectiveSearch.toLowerCase();
+      return l.cliente.toLowerCase().includes(q) || (l.doc ?? '').toLowerCase().includes(q);
+    });
+    if (ligSortKey) {
+      list = [...list].sort((a, b) => {
+        let cmp = 0;
+        switch (ligSortKey) {
+          case 'cliente': cmp = a.cliente.localeCompare(b.cliente, 'pt-BR'); break;
+          case 'dataLigacao': cmp = a.dataLigacao.localeCompare(b.dataLigacao); break;
+          case 'tipoSolicitacao': cmp = a.tipoSolicitacao.localeCompare(b.tipoSolicitacao); break;
+          case 'status': cmp = a.status.localeCompare(b.status); break;
+        }
+        return ligSortDir === 'desc' ? -cmp : cmp;
+      });
+    }
+    return list;
+  }, [ligacoesReativas, effectiveSearch, ligSortKey, ligSortDir]);
 
   const valorAResgatar = titulos.reduce((s, t) => s + t.valor, 0);
   const cobrancasPendentes = cobrancasSemanais.length;
@@ -784,6 +846,24 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
     </section>
   );
 
+  const SortThSem = ({ label, sortKey: sk, align }: { label: string; sortKey: SemSortKey; align?: string }) => (
+    <th className={clsx('px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider whitespace-nowrap select-none cursor-pointer hover:text-zinc-900 transition-colors', align)} onClick={() => toggleSemSort(sk)}>
+      <span className={clsx('inline-flex items-center gap-1', align === 'text-right' ? 'justify-end' : align === 'text-center' ? 'justify-center' : '')}>
+        {label}
+        {semSortKey === sk ? (semSortDir === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+      </span>
+    </th>
+  );
+
+  const SortThLig = ({ label, sortKey: sk, align }: { label: string; sortKey: LigSortKey; align?: string }) => (
+    <th className={clsx('px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider whitespace-nowrap select-none cursor-pointer hover:text-zinc-900 transition-colors', align)} onClick={() => toggleLigSort(sk)}>
+      <span className={clsx('inline-flex items-center gap-1', align === 'text-right' ? 'justify-end' : align === 'text-center' ? 'justify-center' : '')}>
+        {label}
+        {ligSortKey === sk ? (ligSortDir === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+      </span>
+    </th>
+  );
+
   const INPUT_FILTER = 'h-9 rounded-lg border border-japhub-gray-medium/20 bg-white px-3 text-sm text-japhub-black focus-visible:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15';
 
   const reguaFiltersPanel = showFiltersPanel ? (
@@ -841,40 +921,53 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
           )}
           {loadingCobrancasSemanais ? (
             <p className="text-japhub-gray-medium py-12 text-center">Carregando cobranças semanais...</p>
-          ) : cobrancasSemanais.length === 0 ? (
+          ) : cobrancasSemanaisFiltradas.length === 0 ? (
             <div className="py-12 text-center space-y-2">
               <p className="text-japhub-gray-medium">Nenhum título atribuído a você esta semana.</p>
               <p className="text-sm text-japhub-gray-medium">Os títulos são distribuídos automaticamente pela carteira semanal e régua de cobrança.</p>
             </div>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm min-w-[800px]">
                 <thead>
                   <tr className="bg-zinc-200/80 border-b border-zinc-300">
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cliente</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Empresa</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Vencimento</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Dias Atraso</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Valor</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center">Ações</th>
+                    <SortThSem label="Cliente" sortKey="cliente" />
+                    <SortThSem label="Empresa" sortKey="empresa" />
+                    <SortThSem label="Vencimento" sortKey="vencimento" />
+                    <SortThSem label="Dias Atraso" sortKey="diasAtraso" align="text-right" />
+                    <SortThSem label="Valor" sortKey="valor" align="text-right" />
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center">Situação</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center w-20">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-japhub-gray-light">
-                  {cobrancasSemanais.map((c) => (
+                  {cobrancasSemanaisFiltradas.map((c) => (
                     <tr key={c.id} onClick={() => openModalCobranca(c)} className="hover:bg-japhub-gray-light/50 cursor-pointer transition-colors">
-                      <td className="px-3 py-2 font-medium text-japhub-black">{c.cliente}</td>
+                      <td className="px-3 py-2">
+                        <p className="font-medium text-japhub-black truncate max-w-[200px]">{c.cliente}</p>
+                        {c.doc && <p className="text-[11px] text-japhub-gray-medium">{c.doc}</p>}
+                      </td>
                       <td className="px-3 py-2 text-sm text-japhub-gray-medium">{c.empresa}</td>
-                      <td className="px-3 py-2 text-sm text-japhub-black tabular-nums">{formatDateBR(c.vencimento)}</td>
+                      <td className="px-3 py-2 text-sm text-japhub-black tabular-nums whitespace-nowrap">{formatDateBR(c.vencimento)}</td>
                       <td className="px-3 py-2 text-right tabular-nums">
                         <span className={clsx('font-bold', c.diasAtraso >= 60 ? 'text-error-700' : c.diasAtraso >= 30 ? 'text-warning-700' : 'text-japhub-black')}>{c.diasAtraso}d</span>
                       </td>
                       <td className="px-3 py-2 text-right font-semibold text-japhub-black tabular-nums">{formatCurrency(c.valor)}</td>
                       <td className="px-3 py-2 text-center">
+                        {c.situacaoTitulo === 'spc' ? (
+                          <span className="inline-flex items-center gap-1 rounded border border-error-300 bg-error-50 px-1.5 py-0.5 text-xs font-semibold text-error-800">
+                            <AlertTriangle className="size-3" /> SPC
+                          </span>
+                        ) : (
+                          <span className="text-xs text-japhub-gray-medium">Normal</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-center">
                         <div className="flex justify-center gap-1">
-                          <button type="button" className="p-1.5 rounded-lg hover:bg-japhub-gray-light" aria-label="Ligar" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
+                          <button type="button" className="p-1.5 rounded-lg hover:bg-japhub-gray-light transition-colors" aria-label="Ligar" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
                             <Phone className="size-3.5 text-japhub-gray-medium" />
                           </button>
-                          <button type="button" className="p-1.5 rounded-lg hover:bg-japhub-gray-light" aria-label="Mensagem" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
+                          <button type="button" className="p-1.5 rounded-lg hover:bg-japhub-gray-light transition-colors" aria-label="Mensagem" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
                             <MessageSquare className="size-3.5 text-japhub-gray-medium" />
                           </button>
                         </div>
@@ -885,6 +978,19 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
               </table>
             </div>
           )}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            {([
+              { v: cobrancasSemanaisFiltradas.length, l: 'Total', c: 'text-japhub-black' },
+              { v: formatCurrency(cobrancasSemanaisFiltradas.reduce((s, c) => s + c.valor, 0)), l: 'Valor Total', c: 'text-japhub-black' },
+              { v: cobrancasSemanaisFiltradas.filter((c) => c.diasAtraso >= 30).length, l: 'Atraso > 30d', c: 'text-warning-700' },
+              { v: cobrancasSemanaisFiltradas.filter((c) => c.situacaoTitulo === 'spc').length, l: 'SPC', c: 'text-error-700' },
+            ] as const).map(({ v, l, c }) => (
+              <div key={l} className="bg-white border border-japhub-gray-medium/15 rounded-lg p-2.5">
+                <p className={clsx('text-sm font-bold tabular-nums truncate', c)}>{v}</p>
+                <p className="text-[11px] text-japhub-gray-medium">{l}</p>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -897,28 +1003,29 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
           )}
           {loadingLigacoes ? (
             <p className="text-japhub-gray-medium py-12 text-center">Carregando ligações reativas...</p>
-          ) : ligacoesReativas.length === 0 ? (
+          ) : ligacoesReativasFiltradas.length === 0 ? (
             <p className="text-japhub-gray-medium py-12 text-center">Nenhuma ligação reativa no momento.</p>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm min-w-[700px]">
                 <thead>
                   <tr className="bg-zinc-200/80 border-b border-zinc-300">
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cliente</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Data</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Tipo</th>
-                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Status</th>
+                    <SortThLig label="Cliente" sortKey="cliente" />
+                    <SortThLig label="Data" sortKey="dataLigacao" />
+                    <SortThLig label="Tipo Solicitação" sortKey="tipoSolicitacao" />
+                    <SortThLig label="Status" sortKey="status" />
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Descrição</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-japhub-gray-light">
-                  {ligacoesReativas.map((ligacao) => (
+                  {ligacoesReativasFiltradas.map((ligacao) => (
                     <tr key={ligacao.id} onClick={() => { setLigacaoSelecionada(ligacao); setModalLigacaoViewOpen(true); }} className="hover:bg-japhub-gray-light/50 cursor-pointer transition-colors">
                       <td className="px-3 py-2">
-                        <p className="font-medium text-japhub-black">{ligacao.cliente}</p>
+                        <p className="font-medium text-japhub-black truncate max-w-[200px]">{ligacao.cliente}</p>
                         {ligacao.doc && <p className="text-[11px] text-japhub-gray-medium">{ligacao.doc}</p>}
                       </td>
                       <td className="px-3 py-2 text-sm text-japhub-black tabular-nums whitespace-nowrap">
-                        {new Date(ligacao.dataLigacao).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                        {formatDateTimeBR(ligacao.dataLigacao)}
                       </td>
                       <td className="px-3 py-2 text-sm text-japhub-gray-medium">{tipoSolicitacaoMap[ligacao.tipoSolicitacao] || ligacao.tipoSolicitacao}</td>
                       <td className="px-3 py-2">
@@ -926,12 +1033,26 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
                           {statusReativaMap[ligacao.status]?.label || ligacao.status}
                         </span>
                       </td>
+                      <td className="px-3 py-2 text-sm text-japhub-gray-medium truncate max-w-[200px]">{ligacao.descricao}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            {([
+              { v: ligacoesReativasFiltradas.length, l: 'Total', c: 'text-japhub-black' },
+              { v: ligacoesReativasFiltradas.filter((l) => l.status === 'pendente').length, l: 'Pendentes', c: 'text-warning-700' },
+              { v: ligacoesReativasFiltradas.filter((l) => l.status === 'resolvido').length, l: 'Resolvidas', c: 'text-success-700' },
+              { v: ligacoesReativasFiltradas.filter((l) => l.status === 'fila-espera').length, l: 'Fila Espera', c: 'text-info-700' },
+            ] as const).map(({ v, l, c }) => (
+              <div key={l} className="bg-white border border-japhub-gray-medium/15 rounded-lg p-2.5">
+                <p className={clsx('text-sm font-bold tabular-nums truncate', c)}>{v}</p>
+                <p className="text-[11px] text-japhub-gray-medium">{l}</p>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
