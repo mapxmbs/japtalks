@@ -15,6 +15,7 @@ import { costCentersApi } from '../../../services/japFinanceApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { LoadingView } from '../../../components/ui/LoadingView';
 import toast from 'react-hot-toast';
 
 interface CostCenterExpensesProps {
@@ -135,14 +136,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
   if (isLoading && !data) {
     return (
       <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-4">
-        <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-japhub-gray-light rounded w-1/4"></div>
-          <div className="grid gap-4 md:grid-cols-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-24 bg-japhub-gray-light rounded"></div>
-            ))}
-          </div>
-        </div>
+        <LoadingView inline />
       </div>
     );
   }

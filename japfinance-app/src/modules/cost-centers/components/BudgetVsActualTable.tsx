@@ -17,6 +17,7 @@ import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
 import { DesignTokens } from '@japhub/shared';
 import clsx from 'clsx';
+import { LoadingView } from '../../../components/ui/LoadingView';
 
 interface BudgetVsActualTableProps {
   costCenterId: string;
@@ -152,16 +153,7 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
   if (isLoading) {
     return (
       <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-4">
-        <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-japhub-gray-light rounded w-1/3"></div>
-          <div className="h-6 bg-japhub-gray-light rounded w-1/4"></div>
-          <div className="grid gap-3 grid-cols-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-20 bg-japhub-gray-light rounded"></div>
-            ))}
-          </div>
-          <div className="h-64 bg-japhub-gray-light rounded"></div>
-        </div>
+        <LoadingView inline />
       </div>
     );
   }

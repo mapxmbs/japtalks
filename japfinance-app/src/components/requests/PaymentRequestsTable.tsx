@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import { PaymentRequest } from '../../services/types';
 import { TableRow } from './TableRow';
 import { TableHeaderCell } from './TableHeaderCell';
-import { TableSkeleton } from './TableSkeleton';
+import { LoadingView } from '../ui/LoadingView';
 import { TableEmptyState } from './TableEmptyState';
 import { TablePagination } from './TablePagination';
 import { TableExpandedRowContent } from './TableExpandedRowContent';
@@ -95,7 +95,7 @@ export const PaymentRequestsTable = ({
   };
 
   if (isLoading && requests.length === 0) {
-    return <TableSkeleton />;
+    return <LoadingView inline />;
   }
 
   if (requests.length === 0) {
