@@ -23,7 +23,8 @@ import {
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { useModuleSidebar } from '../hooks/useModuleSidebar';
-import { DesignTokens, LoadingSpinner } from '@japhub/shared';
+import { DesignTokens } from '@japhub/shared';
+import { LoadingView } from '../components/ui/LoadingView';
 import { japFinanceApi } from '../services/japFinanceApi';
 import { japreceiveApi } from '../services/japreceive/japreceiveApi';
 import type { JapReceiveDashboardStats } from '../services/japreceive/types';
@@ -300,14 +301,7 @@ export const HomeDashboardPage: React.FC = () => {
   }, [metrics]);
 
   if (permissionsLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[280px]">
-        <div className="flex flex-col items-center gap-3">
-          <LoadingSpinner size="md" color="gray" />
-          <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>Carregando...</p>
-        </div>
-      </div>
-    );
+    return <LoadingView />;
   }
 
   const hasAnyAccess = hasJappayAccess || hasJAPBudgetAccess || hasJapReceiveAccess;

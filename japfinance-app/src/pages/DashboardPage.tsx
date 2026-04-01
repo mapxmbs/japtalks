@@ -4,9 +4,7 @@ import { DesignTokens, PageToolbar } from '@japhub/shared';
 import { Wallet, Building2, TrendingUp, AlertTriangle, PlusCircle, FileText, ShieldCheck, CreditCard, Clock, Filter, Activity, BarChart3, Users, CheckCircle, XCircle } from 'lucide-react';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { MetricCard } from '../components/ui/MetricCard';
-import { MetricCardSkeleton } from '../components/ui/MetricCardSkeleton';
-
-import { ChartSkeleton } from '../components/ui/ChartSkeleton';
+import { LoadingView } from '../components/ui/LoadingView';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Button } from '../components/ui/Button';
 import { japFinanceApi } from '../services/japFinanceApi';
@@ -837,15 +835,8 @@ export const DashboardPage = () => {
     navigate('/jappay/scheduling');
   }, [navigate]);
 
-  // Aguardar permissões carregarem antes de renderizar
   if (isLoadingPermissions) {
-    return (
-      <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {Array.from({ length: 6 }).map((_, index) => (
-          <MetricCardSkeleton key={index} />
-        ))}
-      </div>
-    );
+    return <LoadingView />;
   }
 
   // Dashboard simplificado para usuários que só podem criar solicitações
@@ -962,19 +953,7 @@ export const DashboardPage = () => {
   }
 
   if (isLoading || !metrics) {
-    return (
-      <div className="space-y-6 md:space-y-8 lg:space-y-12">
-        <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <MetricCardSkeleton key={index} />
-          ))}
-        </div>
-        <div className="grid gap-6 lg:grid-cols-2">
-          <ChartSkeleton />
-          <ChartSkeleton />
-        </div>
-      </div>
-    );
+    return <LoadingView />;
   }
 
   return (

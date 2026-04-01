@@ -16,6 +16,7 @@ import { MetricCard } from '../../../components/ui/MetricCard';
 import { costCentersApi } from '../../../services/japFinanceApi';
 import { japBudgetApi, type BudgetSummaryResponse, type BudgetPeriod } from '../../../services/japBudgetApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
+import { LoadingView } from '../../../components/ui/LoadingView';
 import toast from 'react-hot-toast';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { jappayMetricGrid4, jappayMetricCardClass, jappaySelect } from '../../jappay/jappayUi';
@@ -154,17 +155,7 @@ export const BudgetDashboardPage = () => {
   };
 
   if (isLoading && !summary) {
-    return (
-      <div className="min-w-0 space-y-4 animate-fade-in">
-        <div className="h-10" />
-        <section className={jappayMetricGrid4}>
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4 animate-pulse h-28" />
-          ))}
-        </section>
-        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white animate-pulse h-64" />
-      </div>
-    );
+    return <LoadingView />;
   }
 
   return (
