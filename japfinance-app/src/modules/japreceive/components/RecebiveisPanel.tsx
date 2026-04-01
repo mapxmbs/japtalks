@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import clsx from 'clsx';
 import {
   TrendingUp,
@@ -13,7 +13,6 @@ import {
   X,
   AlertTriangle,
   CheckSquare,
-  RefreshCw,
   Info,
   Edit2,
   Save,
@@ -24,15 +23,14 @@ import { UnidentifiedCard, type NaoIdentificadosView } from './UnidentifiedCard'
 import { unidentifiedListCounts } from './unidentifiedMockData';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { PageToolbar, DesignTokens } from '@japhub/shared';
-import { MetricCard } from '../../../components/ui/MetricCard';
 import {
   jappayMetricGrid4,
-  jappayMetricCardClass,
   jappaySelect,
   jappaySurfaceCard,
   jappaySurfaceCardHeader,
   jappaySurfaceHeaderPadding,
-  jappayToolbarIconClass,
+  jappayStatTile,
+  jappayIconTile,
 } from '../../jappay/jappayUi';
 
 interface Receivable {
@@ -274,6 +272,8 @@ const mockReceivablesDetailed = [
 
 const mockReceivables = mockReceivablesDetailed as Receivable[];
 
+const LIST_PAGE_SIZE = 8;
+
 export function RecebiveisPanel() {
   const [selectedPeriod, setSelectedPeriod] = useState<'dia' | 'semana' | 'mes'>('semana');
   const [showTypesInfo, setShowTypesInfo] = useState(false);
@@ -287,6 +287,8 @@ export function RecebiveisPanel() {
   const [editedEmail, setEditedEmail] = useState('');
   const [naoIdentificadosView, setNaoIdentificadosView] = useState<NaoIdentificadosView>('main');
   const [naoIdentSearch, setNaoIdentSearch] = useState('');
+  const [listPage, setListPage] = useState(1);
+  const [compactTable, setCompactTable] = useState(false);
 
   const isRecebiveisLista = naoIdentificadosView === 'main';
 
@@ -326,6 +328,24 @@ export function RecebiveisPanel() {
     return items;
   }, [searchTerm, filterType, filterStatus]);
 
+  useEffect(() => {
+    setListPage(1);
+  }, [searchTerm, filterType, filterStatus]);
+
+  const totalListPages = Math.max(1, Math.ceil(filteredReceivables.length / LIST_PAGE_SIZE));
+
+  const pagedReceivables = useMemo(() => {
+    const start = (listPage - 1) * LIST_PAGE_SIZE;
+    return filteredReceivables.slice(start, start + LIST_PAGE_SIZE);
+  }, [filteredReceivables, listPage]);
+
+  useEffect(() => {
+    setListPage((p) => Math.min(p, totalListPages));
+  }, [totalListPages]);
+
+  const listRangeStart = filteredReceivables.length === 0 ? 0 : (listPage - 1) * LIST_PAGE_SIZE + 1;
+  const listRangeEnd = Math.min(listPage * LIST_PAGE_SIZE, filteredReceivables.length);
+
   const previsaoDiaPixBoleto = mockReceivables
     .filter(r => r.tipo === 'Boleto/Pix' && r.dataPrevisao === '05/03/2026')
     .reduce((sum, r) => sum + r.valor, 0);
@@ -350,10 +370,10 @@ export function RecebiveisPanel() {
   ];
 
   const pieChartData = [
-    { name: 'Cartão', value: 35, color: '#2563EB' },
-    { name: 'Boleto/Pix', value: 40, color: '#059669' },
-    { name: 'Crédito Fornecedor', value: 15, color: '#D97706' },
-    { name: 'Transferência', value: 10, color: '#6B7280' },
+    { name: 'Cartão', value: 35, color: '#3f3f46' },
+    { name: 'Boleto/Pix', value: 40, color: '#52525b' },
+    { name: 'Crédito Fornecedor', value: 15, color: '#71717a' },
+    { name: 'Transferência', value: 10, color: '#a1a1aa' },
   ];
 
   const getStatusColor = (status: string) => {
@@ -371,18 +391,20 @@ export function RecebiveisPanel() {
     }
   };
 
+  const tipoIconCls = compactTable ? 'h-4 w-4' : 'h-5 w-5';
+
   const getTipoIcon = (tipo: string) => {
     switch (tipo) {
       case 'Cartão':
-        return <CreditCard className="w-5 h-5" />;
+        return <CreditCard className={tipoIconCls} />;
       case 'Boleto/Pix':
-        return <FileText className="w-5 h-5" />;
+        return <FileText className={tipoIconCls} />;
       case 'Crédito Fornecedor':
-        return <TrendingUp className="w-5 h-5" />;
+        return <TrendingUp className={tipoIconCls} />;
       case 'Transferência/Depósito':
-        return <Building className="w-5 h-5" />;
+        return <Building className={tipoIconCls} />;
       default:
-        return <DollarSign className="w-5 h-5" />;
+        return <DollarSign className={tipoIconCls} />;
     }
   };
 
@@ -391,6 +413,16 @@ export function RecebiveisPanel() {
       DesignTokens.projectTab.pill,
       selectedPeriod === p ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive,
     );
+
+  const tableCellY = compactTable ? 'py-2' : 'py-4';
+  const tableCellX = compactTable ? 'px-4' : 'px-6';
+
+  const kpiTiles = [
+    { label: 'Previsão Pix/Boleto', badge: 'Hoje' as const, value: previsaoDiaPixBoleto, Icon: FileText },
+    { label: 'Previsão Cartão', badge: 'Hoje' as const, value: previsaoDiaCartao, Icon: CreditCard },
+    { label: 'Previsão TED', badge: 'Hoje' as const, value: previsaoDiaTed, Icon: Building },
+    { label: 'Todos os recebíveis', badge: 'Total' as const, value: totalGeral, Icon: DollarSign },
+  ];
 
   return (
     <JappayPageScaffold
@@ -404,9 +436,9 @@ export function RecebiveisPanel() {
                   setNaoIdentificadosView('main');
                   setNaoIdentSearch('');
                 }}
-                className="flex items-center gap-2 text-japhub-gray-medium hover:text-japhub-black transition-colors"
+                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-1 text-japhub-gray-medium transition-colors hover:bg-zinc-100 hover:text-japhub-black"
               >
-                <ArrowLeft className="w-5 h-5" />
+                <ArrowLeft className="h-4 w-4 shrink-0" />
                 <span className="text-sm font-medium">Voltar</span>
               </button>
             ) : undefined
@@ -436,7 +468,7 @@ export function RecebiveisPanel() {
           onSearchChange={isRecebiveisLista ? setSearchTerm : setNaoIdentSearch}
           customActions={
             isRecebiveisLista ? (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex h-10 shrink-0 items-center gap-2">
                 <label className="sr-only" htmlFor="recebiveis-filter-type">
                   Tipo de recebível
                 </label>
@@ -444,7 +476,7 @@ export function RecebiveisPanel() {
                   id="recebiveis-filter-type"
                   value={filterType}
                   onChange={(e) => setFilterType(e.target.value)}
-                  className={jappaySelect}
+                  className={clsx(jappaySelect, 'min-w-[10rem] max-w-[12rem]')}
                 >
                   <option value="todos">Todos os Tipos</option>
                   <option value="Cartão">Cartão</option>
@@ -459,7 +491,7 @@ export function RecebiveisPanel() {
                   id="recebiveis-filter-status"
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
-                  className={jappaySelect}
+                  className={clsx(jappaySelect, 'min-w-[9rem] max-w-[11rem]')}
                 >
                   <option value="todos">Todos Status</option>
                   <option value="Previsto">Previsto</option>
@@ -472,13 +504,13 @@ export function RecebiveisPanel() {
           }
           rightActions={
             isRecebiveisLista ? (
-              <>
+              <div className="flex h-10 shrink-0 items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setShowTypesInfo(!showTypesInfo)}
-                  className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-zinc-200 text-japhub-gray-dark hover:border-zinc-300 text-sm font-medium transition-colors"
+                  className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-japhub-gray-dark transition-colors hover:border-zinc-300"
                 >
-                  <Info className={jappayToolbarIconClass} />
+                  <Info className="h-4 w-4 shrink-0 text-japhub-gray-dark" />
                   Tipos
                 </button>
                 <button
@@ -507,67 +539,35 @@ export function RecebiveisPanel() {
                     a.click();
                     URL.revokeObjectURL(url);
                   }}
-                  className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-zinc-200 text-japhub-gray-dark hover:border-zinc-300 text-sm font-medium transition-colors"
+                  className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-japhub-gray-dark transition-colors hover:border-zinc-300"
                 >
-                  <Download className={jappayToolbarIconClass} />
+                  <Download className="h-4 w-4 shrink-0 text-japhub-gray-dark" />
                   Exportar
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchTerm('');
-                    setFilterType('todos');
-                    setFilterStatus('todos');
-                  }}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-100 text-zinc-600 hover:bg-zinc-200/80 transition-colors"
-                  title="Recarregar dados"
-                >
-                  <RefreshCw className="w-4 h-4" />
-                </button>
-              </>
+              </div>
             ) : undefined
           }
         />
       }
       metrics={
         isRecebiveisLista ? (
-          <section className={jappayMetricGrid4}>
-            <MetricCard
-              title="Previsão Pix/Boleto"
-              value={`R$ ${previsaoDiaPixBoleto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
-              caption="Hoje"
-              icon={FileText}
-              variant="neutral"
-              layout="compact"
-              className={jappayMetricCardClass}
-            />
-            <MetricCard
-              title="Previsão Cartão"
-              value={`R$ ${previsaoDiaCartao.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
-              caption="Hoje"
-              icon={CreditCard}
-              variant="neutral"
-              layout="compact"
-              className={jappayMetricCardClass}
-            />
-            <MetricCard
-              title="Previsão TED"
-              value={`R$ ${previsaoDiaTed.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
-              caption="Hoje"
-              icon={Building}
-              variant="neutral"
-              layout="compact"
-              className={jappayMetricCardClass}
-            />
-            <MetricCard
-              title="Todos os recebíveis"
-              value={`R$ ${totalGeral.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
-              caption="Total"
-              icon={DollarSign}
-              variant="success"
-              layout="compact"
-              className={jappayMetricCardClass}
-            />
+          <section className={clsx(jappayMetricGrid4, 'items-stretch')}>
+            {kpiTiles.map(({ label, badge, value, Icon }) => (
+              <div key={label} className={clsx(jappayStatTile.base, 'min-h-[108px] justify-between')}>
+                <div className="mb-2 flex items-start justify-between gap-2">
+                  <div className={jappayIconTile}>
+                    <Icon className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+                  </div>
+                  <span className="shrink-0 rounded-md bg-japhub-gray-light px-2 py-0.5 text-xs font-medium text-japhub-gray-dark">
+                    {badge}
+                  </span>
+                </div>
+                <p className="text-lg font-bold tabular-nums text-japhub-black sm:text-xl">
+                  R$ {value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                </p>
+                <p className="mt-1 text-sm text-japhub-gray-medium">{label}</p>
+              </div>
+            ))}
           </section>
         ) : undefined
       }
@@ -718,11 +718,13 @@ export function RecebiveisPanel() {
                 {filteredReceivables.length} registros
               </span>
             </h2>
-            <div className="flex gap-2">
-              <button className="px-3 py-1.5 bg-white border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium text-japhub-gray-medium">
-                Visualização: Tabela
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setCompactTable((v) => !v)}
+              className="inline-flex h-9 shrink-0 items-center rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-japhub-gray-dark transition-colors hover:border-zinc-300"
+            >
+              {compactTable ? 'Visualização: compacta' : 'Visualização: confortável'}
+            </button>
           </div>
         </div>
 
@@ -730,62 +732,67 @@ export function RecebiveisPanel() {
           <table className="w-full">
             <thead className="bg-zinc-200/80 border-b border-japhub-gray-medium/15">
               <tr>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark">Tipo</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark">Descrição</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark">Valor</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark">Previsão</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark">Banco</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark">Identificação</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark">Status</th>
-                <th className="px-6 py-3 text-center text-sm font-semibold text-japhub-gray-dark">Ações</th>
+                <th className={clsx(tableCellX, 'py-3 text-left text-sm font-semibold text-japhub-gray-dark')}>Tipo</th>
+                <th className={clsx(tableCellX, 'py-3 text-left text-sm font-semibold text-japhub-gray-dark')}>Descrição</th>
+                <th className={clsx(tableCellX, 'py-3 text-left text-sm font-semibold text-japhub-gray-dark')}>Valor</th>
+                <th className={clsx(tableCellX, 'py-3 text-left text-sm font-semibold text-japhub-gray-dark')}>Previsão</th>
+                <th className={clsx(tableCellX, 'py-3 text-left text-sm font-semibold text-japhub-gray-dark')}>Banco</th>
+                <th className={clsx(tableCellX, 'py-3 text-left text-sm font-semibold text-japhub-gray-dark')}>Identificação</th>
+                <th className={clsx(tableCellX, 'py-3 text-left text-sm font-semibold text-japhub-gray-dark')}>Status</th>
+                <th className={clsx(tableCellX, 'py-3 text-center text-sm font-semibold text-japhub-gray-dark')}>Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0EFEE]">
-              {filteredReceivables.map((item) => (
+              {pagedReceivables.map((item) => (
                 <tr key={item.id} className="even:bg-japhub-gray-light/40 hover:bg-japhub-gray-light transition-colors">
-                  <td className="px-6 py-4">
+                  <td className={clsx(tableCellX, tableCellY)}>
                     <div className="flex items-center gap-2">
-                      <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center text-white">
+                      <div
+                        className={clsx(
+                          'flex shrink-0 items-center justify-center rounded-lg bg-japhub-gray-dark text-white',
+                          compactTable ? 'h-8 w-8' : 'h-10 w-10',
+                        )}
+                      >
                         {getTipoIcon(item.tipo)}
                       </div>
                       <span className="text-sm font-medium text-japhub-black">{item.tipo}</span>
                     </div>
                   </td>
-                  <td className="px-6 py-4">
-                    <span className="text-sm text-japhub-gray-medium block max-w-[200px] truncate">{item.descricao}</span>
+                  <td className={clsx(tableCellX, tableCellY)}>
+                    <span className="block max-w-[200px] truncate text-sm text-japhub-gray-medium">{item.descricao}</span>
                   </td>
-                  <td className="px-6 py-4">
+                  <td className={clsx(tableCellX, tableCellY)}>
                     <span className="text-sm font-bold text-japhub-black">
                       R$ {item.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </span>
                   </td>
-                  <td className="px-6 py-4">
+                  <td className={clsx(tableCellX, tableCellY)}>
                     <span className="text-sm text-japhub-gray-medium">{item.dataPrevisao}</span>
                   </td>
-                  <td className="px-6 py-4">
+                  <td className={clsx(tableCellX, tableCellY)}>
                     <span className="text-sm text-japhub-gray-medium">{item.banco}</span>
                   </td>
-                  <td className="px-6 py-4">
-                    <div className="text-sm text-japhub-gray-medium font-sans tabular-nums max-w-[200px] truncate">
+                  <td className={clsx(tableCellX, tableCellY)}>
+                    <div className="max-w-[200px] truncate font-sans text-sm tabular-nums text-japhub-gray-medium">
                       {item.nsu && <div>NSU: {item.nsu}</div>}
                       {item.nossoNumero && <div>NN: {item.nossoNumero}</div>}
                       {item.txid && <div>TXID: {item.txid.substring(0, 15)}...</div>}
                     </div>
                   </td>
-                  <td className="px-6 py-4">
-                    <span className={`px-2.5 py-1 text-sm font-semibold rounded-md ${getStatusColor(item.status)}`}>
+                  <td className={clsx(tableCellX, tableCellY)}>
+                    <span className={`rounded-md px-2.5 py-1 text-sm font-semibold ${getStatusColor(item.status)}`}>
                       {item.status}
                     </span>
                   </td>
-                  <td className="px-6 py-4">
+                  <td className={clsx(tableCellX, tableCellY)}>
                     <div className="flex items-center justify-center gap-2">
                       <button
                         type="button"
                         onClick={() => openDetailsModal(item)}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-japhub-gray-dark text-white hover:bg-japhub-black transition-colors"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-japhub-gray-dark text-white transition-colors hover:bg-japhub-black"
                         title="Visualizar detalhes"
                       >
-                        <Eye className={clsx(jappayToolbarIconClass, 'text-white')} />
+                        <Eye className="h-4 w-4 shrink-0 text-white" strokeWidth={2} />
                       </button>
                     </div>
                   </td>
@@ -798,16 +805,29 @@ export function RecebiveisPanel() {
         <div className="px-6 py-4 bg-japhub-gray-light border-t border-japhub-gray-medium/15">
           <div className="flex items-center justify-between">
             <p className="text-sm text-japhub-gray-medium">
-              Mostrando <span className="font-medium">1</span> a <span className="font-medium">{filteredReceivables.length}</span> de <span className="font-medium">{filteredReceivables.length}</span> resultados
+              Mostrando{' '}
+              <span className="font-medium text-japhub-gray-dark">{listRangeStart}</span> a{' '}
+              <span className="font-medium text-japhub-gray-dark">{listRangeEnd}</span> de{' '}
+              <span className="font-medium text-japhub-gray-dark">{filteredReceivables.length}</span> resultados
             </p>
-            <div className="flex gap-2">
-              <button className="px-3 py-1.5 border border-japhub-gray-medium/15 rounded-lg text-sm font-medium text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={listPage <= 1}
+                onClick={() => setListPage((p) => Math.max(1, p - 1))}
+                className="rounded-lg border border-japhub-gray-medium/15 px-3 py-1.5 text-sm font-medium text-japhub-gray-medium transition-colors hover:bg-japhub-gray-light disabled:cursor-not-allowed disabled:opacity-40"
+              >
                 Anterior
               </button>
-              <button className="px-3 py-1.5 bg-japhub-gray-dark text-white rounded-lg text-sm font-medium">
-                1
-              </button>
-              <button className="px-3 py-1.5 border border-japhub-gray-medium/15 rounded-lg text-sm font-medium text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+              <span className="min-w-[4.5rem] text-center text-sm tabular-nums text-japhub-gray-dark">
+                {listPage} / {totalListPages}
+              </span>
+              <button
+                type="button"
+                disabled={listPage >= totalListPages}
+                onClick={() => setListPage((p) => Math.min(totalListPages, p + 1))}
+                className="rounded-lg border border-japhub-gray-medium/15 px-3 py-1.5 text-sm font-medium text-japhub-gray-medium transition-colors hover:bg-japhub-gray-light disabled:cursor-not-allowed disabled:opacity-40"
+              >
                 Próxima
               </button>
             </div>

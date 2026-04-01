@@ -104,10 +104,10 @@ export function PageToolbar({
   const hasTrailCluster = Boolean(rightActions) || showSearch;
 
   return (
-    <div className="flex w-full min-w-0 items-start gap-2 pb-1">
+    <div className="flex w-full min-w-0 items-center gap-2 pb-1">
       <div
         className={clsx(
-          'flex min-h-10 min-w-0 flex-1 flex-wrap items-center',
+          'flex min-h-10 min-w-0 flex-1 flex-nowrap items-center overflow-x-auto',
           DesignTokens.spacing.gapSmall
         )}
         style={{ scrollbarWidth: 'thin' }}
