@@ -20,12 +20,12 @@ export class JapStationRulesError extends Error {
  */
 export async function validateStatusTransition(
   taskId: string,
-  novoStatus: JapTaskStatus,
+  _novoStatus: JapTaskStatus,
   _userId: string
 ): Promise<{ allowed: true }> {
   const task = await prisma.japTask.findUnique({
     where: { id: taskId },
-    select: { id: true, status: true },
+    select: { id: true },
   });
   if (!task) {
     throw new JapStationRulesError('Tarefa não encontrada', 'TASK_NOT_FOUND', 404);
