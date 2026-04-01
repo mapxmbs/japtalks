@@ -112,7 +112,7 @@ export function ModalTarefa({
       if (updated) {
         const merged: Record<string, unknown> = {};
         for (const key of Object.keys(patch)) {
-          if (key in updated) merged[key] = (updated as Record<string, unknown>)[key];
+          if (key in updated) merged[key] = (updated as unknown as Record<string, unknown>)[key];
         }
         setTask((prev) => (prev ? { ...prev, ...merged } as TaskFull : prev));
       }
