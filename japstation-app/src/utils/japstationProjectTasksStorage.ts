@@ -61,7 +61,7 @@ export function japTasksToPersistedShape(japTasks: JapTask[]): unknown[] {
     titulo: j.titulo,
     descricao: j.descricao ?? undefined,
     status: j.status === 'CANCELADA' ? 'CONCLUIDA' : j.status,
-    prioridade: j.prioridade === 'CRITICA' ? 'URGENTE' : j.prioridade,
+    prioridade: j.prioridade,
     prazo: j.prazo ?? undefined,
     responsavel: j.responsavel
       ? { id: j.responsavel.id, name: j.responsavel.name ?? '' }

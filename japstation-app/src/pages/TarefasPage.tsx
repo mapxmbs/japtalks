@@ -37,6 +37,7 @@ const PRIORITY_CONFIG: Record<string, { label: string; color: string }> = {
   BAIXA: { label: 'Baixa', color: DesignTokens.text.secondary },
   MEDIA: { label: 'Média', color: DesignTokens.text.warning },
   ALTA: { label: 'Alta', color: DesignTokens.text.error },
+  CRITICA: { label: 'Urgente', color: 'text-red-600' },
 };
 
 
@@ -768,7 +769,7 @@ export const TarefasPage = () => {
                       <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Prioridade</label>
                       <select
                         value={editForm.prioridade || ''}
-                        onChange={(e) => setEditForm({ ...editForm, prioridade: e.target.value as 'BAIXA' | 'MEDIA' | 'ALTA' })}
+                        onChange={(e) => setEditForm({ ...editForm, prioridade: e.target.value as 'BAIXA' | 'MEDIA' | 'ALTA' | 'CRITICA' })}
                         className={DesignTokens.form.control}
                       >
                         {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (
@@ -1355,7 +1356,7 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
               <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Prioridade</label>
               <select
                 value={form.prioridade || 'MEDIA'}
-                onChange={(e) => setForm({ ...form, prioridade: e.target.value as 'BAIXA' | 'MEDIA' | 'ALTA' })}
+                onChange={(e) => setForm({ ...form, prioridade: e.target.value as 'BAIXA' | 'MEDIA' | 'ALTA' | 'CRITICA' })}
                 className={DesignTokens.form.control}
               >
                 {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (

@@ -32,7 +32,7 @@ const STYLES = {
 };
 
 type TaskStatus = 'NAO_INICIADA' | 'EM_ANDAMENTO' | 'EM_REVISAO' | 'BLOQUEADA' | 'CONCLUIDA';
-type TaskPriority = 'BAIXA' | 'MEDIA' | 'ALTA' | 'URGENTE';
+type TaskPriority = 'BAIXA' | 'MEDIA' | 'ALTA' | 'CRITICA';
 type ViewMode = 'lista' | 'board';
 type DetailTab = 'detalhes' | 'notas' | 'arquivos' | 'pessoas';
 
@@ -92,7 +92,7 @@ const PRIORITY_CONFIG: Record<TaskPriority, { label: string; variant: 'neutral' 
   BAIXA: { label: 'Baixa', variant: 'neutral', color: 'text-zinc-500' },
   MEDIA: { label: 'Média', variant: 'default', color: 'text-blue-600' },
   ALTA: { label: 'Alta', variant: 'warning', color: 'text-amber-600' },
-  URGENTE: { label: 'Urgente', variant: 'danger', color: 'text-red-600' },
+  CRITICA: { label: 'Urgente', variant: 'danger', color: 'text-red-600' },
 };
 
 const KANBAN_COLUMNS: TaskStatus[] = ['NAO_INICIADA', 'EM_ANDAMENTO', 'EM_REVISAO', 'BLOQUEADA', 'CONCLUIDA'];
@@ -110,7 +110,7 @@ const PRIORITY_SORT_INDEX: Record<TaskPriority, number> = {
   BAIXA: 0,
   MEDIA: 1,
   ALTA: 2,
-  URGENTE: 3,
+  CRITICA: 3,
 };
 
 type ListSortColumn = 'numero' | 'status' | 'prioridade' | 'responsavel' | 'prazo';
