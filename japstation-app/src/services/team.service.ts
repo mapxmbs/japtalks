@@ -142,7 +142,7 @@ export const teamService = {
 
   listDirectory: () => japApi.get<TeamListResponse>('/team/directory'),
 
-  workload: (period?: 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028') =>
+  workload: (period?: 'all' | 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028') =>
     japApi.get<WorkloadResponse>('/team/workload', { params: period ? { period } : {} }),
 
   getMemberTasks: (userId: string) =>
