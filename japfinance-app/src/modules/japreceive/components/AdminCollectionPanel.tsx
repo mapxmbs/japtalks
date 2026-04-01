@@ -22,6 +22,10 @@ import {
   FileSpreadsheet,
   Table,
   BarChart3,
+  UserPlus,
+  Plus,
+  Pencil,
+  Trash2 as Trash2Icon,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
@@ -32,7 +36,8 @@ import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import { AdminCollectionDashboard } from './AdminCollectionDashboard';
 import { CollaboratorsPanel } from './CollaboratorsPanel';
 import { RelatorioPanel, type RelatorioRef } from './RelatorioPanel';
-import { NoticeBoard } from './NoticeBoard';
+import { type CollaboratorsRef } from './CollaboratorsPanel';
+import { NoticeBoard, type NoticeBoardRef } from './NoticeBoard';
 import { CollectionRulerPanel } from './CollectionRulerPanel';
 import { SoluteCobCloudPanel } from './SoluteCobCloudPanel';
 import { LoadingView } from '../../../components/ui/LoadingView';
@@ -331,6 +336,8 @@ export function AdminCollectionPanel() {
   const activeTab: AdminTabId = (collectionView as AdminTabId) || 'cobradores';
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const relatorioRef = useRef<RelatorioRef>(null);
+  const collabRef = useRef<CollaboratorsRef>(null);
+  const noticeBoardRef = useRef<NoticeBoardRef>(null);
   const [/* relTick */, setRelTick] = useState(0);
   const [listSortKey, setListSortKey] = useState<'name' | 'collected' | 'meta' | 'pct' | 'ligacoes' | null>(null);
   const [listSortDir, setListSortDir] = useState<'asc' | 'desc'>('asc');
@@ -384,7 +391,7 @@ export function AdminCollectionPanel() {
   }, [clearAdminSubview, openAdminSubview]);
 
   useEffect(() => {
-    if (activeTab === 'admin-relatorios') {
+    if (activeTab === 'admin-relatorios' || activeTab === 'admin-colaboradores' || activeTab === 'avisos') {
       const t = setTimeout(() => setRelTick(n => n + 1), 0);
       return () => clearTimeout(t);
     }
@@ -415,6 +422,7 @@ export function AdminCollectionPanel() {
   const pillBtn = clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive);
 
   const rRef = relatorioRef.current;
+  const cRef = collabRef.current;
 
   const toolbarActions = activeTab === 'cobradores' ? (
     <div className="flex items-center gap-1.5">
@@ -422,18 +430,18 @@ export function AdminCollectionPanel() {
         <button
           type="button"
           onClick={() => setViewMode('grid')}
-          className={clsx('h-8 w-8 inline-flex items-center justify-center transition-colors', viewMode === 'grid' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')}
+          className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', viewMode === 'grid' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')}
           title="Visualização em blocos"
         >
-          <LayoutGrid className="w-3.5 h-3.5" strokeWidth={2} />
+          <LayoutGrid className="w-4 h-4" strokeWidth={2} />
         </button>
         <button
           type="button"
           onClick={() => setViewMode('list')}
-          className={clsx('h-8 w-8 inline-flex items-center justify-center transition-colors', viewMode === 'list' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')}
+          className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', viewMode === 'list' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')}
           title="Visualização em lista"
         >
-          <List className="w-3.5 h-3.5" strokeWidth={2} />
+          <List className="w-4 h-4" strokeWidth={2} />
         </button>
       </div>
       <button type="button" onClick={() => setShowEPTModal(true)} className={pillBtn}>
@@ -449,14 +457,32 @@ export function AdminCollectionPanel() {
         <span className="hidden sm:inline">EPU</span>
       </button>
     </div>
+  ) : activeTab === 'admin-colaboradores' && cRef ? (
+    <div className="flex items-center gap-1.5">
+      <div className="flex items-center rounded-lg border border-japhub-gray-medium/15 overflow-hidden">
+        <button type="button" onClick={() => { cRef.setViewMode('grid'); setRelTick(n => n + 1); }} className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', cRef.viewMode === 'grid' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Grid"><LayoutGrid className="w-4 h-4" strokeWidth={2} /></button>
+        <button type="button" onClick={() => { cRef.setViewMode('list'); setRelTick(n => n + 1); }} className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', cRef.viewMode === 'list' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Lista"><List className="w-4 h-4" strokeWidth={2} /></button>
+      </div>
+      <button type="button" onClick={() => { cRef.openAdd(); setRelTick(n => n + 1); }} className={pillBtn}>
+        <UserPlus className={jappayToolbarIconClass} strokeWidth={2} />
+        <span className="hidden sm:inline">Adicionar</span>
+      </button>
+    </div>
+  ) : activeTab === 'avisos' ? (
+    <div className="flex items-center gap-1.5">
+      <button type="button" onClick={() => noticeBoardRef.current?.openAdd()} className={pillBtn}>
+        <Plus className={jappayToolbarIconClass} strokeWidth={2} />
+        <span className="hidden sm:inline">Novo Aviso</span>
+      </button>
+    </div>
   ) : activeTab === 'admin-relatorios' && rRef ? (
     <div className="flex items-center gap-1.5">
       <div className="flex items-center rounded-lg border border-japhub-gray-medium/15 overflow-hidden">
-        <button type="button" onClick={() => { rRef.setViewMode('table'); setRelTick(n => n + 1); }} className={clsx('h-8 w-8 inline-flex items-center justify-center transition-colors', rRef.viewMode === 'table' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Tabela">
-          <Table className="w-3.5 h-3.5" strokeWidth={2} />
+        <button type="button" onClick={() => { rRef.setViewMode('table'); setRelTick(n => n + 1); }} className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', rRef.viewMode === 'table' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Tabela">
+          <Table className="w-4 h-4" strokeWidth={2} />
         </button>
-        <button type="button" onClick={() => { rRef.setViewMode('chart'); setRelTick(n => n + 1); }} className={clsx('h-8 w-8 inline-flex items-center justify-center transition-colors', rRef.viewMode === 'chart' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Gráfico">
-          <BarChart3 className="w-3.5 h-3.5" strokeWidth={2} />
+        <button type="button" onClick={() => { rRef.setViewMode('chart'); setRelTick(n => n + 1); }} className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', rRef.viewMode === 'chart' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Gráfico">
+          <BarChart3 className="w-4 h-4" strokeWidth={2} />
         </button>
       </div>
       <button type="button" onClick={() => { rRef.toggleFilters(); setRelTick(n => n + 1); }} className={pillBtn}>
@@ -771,7 +797,7 @@ export function AdminCollectionPanel() {
 
       {activeTab === 'admin-colaboradores' && (
         <div className="pb-6">
-          <CollaboratorsPanel />
+          <CollaboratorsPanel ref={collabRef} embedded parentSearch={search} />
         </div>
       )}
 
@@ -784,7 +810,7 @@ export function AdminCollectionPanel() {
       )}
 
       {activeTab === 'avisos' && (
-        <NoticeBoard mode="admin" />
+        <NoticeBoard ref={noticeBoardRef} mode="admin" embedded parentSearch={search} />
       )}
 
       {showViewModal && viewedCollector && (
@@ -894,14 +920,43 @@ export function AdminCollectionPanel() {
               </div>
             </div>
 
-            <div className="px-5 py-3 border-t border-japhub-gray-medium/15 flex justify-end flex-shrink-0 rounded-b-xl">
+            <div className="px-5 py-3 border-t border-japhub-gray-medium/15 flex items-center justify-between flex-shrink-0 rounded-b-xl">
               <button
                 type="button"
-                onClick={() => { setShowViewModal(false); setViewedCollector(null); }}
-                className="px-4 py-2 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black text-sm font-medium"
+                onClick={() => {
+                  if (viewedCollector) {
+                    setCollectors(prev => prev.filter(c => c.id !== viewedCollector.id));
+                    setShowViewModal(false);
+                    setViewedCollector(null);
+                  }
+                }}
+                className="px-3 py-2 text-sm font-medium text-error-600 border border-error-200 rounded-lg hover:bg-error-50 flex items-center gap-1.5"
               >
-                Fechar
+                <Trash2Icon className="w-3.5 h-3.5" />Excluir
               </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (viewedCollector) {
+                      setSelectedCollector(viewedCollector);
+                      setShowViewModal(false);
+                      setViewedCollector(null);
+                      setShowEPUModal(true);
+                    }
+                  }}
+                  className="px-3 py-2 text-sm font-medium text-japhub-gray-dark border border-japhub-gray-light rounded-lg hover:bg-japhub-gray-light flex items-center gap-1.5"
+                >
+                  <Pencil className="w-3.5 h-3.5" />Editar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setShowViewModal(false); setViewedCollector(null); }}
+                  className="px-4 py-2 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black text-sm font-medium"
+                >
+                  Fechar
+                </button>
+              </div>
             </div>
           </div>
         </div>

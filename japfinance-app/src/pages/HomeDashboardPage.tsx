@@ -19,6 +19,10 @@ import {
   Activity,
   Landmark,
   Package,
+  Plus,
+  Minus,
+  RefreshCw,
+  Shield,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
@@ -27,6 +31,7 @@ import { DesignTokens } from '@japhub/shared';
 import { LoadingView } from '../components/ui/LoadingView';
 import { japFinanceApi } from '../services/japFinanceApi';
 import { japreceiveApi } from '../services/japreceive/japreceiveApi';
+import { getRecentAuditLogs, getActionLabel, getResourceLabel, type FinanceAuditEntry, type AuditAction } from '../services/japreceive/auditService';
 import type { JapReceiveDashboardStats } from '../services/japreceive/types';
 import { formatCurrencyBRL, formatPercent } from '../utils/transformers';
 import { getDisplayStatus, getStatusStyle } from '../utils/status';
@@ -812,6 +817,65 @@ export const HomeDashboardPage: React.FC = () => {
           </section>
         )}
       </div>
+
+      {/* === Alterações Recentes no JAPFinance === */}
+      {hasAnyAccess && (() => {
+        const auditLogs = getRecentAuditLogs(5);
+        const auditIconMap: Record<AuditAction, { Icon: typeof Plus; bg: string; color: string }> = {
+          create: { Icon: Plus, bg: 'bg-success-50', color: 'text-success-700' },
+          update: { Icon: RefreshCw, bg: 'bg-info-50', color: 'text-info-700' },
+          delete: { Icon: Minus, bg: 'bg-error-50', color: 'text-error-700' },
+        };
+        const fmtRel = (iso: string) => {
+          const diff = Date.now() - new Date(iso).getTime();
+          const min = Math.floor(diff / 60_000);
+          if (min < 1) return 'agora';
+          if (min < 60) return `${min}min`;
+          const hrs = Math.floor(min / 60);
+          if (hrs < 24) return `${hrs}h`;
+          return `${Math.floor(hrs / 24)}d`;
+        };
+        return (
+          <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 space-y-3 overflow-hidden')}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-dark">
+                  <Shield className="w-4 h-4 text-white" strokeWidth={1.8} />
+                </div>
+                <h2 className="text-base font-semibold text-japhub-black truncate">Alterações Recentes no JAPFinance</h2>
+              </div>
+              <Link to="/japreceive?tab=auditoria" className="text-xs font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors flex items-center gap-1">
+                Ver todas <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+            {auditLogs.length === 0 ? (
+              <p className="text-sm text-japhub-gray-medium py-2">Nenhuma alteração recente.</p>
+            ) : (
+              <ul className="divide-y divide-zinc-100">
+                {auditLogs.map(log => {
+                  const { Icon, bg, color } = auditIconMap[log.action];
+                  return (
+                    <li key={log.id} className="flex items-center gap-2.5 py-2">
+                      <div className={clsx('flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center', bg)}>
+                        <Icon className={clsx('h-3.5 w-3.5', color)} strokeWidth={2} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm text-japhub-gray-dark truncate">
+                          <span className="font-medium">{log.userName}</span>{' '}
+                          <span className="text-japhub-gray-medium">{getActionLabel(log.action).toLowerCase()}</span>{' '}
+                          <span className="font-medium">{log.resourceLabel}</span>
+                        </p>
+                        <p className="text-xs text-japhub-gray-medium">{getResourceLabel(log.resourceType)}</p>
+                      </div>
+                      <span className="text-xs text-japhub-gray-medium tabular-nums flex-shrink-0">{fmtRel(log.timestamp)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        );
+      })()}
 
       {/* === Gráficos visuais === */}
       {hasAnyAccess && (

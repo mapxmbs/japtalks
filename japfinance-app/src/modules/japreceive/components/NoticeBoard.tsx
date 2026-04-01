@@ -1,24 +1,40 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Plus, Pin, Trash2, Bell, Clock, ChevronRight } from 'lucide-react';
-import { PageToolbar } from '@japhub/shared';
+import { useState, useEffect, useCallback, useMemo, forwardRef, useImperativeHandle, type Ref } from 'react';
+import { Plus, Pin, Trash2, Bell, Clock, ChevronRight, Pencil } from 'lucide-react';
+import { PageToolbar, DesignTokens } from '@japhub/shared';
+import clsx from 'clsx';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { jappayToolbarIconClass } from '../../jappay/jappayUi';
 import { LoadingView } from '../../../components/ui/LoadingView';
 import { japreceiveApi, type JapReceiveAvisoItem } from '../../../services/japreceive/japreceiveApi';
 
-interface NoticeBoardProps {
-  /** Admin: Mural com criar/fixar/excluir. User: apenas leitura com histórico de atualizações. */
-  mode?: 'admin' | 'user';
-  /** No modo user, chamado ao clicar em Voltar no cabeçalho do modal de avisos. */
-  onClose?: () => void;
+export interface NoticeBoardRef {
+  openAdd: () => void;
 }
 
-export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
+interface NoticeBoardProps {
+  mode?: 'admin' | 'user';
+  onClose?: () => void;
+  embedded?: boolean;
+  parentSearch?: string;
+}
+
+export const NoticeBoard = forwardRef(function NoticeBoard(
+  { mode = 'admin', onClose, embedded = false, parentSearch }: NoticeBoardProps,
+  ref: Ref<NoticeBoardRef>,
+) {
   const [notices, setNotices] = useState<JapReceiveAvisoItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAddingNotice, setIsAddingNotice] = useState(false);
   const [newNotice, setNewNotice] = useState({ title: '', content: '' });
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+
+  const effectiveSearch = embedded ? (parentSearch ?? '') : search;
+
+  useImperativeHandle(ref, () => ({
+    openAdd: () => { setEditingId(null); setNewNotice({ title: '', content: '' }); setIsAddingNotice(true); },
+  }), []);
 
   const fetchNotices = useCallback(async () => {
     setLoading(true);
@@ -40,15 +56,26 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
     if (!newNotice.title.trim() || !newNotice.content.trim() || saving) return;
     setSaving(true);
     try {
-      await japreceiveApi.postAviso({ title: newNotice.title.trim(), content: newNotice.content.trim() });
+      if (editingId) {
+        await japreceiveApi.patchAviso(editingId, { title: newNotice.title.trim(), content: newNotice.content.trim() });
+      } else {
+        await japreceiveApi.postAviso({ title: newNotice.title.trim(), content: newNotice.content.trim() });
+      }
       setNewNotice({ title: '', content: '' });
       setIsAddingNotice(false);
+      setEditingId(null);
       await fetchNotices();
     } catch {
       // erro já tratado pelo interceptor
     } finally {
       setSaving(false);
     }
+  };
+
+  const startEdit = (notice: JapReceiveAvisoItem) => {
+    setEditingId(notice.id);
+    setNewNotice({ title: notice.title, content: notice.content });
+    setIsAddingNotice(true);
   };
 
   const togglePin = async (id: string) => {
@@ -87,12 +114,12 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
   );
 
   const filteredNotices = useMemo(() => {
-    if (!search.trim()) return sortedNotices;
-    const q = search.toLowerCase();
+    if (!effectiveSearch.trim()) return sortedNotices;
+    const q = effectiveSearch.toLowerCase();
     return sortedNotices.filter((n) =>
       n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q)
     );
-  }, [sortedNotices, search]);
+  }, [sortedNotices, effectiveSearch]);
 
   const lastUpdateDate = notices.length > 0
     ? new Date(Math.max(...notices.map((n) => new Date(n.date).getTime())))
@@ -188,30 +215,11 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
   }
 
   // ---------- Modo admin: Mural de Avisos (criar, fixar, excluir) ----------
-  return (
-    <JappayPageScaffold
-      toolbar={
-        <PageToolbar
-          searchPlaceholder="Buscar avisos..."
-          searchValue={search}
-          onSearchChange={setSearch}
-          rightActions={
-            <button
-              type="button"
-              onClick={() => setIsAddingNotice(true)}
-              disabled={saving}
-              className="px-4 py-2 h-10 bg-japhub-gray-dark hover:bg-japhub-gray-dark/90 text-white rounded-lg flex items-center gap-2 disabled:opacity-50"
-            >
-              <Plus className="w-5 h-5" />
-              Novo Aviso
-            </button>
-          }
-        />
-      }
-    >
+  const adminContent = (
+    <>
       {isAddingNotice && (
         <div className="bg-white rounded-xl border border-japhub-gray-light p-6 mb-6">
-          <h3 className="font-semibold text-xl text-japhub-black mb-4">Criar Novo Aviso</h3>
+          <h3 className="font-semibold text-xl text-japhub-black mb-4">{editingId ? 'Editar Aviso' : 'Criar Novo Aviso'}</h3>
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Título</label>
@@ -240,12 +248,13 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                 disabled={saving || !newNotice.title.trim() || !newNotice.content.trim()}
                 className="px-4 py-2 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black disabled:opacity-50"
               >
-                {saving ? 'Publicando...' : 'Publicar'}
+                {saving ? 'Salvando...' : editingId ? 'Salvar' : 'Publicar'}
               </button>
               <button
                 type="button"
                 onClick={() => {
                   setIsAddingNotice(false);
+                  setEditingId(null);
                   setNewNotice({ title: '', content: '' });
                 }}
                 disabled={saving}
@@ -284,6 +293,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                   </div>
                 </div>
                 <div className="flex gap-2">
+                  <button type="button" onClick={() => startEdit(notice)} disabled={saving} className="p-2 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-japhub-gray-light/80 disabled:opacity-50" title="Editar"><Pencil className="w-5 h-5" /></button>
                   <button
                     type="button"
                     onClick={() => togglePin(notice.id)}
@@ -308,6 +318,35 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
           ))
         )}
       </div>
+    </>
+  );
+
+  if (embedded) return adminContent;
+
+  const pillBtn = clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive);
+
+  return (
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          searchPlaceholder="Buscar avisos..."
+          searchValue={search}
+          onSearchChange={setSearch}
+          rightActions={
+            <button
+              type="button"
+              onClick={() => { setEditingId(null); setNewNotice({ title: '', content: '' }); setIsAddingNotice(true); }}
+              disabled={saving}
+              className={pillBtn}
+            >
+              <Plus className={jappayToolbarIconClass} strokeWidth={2} />
+              <span className="hidden sm:inline">Novo Aviso</span>
+            </button>
+          }
+        />
+      }
+    >
+      {adminContent}
     </JappayPageScaffold>
   );
-}
+})

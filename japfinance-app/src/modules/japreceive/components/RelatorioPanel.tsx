@@ -21,6 +21,7 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  X,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Cell } from 'recharts';
@@ -157,10 +158,12 @@ export const RelatorioPanel = forwardRef(function RelatorioPanel(
   const [historicoUser, setHistoricoUser] = useState<RelatorioUser[]>(EMPTY_HISTORICO_USER);
   const [reportData] = useState<ReportRow[]>(EMPTY_REPORT_DATA);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'Pendente' | 'Vencido' | 'Pago'>('all');
+  const [selectedRow, setSelectedRow] = useState<ReportRow | null>(null);
 
   const effectiveSearch = embedded ? (parentSearch ?? '') : search;
 
-  const filteredReportData = useMemo(() => {
+  const searchFilteredData = useMemo(() => {
     if (!effectiveSearch.trim()) return reportData;
     const term = effectiveSearch.toLowerCase();
     return reportData.filter(
@@ -174,11 +177,16 @@ export const RelatorioPanel = forwardRef(function RelatorioPanel(
     );
   }, [reportData, effectiveSearch]);
 
-  const pendentes = filteredReportData.filter((r) => r.situacao === 'Pendente').length;
-  const vencidos = filteredReportData.filter((r) => r.situacao === 'Vencido').length;
-  const pagos = filteredReportData.filter((r) => r.situacao === 'Pago').length;
-  const saldoTotal = filteredReportData.reduce((acc, r) => acc + r.saldo, 0);
+  const pendentes = searchFilteredData.filter((r) => r.situacao === 'Pendente').length;
+  const vencidos = searchFilteredData.filter((r) => r.situacao === 'Vencido').length;
+  const pagos = searchFilteredData.filter((r) => r.situacao === 'Pago').length;
+  const saldoTotal = searchFilteredData.reduce((acc, r) => acc + r.saldo, 0);
   const maxChartValue = Math.max(...EMPTY_CHART_DATA.map((d) => d.saldo), 1);
+
+  const filteredReportData = useMemo(() => {
+    if (statusFilter === 'all') return searchFilteredData;
+    return searchFilteredData.filter((r) => r.situacao === statusFilter);
+  }, [searchFilteredData, statusFilter]);
 
   const handleExport = () => {
     const rows = [
@@ -643,44 +651,35 @@ export const RelatorioPanel = forwardRef(function RelatorioPanel(
     <>
       {filtersPanel}
 
-      {/* KPIs */}
+      {/* KPIs clicáveis */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3.5 flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-info-50">
-            <DollarSign className="w-4 h-4 text-info-700" strokeWidth={1.5} />
-          </div>
-          <div className="min-w-0">
-            <p className="text-lg font-semibold tabular-nums text-japhub-black leading-tight">{formatSaldo(saldoTotal) === '-' ? 'R$ 0,00' : formatSaldo(saldoTotal)}</p>
-            <p className="text-xs text-japhub-gray-medium">Saldo Total</p>
-          </div>
-        </div>
-        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3.5 flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-warning-50">
-            <Hourglass className="w-4 h-4 text-warning-700" strokeWidth={1.5} />
-          </div>
-          <div className="min-w-0">
-            <p className="text-lg font-semibold tabular-nums text-japhub-black leading-tight">{pendentes}</p>
-            <p className="text-xs text-japhub-gray-medium">Pendentes</p>
-          </div>
-        </div>
-        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3.5 flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-error-50">
-            <AlertTriangle className="w-4 h-4 text-error-700" strokeWidth={1.5} />
-          </div>
-          <div className="min-w-0">
-            <p className="text-lg font-semibold tabular-nums text-error-700 leading-tight">{vencidos}</p>
-            <p className="text-xs text-japhub-gray-medium">Vencidos</p>
-          </div>
-        </div>
-        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3.5 flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-success-50">
-            <CheckCircle className="w-4 h-4 text-success-700" strokeWidth={1.5} />
-          </div>
-          <div className="min-w-0">
-            <p className="text-lg font-semibold tabular-nums text-japhub-black leading-tight">{pagos}</p>
-            <p className="text-xs text-japhub-gray-medium">Pagos</p>
-          </div>
-        </div>
+        {([
+          { key: 'all' as const, label: 'Saldo Total', value: formatSaldo(saldoTotal) === '-' ? 'R$ 0,00' : formatSaldo(saldoTotal), Icon: DollarSign, iconBg: 'bg-info-50', iconColor: 'text-info-700', valueColor: 'text-japhub-black', ring: 'ring-info-400' },
+          { key: 'Pendente' as const, label: 'Pendentes', value: String(pendentes), Icon: Hourglass, iconBg: 'bg-warning-50', iconColor: 'text-warning-700', valueColor: 'text-japhub-black', ring: 'ring-warning-400' },
+          { key: 'Vencido' as const, label: 'Vencidos', value: String(vencidos), Icon: AlertTriangle, iconBg: 'bg-error-50', iconColor: 'text-error-700', valueColor: 'text-error-700', ring: 'ring-error-400' },
+          { key: 'Pago' as const, label: 'Pagos', value: String(pagos), Icon: CheckCircle, iconBg: 'bg-success-50', iconColor: 'text-success-700', valueColor: 'text-japhub-black', ring: 'ring-success-400' },
+        ] as const).map((c) => {
+          const isActive = statusFilter === c.key;
+          return (
+            <button
+              key={c.key}
+              type="button"
+              onClick={() => setStatusFilter(isActive ? 'all' : c.key)}
+              className={clsx(
+                'rounded-xl border bg-white p-3.5 flex items-center gap-3 text-left transition-all',
+                isActive ? `ring-2 ${c.ring} ring-offset-1 border-transparent` : 'border-japhub-gray-medium/15 hover:border-japhub-gray-medium/30'
+              )}
+            >
+              <div className={clsx('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', c.iconBg)}>
+                <c.Icon className={clsx('w-4 h-4', c.iconColor)} strokeWidth={1.5} />
+              </div>
+              <div className="min-w-0">
+                <p className={clsx('text-lg font-semibold tabular-nums leading-tight', c.valueColor)}>{c.value}</p>
+                <p className="text-xs text-japhub-gray-medium">{c.label}</p>
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       {viewMode === 'table' ? (
@@ -705,7 +704,7 @@ export const RelatorioPanel = forwardRef(function RelatorioPanel(
               </thead>
               <tbody className="divide-y divide-japhub-gray-light">
                 {sortedReportData.map((row) => (
-                  <tr key={row.id} className="group hover:bg-japhub-gray-light/50 transition-colors">
+                  <tr key={row.id} className="group hover:bg-japhub-gray-light/50 transition-colors cursor-pointer" onClick={() => setSelectedRow(row)}>
                     <td className="px-3 py-2 text-sm text-japhub-black">{row.estab}</td>
                     <td className="px-3 py-2 text-sm text-japhub-black max-w-[150px] truncate">{row.usuario}</td>
                     <td className="px-3 py-2 text-sm font-medium text-japhub-black max-w-[180px] truncate">{row.cliente}</td>
@@ -765,6 +764,61 @@ export const RelatorioPanel = forwardRef(function RelatorioPanel(
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
+          </div>
+        </div>
+      )}
+
+      {selectedRow && (
+        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setSelectedRow(null)}>
+          <div className="bg-white rounded-xl max-w-lg w-full shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between p-5 border-b border-japhub-gray-light">
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-japhub-black truncate">{selectedRow.cliente}</h3>
+                <p className="text-sm text-japhub-gray-medium mt-0.5">Doc {selectedRow.tpDocumento} — {selectedRow.nDocumento}</p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0 ml-3">
+                <span className={clsx('inline-flex items-center rounded border px-2 py-0.5 text-xs font-semibold',
+                  selectedRow.situacao === 'Pago' ? 'bg-success-100 text-success-800 border-success-200' :
+                  selectedRow.situacao === 'Pendente' ? 'bg-warning-100 text-warning-800 border-warning-200' :
+                  'bg-error-100 text-error-800 border-error-200'
+                )}>{selectedRow.situacao}</span>
+                <button type="button" onClick={() => setSelectedRow(null)} className="p-1 rounded-lg hover:bg-japhub-gray-light transition-colors">
+                  <X className="w-4 h-4 text-japhub-gray-medium" />
+                </button>
+              </div>
+            </div>
+            <div className="p-5 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                {([
+                  ['Estabelecimento', selectedRow.estab],
+                  ['Usuário', selectedRow.usuario],
+                  ['Pessoa', selectedRow.pessoa],
+                  ['Vendedor', selectedRow.vendedor],
+                  ['Emissão', selectedRow.emissao],
+                  ['Vencimento', selectedRow.vencimento],
+                ] as const).map(([l, v]) => (
+                  <div key={l}>
+                    <p className="text-xs text-japhub-gray-medium uppercase tracking-wider">{l}</p>
+                    <p className="text-sm font-medium text-japhub-black mt-0.5">{v}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center justify-between rounded-lg bg-japhub-gray-light/50 p-3">
+                <div>
+                  <p className="text-xs text-japhub-gray-medium">Dias Vencidos</p>
+                  <p className={clsx('text-lg font-bold tabular-nums', selectedRow.diasVencidos >= 60 ? 'text-error-700' : selectedRow.diasVencidos >= 30 ? 'text-warning-700' : 'text-japhub-black')}>
+                    {selectedRow.diasVencidos > 0 ? `${selectedRow.diasVencidos}d` : '—'}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-japhub-gray-medium">Saldo</p>
+                  <p className="text-lg font-bold tabular-nums text-japhub-black">{selectedRow.saldo > 0 ? formatSaldo(selectedRow.saldo) : '—'}</p>
+                </div>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 px-5 pb-5">
+              <button type="button" onClick={() => setSelectedRow(null)} className="px-4 py-2 text-sm font-medium text-japhub-gray-medium border border-japhub-gray-light rounded-lg hover:bg-japhub-gray-light transition-colors">Fechar</button>
+            </div>
           </div>
         </div>
       )}
