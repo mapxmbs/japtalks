@@ -6,25 +6,90 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Skeleton } from '@/components/ui/Skeleton';
 import type { DashboardActivityItem } from '@/services/inicio.service';
 
-function refTypeLabel(refTipo: string): string {
-  switch (refTipo) {
-    case 'task': return 'tarefa';
-    case 'milestone': return 'marco';
-    case 'project': return 'projeto';
-    case 'member': return 'membro';
-    case 'comment': return 'comentário';
-    default: return 'item';
+const REF_LABELS: Record<string, string> = {
+  task: 'tarefa', milestone: 'marco', project: 'projeto',
+  member: 'membro', comment: 'comentário',
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  NAO_INICIADA: 'Não iniciada', EM_ANDAMENTO: 'Em andamento', EM_REVISAO: 'Em revisão',
+  BLOQUEADA: 'Bloqueada', CONCLUIDA: 'Concluída',
+  BACKLOG_IDEIAS: 'Backlog', ANALISE_MAPEAMENTO_DOR: 'Análise', ARQUITETURA_SOLUCAO: 'Arquitetura',
+  DESIGN_UX_PROTOTIPACAO: 'Design/UX', PLANEJAMENTO_TECNICO: 'Planejamento',
+  DESENVOLVIMENTO: 'Desenvolvimento', AUTOMACOES_INTEGRACOES: 'Automações', CODE_REVIEW: 'Code Review',
+  TESTES: 'Testes', DEPLOY: 'Deploy', MONITORAMENTO_MELHORIAS: 'Monitoramento',
+  CONCLUIDO: 'Concluído', PAUSADO: 'Pausado', CANCELADO: 'Cancelado',
+  NO_TRILHO: 'No trilho', ATENCAO: 'Atenção', EM_RISCO: 'Em risco',
+};
+
+function friendlyValue(key: string, val: unknown): string {
+  if (typeof val === 'string' && STATUS_LABELS[val]) return STATUS_LABELS[val];
+  if (val instanceof Date || (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val))) {
+    return new Date(val as string).toLocaleDateString('pt-BR');
   }
+  return String(val ?? '');
 }
 
-function actionDescription(item: DashboardActivityItem): string {
+const FIELD_LABELS: Record<string, string> = {
+  status: 'status', saude: 'saúde', prioridade: 'prioridade', nome: 'nome',
+  titulo: 'título', responsavelId: 'responsável', prazo: 'prazo',
+  dataFim: 'data de entrega', dataInicio: 'data de início',
+  dataTerminoPlanejada: 'prazo planejado', milestoneId: 'marco',
+};
+
+function entityName(item: DashboardActivityItem): string | null {
+  const novo = item.valorNovo as Record<string, unknown> | null | undefined;
+  const anterior = item.valorAnterior as Record<string, unknown> | null | undefined;
+  return (novo?.titulo ?? novo?.nome ?? novo?.userName
+    ?? anterior?.titulo ?? anterior?.nome ?? anterior?.userName ?? null) as string | null;
+}
+
+function describeChanges(item: DashboardActivityItem): string | null {
+  const novo = item.valorNovo as Record<string, unknown> | null | undefined;
+  const anterior = item.valorAnterior as Record<string, unknown> | null | undefined;
+  if (!novo || !anterior) return null;
+
+  const changes: string[] = [];
+  for (const key of Object.keys(novo)) {
+    if (key === 'titulo' || key === 'nome' || key === 'userName') continue;
+    const label = FIELD_LABELS[key] ?? key;
+    const oldVal = anterior[key];
+    const newVal = novo[key];
+    if (oldVal != null && newVal != null && oldVal !== newVal) {
+      changes.push(`${label}: ${friendlyValue(key, oldVal)} → ${friendlyValue(key, newVal)}`);
+    } else if (newVal != null && oldVal == null) {
+      changes.push(`${label}: ${friendlyValue(key, newVal)}`);
+    }
+  }
+  return changes.length > 0 ? changes.slice(0, 2).join(', ') : null;
+}
+
+function actionDescription(item: DashboardActivityItem): { text: string; detail: string | null } {
   const acao = item.tipoAcao ?? 'alteração';
-  const ref = refTypeLabel(item.refTipo);
-  const nome = (item.valorNovo as Record<string, unknown>)?.titulo
-    ?? (item.valorNovo as Record<string, unknown>)?.nome
-    ?? (item.valorNovo as Record<string, unknown>)?.userName;
-  if (nome) return `${acao} ${ref} "${nome}"`;
-  return `${acao} em ${ref}`;
+  const ref = REF_LABELS[item.refTipo] ?? 'item';
+  const nome = entityName(item);
+
+  if (acao === 'mudou status') {
+    const anterior = item.valorAnterior as Record<string, unknown> | null | undefined;
+    const novo = item.valorNovo as Record<string, unknown> | null | undefined;
+    const from = anterior?.status ? friendlyValue('status', anterior.status) : null;
+    const to = novo?.status ? friendlyValue('status', novo.status) : null;
+    const base = nome ? `mudou status da ${ref} "${nome}"` : `mudou status de ${ref}`;
+    const detail = from && to ? `${from} → ${to}` : null;
+    return { text: base, detail };
+  }
+
+  if (acao === 'comentou') {
+    return { text: nome ? `comentou na ${ref} "${nome}"` : `comentou em ${ref}`, detail: null };
+  }
+
+  if (acao === 'atualizou') {
+    const base = nome ? `atualizou ${ref} "${nome}"` : `atualizou ${ref}`;
+    return { text: base, detail: describeChanges(item) };
+  }
+
+  const base = nome ? `${acao} ${ref} "${nome}"` : `${acao} em ${ref}`;
+  return { text: base, detail: null };
 }
 
 function getGroupLabel(dateStr: string): string {
@@ -94,12 +159,22 @@ export function AtividadeRecenteSection({ items, loading, maxItems = 6 }: Ativid
                   <div className="flex items-start gap-3 rounded-3xl bg-white/95 backdrop-blur-sm border border-zinc-200/80 p-3.5 shadow-dashboard-card">
                     <Avatar size="sm" className="bg-zinc-200 text-zinc-700 flex-shrink-0" initials={item.autor?.name?.slice(0, 2).toUpperCase() ?? '?'} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm">
-                        <span className="font-semibold text-zinc-900">{item.autor?.name ?? 'Usuário'}</span>
-                        {' '}
-                        <span className="text-zinc-600">{actionDescription(item)}</span>
-                      </p>
-                      <p className="text-xs text-zinc-500 mt-0.5">
+                      {(() => {
+                        const desc = actionDescription(item);
+                        return (
+                          <>
+                            <p className="text-sm">
+                              <span className="font-semibold text-zinc-900">{item.autor?.name ?? 'Usuário'}</span>
+                              {' '}
+                              <span className="text-zinc-600">{desc.text}</span>
+                            </p>
+                            {desc.detail && (
+                              <p className="text-xs text-zinc-500 mt-0.5 truncate">{desc.detail}</p>
+                            )}
+                          </>
+                        );
+                      })()}
+                      <p className="text-xs text-zinc-400 mt-0.5">
                         {formatDistanceToNow(new Date(item.criadoEm), { addSuffix: true, locale: ptBR })}
                       </p>
                     </div>
