@@ -251,7 +251,7 @@ router.patch('/:id/status', async (req: AuthRequest, res: Response) => {
       tipoAcao: 'mudou status',
       refTipo: 'task',
       refId: id,
-      projetoId: previousTask?.projetoId ?? task.projeto?.id,
+      projetoId: previousTask?.projetoId ?? task.projeto?.id ?? null,
       valorAnterior: previousTask ? { status: previousTask.status } : null,
       valorNovo: { status, titulo: previousTask?.titulo },
     });

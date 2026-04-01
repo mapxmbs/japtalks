@@ -111,7 +111,7 @@ router.post('/:id/reopen', async (req: AuthRequest, res: Response) => {
       tipoAcao: 'reabriu',
       refTipo: 'milestone',
       refId: id,
-      projetoId: milestone?.projetoId,
+      projetoId: milestone?.projetoId ?? null,
       valorAnterior: milestone ? { status: milestone.status } : null,
       valorNovo: { status: 'EM_ANDAMENTO', nome: milestone?.nome },
     });
