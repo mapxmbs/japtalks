@@ -346,28 +346,29 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
     clients.length > 0 ? (
       <div className={clsx(jappaySurfaceCard, 'overflow-hidden')}>
         <div className="flex flex-col gap-3 border-b border-japhub-gray-medium/10 bg-japhub-gray-light/35 px-3 py-3 sm:px-4">
-          {/* Barra superior (padrão hub): abas à esquerda | Filtros + lupa à direita */}
-          <div className={clsx('flex min-h-10 w-full min-w-0 flex-wrap items-center', DesignTokens.spacing.gapSmall)}>
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1 rounded-lg border border-japhub-gray-medium/12 bg-white/60 p-0.5">
-              {TAB_FILTERS.map(({ id, label }) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    setTab(id);
-                    setPage(0);
-                  }}
-                  className={tab === id ? pillActive : pillInactive}
-                >
-                  {label}
-                </button>
-              ))}
+          {/* Uma única linha: abas (scroll se precisar) | Filtros + lupa — sem wrap para não cair para baixo */}
+          <div className="flex min-h-10 w-full min-w-0 flex-nowrap items-center gap-2">
+            <div className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:thin]">
+              <div className="flex w-max min-w-0 max-w-full flex-nowrap items-center gap-1 rounded-lg border border-japhub-gray-medium/12 bg-white/60 p-0.5">
+                {TAB_FILTERS.map(({ id, label }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setTab(id);
+                      setPage(0);
+                    }}
+                    className={clsx(tab === id ? pillActive : pillInactive, 'shrink-0 whitespace-nowrap')}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
             <div
               className={clsx(
-                'flex min-h-10 shrink-0 items-center',
-                DesignTokens.spacing.gapSmall,
-                'w-full justify-end border-t border-zinc-200/90 pt-2 sm:w-auto sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0'
+                'flex min-h-10 shrink-0 items-center border-l border-zinc-200/90 pl-2 sm:pl-3',
+                DesignTokens.spacing.gapSmall
               )}
             >
               <button
