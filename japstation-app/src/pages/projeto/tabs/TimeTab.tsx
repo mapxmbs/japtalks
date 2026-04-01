@@ -49,7 +49,7 @@ const STYLES = {
 
 interface MemberWithTasks extends JapProjectMember {
   activeTasks?: number;
-  atribuicao?: string;
+  atribuicao?: string | null;
 }
 
 interface TimeTabProps {
