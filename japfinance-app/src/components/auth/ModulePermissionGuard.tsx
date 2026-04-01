@@ -3,7 +3,8 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useModulePermissions } from '../../contexts/ModulePermissionContext';
 import { LoadingView } from '../ui/LoadingView';
 import axios from 'axios';
-import { getToken, getUser, APP_CONFIG } from '@japhub/shared';
+import { getToken, getUser } from '@japhub/shared';
+import { viteApiOriginForAxios } from '../../utils/viteApiOriginForAxios';
 
 interface ModulePermissionGuardProps {
   children: ReactNode;
@@ -61,15 +62,11 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
             throw new Error('Token não encontrado');
           }
 
-          let baseURL = import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL;
-          // Normalizar baseURL: remover /api do final se existir, pois as rotas já começam com /api/
-          if (baseURL && baseURL.endsWith('/api')) {
-            baseURL = baseURL.slice(0, -4);
-          }
+          const baseURL = viteApiOriginForAxios();
           const response = await axios.get(
             `/api/module-permissions/check/japfinance`,
             {
-              baseURL,
+              ...(baseURL && { baseURL }),
               headers: { Authorization: `Bearer ${token}` },
             }
           );
@@ -119,15 +116,11 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
             throw new Error('Token não encontrado');
           }
 
-          let baseURL = import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL;
-          // Normalizar baseURL: remover /api do final se existir, pois as rotas já começam com /api/
-          if (baseURL && baseURL.endsWith('/api')) {
-            baseURL = baseURL.slice(0, -4);
-          }
+          const baseURL = viteApiOriginForAxios();
           const response = await axios.get(
             `/api/module-permissions/check/jappay`,
             {
-              baseURL,
+              ...(baseURL && { baseURL }),
               headers: { Authorization: `Bearer ${token}` },
             }
           );
@@ -206,14 +199,11 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
             throw new Error('Token não encontrado');
           }
 
-          let baseURL = import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL;
-          if (baseURL && baseURL.endsWith('/api')) {
-            baseURL = baseURL.slice(0, -4);
-          }
+          const baseURL = viteApiOriginForAxios();
           const response = await axios.get(
             `/api/module-permissions/check/japreceive`,
             {
-              baseURL,
+              ...(baseURL && { baseURL }),
               headers: { Authorization: `Bearer ${token}` },
             }
           );

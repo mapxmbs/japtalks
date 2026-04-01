@@ -8,7 +8,7 @@ const DEFAULT_BASE = 'https://api-v3.cob.cloud';
 
 /** Em desenvolvimento: `SOLUTE_DEV_MOCK=true` ativa clientes e páginas fictícias sem tokens CobCloud. */
 function isSoluteDevMock(): boolean {
-  return process.env.NODE_ENV === 'development' && process.env['SOLUTE_DEV_MOCK'] === 'true';
+  return process.env['NODE_ENV'] === 'development' && process.env['SOLUTE_DEV_MOCK'] === 'true';
 }
 
 export type SoluteClientKey = 'japura' | 'msm';
