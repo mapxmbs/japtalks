@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useImperativeHandle, forwardRef, type Ref } from 'react';
 import {
   Filter,
   Download,
@@ -34,6 +34,10 @@ interface RelatorioPanelProps {
   variant?: 'admin' | 'user';
   /** Variante user: oculta seta ao lado do título (voltar pelo link superior). */
   hideInlineBack?: boolean;
+  /** Quando true, não renderiza scaffold próprio (pai fornece toolbar). */
+  embedded?: boolean;
+  /** Busca controlada pelo pai (modo embedded). */
+  parentSearch?: string;
 }
 
 // ---- Tipos e dados para a variante USER (Relatórios do usuário/cobrador) ----
@@ -120,7 +124,19 @@ function formatSaldo(value: number): string {
 
 const EMPTY_HISTORICO_USER: RelatorioUser[] = [];
 
-export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = false }: RelatorioPanelProps) {
+export interface RelatorioRef {
+  viewMode: 'table' | 'chart';
+  setViewMode: (m: 'table' | 'chart') => void;
+  showFilters: boolean;
+  toggleFilters: () => void;
+  activeFiltersCount: number;
+  handleExport: () => void;
+}
+
+export const RelatorioPanel = forwardRef(function RelatorioPanel(
+  { onBack, variant = 'admin', hideInlineBack = false, embedded = false, parentSearch }: RelatorioPanelProps,
+  ref: Ref<RelatorioRef>,
+) {
   const [viewMode, setViewMode] = useState<'table' | 'chart'>('table');
   const [showFilters, setShowFilters] = useState(false);
   const [periodo, setPeriodo] = useState('2024');
@@ -142,9 +158,11 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
   const [reportData] = useState<ReportRow[]>(EMPTY_REPORT_DATA);
   const [search, setSearch] = useState('');
 
+  const effectiveSearch = embedded ? (parentSearch ?? '') : search;
+
   const filteredReportData = useMemo(() => {
-    if (!search.trim()) return reportData;
-    const term = search.toLowerCase();
+    if (!effectiveSearch.trim()) return reportData;
+    const term = effectiveSearch.toLowerCase();
     return reportData.filter(
       (row) =>
         row.cliente.toLowerCase().includes(term) ||
@@ -154,7 +172,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
         row.nDocumento.toLowerCase().includes(term) ||
         row.situacao.toLowerCase().includes(term)
     );
-  }, [reportData, search]);
+  }, [reportData, effectiveSearch]);
 
   const pendentes = filteredReportData.filter((r) => r.situacao === 'Pendente').length;
   const vencidos = filteredReportData.filter((r) => r.situacao === 'Vencido').length;
@@ -176,6 +194,17 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
     a.click();
     URL.revokeObjectURL(url);
   };
+
+  const activeFiltersCount = [periodo !== '2024', cliente !== 'Todos', filial !== 'Todos', empresa !== 'Todos'].filter(Boolean).length;
+
+  useImperativeHandle(ref, () => ({
+    viewMode,
+    setViewMode,
+    showFilters,
+    toggleFilters: () => setShowFilters((p) => !p),
+    activeFiltersCount,
+    handleExport,
+  }), [viewMode, showFilters, activeFiltersCount]);
 
   const handleGerarRelatorioUser = () => {
     let periodoStr = '';
@@ -553,7 +582,6 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
     });
   }, [filteredReportData, sortKey, sortDir]);
 
-  const activeFiltersCount = [periodo !== '2024', cliente !== 'Todos', filial !== 'Todos', empresa !== 'Todos'].filter(Boolean).length;
   const pillBtn = clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive);
 
   const SortTh = ({ label, field, align }: { label: string; field: keyof ReportRow; align?: string }) => (
@@ -570,80 +598,51 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
 
   const INPUT_CLS = 'h-9 rounded-lg border border-japhub-gray-medium/20 bg-white px-3 text-sm text-japhub-black focus-visible:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15';
 
-  const adminViewOptions = [
-    { id: 'table' as const, label: 'Tabela', icon: Table },
-    { id: 'chart' as const, label: 'Gráfico', icon: BarChart3 },
-  ];
+  // ---- Conteúdo principal (KPIs + tabela/gráfico + filtros) ----
+  const filtersPanel = showFilters ? (
+    <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4 mb-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-0.5">
+          <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Período</label>
+          <select value={periodo} onChange={(e) => setPeriodo(e.target.value)} className={INPUT_CLS}>
+            <option>2024</option><option>2025</option><option>2026</option>
+          </select>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Cliente</label>
+          <select value={cliente} onChange={(e) => setCliente(e.target.value)} className={INPUT_CLS}>
+            <option>Todos</option><option>Bemol Comércio</option><option>Magazine Luiza</option><option>Carrefour</option>
+          </select>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Filial</label>
+          <select value={filial} onChange={(e) => setFilial(e.target.value)} className={INPUT_CLS}>
+            <option>Todos</option><option>Matriz</option><option>Loja 01</option><option>Filial 03</option><option>CD Central</option>
+          </select>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Empresa</label>
+          <select value={empresa} onChange={(e) => setEmpresa(e.target.value)} className={INPUT_CLS}>
+            <option>Todos</option><option>MSM</option><option>JAPURA</option>
+          </select>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Agrupar por</label>
+          <select value={agruparPor} onChange={(e) => setAgruparPor(e.target.value)} className={INPUT_CLS}>
+            <option value="Usuario">Usuário</option><option value="Cliente">Cliente</option><option value="Estab">Estab</option>
+          </select>
+        </div>
+        <button type="button" onClick={() => { setPeriodo('2024'); setCliente('Todos'); setFilial('Todos'); setEmpresa('Todos'); }} className="h-9 px-3 text-xs font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors">
+          Limpar
+        </button>
+      </div>
+    </div>
+  ) : null;
 
-  return (
-    <JappayPageScaffold
-      toolbar={
-        <PageToolbar
-          searchPlaceholder="Buscar por cliente, vendedor..."
-          searchValue={search}
-          onSearchChange={setSearch}
-          views={adminViewOptions}
-          activeView={viewMode}
-          onViewChange={(id) => setViewMode(id as 'table' | 'chart')}
-          rightActions={
-            <div className="flex items-center gap-1.5">
-              <button type="button" onClick={() => setShowFilters(!showFilters)} className={pillBtn}>
-                <Filter className={jappayToolbarIconClass} strokeWidth={2} />
-                <span className="hidden sm:inline">Filtros</span>
-                {activeFiltersCount > 0 && (
-                  <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-japhub-gray-dark text-white text-[10px] font-bold px-1">{activeFiltersCount}</span>
-                )}
-              </button>
-              <button type="button" onClick={handleExport} className={pillBtn} title="Exportar CSV">
-                <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
-                <span className="hidden sm:inline">Exportar</span>
-              </button>
-            </div>
-          }
-        />
-      }
-      filters={
-        showFilters ? (
-          <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4">
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="flex flex-col gap-0.5">
-                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Período</label>
-                <select value={periodo} onChange={(e) => setPeriodo(e.target.value)} className={INPUT_CLS}>
-                  <option>2024</option><option>2025</option><option>2026</option>
-                </select>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Cliente</label>
-                <select value={cliente} onChange={(e) => setCliente(e.target.value)} className={INPUT_CLS}>
-                  <option>Todos</option><option>Bemol Comércio</option><option>Magazine Luiza</option><option>Carrefour</option>
-                </select>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Filial</label>
-                <select value={filial} onChange={(e) => setFilial(e.target.value)} className={INPUT_CLS}>
-                  <option>Todos</option><option>Matriz</option><option>Loja 01</option><option>Filial 03</option><option>CD Central</option>
-                </select>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Empresa</label>
-                <select value={empresa} onChange={(e) => setEmpresa(e.target.value)} className={INPUT_CLS}>
-                  <option>Todos</option><option>MSM</option><option>JAPURA</option>
-                </select>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Agrupar por</label>
-                <select value={agruparPor} onChange={(e) => setAgruparPor(e.target.value)} className={INPUT_CLS}>
-                  <option value="Usuario">Usuário</option><option value="Cliente">Cliente</option><option value="Estab">Estab</option>
-                </select>
-              </div>
-              <button type="button" onClick={() => { setPeriodo('2024'); setCliente('Todos'); setFilial('Todos'); setEmpresa('Todos'); }} className="h-9 px-3 text-xs font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors">
-                Limpar
-              </button>
-            </div>
-          </div>
-        ) : undefined
-      }
-    >
+  const adminContent = (
+    <>
+      {filtersPanel}
+
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3.5 flex items-center gap-3">
@@ -769,6 +768,47 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
           </div>
         </div>
       )}
+    </>
+  );
+
+  if (embedded) {
+    return adminContent;
+  }
+
+  const adminViewOptions = [
+    { id: 'table' as const, label: 'Tabela', icon: Table },
+    { id: 'chart' as const, label: 'Gráfico', icon: BarChart3 },
+  ];
+
+  return (
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          searchPlaceholder="Buscar por cliente, vendedor..."
+          searchValue={search}
+          onSearchChange={setSearch}
+          views={adminViewOptions}
+          activeView={viewMode}
+          onViewChange={(id) => setViewMode(id as 'table' | 'chart')}
+          rightActions={
+            <div className="flex items-center gap-1.5">
+              <button type="button" onClick={() => setShowFilters(!showFilters)} className={pillBtn}>
+                <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+                <span className="hidden sm:inline">Filtros</span>
+                {activeFiltersCount > 0 && (
+                  <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-japhub-gray-dark text-white text-[10px] font-bold px-1">{activeFiltersCount}</span>
+                )}
+              </button>
+              <button type="button" onClick={handleExport} className={pillBtn} title="Exportar CSV">
+                <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
+                <span className="hidden sm:inline">Exportar</span>
+              </button>
+            </div>
+          }
+        />
+      }
+    >
+      {adminContent}
     </JappayPageScaffold>
   );
-}
+});

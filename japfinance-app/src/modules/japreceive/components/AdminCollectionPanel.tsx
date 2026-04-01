@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Users,
@@ -18,6 +18,10 @@ import {
   ArrowUp,
   ArrowDown,
   Eye,
+  Filter,
+  FileSpreadsheet,
+  Table,
+  BarChart3,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
@@ -27,7 +31,7 @@ import { jappayToolbarIconClass } from '../../jappay/jappayUi';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import { AdminCollectionDashboard } from './AdminCollectionDashboard';
 import { CollaboratorsPanel } from './CollaboratorsPanel';
-import { RelatorioPanel } from './RelatorioPanel';
+import { RelatorioPanel, type RelatorioRef } from './RelatorioPanel';
 import { NoticeBoard } from './NoticeBoard';
 import { CollectionRulerPanel } from './CollectionRulerPanel';
 import { SoluteCobCloudPanel } from './SoluteCobCloudPanel';
@@ -326,6 +330,8 @@ export function AdminCollectionPanel() {
 
   const activeTab: AdminTabId = (collectionView as AdminTabId) || 'cobradores';
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const relatorioRef = useRef<RelatorioRef>(null);
+  const [/* relTick */, setRelTick] = useState(0);
   const [listSortKey, setListSortKey] = useState<'name' | 'collected' | 'meta' | 'pct' | 'ligacoes' | null>(null);
   const [listSortDir, setListSortDir] = useState<'asc' | 'desc'>('asc');
 
@@ -377,6 +383,13 @@ export function AdminCollectionPanel() {
     }
   }, [clearAdminSubview, openAdminSubview]);
 
+  useEffect(() => {
+    if (activeTab === 'admin-relatorios') {
+      const t = setTimeout(() => setRelTick(n => n + 1), 0);
+      return () => clearTimeout(t);
+    }
+  }, [activeTab]);
+
   const fmtCurrency = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const summary = useMemo(() => {
@@ -400,6 +413,8 @@ export function AdminCollectionPanel() {
   , [collectors]);
 
   const pillBtn = clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive);
+
+  const rRef = relatorioRef.current;
 
   const toolbarActions = activeTab === 'cobradores' ? (
     <div className="flex items-center gap-1.5">
@@ -432,6 +447,28 @@ export function AdminCollectionPanel() {
       >
         <User className={jappayToolbarIconClass} strokeWidth={2} />
         <span className="hidden sm:inline">EPU</span>
+      </button>
+    </div>
+  ) : activeTab === 'admin-relatorios' && rRef ? (
+    <div className="flex items-center gap-1.5">
+      <div className="flex items-center rounded-lg border border-japhub-gray-medium/15 overflow-hidden">
+        <button type="button" onClick={() => { rRef.setViewMode('table'); setRelTick(n => n + 1); }} className={clsx('h-8 w-8 inline-flex items-center justify-center transition-colors', rRef.viewMode === 'table' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Tabela">
+          <Table className="w-3.5 h-3.5" strokeWidth={2} />
+        </button>
+        <button type="button" onClick={() => { rRef.setViewMode('chart'); setRelTick(n => n + 1); }} className={clsx('h-8 w-8 inline-flex items-center justify-center transition-colors', rRef.viewMode === 'chart' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Gráfico">
+          <BarChart3 className="w-3.5 h-3.5" strokeWidth={2} />
+        </button>
+      </div>
+      <button type="button" onClick={() => { rRef.toggleFilters(); setRelTick(n => n + 1); }} className={pillBtn}>
+        <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+        <span className="hidden sm:inline">Filtros</span>
+        {rRef.activeFiltersCount > 0 && (
+          <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-japhub-gray-dark text-white text-[10px] font-bold px-1">{rRef.activeFiltersCount}</span>
+        )}
+      </button>
+      <button type="button" onClick={() => rRef.handleExport()} className={pillBtn} title="Exportar CSV">
+        <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
+        <span className="hidden sm:inline">Exportar</span>
       </button>
     </div>
   ) : undefined;
@@ -723,7 +760,13 @@ export function AdminCollectionPanel() {
       )}
 
       {activeTab === 'admin-relatorios' && (
-        <RelatorioPanel onBack={() => handleTabChange('cobradores')} hideInlineBack />
+        <RelatorioPanel
+          ref={relatorioRef}
+          onBack={() => handleTabChange('cobradores')}
+          hideInlineBack
+          embedded
+          parentSearch={search}
+        />
       )}
 
       {activeTab === 'admin-colaboradores' && (
