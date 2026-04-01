@@ -144,7 +144,29 @@ export const useAuthGuard = (): AuthGuardState => {
           requestTimeoutId = null;
         }
 
-        const hasPermission = Boolean(data?.data?.[PERMISSION_KEY]);
+        // 1) Flag em app_access (hub). 2) Admin no perfil local. 3) Qualquer módulo financeiro em module_permissions
+        // (evita bloqueio quando só existem permissões de módulo sem linha japfinance em app_access).
+        let hasPermission =
+          Boolean(data?.data?.[PERMISSION_KEY]) || String(user?.role || '').toLowerCase() === 'admin';
+
+        if (!hasPermission) {
+          const authHeader = { Authorization: `Bearer ${currentToken}` };
+          const modules = ['japfinance', 'jappay', 'japreceive'] as const;
+          for (const mod of modules) {
+            try {
+              const { data: checkData } = await axios.get(
+                apiUrl.build(`/module-permissions/check/${mod}`),
+                { headers: authHeader, timeout: 8000 },
+              );
+              if (checkData?.data?.canAccess === true) {
+                hasPermission = true;
+                break;
+              }
+            } catch {
+              /* tenta próximo módulo */
+            }
+          }
+        }
 
         if (!hasPermission) {
           setState({
