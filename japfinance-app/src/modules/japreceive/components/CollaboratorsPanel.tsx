@@ -51,19 +51,22 @@ interface CollaboratorsPanelProps {
   onBack?: () => void;
   embedded?: boolean;
   parentSearch?: string;
+  parentViewMode?: 'grid' | 'list';
 }
 
 const INPUT_CLS = 'h-9 w-full rounded-lg border border-japhub-gray-medium/20 bg-white px-3 text-sm text-japhub-black focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15';
 
 export const CollaboratorsPanel = forwardRef(function CollaboratorsPanel(
-  { onBack, embedded = false, parentSearch }: CollaboratorsPanelProps,
+  { onBack, embedded = false, parentSearch, parentViewMode }: CollaboratorsPanelProps,
   ref: Ref<CollaboratorsRef>,
 ) {
   const [collaborators, setCollaborators] = useState<CollaboratorDetailData[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCollaborator, setSelectedCollaborator] = useState<CollaboratorDetailData | null>(null);
   const [search, setSearch] = useState('');
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [internalViewMode, setInternalViewMode] = useState<'grid' | 'list'>('grid');
+  const viewMode = embedded && parentViewMode ? parentViewMode : internalViewMode;
+  const setViewMode = setInternalViewMode;
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);

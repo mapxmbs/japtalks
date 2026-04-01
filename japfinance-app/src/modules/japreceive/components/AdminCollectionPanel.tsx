@@ -336,6 +336,7 @@ export function AdminCollectionPanel() {
   const activeTab: AdminTabId = (collectionView as AdminTabId) || 'cobradores';
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [relViewMode, setRelViewMode] = useState<'table' | 'chart'>('table');
+  const [collabViewMode, setCollabViewMode] = useState<'grid' | 'list'>('grid');
   const relatorioRef = useRef<RelatorioRef>(null);
   const collabRef = useRef<CollaboratorsRef>(null);
   const noticeBoardRef = useRef<NoticeBoardRef>(null);
@@ -458,13 +459,13 @@ export function AdminCollectionPanel() {
         <span className="hidden sm:inline">EPU</span>
       </button>
     </div>
-  ) : activeTab === 'admin-colaboradores' && cRef ? (
+  ) : activeTab === 'admin-colaboradores' ? (
     <div className="flex items-center gap-1.5">
       <div className="flex items-center rounded-lg border border-japhub-gray-medium/15 overflow-hidden">
-        <button type="button" onClick={() => { cRef.setViewMode('grid'); setRelTick(n => n + 1); }} className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', cRef.viewMode === 'grid' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Grid"><LayoutGrid className="w-4 h-4" strokeWidth={2} /></button>
-        <button type="button" onClick={() => { cRef.setViewMode('list'); setRelTick(n => n + 1); }} className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', cRef.viewMode === 'list' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Lista"><List className="w-4 h-4" strokeWidth={2} /></button>
+        <button type="button" onClick={() => setCollabViewMode('grid')} className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', collabViewMode === 'grid' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Grid"><LayoutGrid className="w-4 h-4" strokeWidth={2} /></button>
+        <button type="button" onClick={() => setCollabViewMode('list')} className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', collabViewMode === 'list' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Lista"><List className="w-4 h-4" strokeWidth={2} /></button>
       </div>
-      <button type="button" onClick={() => { cRef.openAdd(); setRelTick(n => n + 1); }} className={pillBtn}>
+      <button type="button" onClick={() => cRef?.openAdd()} className={pillBtn}>
         <UserPlus className={jappayToolbarIconClass} strokeWidth={2} />
         <span className="hidden sm:inline">Adicionar</span>
       </button>
@@ -799,7 +800,7 @@ export function AdminCollectionPanel() {
 
       {activeTab === 'admin-colaboradores' && (
         <div className="pb-6">
-          <CollaboratorsPanel ref={collabRef} embedded parentSearch={search} />
+          <CollaboratorsPanel ref={collabRef} embedded parentSearch={search} parentViewMode={collabViewMode} />
         </div>
       )}
 
