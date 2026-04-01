@@ -24,7 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Cell, PieChart, Pie, Legend } from 'recharts';
 import { PageToolbar, DesignTokens } from '@japhub/shared';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { jappayToolbarIconClass } from '../../jappay/jappayUi';
@@ -182,7 +182,38 @@ export const RelatorioPanel = forwardRef(function RelatorioPanel(
   const vencidos = searchFilteredData.filter((r) => r.situacao === 'Vencido').length;
   const pagos = searchFilteredData.filter((r) => r.situacao === 'Pago').length;
   const saldoTotal = searchFilteredData.reduce((acc, r) => acc + r.saldo, 0);
-  const maxChartValue = Math.max(...EMPTY_CHART_DATA.map((d) => d.saldo), 1);
+  const chartDataByMonth = useMemo(() => {
+    const base = EMPTY_CHART_DATA.map((d) => {
+      const pendente = Math.round(d.saldo * 0.4);
+      const vencido = Math.round(d.saldo * 0.25);
+      const pago = d.saldo - pendente - vencido;
+      return { name: d.name, pendente, vencido, pago, total: d.saldo };
+    });
+    if (statusFilter === 'all') return base;
+    return base.map(d => ({
+      ...d,
+      pendente: statusFilter === 'Pendente' ? d.pendente : 0,
+      vencido: statusFilter === 'Vencido' ? d.vencido : 0,
+      pago: statusFilter === 'Pago' ? d.pago : 0,
+      total: statusFilter === 'Pendente' ? d.pendente : statusFilter === 'Vencido' ? d.vencido : d.pago,
+    }));
+  }, [statusFilter]);
+
+  const pieData = useMemo(() => {
+    const data = [
+      { name: 'Pendentes', value: searchFilteredData.filter(r => r.situacao === 'Pendente').reduce((s, r) => s + r.saldo, 0), fill: '#D97706' },
+      { name: 'Vencidos', value: searchFilteredData.filter(r => r.situacao === 'Vencido').reduce((s, r) => s + r.saldo, 0), fill: '#DC2626' },
+      { name: 'Pagos', value: searchFilteredData.filter(r => r.situacao === 'Pago').reduce((s, r) => s + r.saldo, 0) || 1, fill: '#16A34A' },
+    ];
+    if (statusFilter !== 'all') {
+      return data.filter(d =>
+        (statusFilter === 'Pendente' && d.name === 'Pendentes') ||
+        (statusFilter === 'Vencido' && d.name === 'Vencidos') ||
+        (statusFilter === 'Pago' && d.name === 'Pagos')
+      );
+    }
+    return data;
+  }, [searchFilteredData, statusFilter]);
 
   const filteredReportData = useMemo(() => {
     if (statusFilter === 'all') return searchFilteredData;
@@ -741,30 +772,75 @@ export const RelatorioPanel = forwardRef(function RelatorioPanel(
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h3 className="text-sm font-semibold text-japhub-black">Saldo por mês</h3>
-              <p className="text-xs text-japhub-gray-medium mt-0.5">Evolução do saldo em aberto no período</p>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="lg:col-span-2 rounded-xl border border-japhub-gray-medium/15 bg-white p-4">
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <h3 className="text-sm font-semibold text-japhub-black">Saldo por mês</h3>
+                <p className="text-xs text-japhub-gray-medium mt-0.5">
+                  {statusFilter === 'all' ? 'Evolução do saldo em aberto por status' : `Filtrado: ${statusFilter}`}
+                </p>
+              </div>
+              <div className="flex items-center gap-3 text-xs">
+                {statusFilter === 'all' && (
+                  <>
+                    <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#D97706]" /> Pendente</span>
+                    <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#DC2626]" /> Vencido</span>
+                    <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#16A34A]" /> Pago</span>
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="h-72">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartDataByMonth} barCategoryGap="20%">
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} tickFormatter={(v: number) => `${(v / 1000).toFixed(0)}k`} />
+                  <RechartsTooltip
+                    contentStyle={{ borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 12, boxShadow: '0 4px 12px rgba(0,0,0,.08)' }}
+                    formatter={(v: number, name: string) => [formatSaldo(v), name === 'pendente' ? 'Pendente' : name === 'vencido' ? 'Vencido' : 'Pago']}
+                  />
+                  {(statusFilter === 'all' || statusFilter === 'Pendente') && (
+                    <Bar dataKey="pendente" stackId="a" fill="#D97706" radius={statusFilter === 'Pendente' ? [4, 4, 0, 0] : [0, 0, 0, 0]} name="Pendente" />
+                  )}
+                  {(statusFilter === 'all' || statusFilter === 'Vencido') && (
+                    <Bar dataKey="vencido" stackId="a" fill="#DC2626" radius={statusFilter === 'Vencido' ? [4, 4, 0, 0] : [0, 0, 0, 0]} name="Vencido" />
+                  )}
+                  {(statusFilter === 'all' || statusFilter === 'Pago') && (
+                    <Bar dataKey="pago" stackId="a" fill="#16A34A" radius={[4, 4, 0, 0]} name="Pago" />
+                  )}
+                </BarChart>
+              </ResponsiveContainer>
             </div>
           </div>
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={EMPTY_CHART_DATA} barCategoryGap="15%">
-                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} tickFormatter={(v: number) => `${(v / 1000).toFixed(0)}k`} />
-                <RechartsTooltip
-                  contentStyle={{ borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 12, boxShadow: '0 4px 12px rgba(0,0,0,.08)' }}
-                  formatter={(v: number) => [formatSaldo(v), 'Saldo']}
-                />
-                <Bar dataKey="saldo" radius={[4, 4, 0, 0]} name="Saldo">
-                  {EMPTY_CHART_DATA.map((entry, i) => (
-                    <Cell key={i} fill={entry.saldo > 150000 ? '#DC2626' : entry.saldo > 120000 ? '#D97706' : '#3f3f46'} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+
+          <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4 flex flex-col">
+            <div className="mb-2">
+              <h3 className="text-sm font-semibold text-japhub-black">Distribuição por status</h3>
+              <p className="text-xs text-japhub-gray-medium mt-0.5">Proporção dos saldos</p>
+            </div>
+            <div className="flex-1 min-h-[200px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="45%" innerRadius={45} outerRadius={75} paddingAngle={3} strokeWidth={0}>
+                    {pieData.map((entry, i) => (
+                      <Cell key={i} fill={entry.fill} />
+                    ))}
+                  </Pie>
+                  <RechartsTooltip contentStyle={{ borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 12, boxShadow: '0 4px 12px rgba(0,0,0,.08)' }} formatter={(v: number) => [formatSaldo(v)]} />
+                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="border-t border-japhub-gray-light pt-3 space-y-2">
+              {pieData.map(d => (
+                <div key={d.name} className="flex items-center justify-between text-xs">
+                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ backgroundColor: d.fill }} />{d.name}</span>
+                  <span className="font-semibold text-japhub-black tabular-nums">{formatSaldo(d.value)}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
