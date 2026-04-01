@@ -65,6 +65,29 @@ const PREFIX = (() => {
   return '/api/japreceive';
 })();
 
+/** Constrói URLSearchParams filtrando valores nulos/vazios. */
+function buildSearchParams(params: Record<string, string | number | undefined | null>): URLSearchParams {
+  const sp = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value != null && value !== '') sp.set(key, String(value));
+  }
+  return sp;
+}
+
+/** Helper interno para endpoints Solute (corpo idêntico, só muda o resource). */
+async function fetchSolutePage(
+  resource: string,
+  params: { client: string; page?: number; limit?: number },
+  signal?: AbortSignal
+): Promise<import('./types').SoluteListPage | null> {
+  const sp = buildSearchParams({ client: params.client, page: params.page, limit: params.limit });
+  const { data } = await api.get<{ success: boolean; data?: import('./types').SoluteListPage }>(
+    `${PREFIX}/admin/solute/${resource}?${sp}`,
+    { signal }
+  );
+  return data.success && data.data ? data.data : null;
+}
+
 export const japreceiveApi = {
   /** Configuração do módulo (features, integrações ativas) */
   async getConfig(signal?: AbortSignal): Promise<JapReceiveConfigResponse> {
@@ -124,19 +147,19 @@ export const japreceiveApi = {
     },
     signal?: AbortSignal
   ): Promise<{ items: import('./types').JapReceiveTituloListItem[]; total: number }> {
-    const searchParams = new URLSearchParams();
-    if (params?.page != null) searchParams.set('page', String(params.page));
-    if (params?.pageSize != null) searchParams.set('pageSize', String(params.pageSize));
-    if (params?.status) searchParams.set('status', params.status);
-    if (params?.situacaoCobranca) searchParams.set('situacaoCobranca', params.situacaoCobranca);
-    if (params?.clienteNome) searchParams.set('clienteNome', params.clienteNome);
-    if (params?.vencimentoDe) searchParams.set('vencimentoDe', params.vencimentoDe);
-    if (params?.vencimentoAte) searchParams.set('vencimentoAte', params.vencimentoAte);
-    if (params?.empresa) searchParams.set('empresa', params.empresa);
-    if (params?.estabelecimento) searchParams.set('estabelecimento', params.estabelecimento);
-    if (params?.tipoDocumento) searchParams.set('tipoDocumento', params.tipoDocumento);
-    if (params?.tipoDocumentoCodigo) searchParams.set('tipoDocumentoCodigo', params.tipoDocumentoCodigo);
-    const qs = searchParams.toString();
+    const qs = buildSearchParams({
+      page: params?.page,
+      pageSize: params?.pageSize,
+      status: params?.status,
+      situacaoCobranca: params?.situacaoCobranca,
+      clienteNome: params?.clienteNome,
+      vencimentoDe: params?.vencimentoDe,
+      vencimentoAte: params?.vencimentoAte,
+      empresa: params?.empresa,
+      estabelecimento: params?.estabelecimento,
+      tipoDocumento: params?.tipoDocumento,
+      tipoDocumentoCodigo: params?.tipoDocumentoCodigo,
+    }).toString();
     const res = await api.get<{ success: boolean; data?: import('./types').JapReceiveTituloListItem[]; total?: number }>(
       `${PREFIX}/titulos${qs ? `?${qs}` : ''}`,
       { signal }
@@ -198,10 +221,10 @@ export const japreceiveApi = {
     params?: { cobradorId?: string; fonte?: 'todos' | 'goto' | 'interno' },
     signal?: AbortSignal
   ): Promise<import('./types').JapReceiveHistoricoItem[]> {
-    const searchParams = new URLSearchParams();
-    if (params?.cobradorId) searchParams.set('cobradorId', params.cobradorId);
-    if (params?.fonte) searchParams.set('fonte', params.fonte);
-    const qs = searchParams.toString();
+    const qs = buildSearchParams({
+      cobradorId: params?.cobradorId,
+      fonte: params?.fonte,
+    }).toString();
     const res = await api.get<{ success?: boolean; data?: import('./types').JapReceiveHistoricoItem[] }>(
       `${PREFIX}/historicos${qs ? `?${qs}` : ''}`,
       { signal, timeout: HISTORICO_TIMEOUT_MS }
@@ -318,65 +341,17 @@ export const japreceiveApi = {
   },
 
   /** Solute: uma página de títulos. */
-  async getSoluteTitulos(
-    params: { client: string; page?: number; limit?: number },
-    signal?: AbortSignal
-  ): Promise<import('./types').SoluteListPage | null> {
-    const sp = new URLSearchParams();
-    sp.set('client', params.client);
-    if (params.page != null) sp.set('page', String(params.page));
-    if (params.limit != null) sp.set('limit', String(params.limit));
-    const { data } = await api.get<{ success: boolean; data?: import('./types').SoluteListPage }>(
-      `${PREFIX}/admin/solute/titulos?${sp}`,
-      { signal }
-    );
-    return data.success && data.data ? data.data : null;
-  },
+  getSoluteTitulos: (params: { client: string; page?: number; limit?: number }, signal?: AbortSignal) =>
+    fetchSolutePage('titulos', params, signal),
 
-  async getSoluteDevedores(
-    params: { client: string; page?: number; limit?: number },
-    signal?: AbortSignal
-  ): Promise<import('./types').SoluteListPage | null> {
-    const sp = new URLSearchParams();
-    sp.set('client', params.client);
-    if (params.page != null) sp.set('page', String(params.page));
-    if (params.limit != null) sp.set('limit', String(params.limit));
-    const { data } = await api.get<{ success: boolean; data?: import('./types').SoluteListPage }>(
-      `${PREFIX}/admin/solute/devedores?${sp}`,
-      { signal }
-    );
-    return data.success && data.data ? data.data : null;
-  },
+  getSoluteDevedores: (params: { client: string; page?: number; limit?: number }, signal?: AbortSignal) =>
+    fetchSolutePage('devedores', params, signal),
 
-  async getSoluteOcorrencias(
-    params: { client: string; page?: number; limit?: number },
-    signal?: AbortSignal
-  ): Promise<import('./types').SoluteListPage | null> {
-    const sp = new URLSearchParams();
-    sp.set('client', params.client);
-    if (params.page != null) sp.set('page', String(params.page));
-    if (params.limit != null) sp.set('limit', String(params.limit));
-    const { data } = await api.get<{ success: boolean; data?: import('./types').SoluteListPage }>(
-      `${PREFIX}/admin/solute/ocorrencias?${sp}`,
-      { signal }
-    );
-    return data.success && data.data ? data.data : null;
-  },
+  getSoluteOcorrencias: (params: { client: string; page?: number; limit?: number }, signal?: AbortSignal) =>
+    fetchSolutePage('ocorrencias', params, signal),
 
-  async getSoluteDevolucoes(
-    params: { client: string; page?: number; limit?: number },
-    signal?: AbortSignal
-  ): Promise<import('./types').SoluteListPage | null> {
-    const sp = new URLSearchParams();
-    sp.set('client', params.client);
-    if (params.page != null) sp.set('page', String(params.page));
-    if (params.limit != null) sp.set('limit', String(params.limit));
-    const { data } = await api.get<{ success: boolean; data?: import('./types').SoluteListPage }>(
-      `${PREFIX}/admin/solute/devolucoes?${sp}`,
-      { signal }
-    );
-    return data.success && data.data ? data.data : null;
-  },
+  getSoluteDevolucoes: (params: { client: string; page?: number; limit?: number }, signal?: AbortSignal) =>
+    fetchSolutePage('devolucoes', params, signal),
 
   async createConciliacao(
     payload: {
@@ -433,17 +408,18 @@ export const japreceiveApi = {
     },
     signal?: AbortSignal
   ): Promise<JapReceiveConciliacaoLancamento[]> {
-    const sp = new URLSearchParams();
-    if (params?.banco) sp.set('banco', params.banco);
-    if (params?.status) sp.set('status', params.status);
-    if (params?.n8nStatus) sp.set('n8nStatus', params.n8nStatus);
-    if (params?.valor != null) sp.set('valor', String(params.valor));
-    if (params?.texto) sp.set('texto', params.texto);
-    if (params?.dataDe) sp.set('dataDe', params.dataDe);
-    if (params?.dataAte) sp.set('dataAte', params.dataAte);
-    if (params?.tipo) sp.set('tipo', params.tipo);
+    const qs = buildSearchParams({
+      banco: params?.banco,
+      status: params?.status,
+      n8nStatus: params?.n8nStatus,
+      valor: params?.valor,
+      texto: params?.texto,
+      dataDe: params?.dataDe,
+      dataAte: params?.dataAte,
+      tipo: params?.tipo,
+    }).toString();
     const { data } = await api.get<{ success: boolean; data?: JapReceiveConciliacaoLancamento[] }>(
-      `${PREFIX}/conciliacao/${encodeURIComponent(id)}/lancamentos${sp.toString() ? `?${sp.toString()}` : ''}`,
+      `${PREFIX}/conciliacao/${encodeURIComponent(id)}/lancamentos${qs ? `?${qs}` : ''}`,
       { signal }
     );
     return data.success && Array.isArray(data.data) ? data.data : [];
@@ -484,12 +460,9 @@ export const japreceiveApi = {
     params: { valor: number; data?: string; bancoAtual?: string },
     signal?: AbortSignal
   ): Promise<Array<{ bancoNomeAba: string; dataBanco: string; historicoBanco: string }>> {
-    const sp = new URLSearchParams();
-    sp.set('valor', String(params.valor));
-    if (params.data) sp.set('data', params.data);
-    if (params.bancoAtual) sp.set('bancoAtual', params.bancoAtual);
+    const sp = buildSearchParams({ valor: params.valor, data: params.data, bancoAtual: params.bancoAtual });
     const { data } = await api.get<{ success: boolean; data?: Array<{ bancoNomeAba: string; dataBanco: string; historicoBanco: string }> }>(
-      `${PREFIX}/conciliacao/${encodeURIComponent(id)}/cross-banco?${sp.toString()}`,
+      `${PREFIX}/conciliacao/${encodeURIComponent(id)}/cross-banco?${sp}`,
       { signal }
     );
     return data.success && Array.isArray(data.data) ? data.data : [];
@@ -531,11 +504,11 @@ export const japreceiveApi = {
     params?: { status?: 'hibernacao' | 'negativado' | 'todos'; clienteNome?: string; doc?: string },
     signal?: AbortSignal
   ): Promise<import('./types').JapReceiveSerasaTituloItem[]> {
-    const searchParams = new URLSearchParams();
-    if (params?.status) searchParams.set('status', params.status);
-    if (params?.clienteNome) searchParams.set('clienteNome', params.clienteNome);
-    if (params?.doc) searchParams.set('doc', params.doc);
-    const qs = searchParams.toString();
+    const qs = buildSearchParams({
+      status: params?.status,
+      clienteNome: params?.clienteNome,
+      doc: params?.doc,
+    }).toString();
     const { data } = await api.get<{ success?: boolean; data?: import('./types').JapReceiveSerasaTituloItem[] }>(
       `${PREFIX}/serasa/titulos${qs ? `?${qs}` : ''}`,
       { signal }
@@ -571,10 +544,7 @@ export const japreceiveApi = {
     codigoProduto?: string,
     signal?: AbortSignal
   ): Promise<import('./types').JapReceiveSerasaResultadoConsulta | null> {
-    const searchParams = new URLSearchParams();
-    if (tipoPessoa) searchParams.set('tipoPessoa', tipoPessoa);
-    if (codigoProduto) searchParams.set('codigoProduto', codigoProduto);
-    const qs = searchParams.toString();
+    const qs = buildSearchParams({ tipoPessoa, codigoProduto }).toString();
     const { data } = await api.get<{ success?: boolean; data?: import('./types').JapReceiveSerasaResultadoConsulta }>(
       `${PREFIX}/serasa/consulta/${encodeURIComponent(documento)}${qs ? `?${qs}` : ''}`,
       { signal }

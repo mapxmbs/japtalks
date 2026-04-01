@@ -332,8 +332,6 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
 
   const [loadingCall, setLoadingCall] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState(false);
-  // (PoC WebRTC removido por enquanto)
-
   const valorAResgatar = cobrancas.reduce((s, c) => s + c.valor, 0);
   const cobrancasRealizadas = historicos.filter((h) => ['Pago', 'Negativado', 'Juridico', 'PAGO', 'CANCELADO', 'RENEGOCIADO'].includes(h.statusCobranca)).length;
   const cobrancasPendentes = cobrancas.length;
@@ -420,8 +418,6 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
       setLoadingCall(false);
     }
   };
-
-  // (PoC WebRTC removido por enquanto)
 
   const handleWhatsApp = async () => {
     if (!gotoEnabled) {

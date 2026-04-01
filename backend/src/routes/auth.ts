@@ -7,6 +7,21 @@ import { logger } from '../utils/logger';
 
 const router = Router();
 
+// Select explícito para não depender de colunas novas do model User
+// que ainda não existem em alguns bancos locais.
+const authUserSelect = {
+  id: true,
+  email: true,
+  passwordHash: true,
+  name: true,
+  role: true,
+  department: true,
+  isActive: true,
+  lastLoginAt: true,
+  createdAt: true,
+  updatedAt: true
+} as const;
+
 // POST /api/auth/login
 router.post('/login', async (req: Request, res: Response) => {
   try {
@@ -21,22 +36,9 @@ router.post('/login', async (req: Request, res: Response) => {
     }
 
     // Buscar usuário (apenas colunas necessárias para login; evita erro se DB não tiver slack_user_id/slack_notify)
-    const loginSelect = {
-      id: true,
-      email: true,
-      passwordHash: true,
-      name: true,
-      role: true,
-      department: true,
-      isActive: true,
-      lastLoginAt: true,
-      createdAt: true,
-      updatedAt: true
-    } as const;
-
     const user = await prisma.user.findUnique({
       where: { email },
-      select: loginSelect
+      select: authUserSelect
     });
 
     if (!user) {
@@ -221,7 +223,15 @@ router.post('/refresh', async (req: Request, res: Response) => {
       
       // Buscar usuário no banco de dados
       const user = await prisma.user.findUnique({
-        where: { id: decoded.userId || decoded.id }
+        where: { id: decoded.userId || decoded.id },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          role: true,
+          department: true,
+          isActive: true
+        }
       });
       
       if (!user || !user.isActive) {

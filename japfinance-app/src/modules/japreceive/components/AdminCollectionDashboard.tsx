@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Calendar, CheckCircle, Clock, DollarSign, Mail, PhoneCall, Target, Users } from 'lucide-react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
@@ -64,9 +64,8 @@ export function AdminCollectionDashboard() {
     return () => { controller.abort(); };
   }, []);
 
-  const formatMoney = useCallback((n: number) =>
-    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n),
-  []);
+  const formatMoney = (n: number) =>
+    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
   // Métricas derivadas dos historicos (só calcula quando historicos está pronto)
   const histMetrics = useMemo(() => {

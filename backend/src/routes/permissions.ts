@@ -3,6 +3,8 @@ import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { authenticateToken, requireRole } from '../middleware/auth';
 import { logger } from '../utils/logger';
+import { Prisma } from '@prisma/client';
+import { randomUUID } from 'crypto';
 
 const router = express.Router();
 
@@ -21,6 +23,47 @@ function getCachedApps(userId: string): object | null {
 
 function setCachedApps(userId: string, data: object): void {
   appsCache.set(userId, { data, expiresAt: Date.now() + APPS_CACHE_TTL_MS });
+}
+
+type AppAccessRow = {
+  appName: string;
+  hasAccess: boolean;
+};
+
+async function getAppAccessRows(userId: string): Promise<AppAccessRow[]> {
+  const rows = await prisma.$queryRaw<Array<{ app_name: string; has_access: boolean }>>`
+    SELECT app_name, has_access
+    FROM app_access
+    WHERE user_id = ${userId}
+  `;
+
+  return rows.map((row) => ({
+    appName: row.app_name,
+    hasAccess: row.has_access,
+  }));
+}
+
+async function replaceUserAppAccess(userId: string, apps: Record<string, boolean>): Promise<void> {
+  await prisma.$executeRaw`DELETE FROM app_access WHERE user_id = ${userId}`;
+
+  const enabledApps = Object.entries(apps)
+    .filter(([, hasAccess]) => Boolean(hasAccess))
+    .map(([appName]) => appName);
+
+  if (enabledApps.length === 0) return;
+
+  const now = new Date();
+
+  const values = Prisma.join(
+    enabledApps.map((appName) =>
+      Prisma.sql`(${randomUUID()}, ${userId}, ${appName}, true, ${now}, ${now})`
+    )
+  );
+
+  await prisma.$executeRaw`
+    INSERT INTO app_access (id, user_id, app_name, has_access, created_at, updated_at)
+    VALUES ${values}
+  `;
 }
 
 // GET /api/permissions/user/:userId/apps - Listar apps acessíveis
@@ -81,18 +124,10 @@ router.get('/user/:userId/apps', authenticateToken, async (req: Request, res: Re
     }
     
     // OTIMIZAÇÃO: Buscar apenas appAccess necessário (query mais leve)
-    const appAccess = await prisma.appAccess.findMany({
-      where: { 
-        userId: userIdString,
-        hasAccess: true
-      },
-      select: {
-        appName: true
-      }
-    });
+    const appAccess = await getAppAccessRows(userIdString);
     
     // Criar mapa de acesso para busca O(1)
-    const accessMap = new Set(appAccess.map(a => a.appName));
+    const accessMap = new Set(appAccess.filter((a) => a.hasAccess).map(a => a.appName));
     
     const access = {
       frontend: accessMap.has('frontend'),
@@ -131,8 +166,9 @@ router.get('/user/:userId/details', authenticateToken, requireRole(['admin']), a
     // Buscar usuário
     const user = await prisma.user.findUnique({
       where: { id: userIdString },
-      include: {
-        appAccess: true,
+      select: {
+        id: true,
+        role: true,
       }
     });
     
@@ -161,7 +197,7 @@ router.get('/user/:userId/details', authenticateToken, requireRole(['admin']), a
     }
     
     // Buscar permissões do usuário
-    const appAccess = (user as any).appAccess || [];
+    const appAccess = await getAppAccessRows(userIdString);
     const apps = {
       frontend: appAccess.some((a: any) => a.appName === 'frontend' && a.hasAccess),
       dashboard: appAccess.some((a: any) => a.appName === 'dashboard' && a.hasAccess),
@@ -199,112 +235,15 @@ router.post('/batch', authenticateToken, requireRole(['admin']), async (req: Req
     // Atribuir permissões de apps
     if (apps) {
       // Remover permissões antigas do usuário
-      await prisma.appAccess.deleteMany({
-        where: { userId }
+      await replaceUserAppAccess(userId, {
+        frontend: Boolean(apps.frontend),
+        dashboard: Boolean(apps.dashboard),
+        submission: Boolean(apps.submission),
+        japfinance: Boolean(apps.japfinance),
+        vehicle: Boolean(apps.vehicle),
+        japstation: Boolean(apps.japstation),
       });
-      
-      // Adicionar novas permissões
-      if (apps.frontend) {
-        await prisma.appAccess.upsert({
-          where: {
-            userId_appName: {
-              userId,
-              appName: 'frontend'
-            }
-          },
-          update: { hasAccess: true },
-          create: {
-            userId,
-            appName: 'frontend',
-            hasAccess: true
-          }
-        });
-      }
-      
-      if (apps.dashboard) {
-        await prisma.appAccess.upsert({
-          where: {
-            userId_appName: {
-              userId,
-              appName: 'dashboard'
-            }
-          },
-          update: { hasAccess: true },
-          create: {
-            userId,
-            appName: 'dashboard',
-            hasAccess: true
-          }
-        });
-      }
-      
-      if (apps.submission) {
-        await prisma.appAccess.upsert({
-          where: {
-            userId_appName: {
-              userId,
-              appName: 'submission'
-            }
-          },
-          update: { hasAccess: true },
-          create: {
-            userId,
-            appName: 'submission',
-            hasAccess: true
-          }
-        });
-      }
-
-      if (apps.japfinance) {
-        await prisma.appAccess.upsert({
-          where: {
-            userId_appName: {
-              userId,
-              appName: 'japfinance'
-            }
-          },
-          update: { hasAccess: true },
-          create: {
-            userId,
-            appName: 'japfinance',
-            hasAccess: true
-          }
-        });
-      }
-
-      if (apps.vehicle) {
-        await prisma.appAccess.upsert({
-          where: {
-            userId_appName: {
-              userId,
-              appName: 'vehicle'
-            }
-          },
-          update: { hasAccess: true },
-          create: {
-            userId,
-            appName: 'vehicle',
-            hasAccess: true
-          }
-        });
-      }
-
-      if (apps.japstation) {
-        await prisma.appAccess.upsert({
-          where: {
-            userId_appName: {
-              userId,
-              appName: 'japstation'
-            }
-          },
-          update: { hasAccess: true },
-          create: {
-            userId,
-            appName: 'japstation',
-            hasAccess: true
-          }
-        });
-      }
+      appsCache.delete(userId);
     }
     
     return res.json({

@@ -80,12 +80,7 @@ export async function listGoToCallsFromDb(opts: { lineId?: string; limit: number
   const rawLineId = opts.lineId?.trim() ?? '';
   const useLineFilter = rawLineId !== '' && isUuid(rawLineId);
 
-  const where = useLineFilter
-    ? `where lower(line_id) = lower('${rawLineId.replace(/'/g, "''")}')`
-    : '';
-
-  const sql = `
-    SELECT
+  const selectCols = `
       event_id,
       account_key,
       chamada_criada,
@@ -100,14 +95,19 @@ export async function listGoToCallsFromDb(opts: { lineId?: string; limit: number
       nome_cliente,
       numero_cliente,
       id_num_cli,
-      synced_at
-    FROM public.jap_receive_goto_call_events
-    ${where}
-    ORDER BY COALESCE(chamada_criada, chamada_encerrada, synced_at) DESC
-    LIMIT ${limit};
-  `;
+      synced_at`;
+  const orderLimit = `ORDER BY COALESCE(chamada_criada, chamada_encerrada, synced_at) DESC`;
 
-  const rows = await prisma.$queryRawUnsafe<GotoDbRow[]>(sql);
+  const rows = useLineFilter
+    ? await prisma.$queryRawUnsafe<GotoDbRow[]>(
+        `SELECT ${selectCols} FROM public.jap_receive_goto_call_events WHERE lower(line_id) = lower($1) ${orderLimit} LIMIT $2`,
+        rawLineId,
+        limit
+      )
+    : await prisma.$queryRawUnsafe<GotoDbRow[]>(
+        `SELECT ${selectCols} FROM public.jap_receive_goto_call_events ${orderLimit} LIMIT $1`,
+        limit
+      );
 
   return rows.map((row) => {
     const startedAt = toIsoMaybe(row.chamada_criada) ?? toIsoMaybe(row.chamada_atendida);

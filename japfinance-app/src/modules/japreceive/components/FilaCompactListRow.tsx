@@ -30,7 +30,7 @@ export function FilaCompactListRow({
       role="button"
       tabIndex={0}
       aria-label={rowAriaLabel}
-      onClick={() => onActivate()}
+      onClick={onActivate}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();

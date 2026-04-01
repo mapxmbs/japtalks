@@ -5,15 +5,6 @@ import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { LoadingView } from '../../../components/ui/LoadingView';
 import { japreceiveApi, type JapReceiveAvisoItem } from '../../../services/japreceive/japreceiveApi';
 
-interface UpdateHistoryEntry {
-  id: string;
-  description: string;
-  author: string;
-  dateTime: string;
-}
-
-const EMPTY_UPDATE_HISTORY: UpdateHistoryEntry[] = [];
-
 interface NoticeBoardProps {
   /** Admin: Mural com criar/fixar/excluir. User: apenas leitura com histórico de atualizações. */
   mode?: 'admin' | 'user';

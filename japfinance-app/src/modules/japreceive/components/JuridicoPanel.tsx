@@ -210,7 +210,6 @@ const statusPills = [
 export function JuridicoPanel() {
   const [selectedTitulo, setSelectedTitulo] = useState<TituloJuridico | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
-  const [showDocumentModal, setShowDocumentModal] = useState(false);
   const [filterCliente, setFilterCliente] = useState('');
   const [filterDoc, setFilterDoc] = useState('');
   const [filterTipoAcao, setFilterTipoAcao] = useState('Todos');

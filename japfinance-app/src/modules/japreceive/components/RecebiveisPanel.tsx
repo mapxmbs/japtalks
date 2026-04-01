@@ -246,18 +246,17 @@ const mockReceivables = mockReceivablesDetailed as Receivable[];
 
 export function RecebiveisPanel() {
   const [selectedPeriod, setSelectedPeriod] = useState<'dia' | 'semana' | 'mes'>('semana');
-  const [showAuditModal, setShowAuditModal] = useState(false);
   const [showTypesInfo, setShowTypesInfo] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('todos');
   const [filterType, setFilterType] = useState<string>('todos');
   const [showDetailsModal, setShowDetailsModal] = useState(false);
-  const [selectedReceivable, setSelectedReceivable] = useState<any>(null);
+  const [selectedReceivable, setSelectedReceivable] = useState<Receivable | null>(null);
   const [isEditingContact, setIsEditingContact] = useState(false);
   const [editedPhone, setEditedPhone] = useState('');
   const [editedEmail, setEditedEmail] = useState('');
 
-  const openDetailsModal = (receivable: any) => {
+  const openDetailsModal = (receivable: Receivable) => {
     setSelectedReceivable(receivable);
     setEditedPhone(receivable.telefone || '');
     setEditedEmail(receivable.email || '');

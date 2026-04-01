@@ -99,7 +99,16 @@ export const ReportsFuelRanking: React.FC<Props> = ({ data, loading }) => {
                 width={72}
               />
               <Tooltip content={<CustomTooltip />} />
-              <Bar dataKey="value" radius={[0, 4, 4, 0]} label={{ position: 'right', fontSize: 11, fill: '#374151', formatter: (v: number) => `${v.toFixed(1)}` }}>
+              <Bar
+                dataKey="value"
+                radius={[0, 4, 4, 0]}
+                label={{
+                  position: 'right',
+                  fontSize: 11,
+                  fill: '#374151',
+                  formatter: (value) => (typeof value === 'number' ? value.toFixed(1) : ''),
+                }}
+              >
                 {displayData.map((entry, index) => (
                   <Cell key={index} fill={getBarColor(entry.value)} />
                 ))}

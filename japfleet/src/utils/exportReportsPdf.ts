@@ -189,10 +189,11 @@ export async function exportReportsPdf(
       startY: y,
       head: [['Placa', 'Modelo', 'km/L', 'Status']],
       body: fuelRanking.map(v => {
+        const kmPerLiter = v.kmPerLiter ?? 0;
         let status = 'Abaixo da meta';
-        if (v.kmPerLiter >= 4) status = 'Eficiente';
-        else if (v.kmPerLiter >= 3) status = 'Na média';
-        return [v.plate, v.model, v.kmPerLiter.toFixed(2), status];
+        if (kmPerLiter >= 4) status = 'Eficiente';
+        else if (kmPerLiter >= 3) status = 'Na média';
+        return [v.plate, v.model, v.kmPerLiter != null ? kmPerLiter.toFixed(2) : '-', status];
       }),
       margin: { left: margin, right: margin },
       theme: 'striped',

@@ -89,7 +89,6 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
       icon: DollarSign,
       trend: trendLabel,
       trendUp,
-      colorClass: 'green' as const,
     },
     {
       label: 'Ligações Realizadas',
@@ -97,7 +96,6 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
       icon: PhoneCall,
       trend: trendLabel,
       trendUp,
-      colorClass: 'blue' as const,
     },
     {
       label: 'Acordos Fechados',
@@ -105,7 +103,6 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
       icon: CheckCircle,
       trend: `${detalhe.successRate.toFixed(1)}%`,
       trendUp: detalhe.successRate >= 0,
-      colorClass: 'purple' as const,
     },
     {
       label: 'Taxa de Conversão',
@@ -113,15 +110,14 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
       icon: Target,
       trend: trendLabel,
       trendUp,
-      colorClass: 'orange' as const,
     },
   ];
 
   const secondRowMetrics = [
-    { label: 'E-mails Enviados', value: '—', icon: Mail, colorClass: 'cyan' as const },
-    { label: 'Promessas de Pagamento', value: '—', icon: Calendar, colorClass: 'indigo' as const },
-    { label: 'Tempo Médio de Atendimento', value: '—', icon: Clock, colorClass: 'gray' as const },
-    { label: 'Títulos Pendentes', value: String(detalhe.pendingTitles), icon: Users, colorClass: 'green' as const },
+    { label: 'E-mails Enviados', value: '—', icon: Mail },
+    { label: 'Promessas de Pagamento', value: '—', icon: Calendar },
+    { label: 'Tempo Médio de Atendimento', value: '—', icon: Clock },
+    { label: 'Títulos Pendentes', value: String(detalhe.pendingTitles), icon: Users },
   ];
 
   const recentActivities = tarefas.map((t) => ({
@@ -130,25 +126,6 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
     target: `${t.titulo?.cliente?.nome ?? 'Cliente'} • R$ ${t.titulo?.valor != null ? t.titulo.valor.toLocaleString('pt-BR') : '—'}`,
     time: formatTimeAgo(new Date(t.createdAt)),
   }));
-
-  const iconBgMap = {
-    green: 'bg-japhub-gray-light',
-    blue: 'bg-japhub-gray-light',
-    purple: 'bg-japhub-gray-light',
-    orange: 'bg-japhub-gray-light',
-    cyan: 'bg-japhub-gray-light',
-    indigo: 'bg-japhub-gray-light',
-    gray: 'bg-japhub-gray-light',
-  };
-  const iconColorMap = {
-    green: 'text-japhub-gray-dark',
-    blue: 'text-japhub-gray-dark',
-    purple: 'text-japhub-gray-dark',
-    orange: 'text-japhub-gray-dark',
-    cyan: 'text-japhub-gray-dark',
-    indigo: 'text-japhub-gray-dark',
-    gray: 'text-japhub-gray-dark',
-  };
 
   return (
     <div className="bg-japhub-gray-light">
@@ -163,8 +140,8 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
                   className="bg-white border border-japhub-gray-light rounded-xl p-5 duration-200"
                 >
                   <div className="flex items-center justify-between mb-3">
-                    <div className={`w-10 h-10 rounded-lg ${iconBgMap[metric.colorClass]} flex items-center justify-center`}>
-                      <Icon className={`w-5 h-5 ${iconColorMap[metric.colorClass]}`} />
+                    <div className={`w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center`}>
+                      <Icon className={`w-5 h-5 text-japhub-gray-dark`} />
                     </div>
                     {metric.trend && (
                       <div className={`flex items-center gap-1 ${metric.trendUp ? 'text-success-600' : 'text-error-600'}`}>
@@ -189,8 +166,8 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
                   className="bg-white border border-japhub-gray-light rounded-xl p-5 duration-200"
                 >
                   <div className="flex items-center gap-3 mb-3">
-                    <div className={`w-10 h-10 rounded-lg ${iconBgMap[metric.colorClass]} flex items-center justify-center`}>
-                      <Icon className={`w-5 h-5 ${iconColorMap[metric.colorClass]}`} />
+                    <div className={`w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center`}>
+                      <Icon className={`w-5 h-5 text-japhub-gray-dark`} />
                     </div>
                   </div>
                   <p className="text-sm text-japhub-gray-medium mb-1">{metric.label}</p>

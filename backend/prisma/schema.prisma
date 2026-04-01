@@ -81,6 +81,17 @@ model User {
   tyresCreated               Tyre[]                    @relation("TyreCreator")
   tyreRotationsPerformed     TyreRotation[]            @relation("TyreRotationPerformer")
   submissionComments         SubmissionComment[]        @relation("SubmissionCommentAuthor")
+  japProjectsAsPm            JapProject[]              @relation("JapProjectPM")
+  japProjectMembers          JapProjectMember[]
+  japProjectUserPrefs        JapProjectUserPref[]
+  japTaskCollaborators       JapTaskCollaborator[]
+  japComments                JapComment[]              @relation("JapCommentAuthor")
+  japNotes                   JapNote[]                 @relation("JapNoteAuthor")
+  japTimeEntries             JapTimeEntry[]
+  japActivityLogs            JapActivityLog[]
+  japNotifications           JapNotification[]
+  japTasksResponsavel        JapTask[]                 @relation("JapTaskResponsavel")
+  japTasksRevisadoPor        JapTask[]                 @relation("JapTaskRevisadoPor")
   wellnessBookings           WellnessBooking[]         @relation("WellnessBookingUser")
   sectorMemberships          SectorMember[]            @relation("SectorMemberUser")
 

@@ -135,6 +135,13 @@ export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
       return pathname === metaPath || pathname.startsWith(`${metaPath}/`);
     };
 
+    if (pathname === '/japreceive' || pathname.startsWith('/japreceive/')) {
+      const section = searchParams.get('section');
+      if (section && JAPRECEIVE_SECTION_METADATA[section]) {
+        return JAPRECEIVE_SECTION_METADATA[section];
+      }
+    }
+
     let best: { path: string; meta: { title: string; subtitle: string } } | null = null;
     for (const [path, meta] of Object.entries(PAGE_METADATA)) {
       if (!pathMatches(path)) continue;
@@ -175,4 +182,5 @@ export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
     </div>
   );
 };
+
 

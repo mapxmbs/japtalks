@@ -126,42 +126,6 @@ const statusReativaMap: Record<StatusReativa, { label: string; color: string }> 
   'fila-espera': { label: 'Fila de Espera', color: 'bg-warning-100 text-warning-800 border-warning-200' },
 };
 
-// Atribuir Títulos – cobradores e títulos (designer AtribuirTitulosInterface)
-interface CobradorCard {
-  id: string;
-  nome: string;
-  nivel: string;
-  cobrancasAtivas: number;
-  taxaSucesso: number;
-  valorRecuperado: number;
-}
-interface TituloAtribuir {
-  id: string;
-  cliente: string;
-  doc?: string;
-  valor: number;
-  vencimento: string;
-  diasAtraso: number;
-  empresa: string;
-  estabelecimento: string;
-  situacaoTitulo: 'normal' | 'spc';
-  /** Carteira/regra (ex.: 50_MAIORES). Removido do banco; exibição opcional. */
-  regraCobranca?: string;
-  atribuido: boolean;
-  cobradorId?: string;
-}
-const EMPTY_TITULOS_DISPONIVEIS: TituloAtribuir[] = [];
-
-function resumoToCobradorCard(r: import('../../../services/japreceive/types').CobradorResumoItem): CobradorCard {
-  return {
-    id: r.id,
-    nome: r.name,
-    nivel: r.performanceLevel ?? '—',
-    cobrancasAtivas: r.pendingTitles ?? 0,
-    taxaSucesso: r.successRate ?? 0,
-    valorRecuperado: r.collected ?? 0,
-  };
-}
 
 function ligacaoReativaApiToLocal(l: import('../../../services/japreceive/types').JapReceiveLigacaoReativaItem): LigacaoReativa {
   const statusMap: Record<string, StatusReativa> = {
@@ -230,7 +194,7 @@ function formatDateTimeBR(iso: string) {
   return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
-type TabValue = 'cobrancas-semanais' | 'ligacoes-reativas' | 'regua-automatica' | 'atribuir-titulos' | 'historicos' | 'revisitas';
+type TabValue = 'cobrancas-semanais' | 'ligacoes-reativas' | 'regua-automatica' | 'historicos' | 'revisitas';
 
 function apiTituloToReguaTitulo(item: JapReceiveTituloListItem): ReguaTitulo {
   const venc = typeof item.vencimento === 'string' ? item.vencimento : new Date(item.vencimento).toISOString().slice(0, 10);
@@ -250,22 +214,6 @@ function apiTituloToReguaTitulo(item: JapReceiveTituloListItem): ReguaTitulo {
   };
 }
 
-function apiTituloToTituloAtribuir(item: JapReceiveTituloListItem): TituloAtribuir {
-  const venc = typeof item.vencimento === 'string' ? item.vencimento : new Date(item.vencimento).toISOString().slice(0, 10);
-  return {
-    id: item.id,
-    cliente: item.cliente?.nome ?? '—',
-    doc: item.doc ?? item.cliente?.doc ?? undefined,
-    valor: item.valor,
-    vencimento: venc,
-    diasAtraso: item.diasAtraso ?? 0,
-    empresa: item.nomeEmpresa ?? item.estabelecimento ?? '—',
-    estabelecimento: item.estabelecimento ?? '—',
-    situacaoTitulo: 'normal',
-    regraCobranca: '—',
-    atribuido: false,
-  };
-}
 
 export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: CollectionRulerPanelProps) {
   const { config } = useJapReceiveConfig();
@@ -275,11 +223,8 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
   const [loadingTitulos, setLoadingTitulos] = useState(true);
   const [activeTab, setActiveTab] = useState<TabValue>('regua-automatica');
 
-  const [cobradores, setCobradores] = useState<CobradorCard[]>([]);
-  const [loadingCobradores, setLoadingCobradores] = useState(true);
   const [cobrancasSemanais, setCobrancasSemanais] = useState<CobrancaSemanal[]>([]);
   const [erroTitulos, setErroTitulos] = useState<string | null>(null);
-  const [erroCobradores, setErroCobradores] = useState<string | null>(null);
   const [erroLigacoes, setErroLigacoes] = useState<string | null>(null);
   const [erroHistoricos, setErroHistoricos] = useState<string | null>(null);
   const [loadingCall, setLoadingCall] = useState(false);
@@ -294,7 +239,6 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
       .then(({ items }) => {
         if (cancelled) return;
         setTitulos(items.map(apiTituloToReguaTitulo));
-        setTitulosAtribuir(items.map(apiTituloToTituloAtribuir));
       })
       .catch((err) => {
         if (!cancelled) {
@@ -330,26 +274,6 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
     fetchCobrancasSemanais();
   }, [fetchCobrancasSemanais]);
 
-  useEffect(() => {
-    let cancelled = false;
-    setErroCobradores(null);
-    setLoadingCobradores(true);
-    japreceiveApi
-      .getCobradoresResumo()
-      .then((list) => {
-        if (!cancelled) setCobradores(Array.isArray(list) ? list.map(resumoToCobradorCard) : []);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setCobradores([]);
-          setErroCobradores(err?.response?.data?.message || err?.message || 'Erro ao carregar cobradores.');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingCobradores(false);
-      });
-    return () => { cancelled = true; };
-  }, []);
 
   const [loadingLigacoes, setLoadingLigacoes] = useState(true);
 
@@ -707,65 +631,6 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
     dataFimHist !== '',
   ].filter(Boolean).length;
 
-  // Atribuir Títulos – segunda tela (cobrador selecionado + títulos em lote)
-  const [cobradorSelecionado, setCobradorSelecionado] = useState<CobradorCard | null>(null);
-  const [titulosAtribuir, setTitulosAtribuir] = useState<TituloAtribuir[]>(EMPTY_TITULOS_DISPONIVEIS);
-  const [titulosSelecionados, setTitulosSelecionados] = useState<string[]>([]);
-  const [buscaAtrib, setBuscaAtrib] = useState('');
-  const [filtroValorAtrib, setFiltroValorAtrib] = useState<string>('todos');
-  const [filtroSituacaoAtrib, setFiltroSituacaoAtrib] = useState<string>('todos');
-  const [filtroRegraAtrib, setFiltroRegraAtrib] = useState<string>('todos');
-
-  const titulosDisponiveisAtrib = titulosAtribuir.filter((t) => !t.atribuido);
-  const titulosFiltradosAtrib = titulosDisponiveisAtrib.filter((titulo) => {
-    const matchBusca = !buscaAtrib.trim() || titulo.cliente.toLowerCase().includes(buscaAtrib.toLowerCase()) || (titulo.doc ?? '').includes(buscaAtrib);
-    let matchValor = true;
-    if (filtroValorAtrib === 'acima20k') matchValor = titulo.valor >= 20000;
-    else if (filtroValorAtrib === 'abaixo20k') matchValor = titulo.valor < 20000;
-    const matchSituacao = filtroSituacaoAtrib === 'todos' || titulo.situacaoTitulo === filtroSituacaoAtrib;
-    const matchRegra = filtroRegraAtrib === 'todos' || (titulo.regraCobranca ?? '—') === filtroRegraAtrib;
-    return matchBusca && matchValor && matchSituacao && matchRegra;
-  });
-
-  const handleToggleTituloAtrib = (tituloId: string) => {
-    setTitulosSelecionados((prev) => (prev.includes(tituloId) ? prev.filter((id) => id !== tituloId) : [...prev, tituloId]));
-  };
-  const handleToggleTodosAtrib = () => {
-    if (titulosSelecionados.length === titulosFiltradosAtrib.length) setTitulosSelecionados([]);
-    else setTitulosSelecionados(titulosFiltradosAtrib.map((t) => t.id));
-  };
-  const [mensagemAtribuicaoSucesso, setMensagemAtribuicaoSucesso] = useState<string | null>(null);
-  const [erroAtribuicao, setErroAtribuicao] = useState<string | null>(null);
-
-  const handleAtribuirTitulos = async () => {
-    if (!cobradorSelecionado || titulosSelecionados.length === 0) return;
-    setErroAtribuicao(null);
-    setMensagemAtribuicaoSucesso(null);
-    try {
-      const { attributed } = await japreceiveApi.postAtribuirTitulos(cobradorSelecionado.id, titulosSelecionados);
-      setTitulosAtribuir((prev) =>
-        prev.map((t) => (titulosSelecionados.includes(t.id) ? { ...t, atribuido: true, cobradorId: cobradorSelecionado.id } : t))
-      );
-      setTitulosSelecionados([]);
-      setMensagemAtribuicaoSucesso(
-        `${attributed} título(s) atribuído(s) a ${cobradorSelecionado.nome}. Quando ${cobradorSelecionado.nome} acessar a aba Cobranças Semanais (com o login dele), os títulos aparecerão lá.`
-      );
-      fetchCobrancasSemanais();
-      setTimeout(() => setMensagemAtribuicaoSucesso(null), 8000);
-    } catch {
-      setErroAtribuicao('Erro ao salvar atribuição. Verifique a conexão e tente novamente.');
-    }
-  };
-  const handleVoltarCobrador = () => {
-    setCobradorSelecionado(null);
-    setTitulosSelecionados([]);
-  };
-  const handleLimparFiltrosAtrib = () => {
-    setBuscaAtrib('');
-    setFiltroValorAtrib('todos');
-    setFiltroSituacaoAtrib('todos');
-    setFiltroRegraAtrib('todos');
-  };
 
   const getRegraColor = (regra: string) => {
     const colors: Record<string, string> = {
