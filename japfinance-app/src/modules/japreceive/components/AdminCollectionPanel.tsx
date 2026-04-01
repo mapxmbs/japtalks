@@ -337,6 +337,7 @@ export function AdminCollectionPanel() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [relViewMode, setRelViewMode] = useState<'table' | 'chart'>('table');
   const [collabViewMode, setCollabViewMode] = useState<'grid' | 'list'>('grid');
+  const [collabDetailView, setCollabDetailView] = useState(false);
   const relatorioRef = useRef<RelatorioRef>(null);
   const collabRef = useRef<CollaboratorsRef>(null);
   const noticeBoardRef = useRef<NoticeBoardRef>(null);
@@ -461,16 +462,18 @@ export function AdminCollectionPanel() {
       </button>
     </div>
   ) : activeTab === 'admin-colaboradores' ? (
-    <div className="flex items-center gap-1.5">
-      <div className="flex items-center rounded-lg border border-japhub-gray-medium/15 overflow-hidden">
-        <button type="button" onClick={() => setCollabViewMode('grid')} className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', collabViewMode === 'grid' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Grid"><LayoutGrid className="w-4 h-4" strokeWidth={2} /></button>
-        <button type="button" onClick={() => setCollabViewMode('list')} className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', collabViewMode === 'list' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Lista"><List className="w-4 h-4" strokeWidth={2} /></button>
+    collabDetailView ? null : (
+      <div className="flex items-center gap-1.5">
+        <div className="flex items-center rounded-lg border border-japhub-gray-medium/15 overflow-hidden">
+          <button type="button" onClick={() => setCollabViewMode('grid')} className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', collabViewMode === 'grid' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Grid"><LayoutGrid className="w-4 h-4" strokeWidth={2} /></button>
+          <button type="button" onClick={() => setCollabViewMode('list')} className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', collabViewMode === 'list' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Lista"><List className="w-4 h-4" strokeWidth={2} /></button>
+        </div>
+        <button type="button" onClick={() => cRef?.openAdd()} className={pillBtn}>
+          <UserPlus className={jappayToolbarIconClass} strokeWidth={2} />
+          <span className="hidden sm:inline">Adicionar</span>
+        </button>
       </div>
-      <button type="button" onClick={() => cRef?.openAdd()} className={pillBtn}>
-        <UserPlus className={jappayToolbarIconClass} strokeWidth={2} />
-        <span className="hidden sm:inline">Adicionar</span>
-      </button>
-    </div>
+    )
   ) : activeTab === 'avisos' ? (
     <div className="flex items-center gap-1.5">
       <button type="button" onClick={() => noticeBoardRef.current?.openAdd()} className={pillBtn}>
@@ -811,7 +814,7 @@ export function AdminCollectionPanel() {
 
       {activeTab === 'admin-colaboradores' && (
         <div className="pb-6">
-          <CollaboratorsPanel ref={collabRef} embedded parentSearch={search} parentViewMode={collabViewMode} />
+          <CollaboratorsPanel ref={collabRef} embedded parentSearch={search} parentViewMode={collabViewMode} onDetailViewChange={setCollabDetailView} />
         </div>
       )}
 

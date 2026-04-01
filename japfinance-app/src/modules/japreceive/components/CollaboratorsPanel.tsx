@@ -45,6 +45,7 @@ export interface CollaboratorsRef {
   viewMode: 'grid' | 'list';
   setViewMode: (m: 'grid' | 'list') => void;
   count: number;
+  isDetailView: boolean;
 }
 
 interface CollaboratorsPanelProps {
@@ -52,12 +53,13 @@ interface CollaboratorsPanelProps {
   embedded?: boolean;
   parentSearch?: string;
   parentViewMode?: 'grid' | 'list';
+  onDetailViewChange?: (isDetail: boolean) => void;
 }
 
 const INPUT_CLS = 'h-9 w-full rounded-lg border border-japhub-gray-medium/20 bg-white px-3 text-sm text-japhub-black focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15';
 
 export const CollaboratorsPanel = forwardRef(function CollaboratorsPanel(
-  { onBack, embedded = false, parentSearch, parentViewMode }: CollaboratorsPanelProps,
+  { onBack, embedded = false, parentSearch, parentViewMode, onDetailViewChange }: CollaboratorsPanelProps,
   ref: Ref<CollaboratorsRef>,
 ) {
   const [collaborators, setCollaborators] = useState<CollaboratorDetailData[]>([]);
@@ -89,7 +91,12 @@ export const CollaboratorsPanel = forwardRef(function CollaboratorsPanel(
     viewMode,
     setViewMode,
     count: collaborators.length,
-  }), [viewMode, collaborators.length]);
+    isDetailView: selectedCollaborator !== null,
+  }), [viewMode, collaborators.length, selectedCollaborator]);
+
+  useEffect(() => {
+    onDetailViewChange?.(selectedCollaborator !== null);
+  }, [selectedCollaborator, onDetailViewChange]);
 
   const filteredCollaborators = useMemo(() => {
     if (!effectiveSearch) return collaborators;
