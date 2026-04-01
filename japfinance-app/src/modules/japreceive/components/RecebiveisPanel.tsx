@@ -12,7 +12,6 @@ import {
   CheckSquare,
   Edit2,
   Save,
-  ArrowLeft,
   LayoutGrid,
   Clock,
   CheckCircle,
@@ -473,21 +472,6 @@ export function RecebiveisPanel() {
     <JappayPageScaffold
       toolbar={
         <PageToolbar
-          leadingSlot={
-            !isRecebiveisLista ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setNaoIdentificadosView('main');
-                  setNaoIdentSearch('');
-                }}
-                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-1 text-japhub-gray-medium transition-colors hover:bg-zinc-100 hover:text-japhub-black"
-              >
-                <ArrowLeft className="h-4 w-4 shrink-0" />
-                <span className="text-sm font-medium">Voltar</span>
-              </button>
-            ) : undefined
-          }
           searchPlaceholder={
             isRecebiveisLista
               ? 'Buscar por descrição, banco, identificação...'
@@ -524,6 +508,7 @@ export function RecebiveisPanel() {
           filters={
             !isRecebiveisLista
               ? [
+                  { id: 'lista', label: 'Recebíveis', icon: LayoutGrid },
                   { id: 'pending', label: 'Pendentes', icon: AlertTriangle, badge: unidentifiedListCounts.pending },
                   { id: 'resolved', label: 'Resolvidos', icon: CheckSquare, badge: unidentifiedListCounts.resolved },
                 ]
@@ -540,7 +525,14 @@ export function RecebiveisPanel() {
           }
           onFilterChange={
             !isRecebiveisLista
-              ? (id) => setNaoIdentificadosView(id === 'pending' ? 'pending' : 'resolved')
+              ? (id) => {
+                  if (id === 'lista') {
+                    setNaoIdentificadosView('main');
+                    setNaoIdentSearch('');
+                  } else {
+                    setNaoIdentificadosView(id === 'pending' ? 'pending' : 'resolved');
+                  }
+                }
               : undefined
           }
         />

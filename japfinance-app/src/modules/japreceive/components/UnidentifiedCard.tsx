@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { HelpCircle, Eye, X, AlertTriangle, CheckSquare, FileText, Building, CreditCard, Edit2, Save, User, Clock, CheckCircle2, Calendar, DollarSign, Search, ArrowLeft } from 'lucide-react';
+import { HelpCircle, Eye, X, AlertTriangle, CheckSquare, FileText, Building, CreditCard, Edit2, Save, User, Clock, CheckCircle2, Search, Link2 } from 'lucide-react';
 import {
   UNIDENTIFIED_PENDING_TRANSACTIONS,
   UNIDENTIFIED_RESOLVED_TRANSACTIONS,
@@ -8,6 +8,13 @@ import {
 } from './unidentifiedMockData';
 import { jappaySurfaceCard, jappaySurfaceCardHeader, jappaySurfaceHeaderPadding } from '../../jappay/jappayUi';
 import { DesignTokens } from '@japhub/shared';
+
+/** Mesmo padrão visual da tabela «Lista de recebíveis» em RecebiveisPanel */
+const tableHeadRow = 'border-b border-zinc-300 bg-zinc-200/80';
+const tableTh =
+  'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-zinc-600 whitespace-nowrap';
+const tableTd = 'px-3 py-3 text-sm text-japhub-gray-medium align-middle';
+const tableTdValue = 'px-3 py-3 text-sm font-semibold text-japhub-black tabular-nums align-middle';
 
 export type NaoIdentificadosView = 'main' | 'pending' | 'resolved';
 
@@ -99,38 +106,62 @@ export function UnidentifiedCard({
     <>
       {view === 'pending' && (
         <>
-              <div className="space-y-4">
-                {filteredPending.map((transaction) => (
-                  <div
-                    key={transaction.id}
-                    className="bg-white border-2 border-error-200 rounded-xl p-5 duration-200 transition-all"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="flex items-center gap-3 mb-2">
-                          <span className="px-3 py-1 bg-error-600 text-white text-sm font-bold rounded-full">
-                            ID: {transaction.id}
-                          </span>
-                          <span className="text-sm text-japhub-gray-medium">{transaction.dataBoleto}</span>
-                          <span className="text-sm text-japhub-gray-medium">{transaction.banco}</span>
-                        </div>
-                        <p className="text-sm text-japhub-gray-medium mb-1">
-                          <span className="font-semibold">Documento:</span> {transaction.documento}
-                        </p>
-                        <p className="text-xl font-bold text-error-600">
-                          R$ {transaction.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => openSimilarTitles(transaction)}
-                        className="px-4 py-2 h-10 bg-error-600 hover:bg-error-700 text-white rounded-lg transition-colors"
-                      >
-                        Ver Títulos Semelhantes
-                      </button>
-                    </div>
-                  </div>
-                ))}
+          <div className={jappaySurfaceCard}>
+            <div className={clsx(jappaySurfaceCardHeader, jappaySurfaceHeaderPadding)}>
+              <div>
+                <h3 className="text-base font-semibold text-japhub-black">Não identificados — pendentes</h3>
+                <p className="text-sm text-japhub-gray-medium">
+                  {filteredPending.length} registro{filteredPending.length === 1 ? '' : 's'} com a busca atual
+                </p>
               </div>
+            </div>
+            {filteredPending.length === 0 ? (
+              <div className="flex flex-col items-center justify-center px-4 py-14 text-center">
+                <Search className="mb-3 h-10 w-10 text-japhub-gray-medium" strokeWidth={1.5} />
+                <p className="text-sm text-japhub-gray-medium">Nenhuma transação encontrada com os filtros atuais.</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[860px] text-left">
+                  <thead>
+                    <tr className={tableHeadRow}>
+                      <th className={tableTh}>ID</th>
+                      <th className={tableTh}>Data</th>
+                      <th className={tableTh}>Banco</th>
+                      <th className={tableTh}>Documento</th>
+                      <th className={clsx(tableTh, 'text-right')}>Valor</th>
+                      <th className={clsx(tableTh, 'text-center')}>Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-japhub-gray-light">
+                    {filteredPending.map((transaction) => (
+                      <tr key={transaction.id} className="transition-colors hover:bg-japhub-gray-light/50">
+                        <td className={tableTd}>
+                          <span className="font-mono text-sm font-medium tabular-nums text-japhub-black">{transaction.id}</span>
+                        </td>
+                        <td className={tableTd}>{transaction.dataBoleto}</td>
+                        <td className={tableTd}>{transaction.banco}</td>
+                        <td className={clsx(tableTd, 'max-w-[220px] truncate font-sans')}>{transaction.documento}</td>
+                        <td className={clsx(tableTdValue, 'text-right')}>
+                          R$ {transaction.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        </td>
+                        <td className={clsx(tableTd, 'text-center')}>
+                          <button
+                            type="button"
+                            onClick={() => openSimilarTitles(transaction)}
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-japhub-gray-dark text-white transition-colors hover:bg-japhub-black"
+                            title="Ver títulos semelhantes"
+                          >
+                            <Link2 className="h-4 w-4 shrink-0 text-white" strokeWidth={2} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
 
           {/* Modal de Títulos Semelhantes */}
           {showSimilarTitlesModal && selectedTransaction && (
@@ -155,48 +186,49 @@ export function UnidentifiedCard({
                 {/* Tabela de Títulos */}
                 <div className="p-6">
                   <div className="overflow-x-auto">
-                    <table className="w-full">
+                    <table className="w-full min-w-[640px] text-left">
                       <thead>
-                        <tr className="bg-japhub-gray-light border-b-2 border-japhub-gray-light">
-                          <th className="px-4 py-3 text-left">
+                        <tr className={tableHeadRow}>
+                          <th className={clsx(tableTh, 'w-10')}>
                             <input
                               type="checkbox"
                               checked={selectedTitles.length === selectedTransaction.similarTitles.length}
                               onChange={() => selectAllTitles(selectedTransaction.similarTitles.map((t: any) => t.id))}
-                              className="w-4 h-4 rounded border-japhub-gray-light"
+                              className="h-4 w-4 rounded border-japhub-gray-medium/30"
                             />
                           </th>
-                          <th className="px-4 py-3 text-left text-sm font-semibold text-japhub-gray-medium">Nº Título</th>
-                          <th className="px-4 py-3 text-left text-sm font-semibold text-japhub-gray-medium">Cliente</th>
-                          <th className="px-4 py-3 text-left text-sm font-semibold text-japhub-gray-medium">Vencimento</th>
-                          <th className="px-4 py-3 text-right text-sm font-semibold text-japhub-gray-medium">Valor</th>
-                          <th className="px-4 py-3 text-center text-sm font-semibold text-japhub-gray-medium">Ações</th>
+                          <th className={tableTh}>Nº título</th>
+                          <th className={tableTh}>Cliente</th>
+                          <th className={tableTh}>Vencimento</th>
+                          <th className={clsx(tableTh, 'text-right')}>Valor</th>
+                          <th className={clsx(tableTh, 'text-center')}>Ações</th>
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody className="divide-y divide-japhub-gray-light">
                         {selectedTransaction.similarTitles.map((title: any) => (
-                          <tr key={title.id} className="border-b border-japhub-gray-light hover:bg-japhub-gray-light transition-colors">
-                            <td className="px-4 py-4">
+                          <tr key={title.id} className="transition-colors hover:bg-japhub-gray-light/50">
+                            <td className={clsx(tableTd, 'w-10')}>
                               <input
                                 type="checkbox"
                                 checked={selectedTitles.includes(title.id)}
                                 onChange={() => toggleTitleSelection(title.id)}
-                                className="w-4 h-4 rounded border-japhub-gray-light"
+                                className="h-4 w-4 rounded border-japhub-gray-medium/30"
                               />
                             </td>
-                            <td className="px-4 py-4 text-sm font-medium text-japhub-black">{title.nmTitulo}</td>
-                            <td className="px-4 py-4 text-sm text-japhub-gray-medium">{title.cliente}</td>
-                            <td className="px-4 py-4 text-sm text-japhub-gray-medium">{title.vencimento}</td>
-                            <td className="px-4 py-4 text-sm font-bold text-success-600 text-right">
+                            <td className={clsx(tableTd, 'font-medium text-japhub-black')}>{title.nmTitulo}</td>
+                            <td className={tableTd}>{title.cliente}</td>
+                            <td className={tableTd}>{title.vencimento}</td>
+                            <td className={clsx(tableTdValue, 'text-right')}>
                               R$ {title.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                             </td>
-                            <td className="px-4 py-4 text-center">
+                            <td className={clsx(tableTd, 'text-center')}>
                               <button
+                                type="button"
                                 onClick={() => openTitleDetails(title)}
-                                className="p-2 bg-info-100 hover:bg-info-200 rounded-lg transition-colors"
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-japhub-gray-dark text-white transition-colors hover:bg-japhub-black"
                                 title="Ver detalhes"
                               >
-                                <Eye className="w-5 h-5 text-info-600" />
+                                <Eye className="h-4 w-4 shrink-0 text-white" strokeWidth={2} />
                               </button>
                             </td>
                           </tr>
@@ -215,14 +247,13 @@ export function UnidentifiedCard({
                   )}
                 </div>
 
-                {/* Footer com botão Voltar */}
-                <div className="bg-japhub-gray-light border-t border-japhub-gray-light p-6 flex items-center justify-start gap-4 rounded-b-xl">
+                <div className="flex justify-end rounded-b-xl border-t border-japhub-gray-light bg-japhub-gray-light p-6">
                   <button
+                    type="button"
                     onClick={() => setShowSimilarTitlesModal(false)}
-                    className="px-6 py-3 h-10 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black font-semibold transition-colors flex items-center gap-2"
+                    className="inline-flex h-10 items-center rounded-lg bg-japhub-gray-dark px-5 text-sm font-medium text-white transition-colors hover:bg-japhub-black"
                   >
-                    <ArrowLeft className="w-5 h-5" />
-                    Voltar
+                    Fechar
                   </button>
                 </div>
               </div>
@@ -389,78 +420,68 @@ export function UnidentifiedCard({
 
       {view === 'resolved' && (
         <>
-                <div>
-                  {filteredResolved.length === 0 ? (
-                    <div className="text-center py-12">
-                      <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-japhub-gray-light flex items-center justify-center">
-                        <Search className="w-10 h-10 text-japhub-gray-medium" />
-                      </div>
-                      <p className="text-japhub-gray-medium">Nenhuma transação encontrada</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      {filteredResolved.map((transaction) => (
-                        <div
-                          key={transaction.id}
-                          className="bg-white border-2 border-success-200 rounded-xl p-5 duration-200 transition-all"
-                        >
-                          {/* Cabeçalho da Transação */}
-                          <div className="flex items-start justify-between mb-4">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-3 mb-2">
-                                <span className="px-3 py-1 bg-success-600 text-white text-sm font-bold rounded-full">
-                                  ID: {transaction.id}
-                                </span>
-                                <span className="text-sm text-japhub-gray-medium flex items-center gap-1">
-                                  <Calendar className="w-4 h-4" />
-                                  {transaction.dataBoleto}
-                                </span>
-                                <span className="text-sm text-japhub-gray-medium">{transaction.banco}</span>
-                              </div>
-                              <div className="flex items-center gap-4">
-                                <p className="text-sm text-japhub-gray-medium">
-                                  <span className="font-semibold">Documento:</span> {transaction.documento}
-                                </p>
-                                <p className="text-xl font-bold text-success-600 flex items-center gap-1">
-                                  <DollarSign className="w-5 h-5" />
-                                  R$ {transaction.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                                </p>
-                              </div>
-                            </div>
-
-                            <button
-                              onClick={() => setSelectedResolvedTransaction(transaction)}
-                              className="px-4 py-2 h-10 bg-success-600 hover:bg-success-700 text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
-                            >
-                              <Eye className="w-4 h-4" />
-                              Ver Detalhes
-                            </button>
-                          </div>
-
-                          {/* Info de Resolução */}
-                          <div className="bg-white rounded-lg p-4 border border-success-200">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-4">
-                                <div className="flex items-center gap-2 text-sm text-japhub-gray-medium">
-                                  <CheckCircle2 className="w-4 h-4 text-success-600" />
-                                  <span className="font-semibold">Resolvido por:</span>
-                                  <span className="text-success-700 font-bold">{transaction.resolvidoPor}</span>
-                                </div>
-                                <div className="flex items-center gap-2 text-sm text-japhub-gray-medium">
-                                  <Clock className="w-4 h-4" />
-                                  {transaction.dataResolucao}
-                                </div>
-                              </div>
-                              <div className="text-sm text-japhub-gray-medium">
-                                <span className="font-semibold">{transaction.titulosAssociados.length}</span> {transaction.titulosAssociados.length === 1 ? 'título associado' : 'títulos associados'}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+          <div className={jappaySurfaceCard}>
+            <div className={clsx(jappaySurfaceCardHeader, jappaySurfaceHeaderPadding)}>
+              <div>
+                <h3 className="text-base font-semibold text-japhub-black">Não identificados — resolvidos</h3>
+                <p className="text-sm text-japhub-gray-medium">
+                  {filteredResolved.length} registro{filteredResolved.length === 1 ? '' : 's'} com a busca atual
+                </p>
+              </div>
+            </div>
+            {filteredResolved.length === 0 ? (
+              <div className="flex flex-col items-center justify-center px-4 py-14 text-center">
+                <Search className="mb-3 h-10 w-10 text-japhub-gray-medium" strokeWidth={1.5} />
+                <p className="text-sm text-japhub-gray-medium">Nenhuma transação encontrada com os filtros atuais.</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[1040px] text-left">
+                  <thead>
+                    <tr className={tableHeadRow}>
+                      <th className={tableTh}>ID</th>
+                      <th className={tableTh}>Data</th>
+                      <th className={tableTh}>Banco</th>
+                      <th className={tableTh}>Documento</th>
+                      <th className={clsx(tableTh, 'text-right')}>Valor</th>
+                      <th className={tableTh}>Resolvido por</th>
+                      <th className={tableTh}>Resolvido em</th>
+                      <th className={clsx(tableTh, 'text-center')}>Títulos</th>
+                      <th className={clsx(tableTh, 'text-center')}>Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-japhub-gray-light">
+                    {filteredResolved.map((transaction) => (
+                      <tr key={transaction.id} className="transition-colors hover:bg-japhub-gray-light/50">
+                        <td className={tableTd}>
+                          <span className="font-mono text-sm font-medium tabular-nums text-japhub-black">{transaction.id}</span>
+                        </td>
+                        <td className={tableTd}>{transaction.dataBoleto}</td>
+                        <td className={tableTd}>{transaction.banco}</td>
+                        <td className={clsx(tableTd, 'max-w-[200px] truncate font-sans')}>{transaction.documento}</td>
+                        <td className={clsx(tableTdValue, 'text-right')}>
+                          R$ {transaction.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        </td>
+                        <td className={clsx(tableTd, 'max-w-[160px] truncate text-japhub-black')}>{transaction.resolvidoPor}</td>
+                        <td className={tableTd}>{transaction.dataResolucao}</td>
+                        <td className={clsx(tableTd, 'text-center tabular-nums')}>{transaction.titulosAssociados.length}</td>
+                        <td className={clsx(tableTd, 'text-center')}>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedResolvedTransaction(transaction)}
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-japhub-gray-dark text-white transition-colors hover:bg-japhub-black"
+                            title="Ver detalhes"
+                          >
+                            <Eye className="h-4 w-4 shrink-0 text-white" strokeWidth={2} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
 
           {/* Modal de Detalhes com Logs */}
           {selectedResolvedTransaction && (
