@@ -308,8 +308,8 @@ export function Projetos() {
     }).catch(() => toast.error('Erro ao fixar projeto'));
   };
 
-  const progressPct = (p: ProjectWithCount & { progressMock?: number }): number => {
-    if (typeof (p as { progressMock?: number }).progressMock === 'number') return (p as { progressMock: number }).progressMock;
+  const progressPct = (p: ProjectWithCount & { progressoPct?: number }): number => {
+    if (typeof p.progressoPct === 'number') return p.progressoPct;
     const total = p._count?.tarefas ?? 0;
     if (total === 0) return 0;
     const tarefas = (p as JapProject).tarefas;

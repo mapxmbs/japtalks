@@ -63,6 +63,14 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       },
       orderBy: { atualizadoEm: 'desc' },
     });
+    const projectIds = projects.map((p) => p.id);
+    const doneCounts = await prisma.japTask.groupBy({
+      by: ['projetoId'],
+      where: { projetoId: { in: projectIds }, status: 'CONCLUIDA' },
+      _count: true,
+    });
+    const doneMap = new Map(doneCounts.map((d) => [d.projetoId, d._count]));
+
     const prefsByProject = new Map<string, { favorito: boolean; pinned: boolean }>();
     const data = projects.map((p) => {
       const prefs = p.userPrefs?.[0];
@@ -70,7 +78,10 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       const pinned = prefs?.pinned ?? false;
       prefsByProject.set(p.id, { favorito, pinned });
       const { userPrefs, ...rest } = p;
-      return { ...rest, favorito, pinned };
+      const totalTarefas = p._count?.tarefas ?? 0;
+      const tarefasConcluidas = doneMap.get(p.id) ?? 0;
+      const progressoPct = totalTarefas > 0 ? Math.round((tarefasConcluidas / totalTarefas) * 100) : 0;
+      return { ...rest, favorito, pinned, tarefasConcluidas, progressoPct };
     });
     data.sort((a, b) => {
       const pa = prefsByProject.get(a.id);
