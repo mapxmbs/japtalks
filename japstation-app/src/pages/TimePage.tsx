@@ -100,7 +100,7 @@ export const TimePage = () => {
   const [tab, setTab] = useState<'visao' | 'carga'>(view === 'carga' ? 'carga' : 'visao');
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [workload, setWorkload] = useState<WorkloadItem[]>([]);
-  const [workloadPeriod, setWorkloadPeriod] = useState<'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028'>('week');
+  const [workloadPeriod, setWorkloadPeriod] = useState<'all' | 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028'>('all');
   const [loadingVisao, setLoadingVisao] = useState(true);
   const [loadingCarga, setLoadingCarga] = useState(false);
   const [modalUserId, setModalUserId] = useState<string | null>(null);
@@ -192,6 +192,7 @@ export const TimePage = () => {
   const filterOptions = TABS.map(t => ({ id: t.id, label: t.label, icon: t.icon }));
 
   const periodFilterOptions = [
+    { id: 'all', label: 'Todas' },
     { id: 'week', label: 'Semana atual' },
     { id: '2weeks', label: 'Próximas 2 semanas' },
     { id: 'month', label: 'Mês' },
@@ -218,7 +219,7 @@ export const TimePage = () => {
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => setWorkloadPeriod(p.id as 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028')}
+                    onClick={() => setWorkloadPeriod(p.id as 'all' | 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028')}
                     className={clsx(
                       DesignTokens.projectTab.pill,
                       isActive ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive
