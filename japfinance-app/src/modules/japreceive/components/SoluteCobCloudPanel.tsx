@@ -163,9 +163,19 @@ interface SoluteCobCloudPanelProps {
   hideInlineBack?: boolean;
   /** Dentro do painel admin: sem segunda barra PageToolbar — controles ficam no painel abaixo das abas principais. */
   embedded?: boolean;
+  /** Busca e lupa na PageToolbar do admin — não renderiza Filtros/lupa no card. */
+  toolbarSearch?: string;
+  onToolbarSearchChange?: (value: string) => void;
 }
 
-export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInlineBack, embedded = true }: SoluteCobCloudPanelProps) {
+export function SoluteCobCloudPanel({
+  onBack: _onBack,
+  hideInlineBack: _hideInlineBack,
+  embedded = true,
+  toolbarSearch,
+  onToolbarSearchChange,
+}: SoluteCobCloudPanelProps) {
+  const toolbarControlled = Boolean(embedded && onToolbarSearchChange);
   const [clients, setClients] = useState<{ key: string; label: string }[]>([]);
   const [client, setClient] = useState<string>('japura');
   const [tab, setTab] = useState<SoluteTab>('titulos');
@@ -173,7 +183,16 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
   const [data, setData] = useState<SoluteListPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
+  const [internalSearch, setInternalSearch] = useState('');
+  const search = toolbarControlled ? (toolbarSearch ?? '') : internalSearch;
+  const setSearchValue = useCallback(
+    (v: string) => {
+      if (toolbarControlled) onToolbarSearchChange?.(v);
+      else setInternalSearch(v);
+    },
+    [toolbarControlled, onToolbarSearchChange]
+  );
+
   const [filtersPanelOpen, setFiltersPanelOpen] = useState(false);
   const [searchExpanded, setSearchExpanded] = useState(false);
   const [sortKey, setSortKey] = useState<string | null>(null);
@@ -250,16 +269,19 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
   }, [tab]);
 
   useEffect(() => {
+    if (toolbarControlled) return;
     if (search.trim()) setSearchExpanded(true);
-  }, [search]);
+  }, [search, toolbarControlled]);
 
   useEffect(() => {
+    if (toolbarControlled) return;
     if (!searchExpanded) return;
     const t = setTimeout(() => searchInputRef.current?.focus(), 0);
     return () => clearTimeout(t);
-  }, [searchExpanded]);
+  }, [searchExpanded, toolbarControlled]);
 
   useEffect(() => {
+    if (toolbarControlled) return;
     if (!searchExpanded) return;
     const onDoc = (event: MouseEvent) => {
       if (searchWrapRef.current?.contains(event.target as Node)) return;
@@ -267,7 +289,7 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
     };
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
-  }, [searchExpanded, search]);
+  }, [searchExpanded, search, toolbarControlled]);
 
   const handleSort = useCallback(
     (key: string) => {
@@ -346,9 +368,103 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
     clients.length > 0 ? (
       <div className={clsx(jappaySurfaceCard, 'overflow-hidden')}>
         <div className="flex flex-col gap-3 border-b border-japhub-gray-medium/10 bg-japhub-gray-light/35 px-3 py-3 sm:px-4">
-          {/* Uma única linha: abas (scroll se precisar) | Filtros + lupa — sem wrap para não cair para baixo */}
-          <div className="flex min-h-10 w-full min-w-0 flex-nowrap items-center gap-2">
-            <div className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:thin]">
+          {!toolbarControlled ? (
+            <>
+              <div className="flex min-h-10 w-full min-w-0 flex-nowrap items-center gap-2">
+                <div className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:thin]">
+                  <div className="flex w-max min-w-0 max-w-full flex-nowrap items-center gap-1 rounded-lg border border-japhub-gray-medium/12 bg-white/60 p-0.5">
+                    {TAB_FILTERS.map(({ id, label }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => {
+                          setTab(id);
+                          setPage(0);
+                        }}
+                        className={clsx(tab === id ? pillActive : pillInactive, 'shrink-0 whitespace-nowrap')}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div
+                  className={clsx(
+                    'flex min-h-10 shrink-0 items-center border-l border-zinc-200/90 pl-2 sm:pl-3',
+                    DesignTokens.spacing.gapSmall
+                  )}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setFiltersPanelOpen((p) => !p)}
+                    className={clsx(
+                      DesignTokens.projectTab.pill,
+                      filtersPanelOpen || filterTextActive
+                        ? DesignTokens.projectTab.pillActive
+                        : DesignTokens.projectTab.pillInactive,
+                      'h-10 gap-1.5 px-3'
+                    )}
+                    title="Filtros nesta página"
+                    aria-expanded={filtersPanelOpen}
+                  >
+                    <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+                    <span className="hidden sm:inline">Filtros</span>
+                    {filterTextActive ? (
+                      <span
+                        className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white bg-white/20"
+                        aria-hidden
+                      >
+                        ·
+                      </span>
+                    ) : null}
+                  </button>
+                  <div className="relative flex-shrink-0" ref={searchWrapRef}>
+                    {!searchExpanded ? (
+                      <button
+                        type="button"
+                        onClick={() => setSearchExpanded(true)}
+                        className={DesignTokens.projectTab.iconBtn}
+                        title="Buscar nesta página"
+                        aria-label="Buscar nesta página"
+                      >
+                        <Search className="h-4 w-4 shrink-0" strokeWidth={2} />
+                      </button>
+                    ) : (
+                      <div
+                        className={clsx(
+                          'flex items-center',
+                          DesignTokens.border.radiusSmall,
+                          DesignTokens.bg.secondary,
+                          'border-0 pl-3 pr-2',
+                          barClass,
+                          'min-w-[200px]'
+                        )}
+                      >
+                        <Search className={clsx('mr-2 h-4 w-4 shrink-0', DesignTokens.text.tertiary)} strokeWidth={2} />
+                        <input
+                          ref={searchInputRef}
+                          type="text"
+                          placeholder="Buscar nesta página…"
+                          value={search}
+                          onChange={(e) => setSearchValue(e.target.value)}
+                          onBlur={() => {
+                            if (!search.trim()) setSearchExpanded(false);
+                          }}
+                          className={clsx(
+                            'h-full min-h-0 min-w-0 w-full flex-1 bg-transparent py-0 outline-none',
+                            DesignTokens.typography.bodySmall,
+                            DesignTokens.text.primary,
+                            'placeholder:text-zinc-400'
+                          )}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="min-w-0 overflow-x-auto [scrollbar-width:thin]">
               <div className="flex w-max min-w-0 max-w-full flex-nowrap items-center gap-1 rounded-lg border border-japhub-gray-medium/12 bg-white/60 p-0.5">
                 {TAB_FILTERS.map(({ id, label }) => (
                   <button
@@ -365,81 +481,8 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
                 ))}
               </div>
             </div>
-            <div
-              className={clsx(
-                'flex min-h-10 shrink-0 items-center border-l border-zinc-200/90 pl-2 sm:pl-3',
-                DesignTokens.spacing.gapSmall
-              )}
-            >
-              <button
-                type="button"
-                onClick={() => setFiltersPanelOpen((p) => !p)}
-                className={clsx(
-                  DesignTokens.projectTab.pill,
-                  filtersPanelOpen || filterTextActive
-                    ? DesignTokens.projectTab.pillActive
-                    : DesignTokens.projectTab.pillInactive,
-                  'h-10 gap-1.5 px-3'
-                )}
-                title="Filtros nesta página"
-                aria-expanded={filtersPanelOpen}
-              >
-                <Filter className={jappayToolbarIconClass} strokeWidth={2} />
-                <span className="hidden sm:inline">Filtros</span>
-                {filterTextActive ? (
-                  <span
-                    className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white bg-white/20"
-                    aria-hidden
-                  >
-                    ·
-                  </span>
-                ) : null}
-              </button>
-              <div className="relative flex-shrink-0" ref={searchWrapRef}>
-                {!searchExpanded ? (
-                  <button
-                    type="button"
-                    onClick={() => setSearchExpanded(true)}
-                    className={DesignTokens.projectTab.iconBtn}
-                    title="Buscar nesta página"
-                    aria-label="Buscar nesta página"
-                  >
-                    <Search className="h-4 w-4 shrink-0" strokeWidth={2} />
-                  </button>
-                ) : (
-                  <div
-                    className={clsx(
-                      'flex items-center',
-                      DesignTokens.border.radiusSmall,
-                      DesignTokens.bg.secondary,
-                      'border-0 pl-3 pr-2',
-                      barClass,
-                      'min-w-[200px]'
-                    )}
-                  >
-                    <Search className={clsx('mr-2 h-4 w-4 shrink-0', DesignTokens.text.tertiary)} strokeWidth={2} />
-                    <input
-                      ref={searchInputRef}
-                      type="text"
-                      placeholder="Buscar nesta página…"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      onBlur={() => {
-                        if (!search.trim()) setSearchExpanded(false);
-                      }}
-                      className={clsx(
-                        'h-full min-h-0 min-w-0 w-full flex-1 bg-transparent py-0 outline-none',
-                        DesignTokens.typography.bodySmall,
-                        DesignTokens.text.primary,
-                        'placeholder:text-zinc-400'
-                      )}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-          {/* Segunda linha: carteira + paginação */}
+          )}
+          {/* Carteira + paginação */}
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
             <label className="sr-only" htmlFor="solute-client">
               Carteira
@@ -489,7 +532,7 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
               </button>
             </div>
           </div>
-          {filtersPanelOpen ? (
+          {!toolbarControlled && filtersPanelOpen ? (
             <div className="rounded-lg border border-japhub-gray-medium/15 bg-white px-3 py-3 sm:px-4">
               <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Filtrar linhas desta página</p>
               <div className="flex flex-wrap items-end gap-2">
@@ -497,7 +540,7 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
                   <input
                     type="search"
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onChange={(e) => setSearchValue(e.target.value)}
                     placeholder="Texto em título, devedor, documento, status…"
                     className={clsx(
                       DesignTokens.typography.body,
@@ -508,7 +551,7 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
                 </div>
                 <button
                   type="button"
-                  onClick={() => setSearch('')}
+                  onClick={() => setSearchValue('')}
                   className={clsx(
                     DesignTokens.projectTab.pill,
                     DesignTokens.projectTab.pillInactive,

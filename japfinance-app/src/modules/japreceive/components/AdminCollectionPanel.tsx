@@ -179,6 +179,8 @@ export function AdminCollectionPanel() {
   const [showEPTModal, setShowEPTModal] = useState(false);
   const [showEPUModal, setShowEPUModal] = useState(false);
   const [search, setSearch] = useState('');
+  const [soluteSearch, setSoluteSearch] = useState('');
+  const [soluteFiltersOpen, setSoluteFiltersOpen] = useState(false);
 
   const openAdminSubview = useCallback(
     (view: string) => {
@@ -451,6 +453,10 @@ export function AdminCollectionPanel() {
   }, [activeTab]);
 
   useEffect(() => {
+    if (activeTab !== 'solute-cobcloud') setSoluteFiltersOpen(false);
+  }, [activeTab]);
+
+  useEffect(() => {
     if (activeTab === 'admin-relatorios' || activeTab === 'admin-colaboradores' || activeTab === 'avisos' || activeTab === 'admin-regua') {
       const t = setTimeout(() => setRelTick(n => n + 1), 0);
       return () => clearTimeout(t);
@@ -627,6 +633,30 @@ export function AdminCollectionPanel() {
         )}
       </button>
     </div>
+  ) : activeTab === 'solute-cobcloud' ? (
+    <button
+      type="button"
+      onClick={() => setSoluteFiltersOpen((p) => !p)}
+      className={clsx(
+        pillBtn,
+        soluteFiltersOpen || soluteSearch.trim()
+          ? '!bg-japhub-gray-dark !text-white !border-japhub-gray-dark'
+          : ''
+      )}
+      title="Filtros nesta página"
+      aria-expanded={soluteFiltersOpen}
+    >
+      <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+      <span className="hidden sm:inline">Filtros</span>
+      {soluteSearch.trim() ? (
+        <span
+          className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-white/20 px-1 text-[10px] font-bold"
+          aria-hidden
+        >
+          ·
+        </span>
+      ) : null}
+    </button>
   ) : undefined;
 
   const SortTh = ({ label, sortKey, align }: { label: string; sortKey: typeof listSortKey; align?: string }) => (
@@ -653,20 +683,59 @@ export function AdminCollectionPanel() {
           activeFilter={activeTab}
           onFilterChange={handleTabChange}
           searchPlaceholder={
-            activeTab === 'cobradores'
-              ? 'Buscar cobrador...'
-              : activeTab === 'admin-colaboradores'
-                ? 'Buscar colaborador...'
-                : activeTab === 'avisos'
-                  ? 'Buscar avisos...'
-                  : 'Buscar...'
+            activeTab === 'solute-cobcloud'
+              ? 'Buscar nesta página…'
+              : activeTab === 'cobradores'
+                ? 'Buscar cobrador...'
+                : activeTab === 'admin-colaboradores'
+                  ? 'Buscar colaborador...'
+                  : activeTab === 'avisos'
+                    ? 'Buscar avisos...'
+                    : 'Buscar...'
           }
-          searchValue={adminToolbarSearchEnabled ? search : ''}
-          onSearchChange={adminToolbarSearchEnabled ? setSearch : undefined}
+          searchValue={
+            activeTab === 'solute-cobcloud' ? soluteSearch : adminToolbarSearchEnabled ? search : ''
+          }
+          onSearchChange={
+            activeTab === 'solute-cobcloud' ? setSoluteSearch : adminToolbarSearchEnabled ? setSearch : undefined
+          }
           rightActions={toolbarActions}
         />
       }
     >
+      {activeTab === 'solute-cobcloud' && soluteFiltersOpen && (
+        <div className="mb-3 rounded-xl border border-japhub-gray-medium/15 bg-white px-4 py-3 shadow-sm">
+          <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+            Filtrar linhas desta página
+          </p>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-[min(100%,240px)] flex-1">
+              <input
+                type="search"
+                value={soluteSearch}
+                onChange={(e) => setSoluteSearch(e.target.value)}
+                placeholder="Texto em título, devedor, documento, status…"
+                className={clsx(
+                  DesignTokens.typography.body,
+                  'h-10 w-full rounded-lg border border-japhub-gray-medium/20 bg-japhub-gray-light/40 px-3 text-sm text-japhub-black',
+                  'placeholder:text-japhub-gray-medium/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20'
+                )}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setSoluteSearch('')}
+              className={clsx(
+                DesignTokens.projectTab.pill,
+                DesignTokens.projectTab.pillInactive,
+                'h-10 px-3 text-xs font-medium'
+              )}
+            >
+              Limpar
+            </button>
+          </div>
+        </div>
+      )}
 
       {activeTab === 'cobradores' && (
         <>
@@ -953,7 +1022,13 @@ export function AdminCollectionPanel() {
       )}
 
       {activeTab === 'solute-cobcloud' && (
-        <SoluteCobCloudPanel onBack={() => handleTabChange('cobradores')} hideInlineBack embedded />
+        <SoluteCobCloudPanel
+          onBack={() => handleTabChange('cobradores')}
+          hideInlineBack
+          embedded
+          toolbarSearch={soluteSearch}
+          onToolbarSearchChange={setSoluteSearch}
+        />
       )}
 
       {activeTab === 'avisos' && (
