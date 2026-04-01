@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Filter, ChevronLeft, ChevronRight, Eye, X, ChevronUp, ChevronDown, FileSpreadsheet, RotateCcw, AlertTriangle, CheckCircle, Clock, DollarSign, FileText, Building2, Mail, Phone } from 'lucide-react';
+import { Filter, ChevronLeft, ChevronRight, Eye, X, ChevronUp, ChevronDown, FileSpreadsheet, RotateCcw, AlertTriangle, CheckCircle, Clock, DollarSign, FileText, Building2, Mail, Phone, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import clsx from 'clsx';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { JapReceiveTituloListItem } from '../../../services/japreceive/types';
@@ -148,7 +148,23 @@ function diasAtrasoBadge(dias: number | null | undefined) {
   return { cls: 'text-japhub-gray-dark bg-japhub-gray-light', label: `${dias}d` };
 }
 
-const TH_CLS = 'px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide whitespace-nowrap';
+type SortKey = 'cliente' | 'documento' | 'empresa' | 'vencimento' | 'atraso' | 'valor' | 'saldo' | 'status' | 'situacao';
+type SortDir = 'asc' | 'desc';
+
+function getSortValue(t: JapReceiveTituloListItem, key: SortKey): string | number {
+  switch (key) {
+    case 'cliente': return (t.cliente?.nome ?? '').toLowerCase();
+    case 'documento': return (t.numeroDocumento ?? '').toLowerCase();
+    case 'empresa': return (t.nomeEmpresa ?? '').toLowerCase();
+    case 'vencimento': return t.vencimento ?? '';
+    case 'atraso': return t.diasAtraso ?? 0;
+    case 'valor': return t.valor;
+    case 'saldo': return t.saldo;
+    case 'status': return t.status.toLowerCase();
+    case 'situacao': return (t.situacaoCobranca ?? '').toLowerCase();
+    default: return '';
+  }
+}
 
 export function TitulosPanel() {
   const [items, setItems] = useState<JapReceiveTituloListItem[]>([]);
@@ -173,6 +189,8 @@ export function TitulosPanel() {
   const [debouncedTipoDocumento, setDebouncedTipoDocumento] = useState('');
   const [selectedTitulo, setSelectedTitulo] = useState<JapReceiveTituloListItem | null>(null);
   const [goToPageInput, setGoToPageInput] = useState('');
+  const [sortKey, setSortKey] = useState<SortKey | null>(null);
+  const [sortDir, setSortDir] = useState<SortDir>('asc');
 
   useEffect(() => { const t = setTimeout(() => setDebouncedClienteNome(clienteNome), 350); return () => clearTimeout(t); }, [clienteNome]);
   useEffect(() => { const t = setTimeout(() => setDebouncedEstabelecimento(estabelecimento), 350); return () => clearTimeout(t); }, [estabelecimento]);
@@ -244,6 +262,28 @@ export function TitulosPanel() {
     if (n >= 1 && n <= totalPages) { setPage(n); setGoToPageInput(''); }
   };
 
+  const toggleSort = (key: SortKey) => {
+    if (sortKey === key) {
+      if (sortDir === 'asc') setSortDir('desc');
+      else { setSortKey(null); setSortDir('asc'); }
+    } else {
+      setSortKey(key);
+      setSortDir('asc');
+    }
+  };
+
+  const sortedItems = useMemo(() => {
+    if (!sortKey) return items;
+    return [...items].sort((a, b) => {
+      const va = getSortValue(a, sortKey);
+      const vb = getSortValue(b, sortKey);
+      let cmp = 0;
+      if (typeof va === 'number' && typeof vb === 'number') cmp = va - vb;
+      else cmp = String(va).localeCompare(String(vb), 'pt-BR');
+      return sortDir === 'desc' ? -cmp : cmp;
+    });
+  }, [items, sortKey, sortDir]);
+
   const summary = useMemo(() => {
     const abertos = items.filter(t => t.status === 'ABERTO');
     const totalAberto = abertos.reduce((s, t) => s + t.saldo, 0);
@@ -299,17 +339,7 @@ export function TitulosPanel() {
                 <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
                 <span className="hidden sm:inline">Exportar</span>
               </button>
-              <button type="button" onClick={() => fetchTitulos()} className={pillBtn} title="Atualizar">
-                <RotateCcw className={jappayToolbarIconClass} strokeWidth={2} />
-              </button>
             </div>
-          }
-          rightActions={
-            total > 0 ? (
-              <span className="text-sm text-japhub-gray-medium tabular-nums whitespace-nowrap">
-                <span className="font-semibold text-japhub-gray-dark">{total.toLocaleString('pt-BR')}</span> títulos
-              </span>
-            ) : undefined
           }
         />
       }
@@ -451,21 +481,38 @@ export function TitulosPanel() {
           ) : (
             <table className="w-full text-left min-w-[1000px]">
               <thead>
-                <tr className="border-b border-japhub-gray-medium/12 bg-japhub-gray-light/60">
-                  <th className={TH_CLS}>Cliente</th>
-                  <th className={TH_CLS}>Documento</th>
-                  <th className={TH_CLS}>Empresa</th>
-                  <th className={TH_CLS}>Vencimento</th>
-                  <th className={clsx(TH_CLS, 'text-center')}>Atraso</th>
-                  <th className={clsx(TH_CLS, 'text-right')}>Valor</th>
-                  <th className={clsx(TH_CLS, 'text-right')}>Saldo</th>
-                  <th className={clsx(TH_CLS, 'text-center')}>Status</th>
-                  <th className={clsx(TH_CLS, 'text-center')}>Situação</th>
+                <tr className="border-b border-zinc-300 bg-zinc-200/80">
+                  {([
+                    { key: 'cliente' as SortKey, label: 'Cliente', align: '' },
+                    { key: 'documento' as SortKey, label: 'Documento', align: '' },
+                    { key: 'empresa' as SortKey, label: 'Empresa', align: '' },
+                    { key: 'vencimento' as SortKey, label: 'Vencimento', align: '' },
+                    { key: 'atraso' as SortKey, label: 'Atraso', align: 'text-center' },
+                    { key: 'valor' as SortKey, label: 'Valor', align: 'text-right' },
+                    { key: 'saldo' as SortKey, label: 'Saldo', align: 'text-right' },
+                    { key: 'status' as SortKey, label: 'Status', align: 'text-center' },
+                    { key: 'situacao' as SortKey, label: 'Situação', align: 'text-center' },
+                  ]).map((col) => (
+                    <th
+                      key={col.key}
+                      className={clsx('px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider whitespace-nowrap select-none cursor-pointer hover:text-zinc-900 transition-colors', col.align)}
+                      onClick={() => toggleSort(col.key)}
+                    >
+                      <span className={clsx('inline-flex items-center gap-1', col.align === 'text-right' ? 'justify-end' : col.align === 'text-center' ? 'justify-center' : '')}>
+                        {col.label}
+                        {sortKey === col.key ? (
+                          sortDir === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
+                        ) : (
+                          <ArrowUpDown className="w-3 h-3 opacity-30" />
+                        )}
+                      </span>
+                    </th>
+                  ))}
                   <th className="px-3 py-2.5 w-10" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-japhub-gray-light">
-                {items.map((t) => {
+                {sortedItems.map((t) => {
                   const sb = statusBadge(t.status);
                   const atraso = diasAtrasoBadge(t.diasAtraso);
                   const StatusIcon = sb.icon;
@@ -475,53 +522,53 @@ export function TitulosPanel() {
                       className="group hover:bg-japhub-gray-light/50 transition-colors cursor-pointer"
                       onClick={() => setSelectedTitulo(t)}
                     >
-                      <td className="px-3 py-2.5 max-w-[200px]">
+                      <td className="px-3 py-2 max-w-[200px]">
                         <p className="text-sm font-medium text-japhub-black truncate" title={t.cliente?.nome ?? '—'}>
                           {t.cliente?.nome ?? '—'}
                         </p>
-                        <p className="text-sm text-japhub-gray-medium truncate" title={t.doc ?? ''}>{t.doc ?? ''}</p>
+                        <p className="text-xs text-japhub-gray-medium truncate" title={t.doc ?? ''}>{t.doc ?? ''}</p>
                       </td>
-                      <td className="px-3 py-2.5">
+                      <td className="px-3 py-2">
                         <p className="text-sm text-japhub-black tabular-nums">{t.numeroDocumento ?? '—'}</p>
-                        <p className="text-sm text-japhub-gray-medium">{t.tipoDocumento ?? ''}</p>
+                        <p className="text-xs text-japhub-gray-medium">{t.tipoDocumento ?? ''}</p>
                       </td>
-                      <td className="px-3 py-2.5">
-                        <span className="inline-flex items-center rounded-md border px-1.5 py-0.5 text-sm font-medium bg-japhub-gray-light/60 text-japhub-gray-dark border-japhub-gray-medium/10">
+                      <td className="px-3 py-2">
+                        <span className="inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold bg-zinc-100 text-zinc-700 border-zinc-200">
                           {t.nomeEmpresa ?? '—'}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 text-sm text-japhub-gray-dark tabular-nums whitespace-nowrap">
+                      <td className="px-3 py-2 text-sm text-japhub-black tabular-nums whitespace-nowrap">
                         {formatDate(t.vencimento)}
                       </td>
-                      <td className="px-3 py-2.5 text-center">
+                      <td className="px-3 py-2 text-center">
                         {atraso ? (
-                          <span className={clsx('inline-flex items-center rounded-md px-1.5 py-0.5 text-sm font-bold tabular-nums', atraso.cls)}>
+                          <span className={clsx('inline-flex items-center rounded px-1.5 py-0.5 text-xs font-bold tabular-nums', atraso.cls)}>
                             {atraso.label}
                           </span>
                         ) : (
-                          <span className="text-sm text-japhub-gray-medium">—</span>
+                          <span className="text-xs text-japhub-gray-medium">—</span>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 text-sm font-medium text-japhub-black text-right tabular-nums whitespace-nowrap">
+                      <td className="px-3 py-2 text-sm font-medium text-japhub-black text-right tabular-nums whitespace-nowrap">
                         {formatCurrency(t.valor)}
                       </td>
-                      <td className="px-3 py-2.5 text-sm text-right tabular-nums whitespace-nowrap">
+                      <td className="px-3 py-2 text-sm text-right tabular-nums whitespace-nowrap">
                         <span className={t.saldo > 0 ? 'font-semibold text-warning-700' : 'text-japhub-gray-medium'}>
                           {formatCurrency(t.saldo)}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 text-center">
-                        <span className={clsx('inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-sm font-medium', sb.bg)}>
+                      <td className="px-3 py-2 text-center">
+                        <span className={clsx('inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-semibold', sb.bg)}>
                           <StatusIcon className="w-3 h-3" strokeWidth={2} />
                           {sb.label}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 text-center">
-                        <span className={clsx('inline-flex rounded-md border px-2 py-0.5 text-sm font-medium', situacaoBadge(t.situacaoCobranca))}>
+                      <td className="px-3 py-2 text-center">
+                        <span className={clsx('inline-flex rounded border px-1.5 py-0.5 text-xs font-semibold', situacaoBadge(t.situacaoCobranca))}>
                           {t.situacaoCobranca ?? '—'}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 text-right">
+                      <td className="px-3 py-2 text-right">
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); setSelectedTitulo(t); }}

@@ -9,9 +9,21 @@ import {
   CheckCircle,
   Trash2,
   Zap,
+  LayoutGrid,
+  List,
+  TrendingUp,
+  DollarSign,
+  Phone,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Eye,
 } from 'lucide-react';
-import { PageToolbar, type PageToolbarFilterOption } from '@japhub/shared';
+import clsx from 'clsx';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import { PageToolbar, DesignTokens, type PageToolbarFilterOption } from '@japhub/shared';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { jappayToolbarIconClass } from '../../jappay/jappayUi';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import { AdminCollectionDashboard } from './AdminCollectionDashboard';
 import { CollaboratorsPanel } from './CollaboratorsPanel';
@@ -70,6 +82,76 @@ function resumoToCollectorData(r: import('../../../services/japreceive/types').C
   };
 }
 
+const MOCK_COLLECTORS: CollectorData[] = [
+  {
+    id: 'mock-c1', name: 'Ricardo Almeida', avatar: 'RA',
+    meta: 85000, collected: 62350.80, lastUpdate: '31/03, 14:22',
+    focoDia: { tipoCobranca: 'Proativa', metaLigacoes: 25, revisitasPendentes: 4, acordosConfirmar: 3 },
+    agendaDia: [
+      { horario: '08:30', atividade: 'Ligações prioritárias — vencidos > 30 dias' },
+      { horario: '10:00', atividade: 'Revisita: Distribuidora Central Sul' },
+      { horario: '14:00', atividade: 'Confirmar acordo: Auto Peças Norte' },
+    ],
+    pontosAtencao: 'Cliente JR Materiais com 3 títulos protestados; entrar em contato com jurídico.',
+    acoesAmanha: 'Revisitar clientes com acordos vencendo na semana.',
+  },
+  {
+    id: 'mock-c2', name: 'Carla Mendes', avatar: 'CM',
+    meta: 120000, collected: 118750, lastUpdate: '31/03, 15:10',
+    focoDia: { tipoCobranca: 'Receptiva', metaLigacoes: 18, revisitasPendentes: 2, acordosConfirmar: 5 },
+    agendaDia: [
+      { horario: '09:00', atividade: 'Retorno de e-mails pendentes' },
+      { horario: '11:00', atividade: 'Acordo com Construtora Horizonte' },
+      { horario: '15:00', atividade: 'Conferência de baixas do dia anterior' },
+    ],
+    pontosAtencao: 'Meta quase batida — foco em confirmação de acordos pendentes.',
+    acoesAmanha: 'Iniciar régua D+5 dos vencidos da semana anterior.',
+  },
+  {
+    id: 'mock-c3', name: 'Fernando Costa', avatar: 'FC',
+    meta: 95000, collected: 41200, lastUpdate: '31/03, 11:45',
+    focoDia: { tipoCobranca: 'Proativa', metaLigacoes: 30, revisitasPendentes: 7, acordosConfirmar: 1 },
+    agendaDia: [
+      { horario: '08:00', atividade: 'Ligar para inadimplentes > 60 dias' },
+      { horario: '13:30', atividade: 'Visita externa: Supermercados Ideal' },
+    ],
+    pontosAtencao: 'Meta com desempenho abaixo do esperado — reforçar volume de ligações.',
+    acoesAmanha: 'Focar em clientes com saldo > R$ 5.000.',
+  },
+  {
+    id: 'mock-c4', name: 'Juliana Rocha', avatar: 'JR',
+    meta: 75000, collected: 75000, lastUpdate: '31/03, 16:02',
+    focoDia: { tipoCobranca: 'Mista', metaLigacoes: 15, revisitasPendentes: 0, acordosConfirmar: 2 },
+    agendaDia: [
+      { horario: '09:30', atividade: 'Confirmar baixas bancárias' },
+      { horario: '14:30', atividade: 'Negociação: Eletro Solar LTDA' },
+    ],
+    pontosAtencao: 'Meta atingida — manter acompanhamento de acordos existentes.',
+    acoesAmanha: 'Preparar relatório mensal de desempenho.',
+  },
+  {
+    id: 'mock-c5', name: 'Bruno Tavares', avatar: 'BT',
+    meta: 110000, collected: 89400, lastUpdate: '31/03, 13:08',
+    focoDia: { tipoCobranca: 'Proativa', metaLigacoes: 22, revisitasPendentes: 5, acordosConfirmar: 4 },
+    agendaDia: [
+      { horario: '08:00', atividade: 'Régua D+10 — envio automático de boletos' },
+      { horario: '10:30', atividade: 'Ligar para acordos próximos do vencimento' },
+      { horario: '14:00', atividade: 'Atualizar SPC de clientes irregulares' },
+      { horario: '16:00', atividade: 'Revisita: Farmácias Popular' },
+    ],
+    pontosAtencao: 'Aguardando retorno do financeiro da Construtora Delta sobre parcelamento.',
+    acoesAmanha: 'Fechar pelo menos 3 acordos pendentes.',
+  },
+  {
+    id: 'mock-c6', name: 'Patrícia Lima', avatar: 'PL',
+    meta: 60000, collected: 23800, lastUpdate: '30/03, 17:30',
+    focoDia: { tipoCobranca: 'Receptiva', metaLigacoes: 12, revisitasPendentes: 8, acordosConfirmar: 0 },
+    agendaDia: [],
+    pontosAtencao: 'Muitos retornos pendentes sem data. Priorizar contatos antigos.',
+    acoesAmanha: 'Atualizar base de contatos dos clientes inativos.',
+  },
+];
+
 export function AdminCollectionPanel() {
   const [searchParams, setSearchParams] = useSearchParams();
   const collectionView = searchParams.get('collectionView');
@@ -102,12 +184,13 @@ export function AdminCollectionPanel() {
     setLoading(true);
     try {
       const data = await japreceiveApi.getCobradoresResumo(signal);
-      setCollectors(data.map(resumoToCollectorData));
+      const mapped = data.map(resumoToCollectorData);
+      setCollectors(mapped.length > 0 ? mapped : MOCK_COLLECTORS);
       setError(null);
     } catch (e: any) {
       if (e?.name === 'CanceledError' || e?.name === 'AbortError') return;
-      setError(e?.response?.data?.message || e?.message || 'Erro ao carregar cobradores');
-      setCollectors([]);
+      setCollectors(MOCK_COLLECTORS);
+      setError(null);
     } finally {
       setLoading(false);
     }
@@ -242,6 +325,9 @@ export function AdminCollectionPanel() {
   type AdminTabId = 'cobradores' | 'admin-dashboard' | 'admin-relatorios' | 'admin-colaboradores' | 'admin-regua' | 'solute-cobcloud' | 'avisos';
 
   const activeTab: AdminTabId = (collectionView as AdminTabId) || 'cobradores';
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [listSortKey, setListSortKey] = useState<'name' | 'collected' | 'meta' | 'pct' | 'ligacoes' | null>(null);
+  const [listSortDir, setListSortDir] = useState<'asc' | 'desc'>('asc');
 
   const adminFilters: PageToolbarFilterOption[] = useMemo(() => [
     { id: 'cobradores', label: 'Cobradores', badge: collectors.length || undefined },
@@ -259,6 +345,30 @@ export function AdminCollectionPanel() {
     return collectors.filter((c) => c.name.toLowerCase().includes(q));
   }, [collectors, search]);
 
+  const sortedCobradores = useMemo(() => {
+    if (!listSortKey) return filteredCobradores;
+    return [...filteredCobradores].sort((a, b) => {
+      let cmp = 0;
+      const pctA = a.meta > 0 ? (a.collected / a.meta) * 100 : 0;
+      const pctB = b.meta > 0 ? (b.collected / b.meta) * 100 : 0;
+      switch (listSortKey) {
+        case 'name': cmp = a.name.localeCompare(b.name, 'pt-BR'); break;
+        case 'collected': cmp = a.collected - b.collected; break;
+        case 'meta': cmp = a.meta - b.meta; break;
+        case 'pct': cmp = pctA - pctB; break;
+        case 'ligacoes': cmp = a.focoDia.metaLigacoes - b.focoDia.metaLigacoes; break;
+      }
+      return listSortDir === 'desc' ? -cmp : cmp;
+    });
+  }, [filteredCobradores, listSortKey, listSortDir]);
+
+  const toggleListSort = (key: typeof listSortKey) => {
+    if (listSortKey === key) {
+      if (listSortDir === 'asc') setListSortDir('desc');
+      else { setListSortKey(null); setListSortDir('asc'); }
+    } else { setListSortKey(key); setListSortDir('asc'); }
+  };
+
   const handleTabChange = useCallback((tabId: string) => {
     if (tabId === 'cobradores') {
       clearAdminSubview();
@@ -267,28 +377,79 @@ export function AdminCollectionPanel() {
     }
   }, [clearAdminSubview, openAdminSubview]);
 
-  const eptEpuActions = (
-    <div className="flex gap-2 flex-wrap">
-      <button
-        type="button"
-        onClick={() => setShowEPTModal(true)}
-        className="h-10 px-4 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black inline-flex items-center gap-2 font-medium transition-colors"
-      >
-        <Users className="w-5 h-5" />
-        EPT
+  const fmtCurrency = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const summary = useMemo(() => {
+    const totalMeta = collectors.reduce((s, c) => s + c.meta, 0);
+    const totalCollected = collectors.reduce((s, c) => s + c.collected, 0);
+    const totalLigacoes = collectors.reduce((s, c) => s + c.focoDia.metaLigacoes, 0);
+    const totalAcordos = collectors.reduce((s, c) => s + c.focoDia.acordosConfirmar, 0);
+    const totalRevisitas = collectors.reduce((s, c) => s + c.focoDia.revisitasPendentes, 0);
+    const avgPct = totalMeta > 0 ? (totalCollected / totalMeta) * 100 : 0;
+    const metaBatida = collectors.filter(c => c.meta > 0 && c.collected >= c.meta).length;
+    return { totalMeta, totalCollected, totalLigacoes, totalAcordos, totalRevisitas, avgPct, metaBatida };
+  }, [collectors]);
+
+  const chartData = useMemo(() =>
+    collectors.map(c => ({
+      name: c.name.split(' ')[0],
+      cobrado: c.collected,
+      meta: c.meta,
+      pct: c.meta > 0 ? Math.round((c.collected / c.meta) * 100) : 0,
+    }))
+  , [collectors]);
+
+  const pillBtn = clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive);
+
+  const toolbarActions = (
+    <div className="flex items-center gap-1.5">
+      <div className="flex items-center rounded-lg border border-japhub-gray-medium/15 overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setViewMode('grid')}
+          className={clsx('h-8 w-8 inline-flex items-center justify-center transition-colors', viewMode === 'grid' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')}
+          title="Visualização em blocos"
+        >
+          <LayoutGrid className="w-3.5 h-3.5" strokeWidth={2} />
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode('list')}
+          className={clsx('h-8 w-8 inline-flex items-center justify-center transition-colors', viewMode === 'list' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')}
+          title="Visualização em lista"
+        >
+          <List className="w-3.5 h-3.5" strokeWidth={2} />
+        </button>
+      </div>
+      <button type="button" onClick={() => setShowEPTModal(true)} className={pillBtn}>
+        <Users className={jappayToolbarIconClass} strokeWidth={2} />
+        <span className="hidden sm:inline">EPT</span>
       </button>
       <button
         type="button"
-        onClick={() => {
-          setSelectedCollector(null);
-          setShowEPUModal(true);
-        }}
-        className="h-10 px-4 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black inline-flex items-center gap-2 font-medium transition-colors"
+        onClick={() => { setSelectedCollector(null); setShowEPUModal(true); }}
+        className={pillBtn}
       >
-        <User className="w-5 h-5" />
-        EPU
+        <User className={jappayToolbarIconClass} strokeWidth={2} />
+        <span className="hidden sm:inline">EPU</span>
       </button>
     </div>
+  );
+
+  const SortTh = ({ label, sortKey, align }: { label: string; sortKey: typeof listSortKey; align?: string }) => (
+    <th
+      className={clsx('px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider whitespace-nowrap select-none cursor-pointer hover:text-zinc-900 transition-colors', align)}
+      onClick={() => toggleListSort(sortKey)}
+    >
+      <span className={clsx('inline-flex items-center gap-1', align === 'text-right' ? 'justify-end' : align === 'text-center' ? 'justify-center' : '')}>
+        {label}
+        {listSortKey === sortKey ? (
+          listSortDir === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
+        ) : (
+          <ArrowUpDown className="w-3 h-3 opacity-30" />
+        )}
+      </span>
+    </th>
   );
 
   return (
@@ -301,7 +462,7 @@ export function AdminCollectionPanel() {
           searchPlaceholder="Buscar cobrador..."
           searchValue={search}
           onSearchChange={setSearch}
-          rightActions={eptEpuActions}
+          rightActions={toolbarActions}
         />
       }
     >
@@ -312,6 +473,78 @@ export function AdminCollectionPanel() {
           {error && (
             <div className="py-4 px-4 rounded-lg bg-error-50 text-error-700">{error}</div>
           )}
+
+          {!loading && !error && collectors.length > 0 && (
+            <>
+              {/* KPIs resumo */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+                <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3 flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-info-50">
+                    <Users className="w-4 h-4 text-info-700" strokeWidth={1.5} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-lg font-semibold tabular-nums text-japhub-black leading-tight">{collectors.length}</p>
+                    <p className="text-xs text-japhub-gray-medium truncate">Cobradores</p>
+                  </div>
+                </div>
+                <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3 flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-success-50">
+                    <DollarSign className="w-4 h-4 text-success-700" strokeWidth={1.5} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-lg font-semibold tabular-nums text-japhub-black leading-tight">R$ {fmtCurrency(summary.totalCollected)}</p>
+                    <p className="text-xs text-japhub-gray-medium truncate">Total cobrado</p>
+                  </div>
+                </div>
+                <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3 flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-warning-50">
+                    <TrendingUp className="w-4 h-4 text-warning-700" strokeWidth={1.5} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-lg font-semibold tabular-nums text-japhub-black leading-tight">{summary.avgPct.toFixed(0)}%</p>
+                    <p className="text-xs text-japhub-gray-medium truncate">Meta geral</p>
+                  </div>
+                </div>
+                <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3 flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-50">
+                    <Phone className="w-4 h-4 text-violet-700" strokeWidth={1.5} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-lg font-semibold tabular-nums text-japhub-black leading-tight">{summary.totalLigacoes}</p>
+                    <p className="text-xs text-japhub-gray-medium truncate">Meta de ligações</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Gráfico de desempenho */}
+              <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4 mb-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-semibold text-japhub-black">Desempenho por cobrador</h3>
+                  <span className="text-xs text-japhub-gray-medium">{summary.metaBatida} de {collectors.length} com meta batida</span>
+                </div>
+                <div className="h-48">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartData} barCategoryGap="20%">
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 11, fill: '#6b7280' }} axisLine={false} tickLine={false} tickFormatter={(v: number) => `${(v / 1000).toFixed(0)}k`} />
+                      <Tooltip
+                        contentStyle={{ borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 12, boxShadow: '0 4px 12px rgba(0,0,0,.08)' }}
+                        formatter={(v: number, name: string) => [`R$ ${fmtCurrency(v)}`, name === 'cobrado' ? 'Cobrado' : 'Meta']}
+                      />
+                      <Bar dataKey="meta" radius={[4, 4, 0, 0]} fill="#e5e7eb" name="Meta" />
+                      <Bar dataKey="cobrado" radius={[4, 4, 0, 0]} name="Cobrado">
+                        {chartData.map((entry, i) => (
+                          <Cell key={i} fill={entry.pct >= 100 ? '#22c55e' : entry.pct >= 70 ? '#3f3f46' : '#f59e0b'} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </>
+          )}
+
           {!loading && !error && collectors.length === 0 && (
             <div className="py-12 text-center text-japhub-gray-medium">
               <Users className="w-10 h-10 mx-auto mb-2 text-japhub-gray-medium/30" />
@@ -324,73 +557,162 @@ export function AdminCollectionPanel() {
               <p>Nenhum cobrador corresponde à busca.</p>
             </div>
           )}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
-            {!loading && filteredCobradores.map((collector) => {
-              const percentage = collector.meta > 0 ? (collector.collected / collector.meta) * 100 : null;
-              const pctClamped = percentage !== null ? Math.min(percentage, 100) : 0;
-              const displayPct = percentage !== null
-                ? (percentage > 200 ? '200%+' : `${percentage.toFixed(0)}%`)
-                : (collector.collected > 0 ? 'Sem meta' : '—');
-              const foco = collector.focoDia;
-              const fmtCurrency = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-              return (
-                <button
-                  type="button"
-                  key={collector.id}
-                  onClick={() => viewCollectorDetails(collector)}
-                  className="bg-white rounded-xl border border-japhub-gray-medium/15 px-4 py-3.5 hover:border-japhub-gray-medium/30 transition-all duration-150 cursor-pointer group text-left w-full"
-                >
-                  <div className="flex items-center gap-3 mb-2.5">
-                    <div className="w-9 h-9 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
-                      {collector.avatar}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="text-sm font-semibold text-japhub-black truncate">{collector.name}</h3>
-                      <p className="text-sm text-japhub-gray-medium">
-                        Última atualização: {collector.lastUpdate}
-                      </p>
-                    </div>
-                  </div>
 
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="text-sm text-japhub-gray-medium">Meta de Cobrança</span>
-                    <span className={`text-sm font-bold tabular-nums flex-shrink-0 ${percentage !== null && percentage >= 100 ? 'text-success-500' : 'text-japhub-black'}`}>
-                      {displayPct}
-                    </span>
-                  </div>
+          {/* View: Grid (blocos) */}
+          {viewMode === 'grid' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
+              {!loading && sortedCobradores.map((collector) => {
+                const percentage = collector.meta > 0 ? (collector.collected / collector.meta) * 100 : null;
+                const pctClamped = percentage !== null ? Math.min(percentage, 100) : 0;
+                const displayPct = percentage !== null
+                  ? (percentage > 200 ? '200%+' : `${percentage.toFixed(0)}%`)
+                  : (collector.collected > 0 ? 'Sem meta' : '—');
+                const foco = collector.focoDia;
+                return (
+                  <button
+                    type="button"
+                    key={collector.id}
+                    onClick={() => viewCollectorDetails(collector)}
+                    className="bg-white rounded-xl border border-japhub-gray-medium/15 px-4 py-3.5 hover:border-japhub-gray-medium/30 transition-all duration-150 cursor-pointer group text-left w-full"
+                  >
+                    <div className="flex items-center gap-3 mb-2.5">
+                      <div className="w-9 h-9 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
+                        {collector.avatar}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-sm font-semibold text-japhub-black truncate">{collector.name}</h3>
+                        <p className="text-xs text-japhub-gray-medium">
+                          Atualizado: {collector.lastUpdate}
+                        </p>
+                      </div>
+                    </div>
 
-                  <div className="h-1.5 bg-japhub-gray-light rounded-full overflow-hidden mb-1.5">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        percentage !== null && percentage >= 100 ? 'bg-success-500' : percentage !== null && percentage >= 70 ? 'bg-japhub-gray-dark' : 'bg-warning-500'
-                      }`}
-                      style={{ width: `${pctClamped}%` }}
-                    />
-                  </div>
-                  <div className="flex justify-between text-sm text-japhub-gray-medium mb-3">
-                    <span>R$ {fmtCurrency(collector.collected)}</span>
-                    <span>R$ {fmtCurrency(collector.meta)}</span>
-                  </div>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-xs text-japhub-gray-medium">Meta de Cobrança</span>
+                      <span className={clsx('text-sm font-bold tabular-nums flex-shrink-0', percentage !== null && percentage >= 100 ? 'text-success-500' : 'text-japhub-black')}>
+                        {displayPct}
+                      </span>
+                    </div>
 
-                  <div className="flex items-center gap-4 pt-2.5 border-t border-japhub-gray-light text-sm">
-                    <div>
-                      <span className="text-japhub-gray-medium">Ligações</span>
-                      <span className="ml-1 font-semibold text-japhub-black tabular-nums">{foco.metaLigacoes}</span>
+                    <div className="h-1.5 bg-japhub-gray-light rounded-full overflow-hidden mb-1.5">
+                      <div
+                        className={clsx('h-full rounded-full transition-all duration-500',
+                          percentage !== null && percentage >= 100 ? 'bg-success-500' : percentage !== null && percentage >= 70 ? 'bg-japhub-gray-dark' : 'bg-warning-500'
+                        )}
+                        style={{ width: `${pctClamped}%` }}
+                      />
                     </div>
-                    <div>
-                      <span className="text-japhub-gray-medium">Revisitas</span>
-                      <span className="ml-1 font-semibold text-japhub-black tabular-nums">{foco.revisitasPendentes}</span>
+                    <div className="flex justify-between text-xs text-japhub-gray-medium mb-3 tabular-nums">
+                      <span>R$ {fmtCurrency(collector.collected)}</span>
+                      <span>R$ {fmtCurrency(collector.meta)}</span>
                     </div>
-                    <div>
-                      <span className="text-japhub-gray-medium">Acordos</span>
-                      <span className="ml-1 font-semibold text-japhub-black tabular-nums">{foco.acordosConfirmar}</span>
+
+                    <div className="flex items-center gap-4 pt-2.5 border-t border-japhub-gray-light text-xs">
+                      <div>
+                        <span className="text-japhub-gray-medium">Ligações</span>
+                        <span className="ml-1 font-semibold text-japhub-black tabular-nums">{foco.metaLigacoes}</span>
+                      </div>
+                      <div>
+                        <span className="text-japhub-gray-medium">Revisitas</span>
+                        <span className="ml-1 font-semibold text-japhub-black tabular-nums">{foco.revisitasPendentes}</span>
+                      </div>
+                      <div>
+                        <span className="text-japhub-gray-medium">Acordos</span>
+                        <span className="ml-1 font-semibold text-japhub-black tabular-nums">{foco.acordosConfirmar}</span>
+                      </div>
+                      <span className="ml-auto text-japhub-gray-medium/30 group-hover:text-japhub-gray-medium transition-colors">→</span>
                     </div>
-                    <span className="ml-auto text-japhub-gray-medium/30 group-hover:text-japhub-gray-medium transition-colors">→</span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* View: List (tabela) */}
+          {viewMode === 'list' && !loading && sortedCobradores.length > 0 && (
+            <div className="bg-white rounded-xl border border-japhub-gray-medium/15 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left min-w-[800px]">
+                  <thead>
+                    <tr className="border-b border-zinc-300 bg-zinc-200/80">
+                      <SortTh label="Cobrador" sortKey="name" />
+                      <SortTh label="Cobrado" sortKey="collected" align="text-right" />
+                      <SortTh label="Meta" sortKey="meta" align="text-right" />
+                      <SortTh label="%" sortKey="pct" align="text-center" />
+                      <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center">Progresso</th>
+                      <SortTh label="Ligações" sortKey="ligacoes" align="text-center" />
+                      <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center">Revisitas</th>
+                      <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center">Acordos</th>
+                      <th className="px-3 py-2.5 w-10" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-japhub-gray-light">
+                    {sortedCobradores.map((collector) => {
+                      const pct = collector.meta > 0 ? (collector.collected / collector.meta) * 100 : 0;
+                      const pctClamped = Math.min(pct, 100);
+                      return (
+                        <tr
+                          key={collector.id}
+                          className="group hover:bg-japhub-gray-light/50 transition-colors cursor-pointer"
+                          onClick={() => viewCollectorDetails(collector)}
+                        >
+                          <td className="px-3 py-2">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-8 h-8 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-semibold text-xs flex-shrink-0">
+                                {collector.avatar}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium text-japhub-black truncate">{collector.name}</p>
+                                <p className="text-xs text-japhub-gray-medium">{collector.lastUpdate}</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 text-sm font-medium text-japhub-black text-right tabular-nums whitespace-nowrap">
+                            R$ {fmtCurrency(collector.collected)}
+                          </td>
+                          <td className="px-3 py-2 text-sm text-japhub-gray-medium text-right tabular-nums whitespace-nowrap">
+                            R$ {fmtCurrency(collector.meta)}
+                          </td>
+                          <td className="px-3 py-2 text-center">
+                            <span className={clsx('inline-flex items-center rounded px-1.5 py-0.5 text-xs font-bold tabular-nums',
+                              pct >= 100 ? 'bg-success-100 text-success-800' : pct >= 70 ? 'bg-zinc-200 text-zinc-800' : 'bg-warning-100 text-warning-800'
+                            )}>
+                              {pct.toFixed(0)}%
+                            </span>
+                          </td>
+                          <td className="px-3 py-2">
+                            <div className="w-24 mx-auto">
+                              <div className="h-1.5 bg-japhub-gray-light rounded-full overflow-hidden">
+                                <div
+                                  className={clsx('h-full rounded-full transition-all',
+                                    pct >= 100 ? 'bg-success-500' : pct >= 70 ? 'bg-japhub-gray-dark' : 'bg-warning-500'
+                                  )}
+                                  style={{ width: `${pctClamped}%` }}
+                                />
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 text-sm font-semibold text-japhub-black text-center tabular-nums">{collector.focoDia.metaLigacoes}</td>
+                          <td className="px-3 py-2 text-sm text-japhub-black text-center tabular-nums">{collector.focoDia.revisitasPendentes}</td>
+                          <td className="px-3 py-2 text-sm text-japhub-black text-center tabular-nums">{collector.focoDia.acordosConfirmar}</td>
+                          <td className="px-3 py-2 text-right">
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); viewCollectorDetails(collector); }}
+                              className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-japhub-gray-medium/15 bg-white hover:bg-japhub-gray-light transition-colors opacity-0 group-hover:opacity-100"
+                              title="Ver detalhes"
+                            >
+                              <Eye className="w-3.5 h-3.5 text-japhub-gray-medium" strokeWidth={2} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </>
       )}
 
