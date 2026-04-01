@@ -32,7 +32,23 @@ import notificationsRoutes from './routes/notifications';
 import subscriptionsRoutes from './routes/subscriptions';
 import { integrationRoutes } from './routes/integrations';
 import { integrationOAuthRoutes } from './routes/integrations-oauth';
+import { slackOrgRoutes } from './routes/slackOrg';
 import jotformRoutes from './routes/jotform';
+import statesRoutes from './routes/states';
+import { vehicleRoutes } from './routes/vehicles';
+import { maintenanceRoutes } from './routes/maintenances';
+import { fuelRoutes } from './routes/fuel';
+import { locationRoutes } from './routes/locations';
+import { preventiveRoutes } from './routes/preventive';
+import { preventiveServicesRoutes } from './routes/preventiveServices';
+import { preventiveRulesRoutes } from './routes/preventiveRules';
+import { checkInRoutes } from './routes/checkIns';
+import { checklistRoutes } from './routes/checklist';
+import { checklistTemplateRoutes } from './routes/checklistTemplates';
+import { groupRoutes } from './routes/groups';
+import { vehicleDriverRoutes } from './routes/vehicleDrivers';
+import { assignmentRoutes } from './routes/assignments';
+import { driverRoutes } from './routes/drivers';
 import { tableV2Routes } from './routes/tableV2';
 import { impersonationReadOnly } from './middleware/impersonationGuard';
 import { vehicleImportRoutes } from './routes/vehicleImport';
@@ -122,8 +138,9 @@ app.set('trust proxy', 1);
 
 // Middleware de segurança
 app.use(helmet({
-  crossOriginOpenerPolicy: false, // Desabilitar COOP para Google OAuth
-  crossOriginEmbedderPolicy: false // Desabilitar COEP para Google OAuth
+  crossOriginOpenerPolicy: false,
+  crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
 }));
 
 // Configuração de CORS dinâmica baseada no ambiente
@@ -153,7 +170,7 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Table-Share-Token'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Table-Share-Token', 'X-JotForm-ApiKey', 'X-JotForm-Domain'],
   exposedHeaders: ['Authorization']
 }));
 
@@ -186,7 +203,7 @@ app.use('/api/public/', publicLimiter);
 app.options('*', (req, res) => {
   res.header('Access-Control-Allow-Origin', req.headers.origin || '*');
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, X-Table-Share-Token, X-JotForm-ApiKey, X-JotForm-Domain');
   res.header('Access-Control-Allow-Credentials', 'true');
   res.sendStatus(200);
 });
@@ -280,7 +297,23 @@ app.use('/api/notifications', notificationsRoutes); // Notifications
 app.use('/api/subscriptions', subscriptionsRoutes); // Gestão de Assinaturas
 app.use('/api/integrations', integrationRoutes); // Form Integrations
 app.use('/api/integrations/oauth', integrationOAuthRoutes); // Integration OAuth
+app.use('/api/slack-org', slackOrgRoutes); // Slack organizacional (DM por notificação)
 app.use('/api/jotform', jotformRoutes); // JotForm Migration
+app.use('/api/states', statesRoutes); // Gerenciamento de Estados
+app.use('/api/vehicles', impersonationReadOnly, vehicleRoutes); // JapFleet - Veículos
+app.use('/api/maintenances', impersonationReadOnly, maintenanceRoutes); // JapFleet - Manutenções
+app.use('/api/fuel-entries', impersonationReadOnly, fuelRoutes); // JapFleet - Abastecimentos / Veloe
+app.use('/api/vehicle-locations', impersonationReadOnly, locationRoutes); // JapFleet - Mapa / localizações
+app.use('/api/preventive-plans', impersonationReadOnly, preventiveRoutes); // JapFleet - Planos preventivos
+app.use('/api/preventive-services', impersonationReadOnly, preventiveServicesRoutes); // JapFleet - Catálogo de serviços
+app.use('/api/preventive-rules', impersonationReadOnly, preventiveRulesRoutes); // JapFleet - Regras gerais
+app.use('/api/vehicle-check-ins', impersonationReadOnly, checkInRoutes); // JapFleet Mobile - Check-ins
+app.use('/api/checklist', impersonationReadOnly, checklistRoutes); // JapFleet - Checklist de inspeção
+app.use('/api/checklist-templates', impersonationReadOnly, checklistTemplateRoutes);
+app.use('/api/groups', impersonationReadOnly, groupRoutes);
+app.use('/api/vehicle-drivers', impersonationReadOnly, vehicleDriverRoutes);
+app.use('/api/checklist-assignments', impersonationReadOnly, assignmentRoutes);
+app.use('/api/drivers', impersonationReadOnly, driverRoutes);
 app.use('/api/v2', tableV2Routes); // Tabela V2
 app.use('/api/vehicle-import', impersonationReadOnly, vehicleImportRoutes); // Import de planilhas Excel
 app.use('/api/vehicle-permissions', vehiclePermissionsRoutes); // Permissões - mantém sem guard (admin precisa gerenciar)
@@ -305,6 +338,7 @@ app.get('/api/health', (_req, res) => {
         submissions: '/api/submissions',
         auth: '/api/auth',
         japfinance: '/api/japfinance',
+        japstation: '/api/japstation',
         japreceive: '/api/japreceive',
         costCenters: '/api/cost-centers',
         governance: '/api/governance'
@@ -313,23 +347,12 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
-// Rota raiz - ignorar requisições sem autenticação (favicon, etc.)
+// Rota raiz — retorna 200 para health checks e acesso direto no navegador
 app.get('/', (_req, res) => {
-  res.status(404).json({
-    success: false,
-    message: 'Rota não encontrada. Use /api/* para acessar os endpoints da API.',
-    availableEndpoints: {
-      health: '/api/health',
-      public: '/api/public/*',
-      dashboard: '/api/dashboard/*',
-      forms: '/api/forms/*',
-      submissions: '/api/submissions/*',
-      auth: '/api/auth/*',
-      japfinance: '/api/japfinance/*',
-      japreceive: '/api/japreceive/*',
-      costCenters: '/api/cost-centers/*',
-      governance: '/api/governance/*'
-    }
+  res.status(200).json({
+    success: true,
+    message: 'JAPHub API',
+    docs: 'Use /api/* para os endpoints. Health: /api/health'
   });
 });
 
@@ -360,6 +383,7 @@ app.all('*', (req, res) => {
       '/api/dashboard',
       '/api/public',
       '/api/japfinance',
+      '/api/japstation',
       '/api/japreceive',
       '/api/cost-centers',
       '/api/governance'
@@ -381,6 +405,55 @@ if (process.env['NODE_ENV'] === 'development') {
   });
 }
 
+
+// ── Cron: checklist due-date reminders (roda a cada 3h) ──────────────────────
+const CHECKLIST_CRON_INTERVAL_MS = 3 * 60 * 60 * 1000; // 3h
+async function runChecklistCron() {
+  try {
+    const { ChecklistNotificationService } = await import(
+      './services/vehicle/checklistNotificationService'
+    );
+    await Promise.all([
+      ChecklistNotificationService.checkApproachingDueDates(),
+      ChecklistNotificationService.checkAndMarkOverdue(),
+    ]);
+  } catch (err) {
+    logger.warn('checklistCron: erro ao rodar cron de checklist:', err);
+  }
+}
+
+// ── Cron: sync automático Veloe (roda a cada 30min) ─────────────────────────
+const VELOE_SYNC_INTERVAL_MS = 30 * 60 * 1000; // 30min
+async function runVeloeSyncCron() {
+  try {
+    const { VeloeTokenManager } = await import('./services/vehicle/veloeTokenManager');
+    if (!VeloeTokenManager.isConfigured()) return;
+
+    const { VeloeIntegration } = await import('./services/vehicle/veloeIntegration');
+
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const syncResult = await VeloeIntegration.syncFuelEntries({ fromDate: sevenDaysAgo });
+    logger.info(`veloeSyncCron: sync concluído — ${syncResult.synced} novos, ${syncResult.skipped} ignorados`);
+
+    const backfill = await VeloeIntegration.backfillConsumptionData();
+    if (backfill.updated > 0) {
+      logger.info(`veloeSyncCron: backfill — ${backfill.updated} registros atualizados`);
+    }
+
+    const cardResult = await VeloeIntegration.getCardStatus();
+    if (cardResult.status === 'success') {
+      logger.info(`veloeSyncCron: status dos cartões atualizado`);
+    }
+
+    if (syncResult.synced > 0) {
+      const { AlertService } = await import('./services/vehicle/alertService');
+      await AlertService.generateFuelAlerts().catch(() => {});
+    }
+  } catch (err) {
+    logger.warn('veloeSyncCron: erro ao sincronizar Veloe:', err);
+  }
+}
 
 // Inicializar servidor
 async function startServer() {
@@ -410,8 +483,17 @@ async function startServer() {
       logger.info(`🗄️ Banco: Supabase PostgreSQL conectado`);
       logger.info(`🌍 Ambiente: ${process.env['NODE_ENV'] || 'development'}`);
 
-      // Régua de cobrança: jobs em horários diferentes para não esgotar o pool de conexões ao mesmo tempo.
-      // Carteira semanal roda automaticamente no domingo (configurável por env), já movendo pendências para revisita.
+      // Cron: checklist notifications (3h)
+      setInterval(runChecklistCron, CHECKLIST_CRON_INTERVAL_MS);
+      runChecklistCron().catch(() => {});
+      logger.info('⏰ Cron de checklist iniciado (intervalo: 3h)');
+
+      // Cron: Veloe sync (30min)
+      setInterval(runVeloeSyncCron, VELOE_SYNC_INTERVAL_MS);
+      setTimeout(() => runVeloeSyncCron().catch(() => {}), 30_000);
+      logger.info('⏰ Cron de sync Veloe iniciado (intervalo: 30min)');
+
+      // Régua de cobrança JAPReceive
       setTimeout(() => runReguaJobDiario().catch(() => {}), 60_000);
       setInterval(() => runReguaJobDiario().catch(() => {}), 24 * 60 * 60 * 1000);
       setTimeout(() => runReguaJobContinuo().catch(() => {}), 2 * 60_000);
