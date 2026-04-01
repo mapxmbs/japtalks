@@ -431,6 +431,13 @@ export function AdminCollectionPanel() {
 
   const pillBtn = clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive);
 
+  const adminToolbarSearchEnabled =
+    activeTab === 'cobradores' ||
+    activeTab === 'admin-relatorios' ||
+    activeTab === 'admin-colaboradores' ||
+    activeTab === 'admin-regua' ||
+    activeTab === 'avisos';
+
   const rRef = relatorioRef.current;
   const cRef = collabRef.current;
 
@@ -575,9 +582,17 @@ export function AdminCollectionPanel() {
           filters={adminFilters}
           activeFilter={activeTab}
           onFilterChange={handleTabChange}
-          searchPlaceholder="Buscar cobrador..."
-          searchValue={search}
-          onSearchChange={setSearch}
+          searchPlaceholder={
+            activeTab === 'cobradores'
+              ? 'Buscar cobrador...'
+              : activeTab === 'admin-colaboradores'
+                ? 'Buscar colaborador...'
+                : activeTab === 'avisos'
+                  ? 'Buscar avisos...'
+                  : 'Buscar...'
+          }
+          searchValue={adminToolbarSearchEnabled ? search : ''}
+          onSearchChange={adminToolbarSearchEnabled ? setSearch : undefined}
           rightActions={toolbarActions}
         />
       }
@@ -860,7 +875,7 @@ export function AdminCollectionPanel() {
       )}
 
       {activeTab === 'solute-cobcloud' && (
-        <SoluteCobCloudPanel onBack={() => handleTabChange('cobradores')} hideInlineBack />
+        <SoluteCobCloudPanel onBack={() => handleTabChange('cobradores')} hideInlineBack embedded />
       )}
 
       {activeTab === 'avisos' && (
