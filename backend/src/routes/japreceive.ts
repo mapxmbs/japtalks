@@ -2553,7 +2553,7 @@ router.post('/avisos', async (req: Request, res: Response) => {
   }
 });
 
-// PATCH /api/japreceive/avisos/:id — atualizar aviso (ex.: fixar/desfixar). Apenas admin.
+// PATCH /api/japreceive/avisos/:id — atualizar aviso (fixar, título e/ou conteúdo). Apenas admin.
 router.patch('/avisos/:id', async (req: Request, res: Response) => {
   try {
     const auth = await requireJapReceiveAdmin(req, res);
@@ -2564,13 +2564,19 @@ router.patch('/avisos/:id', async (req: Request, res: Response) => {
       return;
     }
     const pinned = req.body?.pinned;
-    if (typeof pinned !== 'boolean') {
-      res.status(400).json({ success: false, message: 'Envie pinned (boolean)' });
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim() : undefined;
+    const content = typeof req.body?.content === 'string' ? req.body.content.trim() : undefined;
+    const data: { pinned?: boolean; title?: string; content?: string } = {};
+    if (typeof pinned === 'boolean') data.pinned = pinned;
+    if (title !== undefined && title.length > 0) data.title = title;
+    if (content !== undefined && content.length > 0) data.content = content;
+    if (Object.keys(data).length === 0) {
+      res.status(400).json({ success: false, message: 'Envie pinned (boolean) e/ou title e/ou content' });
       return;
     }
     const aviso = await prisma.japReceiveAviso.update({
       where: { id },
-      data: { pinned },
+      data,
     });
     res.json({
       success: true,

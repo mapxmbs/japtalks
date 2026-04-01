@@ -296,9 +296,17 @@ export const japreceiveApi = {
     return data.data;
   },
 
-  /** Atualizar aviso (ex.: fixar). Apenas admin. */
-  async patchAviso(id: string, payload: { pinned: boolean }, signal?: AbortSignal): Promise<JapReceiveAvisoItem> {
-    const { data } = await api.patch<{ success: boolean; data: JapReceiveAvisoItem }>(`${PREFIX}/avisos/${encodeURIComponent(id)}`, payload, { signal });
+  /** Atualizar aviso (fixar, título e/ou conteúdo). Apenas admin. */
+  async patchAviso(
+    id: string,
+    payload: { pinned?: boolean; title?: string; content?: string },
+    signal?: AbortSignal
+  ): Promise<JapReceiveAvisoItem> {
+    const { data } = await api.patch<{ success: boolean; data: JapReceiveAvisoItem }>(
+      `${PREFIX}/avisos/${encodeURIComponent(id)}`,
+      payload,
+      { signal }
+    );
     return data.data;
   },
 

@@ -7,29 +7,129 @@ import type { CobradorResumoItem, JapReceiveDashboardStats, JapReceiveHistoricoI
 import { LoadingView } from '../../../components/ui/LoadingView';
 
 const MOCK_STATS: JapReceiveDashboardStats = {
+  previsaoEntrada: 486_200,
+  totalVencido: 127_800,
   totalTitulosAbertos: 342,
+  totalCobrancas: 380,
   cobrancasPendentes: 28,
-  totalRecebido: 486200,
-  totalVencido: 127800,
+  tarefasPendentes: 14,
+  totalNegativados: 12,
+  totalJuridico: 6,
+  totalTitulosPagos: 210,
+  ligacoesReativasPendentes: 5,
 };
 
 const MOCK_COBRADORES: CobradorResumoItem[] = [
-  { id: 'mc1', name: 'Ricardo A.', avatar: 'RA', meta: 85000, collected: 62350.80, lastUpdate: '2026-03-31T14:22:00', totalCalls: 45, pendingTitles: 18, performanceLevel: 'Bom', focoDia: null, agendaDia: null, notes: null, acoesAmanha: null },
-  { id: 'mc2', name: 'Carla M.', avatar: 'CM', meta: 120000, collected: 118750, lastUpdate: '2026-03-31T15:10:00', totalCalls: 32, pendingTitles: 5, performanceLevel: 'Excelente', focoDia: null, agendaDia: null, notes: null, acoesAmanha: null },
-  { id: 'mc3', name: 'Fernando C.', avatar: 'FC', meta: 95000, collected: 41200, lastUpdate: '2026-03-31T11:45:00', totalCalls: 58, pendingTitles: 34, performanceLevel: 'Ruim', focoDia: null, agendaDia: null, notes: null, acoesAmanha: null },
-  { id: 'mc4', name: 'Juliana R.', avatar: 'JR', meta: 75000, collected: 75000, lastUpdate: '2026-03-31T16:02:00', totalCalls: 22, pendingTitles: 0, performanceLevel: 'Excelente', focoDia: null, agendaDia: null, notes: null, acoesAmanha: null },
-  { id: 'mc5', name: 'Bruno T.', avatar: 'BT', meta: 110000, collected: 89400, lastUpdate: '2026-03-31T13:08:00', totalCalls: 40, pendingTitles: 12, performanceLevel: 'Otimo', focoDia: null, agendaDia: null, notes: null, acoesAmanha: null },
-  { id: 'mc6', name: 'Patrícia L.', avatar: 'PL', meta: 60000, collected: 23800, lastUpdate: '2026-03-30T17:30:00', totalCalls: 10, pendingTitles: 22, performanceLevel: 'Ruim', focoDia: null, agendaDia: null, notes: null, acoesAmanha: null },
+  { id: 'mc1', name: 'Ricardo A.', email: 'ricardo.a@japura.br', avatar: 'RA', meta: 85000, collected: 62350.8, performance: 73.4, performanceLevel: 'Bom', totalCalls: 45, successRate: 68, pendingTitles: 18, notes: '', metaCumprida: false, lastUpdate: '2026-03-31T14:22:00' },
+  { id: 'mc2', name: 'Carla M.', email: 'carla.m@japura.br', avatar: 'CM', meta: 120000, collected: 118750, performance: 99.0, performanceLevel: 'Excelente', totalCalls: 32, successRate: 94, pendingTitles: 5, notes: '', metaCumprida: false, lastUpdate: '2026-03-31T15:10:00' },
+  { id: 'mc3', name: 'Fernando C.', email: 'fernando.c@japura.br', avatar: 'FC', meta: 95000, collected: 41200, performance: 43.4, performanceLevel: 'Ruim', totalCalls: 58, successRate: 40, pendingTitles: 34, notes: '', metaCumprida: false, lastUpdate: '2026-03-31T11:45:00' },
+  { id: 'mc4', name: 'Juliana R.', email: 'juliana.r@japura.br', avatar: 'JR', meta: 75000, collected: 75000, performance: 100, performanceLevel: 'Excelente', totalCalls: 22, successRate: 95, pendingTitles: 0, notes: '', metaCumprida: true, lastUpdate: '2026-03-31T16:02:00' },
+  { id: 'mc5', name: 'Bruno T.', email: 'bruno.t@japura.br', avatar: 'BT', meta: 110000, collected: 89400, performance: 81.3, performanceLevel: 'Ótimo', totalCalls: 40, successRate: 78, pendingTitles: 12, notes: '', metaCumprida: false, lastUpdate: '2026-03-31T13:08:00' },
+  { id: 'mc6', name: 'Patrícia L.', email: 'patricia.l@japura.br', avatar: 'PL', meta: 60000, collected: 23800, performance: 39.7, performanceLevel: 'Ruim', totalCalls: 10, successRate: 35, pendingTitles: 22, notes: '', metaCumprida: false, lastUpdate: '2026-03-30T17:30:00' },
 ];
 
+type HistoricoMockRow = Omit<
+  JapReceiveHistoricoItem,
+  'vencimento' | 'diasAtraso' | 'estabelecimento' | 'situacaoTitulo' | 'cobradorId' | 'reguaAtual'
+>;
+
+function mockHistorico(row: HistoricoMockRow): JapReceiveHistoricoItem {
+  return {
+    vencimento: '2026-03-15',
+    diasAtraso: 12,
+    estabelecimento: 'Matriz',
+    situacaoTitulo: 'normal',
+    cobradorId: `cob-${row.id}`,
+    reguaAtual: 'D+7',
+    ...row,
+  };
+}
+
 const MOCK_HISTORICOS: JapReceiveHistoricoItem[] = [
-  { id: 'mh1', cobrador: 'Ricardo Almeida', cliente: 'Distribuidora Central Sul', empresa: 'MSM', ultimaAcao: 'realizou ligação de cobrança', statusCobranca: 'Pendente', valor: 12890.5, dataUltimaAcao: new Date().toISOString(), tentativasContato: 3, canalUltimoContato: 'Telefone' },
-  { id: 'mh2', cobrador: 'Carla Mendes', cliente: 'Construtora Horizonte', empresa: 'JAPURA', ultimaAcao: 'fechou acordo de pagamento', statusCobranca: 'Pago', valor: 45200, dataUltimaAcao: new Date().toISOString(), tentativasContato: 2, canalUltimoContato: 'Email' },
-  { id: 'mh3', cobrador: 'Fernando Costa', cliente: 'Supermercados Ideal', empresa: 'MSM', ultimaAcao: 'enviou boleto atualizado', statusCobranca: 'Pendente', valor: 8750, dataUltimaAcao: new Date(Date.now() - 3600000).toISOString(), tentativasContato: 5, canalUltimoContato: 'Telefone' },
-  { id: 'mh4', cobrador: 'Juliana Rocha', cliente: 'Eletro Solar LTDA', empresa: 'JAPURA', ultimaAcao: 'confirmou baixa bancária', statusCobranca: 'Pago', valor: 22100, dataUltimaAcao: new Date(Date.now() - 7200000).toISOString(), tentativasContato: 1, canalUltimoContato: 'Email' },
-  { id: 'mh5', cobrador: 'Bruno Tavares', cliente: 'Farmácias Popular', empresa: 'MSM', ultimaAcao: 'atualizou SPC do cliente', statusCobranca: 'Pendente', valor: 6300, dataUltimaAcao: new Date(Date.now() - 10800000).toISOString(), tentativasContato: 4, canalUltimoContato: 'Telefone' },
-  { id: 'mh6', cobrador: 'Carla Mendes', cliente: 'Auto Peças Norte', empresa: 'MSM', ultimaAcao: 'negociou parcelamento em 3x', statusCobranca: 'PARCIAL', valor: 15600, dataUltimaAcao: new Date(Date.now() - 14400000).toISOString(), tentativasContato: 6, canalUltimoContato: 'Email' },
-  { id: 'mh7', cobrador: 'Ricardo Almeida', cliente: 'JR Materiais', empresa: 'JAPURA', ultimaAcao: 'encaminhou para jurídico', statusCobranca: 'Pendente', valor: 34500, dataUltimaAcao: new Date(Date.now() - 18000000).toISOString(), tentativasContato: 8, canalUltimoContato: 'Telefone' },
+  mockHistorico({
+    id: 'mh1',
+    cobrador: 'Ricardo Almeida',
+    cliente: 'Distribuidora Central Sul',
+    empresa: 'MSM',
+    ultimaAcao: 'realizou ligação de cobrança',
+    statusCobranca: 'Pendente',
+    valor: 12890.5,
+    dataUltimaAcao: new Date().toISOString(),
+    tentativasContato: 3,
+    canalUltimoContato: 'Telefone',
+  }),
+  mockHistorico({
+    id: 'mh2',
+    cobrador: 'Carla Mendes',
+    cliente: 'Construtora Horizonte',
+    empresa: 'JAPURA',
+    ultimaAcao: 'fechou acordo de pagamento',
+    statusCobranca: 'Pago',
+    valor: 45200,
+    dataUltimaAcao: new Date().toISOString(),
+    tentativasContato: 2,
+    canalUltimoContato: 'Email',
+  }),
+  mockHistorico({
+    id: 'mh3',
+    cobrador: 'Fernando Costa',
+    cliente: 'Supermercados Ideal',
+    empresa: 'MSM',
+    ultimaAcao: 'enviou boleto atualizado',
+    statusCobranca: 'Pendente',
+    valor: 8750,
+    dataUltimaAcao: new Date(Date.now() - 3600000).toISOString(),
+    tentativasContato: 5,
+    canalUltimoContato: 'Telefone',
+  }),
+  mockHistorico({
+    id: 'mh4',
+    cobrador: 'Juliana Rocha',
+    cliente: 'Eletro Solar LTDA',
+    empresa: 'JAPURA',
+    ultimaAcao: 'confirmou baixa bancária',
+    statusCobranca: 'Pago',
+    valor: 22100,
+    dataUltimaAcao: new Date(Date.now() - 7200000).toISOString(),
+    tentativasContato: 1,
+    canalUltimoContato: 'Email',
+  }),
+  mockHistorico({
+    id: 'mh5',
+    cobrador: 'Bruno Tavares',
+    cliente: 'Farmácias Popular',
+    empresa: 'MSM',
+    ultimaAcao: 'atualizou SPC do cliente',
+    statusCobranca: 'Pendente',
+    valor: 6300,
+    dataUltimaAcao: new Date(Date.now() - 10800000).toISOString(),
+    tentativasContato: 4,
+    canalUltimoContato: 'Telefone',
+  }),
+  mockHistorico({
+    id: 'mh6',
+    cobrador: 'Carla Mendes',
+    cliente: 'Auto Peças Norte',
+    empresa: 'MSM',
+    ultimaAcao: 'negociou parcelamento em 3x',
+    statusCobranca: 'PARCIAL',
+    valor: 15600,
+    dataUltimaAcao: new Date(Date.now() - 14400000).toISOString(),
+    tentativasContato: 6,
+    canalUltimoContato: 'Email',
+  }),
+  mockHistorico({
+    id: 'mh7',
+    cobrador: 'Ricardo Almeida',
+    cliente: 'JR Materiais',
+    empresa: 'JAPURA',
+    ultimaAcao: 'encaminhou para jurídico',
+    statusCobranca: 'Pendente',
+    valor: 34500,
+    dataUltimaAcao: new Date(Date.now() - 18000000).toISOString(),
+    tentativasContato: 8,
+    canalUltimoContato: 'Telefone',
+  }),
 ];
 
 const PERF_COLORS = {
