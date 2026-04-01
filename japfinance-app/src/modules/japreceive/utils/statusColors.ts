@@ -167,16 +167,18 @@ export const CHART_COLORS = {
 } as const;
 
 /**
- * Paleta sequencial para charts com múltiplas séries/fatias.
- * Usa tons neutros para diferenciação sem cor.
+ * Paleta para charts com múltiplas séries/fatias (barras, pizza).
+ * Cores distintas e legíveis sobre fundo claro; alinhadas ao DS (info/success/warning) + acentos.
  */
 export const CHART_PALETTE = [
-  CHART_COLORS.neutral1,
-  CHART_COLORS.neutral2,
-  CHART_COLORS.neutral3,
-  CHART_COLORS.neutral4,
+  CHART_COLORS.info,
   CHART_COLORS.success,
+  CHART_COLORS.warning,
+  '#7C3AED', // violeta
+  '#DB2777', // rose
+  '#0891B2', // ciano
   CHART_COLORS.error,
+  '#4F46E5', // índigo
 ] as const;
 
 // ---------------------------------------------------------------------------

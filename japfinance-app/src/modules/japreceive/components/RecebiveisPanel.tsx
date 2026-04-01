@@ -895,7 +895,11 @@ export function RecebiveisPanel() {
                 tickFormatter={formatCompact}
               />
               <Tooltip formatter={(v: number) => formatMoney(v)} contentStyle={TOOLTIP_STYLE} />
-              <Bar dataKey="valor" fill={CHART_COLORS.neutral1} name="Valor" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+              <Bar dataKey="valor" name="Valor" radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                {RECEB_BAR_CHART_DATA.map((_, index) => (
+                  <Cell key={`receb-bar-${index}`} fill={CHART_PALETTE[index % CHART_PALETTE.length]} />
+                ))}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
