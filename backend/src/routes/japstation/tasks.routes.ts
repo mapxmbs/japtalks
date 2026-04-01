@@ -361,7 +361,7 @@ router.post('/:id/comments', async (req: AuthRequest, res: Response) => {
       tipoAcao: 'comentou',
       refTipo: 'task',
       refId: id,
-      projetoId: task.projetoId,
+      projetoId: taskCtx.projetoId,
     });
     return res.status(201).json({ success: true, data: comment });
   } catch (e: any) {
@@ -520,6 +520,13 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
     if (!(await ensureTaskProjectAccess(req, res, id))) return;
+    const taskBeforeDelete = await prisma.japTask.findUnique({
+      where: { id },
+      select: { projetoId: true, titulo: true, status: true },
+    });
+    if (!taskBeforeDelete) {
+      return res.status(404).json({ success: false, message: 'Tarefa não encontrada' });
+    }
     await prisma.japTask.delete({ where: { id } });
     const userId = req.user!.id;
     logActivity({
@@ -527,8 +534,8 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
       tipoAcao: 'removeu',
       refTipo: 'task',
       refId: id,
-      projetoId: task.projetoId,
-      valorAnterior: { titulo: task.titulo, status: task.status },
+      projetoId: taskBeforeDelete.projetoId,
+      valorAnterior: { titulo: taskBeforeDelete.titulo, status: taskBeforeDelete.status },
     });
     return res.json({ success: true, message: 'Tarefa removida' });
   } catch (e: any) {
