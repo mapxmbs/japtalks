@@ -884,7 +884,6 @@ export default function ProjetoDetalhe() {
                     project={project}
                     canCreateModulo={canCreateModulo && !isModulo}
                     onCriarModulo={() => setShowNovoModuloModal(true)}
-                    onNavigateModulo={(moduleId) => navigate(`/projetos/${moduleId}`)}
                     onShowHistory={() => handleShowHistory('visao-geral')}
                   />
                 }
