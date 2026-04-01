@@ -369,7 +369,7 @@ export class SubmissionValidator {
         break;
         
       case 'signature':
-        if (typeof value !== 'string') {
+        if (typeof value !== 'string' && !(typeof value === 'object' && value !== null && typeof value.id === 'string')) {
           errors.push({
             field: field.id,
             message: `Campo '${field.label}' deve ser uma assinatura válida`,

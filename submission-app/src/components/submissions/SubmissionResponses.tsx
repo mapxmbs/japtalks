@@ -8,8 +8,9 @@
 import React from 'react'
 import clsx from 'clsx'
 import { DesignTokens } from '@japhub/shared'
-import { CheckCircle, XCircle, AlertCircle, FileText, Calendar, Mail, Phone } from 'lucide-react'
+import { CheckCircle, XCircle, AlertCircle, FileText, Calendar, Mail, Phone, PenTool } from 'lucide-react'
 import { FormField } from '../../types/form'
+import { getSubmissionApiBaseURL } from '../../utils/apiBaseUrl'
 
 interface SubmissionResponsesProps {
   responses: Record<string, any>
@@ -33,6 +34,8 @@ const getFieldIcon = (type: string) => {
     case 'radio':
     case 'checkbox':
       return CheckCircle
+    case 'signature':
+      return PenTool
     default:
       return FileText
   }
@@ -59,6 +62,10 @@ const formatFieldValue = (value: any, field: FormField) => {
     case 'select':
     case 'radio':
       return field.options?.find(opt => opt === value) || value
+    case 'signature':
+      if (typeof value === 'object' && value?.id) return '__SIGNATURE_FILE__'
+      if (typeof value === 'string' && value) return 'Assinado digitalmente'
+      return 'Não informado'
     default:
       return String(value)
   }
@@ -78,6 +85,45 @@ const getFieldValidation = (field: FormField, value: any) => {
     hasValue,
     message: !hasValue ? 'Campo obrigatório não preenchido' : !isValid ? 'Formato inválido' : null
   }
+}
+
+const SignaturePreview: React.FC<{ fileId: string }> = ({ fileId }) => {
+  const [url, setUrl] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      try {
+        const token = localStorage.getItem('japhub_token')
+        const apiBase = getSubmissionApiBaseURL()
+        const res = await fetch(`${apiBase}/files/${fileId}/thumbnail`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (!res.ok) throw new Error()
+        const blob = await res.blob()
+        if (!cancelled) setUrl(URL.createObjectURL(blob))
+      } catch {
+        // fallback: show text
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [fileId])
+
+  if (url) {
+    return (
+      <div className="bg-gray-50 rounded-lg border border-gray-200 p-2 inline-block">
+        <img src={url} alt="Assinatura" className="max-h-24 object-contain" />
+      </div>
+    )
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1.5 text-green-700">
+      <CheckCircle className="w-3.5 h-3.5" />
+      Assinado digitalmente
+    </span>
+  )
 }
 
 const FieldResponse: React.FC<{
@@ -121,7 +167,11 @@ const FieldResponse: React.FC<{
               validation && !validation.isValid ? 'text-red-600' : 'text-gray-700',
             )}
           >
-            {formattedValue}
+            {field.type === 'signature' && typeof value === 'object' && value?.id ? (
+              <SignaturePreview fileId={value.id} />
+            ) : (
+              formattedValue
+            )}
           </div>
 
           {showValidation && validation && validation.message && (

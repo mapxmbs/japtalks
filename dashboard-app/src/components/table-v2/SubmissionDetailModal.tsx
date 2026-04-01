@@ -437,7 +437,10 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
   const renderValue = (value: any, col: TableColumn) => {
     if (value == null || value === '') return <span className="text-gray-300 italic">Não preenchido</span>
 
-    if (col.type === 'file' || col.type === 'image') {
+    if (col.type === 'file' || col.type === 'image' || col.type === 'signature') {
+      if (col.type === 'signature' && typeof value === 'string') {
+        return <span className="text-sm text-green-700 font-medium">Assinado digitalmente</span>
+      }
       const fileIds = extractFileIds(value)
       if (fileIds.length === 0) return <span className="text-gray-300 italic">Sem anexo</span>
       return (

@@ -10,6 +10,7 @@ import { isAllowedInstructionImageUrl } from '../../utils/safeImageUrl'
 import { getPublicInstructionImageSrc } from '../../utils/instructionImageUrl'
 import toast from 'react-hot-toast'
 import { SearchableSelect } from './SearchableSelect'
+import { SignatureField } from './SignatureField'
 
 /** Detecta se o campo é do tipo Sim/Não (não deve usar dropdown de pesquisa) */
 function isYesNoField(field: FormFieldInterface): boolean {
@@ -850,42 +851,12 @@ export const FormField: React.FC<FormFieldProps> = ({
 
       case 'signature':
         return (
-          <div className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-200 ${
-            value ? 'border-success-300 bg-success-50' : 'border-neutral-300 bg-neutral-50 hover:border-neutral-400'
-          }`}>
-            {value ? (
-              <>
-                <div className="w-16 h-16 bg-success-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                  <CheckCircle className="w-8 h-8 text-success-600" />
-                </div>
-                <p className={clsx(DesignTokens.typography.sectionTitle, 'mb-2 text-success-700')}>Assinado com sucesso</p>
-                <button
-                  type="button"
-                  onClick={() => onChange(null)}
-                  className={clsx(DesignTokens.typography.label, 'text-neutral-500 underline hover:text-neutral-700')}
-                >
-                  Remover assinatura
-                </button>
-              </>
-            ) : (
-              <>
-                <PenTool className="h-12 w-12 text-neutral-400 mx-auto mb-4" />
-                <p className={clsx(DesignTokens.typography.body, 'mb-4 text-neutral-600')}>
-                  Clique para assinar digitalmente
-                </p>
-                <button
-                  type="button"
-                  onClick={() => onChange('assinado')}
-                  className={clsx(
-                    DesignTokens.typography.label,
-                    'touch-manipulation rounded-xl bg-primary-600 px-6 py-3 text-white transition-colors hover:bg-primary-700',
-                  )}
-                >
-                  Assinar Digitalmente
-                </button>
-              </>
-            )}
-          </div>
+          <SignatureField
+            field={field}
+            value={value}
+            onChange={onChange}
+            error={error}
+          />
         )
 
       case 'table':

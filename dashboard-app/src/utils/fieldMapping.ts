@@ -89,10 +89,15 @@ export function mapSubmissionDataToLabels(
  * Extrai IDs de arquivo de um valor de campo file.
  * Suporta string (ID direto), { id: string }, ou array dos anteriores.
  */
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export function extractFileIds(value: any): string[] {
   if (!value) return []
 
-  if (typeof value === 'string') return [value]
+  if (typeof value === 'string') {
+    if (UUID_REGEX.test(value)) return [value]
+    return []
+  }
 
   if (typeof value === 'object' && !Array.isArray(value) && value.id) {
     return [value.id]

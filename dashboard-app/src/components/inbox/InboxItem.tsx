@@ -78,9 +78,9 @@ const InboxItemComponent: React.FC<InboxItemProps> = ({
   const formTitle = submission.form?.title || 'Formulário'
 
   const mapped = isExpanded ? mapSubmissionDataToLabels(submission.submissionData, submission.form) : []
-  const dataFields = mapped.filter((f) => f.fieldType !== 'file')
+  const dataFields = mapped.filter((f) => f.fieldType !== 'file' && !(f.fieldType === 'signature' && typeof f.value === 'object' && f.value?.id))
   const fileCount = isExpanded
-    ? mapped.filter((f) => f.fieldType === 'file').reduce((acc, f) => acc + extractFileIds(f.value).length, 0)
+    ? mapped.filter((f) => f.fieldType === 'file' || (f.fieldType === 'signature' && typeof f.value === 'object' && f.value?.id)).reduce((acc, f) => acc + extractFileIds(f.value).length, 0)
     : 0
 
   const statusConfig: Record<string, { label: string; icon: typeof Clock; badgeClass: string }> = {
