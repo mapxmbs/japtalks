@@ -157,6 +157,7 @@ export const CollaboratorsPanel = forwardRef(function CollaboratorsPanel(
       <CollaboratorDetail
         collaborator={selectedCollaborator}
         onBack={() => setSelectedCollaborator(null)}
+        embedded={embedded}
       />
     );
   }
