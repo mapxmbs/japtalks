@@ -279,7 +279,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
       'ferramentas', 'stakeholders', 'orcamentoLancamento', 'custoManutencao',
       'objetivo', 'criteriosSucesso', 'riscos', 'orcamentoEstimado', 'orcamentoRealizado',
       'clienteInterno', 'camposCustomizados', 'pmId', 'corCard', 'repositoriosGithub',
-      'ehProjetoMacro', 'projetoMacroId',
+      'ehProjetoMacro', 'projetoMacroId', 'projetoPaiId',
     ];
     const data: any = {};
     for (const k of allowed) {
