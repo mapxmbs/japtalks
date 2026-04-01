@@ -350,6 +350,7 @@ export function AdminCollectionPanel() {
   const collabRef = useRef<CollaboratorsRef>(null);
   const noticeBoardRef = useRef<NoticeBoardRef>(null);
   const reguaRef = useRef<CollectionRulerRef>(null);
+  const [reguaToolbarFilterCount, setReguaToolbarFilterCount] = useState(0);
   const [/* relTick */, setRelTick] = useState(0);
   const [listSortKey, setListSortKey] = useState<'name' | 'collected' | 'meta' | 'pct' | 'ligacoes' | null>(null);
   const [listSortDir, setListSortDir] = useState<'asc' | 'desc'>('asc');
@@ -415,6 +416,10 @@ export function AdminCollectionPanel() {
     [searchParams, setSearchParams]
   );
 
+  const handleReguaToolbarMetrics = useCallback((m: { activeFilterCount: number }) => {
+    setReguaToolbarFilterCount(m.activeFilterCount);
+  }, []);
+
   useEffect(() => {
     if (activeTab === 'admin-regua') return;
     if (!searchParams.get('reguaSub')) return;
@@ -440,6 +445,10 @@ export function AdminCollectionPanel() {
     const id = sub as ReguaSubTab;
     queueMicrotask(() => reguaRef.current?.setActiveSubTab(id));
   }, [activeTab, searchParams, reguaSubTab]);
+
+  useEffect(() => {
+    if (activeTab !== 'admin-regua') setReguaToolbarFilterCount(0);
+  }, [activeTab]);
 
   useEffect(() => {
     if (activeTab === 'admin-relatorios' || activeTab === 'admin-colaboradores' || activeTab === 'avisos' || activeTab === 'admin-regua') {
@@ -591,10 +600,30 @@ export function AdminCollectionPanel() {
         );
       })}
       <div className="w-px h-6 bg-japhub-gray-medium/20 mx-0.5" />
-      <button type="button" onClick={() => reguaRef.current?.toggleFilters()} className={pillBtn}>
+      {reguaSubTab === 'ligacoes-reativas' && (
+        <button
+          type="button"
+          onClick={() => reguaRef.current?.openNovaLigacao()}
+          className={pillBtn}
+          title="Registrar nova ligação reativa"
+        >
+          <Plus className={jappayToolbarIconClass} strokeWidth={2} />
+          <span className="hidden sm:inline">Nova ligação</span>
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => {
+          reguaRef.current?.toggleFilters();
+          setRelTick((n) => n + 1);
+        }}
+        className={pillBtn}
+        title="Filtros"
+      >
         <Filter className={jappayToolbarIconClass} strokeWidth={2} />
-        {(reguaRef.current?.activeFiltersCount ?? 0) > 0 && (
-          <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-japhub-gray-dark text-white text-[10px] font-bold px-1">{reguaRef.current!.activeFiltersCount}</span>
+        <span className="hidden sm:inline">Filtros</span>
+        {reguaToolbarFilterCount > 0 && (
+          <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-japhub-gray-dark text-white text-[10px] font-bold px-1">{reguaToolbarFilterCount}</span>
         )}
       </button>
     </div>
@@ -912,7 +941,15 @@ export function AdminCollectionPanel() {
       )}
 
       {activeTab === 'admin-regua' && (
-        <CollectionRulerPanel ref={reguaRef} onBack={() => handleTabChange('cobradores')} hideHeaderBack embedded parentSearch={search} parentSubTab={reguaSubTab} />
+        <CollectionRulerPanel
+          ref={reguaRef}
+          onBack={() => handleTabChange('cobradores')}
+          hideHeaderBack
+          embedded
+          parentSearch={search}
+          parentSubTab={reguaSubTab}
+          onToolbarMetricsChange={handleReguaToolbarMetrics}
+        />
       )}
 
       {activeTab === 'solute-cobcloud' && (

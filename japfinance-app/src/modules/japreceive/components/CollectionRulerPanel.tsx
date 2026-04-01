@@ -52,6 +52,8 @@ export interface CollectionRulerRef {
   activeSubTab: ReguaSubTab;
   setActiveSubTab: (t: ReguaSubTab) => void;
   subTabBadges: Record<string, number | undefined>;
+  /** Abre o modal de registrar ligação reativa (aba Ligações reativas). */
+  openNovaLigacao: () => void;
 }
 
 interface CollectionRulerPanelProps {
@@ -60,6 +62,8 @@ interface CollectionRulerPanelProps {
   embedded?: boolean;
   parentSearch?: string;
   parentSubTab?: ReguaSubTab;
+  /** Atualiza contagem de filtros ativos na toolbar pai (embedded). */
+  onToolbarMetricsChange?: (m: { activeFilterCount: number }) => void;
 }
 
 type RegraAtual = 'D-7' | 'D-3' | 'D-0' | 'D+1' | 'D+5' | 'D+10';
@@ -284,7 +288,7 @@ function apiTituloToReguaTitulo(item: JapReceiveTituloListItem): ReguaTitulo {
 
 
 export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
-  { onBack, hideHeaderBack = false, embedded = false, parentSearch, parentSubTab }: CollectionRulerPanelProps,
+  { onBack, hideHeaderBack = false, embedded = false, parentSearch, parentSubTab, onToolbarMetricsChange }: CollectionRulerPanelProps,
   ref: Ref<CollectionRulerRef>,
 ) {
   const { config } = useJapReceiveConfig();
@@ -381,6 +385,12 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
   const [filtroSituacaoTitulo, setFiltroSituacaoTitulo] = useState<string>('todos');
   const [busca, setBusca] = useState('');
   const [showFiltersPanel, setShowFiltersPanel] = useState(false);
+  const [showSemanaisFiltersPanel, setShowSemanaisFiltersPanel] = useState(false);
+  const [filtroSituacaoSem, setFiltroSituacaoSem] = useState<'todos' | 'normal' | 'spc'>('todos');
+  const [showLigFiltersPanel, setShowLigFiltersPanel] = useState(false);
+  const [filtroStatusLig, setFiltroStatusLig] = useState<'todos' | StatusReativa>('todos');
+  const [showRevFiltersPanel, setShowRevFiltersPanel] = useState(false);
+  const [filtroStatusRev, setFiltroStatusRev] = useState<string>('todos');
 
   const effectiveSearch = embedded ? (parentSearch ?? '') : busca;
 
@@ -394,6 +404,7 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
 
   const cobrancasSemanaisFiltradas = useMemo(() => {
     let list = cobrancasSemanais.filter((c) => {
+      if (filtroSituacaoSem !== 'todos' && (c.situacaoTitulo ?? 'normal') !== filtroSituacaoSem) return false;
       if (!effectiveSearch.trim()) return true;
       const q = effectiveSearch.toLowerCase();
       return c.cliente.toLowerCase().includes(q) || c.empresa.toLowerCase().includes(q) || (c.doc ?? '').includes(q);
@@ -412,7 +423,7 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
       });
     }
     return list;
-  }, [cobrancasSemanais, effectiveSearch, semSortKey, semSortDir]);
+  }, [cobrancasSemanais, effectiveSearch, filtroSituacaoSem, semSortKey, semSortDir]);
 
   type LigSortKey = 'cliente' | 'dataLigacao' | 'tipoSolicitacao' | 'status' | 'descricao';
   const [ligSortKey, setLigSortKey] = useState<LigSortKey | null>(null);
@@ -485,6 +496,7 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
 
   const ligacoesReativasFiltradas = useMemo(() => {
     let list = ligacoesReativas.filter((l) => {
+      if (filtroStatusLig !== 'todos' && l.status !== filtroStatusLig) return false;
       if (!effectiveSearch.trim()) return true;
       const q = effectiveSearch.toLowerCase();
       return l.cliente.toLowerCase().includes(q) || (l.doc ?? '').toLowerCase().includes(q);
@@ -503,7 +515,7 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
       });
     }
     return list;
-  }, [ligacoesReativas, effectiveSearch, ligSortKey, ligSortDir]);
+  }, [ligacoesReativas, effectiveSearch, filtroStatusLig, ligSortKey, ligSortDir]);
 
   const valorAResgatar = titulos.reduce((s, t) => s + t.valor, 0);
   const cobrancasPendentes = cobrancasSemanais.length;
@@ -601,8 +613,21 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
     else { setRevSortKey(key); setRevSortDir('asc'); }
   };
 
+  const revisitasFiltradas = useMemo(() => {
+    return revisitas.filter((r) => {
+      if (filtroStatusRev !== 'todos' && String(r.statusCobranca ?? '') !== filtroStatusRev) return false;
+      if (!effectiveSearch.trim()) return true;
+      const q = effectiveSearch.toLowerCase();
+      return (
+        r.cliente.toLowerCase().includes(q) ||
+        r.empresa.toLowerCase().includes(q) ||
+        (r.doc ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [revisitas, filtroStatusRev, effectiveSearch]);
+
   const revisitasOrdenadas = useMemo(() => {
-    let list = [...revisitas];
+    let list = [...revisitasFiltradas];
     if (revSortKey) {
       list.sort((a, b) => {
         let cmp = 0;
@@ -618,7 +643,7 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
       });
     }
     return list;
-  }, [revisitas, revSortKey, revSortDir]);
+  }, [revisitasFiltradas, revSortKey, revSortDir]);
 
   // Históricos – filtros e regras de negócio (HistoricosInterface)
   const [historicos, setHistoricos] = useState<HistoricoTitulo[]>(MOCK_HISTORICOS);
@@ -653,6 +678,14 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
   const [dataFimHist, setDataFimHist] = useState('');
   /** Central de filtros do histórico inicia recolhida. */
   const [filtrosHistOpen, setFiltrosHistOpen] = useState(false);
+
+  useEffect(() => {
+    setShowFiltersPanel(false);
+    setShowSemanaisFiltersPanel(false);
+    setShowLigFiltersPanel(false);
+    setFiltrosHistOpen(false);
+    setShowRevFiltersPanel(false);
+  }, [activeTab]);
 
   useEffect(() => {
     if (activeTab === 'historicos') {
@@ -881,17 +914,75 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
 
   const reguaActiveFilters = [filtroRegra !== 'todos', filtroCanal !== 'todos', filtroStatus !== 'todos', filtroSituacaoTitulo !== 'todos'].filter(Boolean).length;
 
+  const semanaisActiveFilterCount = filtroSituacaoSem !== 'todos' ? 1 : 0;
+  const ligActiveFilterCount = filtroStatusLig !== 'todos' ? 1 : 0;
+  const revActiveFilterCount = filtroStatusRev !== 'todos' ? 1 : 0;
+
+  const toolbarActiveFiltersCount =
+    activeTab === 'regua-automatica'
+      ? reguaActiveFilters
+      : activeTab === 'historicos'
+        ? filtrosAtivosHist
+        : activeTab === 'cobrancas-semanais'
+          ? semanaisActiveFilterCount
+          : activeTab === 'ligacoes-reativas'
+            ? ligActiveFilterCount
+            : activeTab === 'revisitas'
+              ? revActiveFilterCount
+              : 0;
+
+  const filtersPanelVisible =
+    (activeTab === 'regua-automatica' && showFiltersPanel) ||
+    (activeTab === 'historicos' && filtrosHistOpen) ||
+    (activeTab === 'cobrancas-semanais' && showSemanaisFiltersPanel) ||
+    (activeTab === 'ligacoes-reativas' && showLigFiltersPanel) ||
+    (activeTab === 'revisitas' && showRevFiltersPanel);
+
+  const toggleToolbarFilters = useCallback(() => {
+    switch (activeTab) {
+      case 'regua-automatica':
+        setShowFiltersPanel((p) => !p);
+        break;
+      case 'historicos':
+        setFiltrosHistOpen((p) => !p);
+        break;
+      case 'cobrancas-semanais':
+        setShowSemanaisFiltersPanel((p) => !p);
+        break;
+      case 'ligacoes-reativas':
+        setShowLigFiltersPanel((p) => !p);
+        break;
+      case 'revisitas':
+        setShowRevFiltersPanel((p) => !p);
+        break;
+      default:
+        break;
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    onToolbarMetricsChange?.({ activeFilterCount: toolbarActiveFiltersCount });
+  }, [toolbarActiveFiltersCount, onToolbarMetricsChange]);
+
   useImperativeHandle(ref, () => ({
-    showFilters: showFiltersPanel,
-    toggleFilters: () => setShowFiltersPanel(p => !p),
-    activeFiltersCount: reguaActiveFilters,
+    showFilters: filtersPanelVisible,
+    toggleFilters: toggleToolbarFilters,
+    activeFiltersCount: toolbarActiveFiltersCount,
     activeSubTab: activeTab,
     setActiveSubTab: setActiveTab,
+    openNovaLigacao: handleAbrirNovaLigacao,
     subTabBadges: {
       'ligacoes-reativas': notificacoesReativas > 0 ? notificacoesReativas : undefined,
       'revisitas': revisitas.length > 0 ? revisitas.length : undefined,
     },
-  }), [showFiltersPanel, reguaActiveFilters, activeTab, notificacoesReativas, revisitas.length]);
+  }), [
+    filtersPanelVisible,
+    toggleToolbarFilters,
+    toolbarActiveFiltersCount,
+    activeTab,
+    notificacoesReativas,
+    revisitas.length,
+  ]);
 
   const tabFilters: PageToolbarFilterOption[] = [
     { id: 'cobrancas-semanais', label: 'Cobranças Semanais', icon: FileText },
@@ -1035,6 +1126,31 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
     <>
       {activeTab === 'cobrancas-semanais' && (
         <div className="space-y-3">
+          {showSemanaisFiltersPanel && (
+            <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4 mb-1">
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="flex flex-col gap-0.5">
+                  <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Situação do título</label>
+                  <select
+                    value={filtroSituacaoSem}
+                    onChange={(e) => setFiltroSituacaoSem(e.target.value as 'todos' | 'normal' | 'spc')}
+                    className={INPUT_FILTER}
+                  >
+                    <option value="todos">Todas</option>
+                    <option value="normal">Normal</option>
+                    <option value="spc">SPC / Negativado</option>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFiltroSituacaoSem('todos')}
+                  className="h-9 px-3 text-xs font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors"
+                >
+                  Limpar
+                </button>
+              </div>
+            </div>
+          )}
           {erroCobrancasSemanais && (
             <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
               {erroCobrancasSemanais}
@@ -1136,6 +1252,33 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
 
       {activeTab === 'ligacoes-reativas' && (
         <div className="space-y-3">
+          {showLigFiltersPanel && (
+            <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4 mb-1">
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="flex flex-col gap-0.5">
+                  <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Status</label>
+                  <select
+                    value={filtroStatusLig}
+                    onChange={(e) => setFiltroStatusLig(e.target.value as 'todos' | StatusReativa)}
+                    className={INPUT_FILTER}
+                  >
+                    <option value="todos">Todos</option>
+                    <option value="pendente">Pendente</option>
+                    <option value="atendido">Atendido</option>
+                    <option value="resolvido">Resolvido</option>
+                    <option value="fila-espera">Fila de espera</option>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFiltroStatusLig('todos')}
+                  className="h-9 px-3 text-xs font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors"
+                >
+                  Limpar
+                </button>
+              </div>
+            </div>
+          )}
           {erroLigacoes && (
             <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
               {erroLigacoes}
@@ -1452,6 +1595,27 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
 
       {activeTab === 'revisitas' && (
         <div className="space-y-3">
+          {showRevFiltersPanel && (
+            <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4 mb-1">
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="flex flex-col gap-0.5">
+                  <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Status cobrança</label>
+                  <select value={filtroStatusRev} onChange={(e) => setFiltroStatusRev(e.target.value)} className={INPUT_FILTER}>
+                    <option value="todos">Todos</option>
+                    <option value="Em Andamento">Em Andamento</option>
+                    <option value="Aguardando">Aguardando</option>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFiltroStatusRev('todos')}
+                  className="h-9 px-3 text-xs font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors"
+                >
+                  Limpar
+                </button>
+              </div>
+            </div>
+          )}
           {erroRevisitas && (
             <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
               {erroRevisitas}
@@ -1461,6 +1625,8 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
             <p className="text-japhub-gray-medium py-12 text-center">Carregando revisitas...</p>
           ) : revisitas.length === 0 ? (
             <p className="text-japhub-gray-medium py-12 text-center">Nenhum título em revisita no momento.</p>
+          ) : revisitasOrdenadas.length === 0 ? (
+            <p className="text-japhub-gray-medium py-12 text-center">Nenhum título com os filtros ou busca atuais. Ajuste e tente novamente.</p>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15 bg-white">
               <table className="w-full text-left min-w-[800px]">
@@ -1524,9 +1690,16 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
           {revisitas.length > 0 && (
             <div className="grid grid-cols-3 gap-2 text-center">
               {([
-                { v: revisitas.length, l: 'Total em Revisita', c: 'text-japhub-black' },
-                { v: formatCurrency(revisitas.reduce((s, r) => s + r.valor, 0)), l: 'Valor Total', c: 'text-warning-600' },
-                { v: Math.round(revisitas.reduce((s, r) => s + r.diasAtraso, 0) / revisitas.length), l: 'Média Dias Atraso', c: 'text-error-600' },
+                { v: revisitasFiltradas.length, l: 'Total (visão atual)', c: 'text-japhub-black' },
+                { v: formatCurrency(revisitasFiltradas.reduce((s, r) => s + r.valor, 0)), l: 'Valor Total', c: 'text-warning-600' },
+                {
+                  v:
+                    revisitasFiltradas.length > 0
+                      ? Math.round(revisitasFiltradas.reduce((s, r) => s + r.diasAtraso, 0) / revisitasFiltradas.length)
+                      : 0,
+                  l: 'Média Dias Atraso',
+                  c: 'text-error-600',
+                },
               ] as const).map(({ v, l, c }) => (
                 <div key={l} className="bg-white border border-japhub-gray-medium/15 rounded-lg p-2.5">
                   <p className={clsx('text-sm font-bold tabular-nums truncate', c)}>{v}</p>
@@ -2204,11 +2377,11 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
           searchValue={busca}
           onSearchChange={setBusca}
           rightActions={
-            <button type="button" onClick={() => setShowFiltersPanel(p => !p)} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+            <button type="button" onClick={toggleToolbarFilters} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
               <Filter className={jappayToolbarIconClass} strokeWidth={2} />
               <span className="hidden sm:inline">Filtros</span>
-              {reguaActiveFilters > 0 && (
-                <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-japhub-gray-dark text-white text-[10px] font-bold px-1">{reguaActiveFilters}</span>
+              {toolbarActiveFiltersCount > 0 && (
+                <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-japhub-gray-dark text-white text-[10px] font-bold px-1">{toolbarActiveFiltersCount}</span>
               )}
             </button>
           }
