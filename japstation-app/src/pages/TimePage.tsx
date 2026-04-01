@@ -124,7 +124,7 @@ export const TimePage = () => {
       .finally(() => setLoadingVisao(false));
   }, []);
 
-  const loadWorkload = useCallback((period: 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028') => {
+  const loadWorkload = useCallback((period: 'all' | 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028') => {
     setLoadingCarga(true);
     teamService.workload(period)
       .then((res) => {
