@@ -33,6 +33,7 @@ import { DashboardMetrics, PaymentRequest, TimelineData, PaymentMethod } from '.
 import { KPICard } from '../components/dashboard/KPICard';
 import { MetricCard } from '../components/ui/MetricCard';
 import { TimelineChart } from '../components/dashboard/TimelineChart';
+import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { format, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -129,6 +130,32 @@ const SECTOR_BAR_COLORS = [
   'bg-success-400',
   'bg-warning-400',
 ];
+
+const HOME_CHART_COLORS = {
+  success: '#059669',
+  error: '#DC2626',
+  warning: '#D97706',
+  info: '#2563EB',
+  neutral1: '#202121',
+  neutral2: '#8A8A8A',
+  neutral3: '#B0B0B0',
+  neutral4: '#D4D4D4',
+  grid: '#E8E8E8',
+  axis: '#8A8A8A',
+} as const;
+
+const HOME_PIE_PALETTE = [
+  '#2563EB', '#059669', '#D97706', '#DC2626', '#7C3AED', '#0891B2', '#202121', '#8A8A8A',
+] as const;
+
+const HOME_TOOLTIP_STYLE = {
+  backgroundColor: '#fff',
+  border: '1px solid #e4e4e7',
+  borderRadius: '10px',
+  fontSize: '13px',
+  padding: '8px 12px',
+  boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+} as const;
 
 const ANALYTICS_TABS: { id: AnalyticsView; label: string; icon: typeof Activity }[] = [
   { id: 'timeline', label: 'Timeline', icon: Activity },
@@ -291,6 +318,55 @@ export const HomeDashboardPage: React.FC = () => {
   const methodDistribution = metrics?.paymentMethodDistribution ?? [];
   const maxStatusCount = Math.max(...totalsByStatus.map((s) => s.count), 1);
   const maxSupplierAmount = Math.max(...topSuppliers.map((s) => s.totalAmount), 1);
+
+  const homeStatusPieData = useMemo(() => {
+    if (!totalsByStatus.length) return [];
+    const paid = totalsByStatus.filter(s => ['PAID', 'PARTIALLY_PAID'].includes(s.status)).reduce((a, c) => a + c.count, 0);
+    const pending = totalsByStatus.filter(s => ['AWAITING_SCHEDULING', 'SCHEDULED', 'PAYMENT_PENDING'].includes(s.status)).reduce((a, c) => a + c.count, 0);
+    const overdue = overdueCount;
+    const inApproval = totalsByStatus.filter(s => ['COMPLIANCE_PENDING', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'SUBMITTED'].includes(s.status)).reduce((a, c) => a + c.count, 0);
+    const rejected = totalsByStatus.filter(s => ['BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'CANCELED'].includes(s.status)).reduce((a, c) => a + c.count, 0);
+    return [
+      { name: 'Pagas', value: paid, color: HOME_CHART_COLORS.success },
+      { name: 'Pendentes', value: pending, color: HOME_CHART_COLORS.warning },
+      { name: 'Vencidas', value: overdue, color: HOME_CHART_COLORS.error },
+      { name: 'Em aprovação', value: inApproval, color: HOME_CHART_COLORS.info },
+      { name: 'Rejeitadas', value: rejected, color: HOME_CHART_COLORS.neutral2 },
+    ].filter(d => d.value > 0);
+  }, [totalsByStatus, overdueCount]);
+
+  const homeMethodBarData = useMemo(() => {
+    if (!methodDistribution.length) return [];
+    return methodDistribution.sort((a, b) => b.totalAmount - a.totalAmount).slice(0, 6).map((m, i) => ({
+      name: PAYMENT_METHOD_LABELS[m.method] || m.method,
+      valor: m.totalAmount,
+      color: HOME_PIE_PALETTE[i % HOME_PIE_PALETTE.length],
+    }));
+  }, [methodDistribution]);
+
+  const homeSupplierPieData = useMemo(() => {
+    if (!topSuppliers.length) return [];
+    return topSuppliers.slice(0, 6).map((s, i) => ({
+      name: s.supplierName || `Forn. ${i + 1}`,
+      value: s.totalAmount,
+      color: HOME_PIE_PALETTE[i % HOME_PIE_PALETTE.length],
+    }));
+  }, [topSuppliers]);
+
+  const homeBudgetPieData = useMemo(() => {
+    const bm = metrics?.budgetMetrics;
+    if (!bm || (bm.totalBudget ?? 0) <= 0) return [];
+    return [
+      { name: 'Utilizado', value: bm.usedBudget ?? 0, color: HOME_CHART_COLORS.info },
+      { name: 'Disponível', value: Math.max(bm.availableBudget ?? 0, 0), color: HOME_CHART_COLORS.success },
+    ].filter(d => d.value > 0);
+  }, [metrics?.budgetMetrics]);
+
+  const formatCompactHome = (v: number) => {
+    if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
+    if (v >= 1_000) return `${(v / 1_000).toFixed(0)}k`;
+    return String(v);
+  };
 
   return (
     <div className={DesignTokens.spacing.section}>
@@ -734,6 +810,142 @@ export const HomeDashboardPage: React.FC = () => {
           </section>
         )}
       </div>
+
+      {/* === Gráficos visuais === */}
+      {hasAnyAccess && !loadingMetrics && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          {/* Status - Pie */}
+          {hasJappayAccess && homeStatusPieData.length > 0 && (
+            <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
+              <h3 className="text-base font-semibold text-japhub-black">Solicitações por Status</h3>
+              <p className="text-sm text-japhub-gray-medium mb-3">Visão geral de pagamentos</p>
+              <div className="flex items-center gap-6">
+                <ResponsiveContainer width="55%" height={200}>
+                  <PieChart>
+                    <Pie data={homeStatusPieData} cx="50%" cy="50%" outerRadius={80} innerRadius={40} dataKey="value" nameKey="name" stroke="none">
+                      {homeStatusPieData.map((entry, i) => (
+                        <Cell key={`hs-${i}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={HOME_TOOLTIP_STYLE} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="flex-1 min-w-0 space-y-2">
+                  {homeStatusPieData.map((item) => (
+                    <div key={item.name} className="flex items-center justify-between text-sm">
+                      <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                        <span className="text-japhub-gray-medium">{item.name}</span>
+                      </div>
+                      <span className="font-semibold text-japhub-gray-dark tabular-nums">{item.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Método de pagamento - Bar */}
+          {hasJappayAccess && homeMethodBarData.length > 0 && (
+            <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
+              <h3 className="text-base font-semibold text-japhub-black">Pagamentos por Método</h3>
+              <p className="text-sm text-japhub-gray-medium mb-3">Valor total por forma de pagamento</p>
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={homeMethodBarData} barGap={2}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={HOME_CHART_COLORS.grid} vertical={false} />
+                  <XAxis dataKey="name" stroke={HOME_CHART_COLORS.axis} style={{ fontSize: '12px' }} tickLine={false} axisLine={false} />
+                  <YAxis stroke={HOME_CHART_COLORS.axis} style={{ fontSize: '11px' }} tickLine={false} axisLine={false} tickFormatter={formatCompactHome} />
+                  <Tooltip formatter={(v: number) => formatCurrencyBRL(v)} contentStyle={HOME_TOOLTIP_STYLE} />
+                  <Bar dataKey="valor" name="Valor" radius={[4, 4, 0, 0]}>
+                    {homeMethodBarData.map((entry, i) => (
+                      <Cell key={`hm-${i}`} fill={entry.color} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+
+          {/* Fornecedores - Pie */}
+          {hasJappayAccess && homeSupplierPieData.length > 0 && (
+            <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
+              <h3 className="text-base font-semibold text-japhub-black">Top Fornecedores</h3>
+              <p className="text-sm text-japhub-gray-medium mb-3">Distribuição por fornecedor</p>
+              <div className="flex items-center gap-6">
+                <div className="relative">
+                  <ResponsiveContainer width={170} height={170}>
+                    <PieChart>
+                      <Pie data={homeSupplierPieData} cx="50%" cy="50%" outerRadius={75} innerRadius={50} dataKey="value" nameKey="name" stroke="none">
+                        {homeSupplierPieData.map((entry, i) => (
+                          <Cell key={`hsp-${i}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(v: number) => formatCurrencyBRL(v)} contentStyle={HOME_TOOLTIP_STYLE} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <span className="text-2xl font-bold text-japhub-gray-dark">{homeSupplierPieData.length}</span>
+                    <span className="text-sm text-japhub-gray-medium">fornec.</span>
+                  </div>
+                </div>
+                <div className="flex-1 min-w-0 space-y-2">
+                  {homeSupplierPieData.map((item) => (
+                    <div key={item.name} className="flex items-center justify-between text-sm gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                        <span className="text-japhub-gray-medium truncate">{item.name}</span>
+                      </div>
+                      <span className="font-semibold text-japhub-gray-dark tabular-nums shrink-0">{formatCurrencyBRL(item.value)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Orçamento - Donut */}
+          {hasJAPBudgetAccess && homeBudgetPieData.length > 0 && (
+            <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
+              <h3 className="text-base font-semibold text-japhub-black">Consumo do Orçamento</h3>
+              <p className="text-sm text-japhub-gray-medium mb-3">Utilização geral do orçamento</p>
+              <div className="flex items-center gap-6">
+                <div className="relative">
+                  <ResponsiveContainer width={170} height={170}>
+                    <PieChart>
+                      <Pie data={homeBudgetPieData} cx="50%" cy="50%" outerRadius={75} innerRadius={50} dataKey="value" nameKey="name" stroke="none">
+                        {homeBudgetPieData.map((entry, i) => (
+                          <Cell key={`hb-${i}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(v: number) => formatCurrencyBRL(v)} contentStyle={HOME_TOOLTIP_STYLE} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <span className="text-2xl font-bold text-japhub-gray-dark">{formatPercent(metrics?.budgetMetrics?.utilizationRate ?? 0)}</span>
+                    <span className="text-sm text-japhub-gray-medium">usado</span>
+                  </div>
+                </div>
+                <div className="flex-1 min-w-0 space-y-3">
+                  {homeBudgetPieData.map((item) => (
+                    <div key={item.name} className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                        <span className="text-sm text-japhub-gray-medium">{item.name}</span>
+                      </div>
+                      <span className="text-sm font-semibold text-japhub-gray-dark tabular-nums">{formatCurrencyBRL(item.value)}</span>
+                    </div>
+                  ))}
+                  <div className="border-t border-japhub-gray-light pt-2">
+                    <p className="text-sm text-japhub-gray-medium">
+                      Total: <span className="font-semibold text-japhub-gray-dark">{formatCurrencyBRL(metrics?.budgetMetrics?.totalBudget ?? 0)}</span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* === Seção de Analytics === */}
       {hasAnyAccess && (

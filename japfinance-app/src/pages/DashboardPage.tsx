@@ -1,7 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
 import { DesignTokens, PageToolbar } from '@japhub/shared';
-import { Wallet, Building2, TrendingUp, AlertTriangle, PlusCircle, FileText, ShieldCheck, CreditCard, Clock, Filter, Activity, BarChart3, Users } from 'lucide-react';
+import { Wallet, Building2, TrendingUp, AlertTriangle, PlusCircle, FileText, ShieldCheck, CreditCard, Clock, Filter, Activity, BarChart3, Users, CheckCircle, XCircle } from 'lucide-react';
+import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { MetricCard } from '../components/ui/MetricCard';
 import { MetricCardSkeleton } from '../components/ui/MetricCardSkeleton';
 
@@ -102,6 +103,41 @@ const ANALYTICS_TABS: { id: AnalyticsView; label: string; icon: typeof Activity 
   { id: 'byMethod', label: 'Por método', icon: CreditCard },
   { id: 'comparison', label: 'Comparativo', icon: TrendingUp },
 ];
+
+const JAPPAY_CHART_COLORS = {
+  success: '#059669',
+  error: '#DC2626',
+  warning: '#D97706',
+  info: '#2563EB',
+  neutral1: '#202121',
+  neutral2: '#8A8A8A',
+  neutral3: '#B0B0B0',
+  neutral4: '#D4D4D4',
+  grid: '#E8E8E8',
+  axis: '#8A8A8A',
+} as const;
+
+const STATUS_PIE_PALETTE = [
+  { key: 'Pagas', color: JAPPAY_CHART_COLORS.success },
+  { key: 'Pendentes', color: JAPPAY_CHART_COLORS.warning },
+  { key: 'Vencidas', color: JAPPAY_CHART_COLORS.error },
+  { key: 'Em aprovação', color: JAPPAY_CHART_COLORS.info },
+  { key: 'Rejeitadas', color: JAPPAY_CHART_COLORS.neutral2 },
+  { key: 'Outras', color: JAPPAY_CHART_COLORS.neutral3 },
+] as const;
+
+const METHOD_PIE_PALETTE = [
+  '#2563EB', '#059669', '#D97706', '#DC2626', '#7C3AED', '#0891B2', '#202121', '#8A8A8A',
+] as const;
+
+const CHART_TOOLTIP_STYLE = {
+  backgroundColor: '#fff',
+  border: '1px solid #e4e4e7',
+  borderRadius: '10px',
+  fontSize: '13px',
+  padding: '8px 12px',
+  boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+} as const;
 
 const dashboardContainerClass = 'rounded-xl border border-japhub-gray-medium/15 bg-white p-4 lg:p-5 transition-all duration-200';
 
@@ -252,6 +288,62 @@ export const DashboardPage = () => {
     return metrics?.cashFlowProjection;
   }, [metrics]);
 
+  const statusPieData = useMemo(() => {
+    if (!totalsByStatus.length) return [];
+    const paidCount = totalsByStatus.filter(s => ['PAID', 'PARTIALLY_PAID'].includes(s.status)).reduce((a, c) => a + c.count, 0);
+    const pendingCount = totalsByStatus.filter(s => ['AWAITING_SCHEDULING', 'SCHEDULED', 'PAYMENT_PENDING'].includes(s.status)).reduce((a, c) => a + c.count, 0);
+    const overdueCount = metrics?.overdueCount ?? 0;
+    const inApprovalCount = totalsByStatus.filter(s => ['COMPLIANCE_PENDING', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'SUBMITTED'].includes(s.status)).reduce((a, c) => a + c.count, 0);
+    const rejectedCount = totalsByStatus.filter(s => ['BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'CANCELED'].includes(s.status)).reduce((a, c) => a + c.count, 0);
+    const otherCount = (metrics?.totalRequests ?? 0) - paidCount - pendingCount - overdueCount - inApprovalCount - rejectedCount;
+    return [
+      { name: 'Pagas', value: paidCount, color: STATUS_PIE_PALETTE[0].color },
+      { name: 'Pendentes', value: pendingCount, color: STATUS_PIE_PALETTE[1].color },
+      { name: 'Vencidas', value: overdueCount, color: STATUS_PIE_PALETTE[2].color },
+      { name: 'Em aprovação', value: inApprovalCount, color: STATUS_PIE_PALETTE[3].color },
+      { name: 'Rejeitadas', value: rejectedCount, color: STATUS_PIE_PALETTE[4].color },
+      ...(otherCount > 0 ? [{ name: 'Outras', value: otherCount, color: STATUS_PIE_PALETTE[5].color }] : []),
+    ].filter(d => d.value > 0);
+  }, [totalsByStatus, metrics]);
+
+  const methodBarData = useMemo(() => {
+    if (!methodDistribution.length) return [];
+    return methodDistribution
+      .sort((a, b) => b.totalAmount - a.totalAmount)
+      .slice(0, 6)
+      .map((m, i) => ({
+        name: PAYMENT_METHOD_LABELS[m.method] || m.method,
+        valor: m.totalAmount,
+        count: m.count,
+        color: METHOD_PIE_PALETTE[i % METHOD_PIE_PALETTE.length],
+      }));
+  }, [methodDistribution]);
+
+  const supplierPieData = useMemo(() => {
+    if (!topSuppliers.length) return [];
+    return topSuppliers.slice(0, 6).map((s, i) => ({
+      name: s.supplierName || `Fornecedor ${i + 1}`,
+      value: s.totalAmount,
+      count: s.count,
+      color: METHOD_PIE_PALETTE[i % METHOD_PIE_PALETTE.length],
+    }));
+  }, [topSuppliers]);
+
+  const cashFlowBarData = useMemo(() => {
+    if (!cashFlowProjection) return [];
+    return [
+      { name: '7 dias', valor: cashFlowProjection.next7Days, color: JAPPAY_CHART_COLORS.info },
+      { name: '30 dias', valor: cashFlowProjection.next30Days, color: JAPPAY_CHART_COLORS.neutral1 },
+      { name: 'Vencido', valor: cashFlowProjection.overdue, color: JAPPAY_CHART_COLORS.error },
+      { name: 'A vencer', valor: cashFlowProjection.dueSoon, color: JAPPAY_CHART_COLORS.warning },
+    ];
+  }, [cashFlowProjection]);
+
+  const formatCompact = useCallback((v: number) => {
+    if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
+    if (v >= 1_000) return `${(v / 1_000).toFixed(0)}k`;
+    return String(v);
+  }, []);
 
   // Nota: O valor pago por status não está disponível no backend atual
   // Por enquanto, removemos essa métrica ou a calculamos de forma aproximada
@@ -1156,6 +1248,129 @@ export const DashboardPage = () => {
             </div>
           ))}
         </section>
+      )}
+
+      {/* Gráficos 2x2 */}
+      {canViewAll && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          {/* Distribuição por Status */}
+          <div className={dashboardContainerClass}>
+            <h3 className="text-base font-semibold text-japhub-black">Distribuição por Status</h3>
+            <p className="text-sm text-japhub-gray-medium mb-3">Solicitações por situação atual</p>
+            {statusPieData.length > 0 ? (
+              <div className="flex items-center gap-6">
+                <ResponsiveContainer width="55%" height={200}>
+                  <PieChart>
+                    <Pie data={statusPieData} cx="50%" cy="50%" outerRadius={80} innerRadius={40} dataKey="value" nameKey="name" stroke="none">
+                      {statusPieData.map((entry, i) => (
+                        <Cell key={`status-${i}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="flex-1 min-w-0 space-y-2">
+                  {statusPieData.map((item) => (
+                    <div key={item.name} className="flex items-center justify-between text-sm">
+                      <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                        <span className="text-japhub-gray-medium">{item.name}</span>
+                      </div>
+                      <span className="font-semibold text-japhub-gray-dark tabular-nums">{item.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-center h-[200px] text-sm text-japhub-gray-medium">Nenhum dado disponível</div>
+            )}
+          </div>
+
+          {/* Pagamentos por Método */}
+          <div className={dashboardContainerClass}>
+            <h3 className="text-base font-semibold text-japhub-black">Pagamentos por Método</h3>
+            <p className="text-sm text-japhub-gray-medium mb-3">Valor por forma de pagamento</p>
+            {methodBarData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={methodBarData} barGap={2}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={JAPPAY_CHART_COLORS.grid} vertical={false} />
+                  <XAxis dataKey="name" stroke={JAPPAY_CHART_COLORS.axis} style={{ fontSize: '12px' }} tickLine={false} axisLine={false} />
+                  <YAxis stroke={JAPPAY_CHART_COLORS.axis} style={{ fontSize: '12px' }} tickLine={false} axisLine={false} tickFormatter={formatCompact} />
+                  <Tooltip formatter={(v: number) => formatCurrencyBRL(v)} contentStyle={CHART_TOOLTIP_STYLE} />
+                  <Bar dataKey="valor" name="Valor" radius={[4, 4, 0, 0]}>
+                    {methodBarData.map((entry, i) => (
+                      <Cell key={`method-${i}`} fill={entry.color} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex items-center justify-center h-[220px] text-sm text-japhub-gray-medium">Nenhum dado disponível</div>
+            )}
+          </div>
+
+          {/* Top Fornecedores */}
+          <div className={dashboardContainerClass}>
+            <h3 className="text-base font-semibold text-japhub-black">Top Fornecedores</h3>
+            <p className="text-sm text-japhub-gray-medium mb-3">Distribuição de valores por fornecedor</p>
+            {supplierPieData.length > 0 ? (
+              <div className="flex items-center gap-6">
+                <div className="relative">
+                  <ResponsiveContainer width={170} height={170}>
+                    <PieChart>
+                      <Pie data={supplierPieData} cx="50%" cy="50%" outerRadius={75} innerRadius={50} dataKey="value" nameKey="name" stroke="none">
+                        {supplierPieData.map((entry, i) => (
+                          <Cell key={`sup-${i}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(v: number) => formatCurrencyBRL(v)} contentStyle={CHART_TOOLTIP_STYLE} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <span className="text-2xl font-bold text-japhub-gray-dark">{supplierPieData.length}</span>
+                    <span className="text-sm text-japhub-gray-medium">fornec.</span>
+                  </div>
+                </div>
+                <div className="flex-1 min-w-0 space-y-2">
+                  {supplierPieData.map((item) => (
+                    <div key={item.name} className="flex items-center justify-between text-sm gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                        <span className="text-japhub-gray-medium truncate">{item.name}</span>
+                      </div>
+                      <span className="font-semibold text-japhub-gray-dark tabular-nums shrink-0">{formatCurrencyBRL(item.value)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-center h-[170px] text-sm text-japhub-gray-medium">Nenhum fornecedor encontrado</div>
+            )}
+          </div>
+
+          {/* Previsão de Caixa — Gráfico */}
+          <div className={dashboardContainerClass}>
+            <h3 className="text-base font-semibold text-japhub-black">Previsão de Caixa</h3>
+            <p className="text-sm text-japhub-gray-medium mb-3">Valores a pagar e vencidos</p>
+            {cashFlowBarData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={cashFlowBarData} layout="vertical" barSize={24}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={JAPPAY_CHART_COLORS.grid} horizontal={false} />
+                  <XAxis type="number" stroke={JAPPAY_CHART_COLORS.axis} style={{ fontSize: '12px' }} tickLine={false} axisLine={false} tickFormatter={formatCompact} />
+                  <YAxis type="category" dataKey="name" stroke={JAPPAY_CHART_COLORS.axis} style={{ fontSize: '13px' }} tickLine={false} axisLine={false} width={70} />
+                  <Tooltip formatter={(v: number) => formatCurrencyBRL(v)} contentStyle={CHART_TOOLTIP_STYLE} />
+                  <Bar dataKey="valor" name="Valor" radius={[0, 4, 4, 0]}>
+                    {cashFlowBarData.map((entry, i) => (
+                      <Cell key={`cf-${i}`} fill={entry.color} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex items-center justify-center h-[220px] text-sm text-japhub-gray-medium">Nenhuma previsão disponível</div>
+            )}
+          </div>
+        </div>
       )}
 
       {/* Previsão de Caixa + Orçamento — containers lado a lado */}
