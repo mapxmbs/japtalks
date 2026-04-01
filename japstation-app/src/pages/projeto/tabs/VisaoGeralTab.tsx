@@ -7,24 +7,32 @@ import { Badge } from '@/components/ui/Badge';
 import { Avatar } from '@/components/ui/Avatar';
 import { DesignTokens } from '@/constants/designTokens';
 
-const CARD_COLOR_CLASSES: Record<string, { bg: string; border: string }> = {
-  yellow: { bg: 'bg-amber-50', border: 'border-amber-200' },
-  green: { bg: 'bg-emerald-50', border: 'border-emerald-200' },
-  blue: { bg: 'bg-sky-50', border: 'border-sky-200' },
-  red: { bg: 'bg-red-50', border: 'border-red-200' },
-  purple: { bg: 'bg-violet-50', border: 'border-violet-200' },
-  pink: { bg: 'bg-pink-50', border: 'border-pink-200' },
-  orange: { bg: 'bg-orange-50', border: 'border-orange-200' },
+const CARD_COLOR_CLASSES: Record<string, { bg: string; border: string; borderLeft: string }> = {
+  blue:    { bg: '!bg-blue-100/95',    border: 'border-blue-200',    borderLeft: 'border-l-blue-400' },
+  violet:  { bg: '!bg-violet-100/95',  border: 'border-violet-200',  borderLeft: 'border-l-violet-400' },
+  emerald: { bg: '!bg-emerald-100/95', border: 'border-emerald-200', borderLeft: 'border-l-emerald-400' },
+  amber:   { bg: '!bg-amber-100/95',   border: 'border-amber-200',   borderLeft: 'border-l-amber-400' },
+  red:     { bg: '!bg-red-100/95',     border: 'border-red-200',     borderLeft: 'border-l-red-400' },
+  orange:  { bg: '!bg-orange-100/95',  border: 'border-orange-200',  borderLeft: 'border-l-orange-400' },
+  slate:   { bg: '!bg-slate-100/95',   border: 'border-slate-200',   borderLeft: 'border-l-slate-400' },
+  zinc:    { bg: '!bg-zinc-100/95',    border: 'border-zinc-200',    borderLeft: 'border-l-zinc-400' },
 };
 
 function getCardBgClass(corCard?: string | null): string {
-  if (!corCard) return 'bg-white';
-  return CARD_COLOR_CLASSES[corCard]?.bg ?? 'bg-white';
+  if (!corCard) return '';
+  return CARD_COLOR_CLASSES[corCard]?.bg ?? '';
 }
 
 function getCardBorderClass(corCard?: string | null): string {
   if (!corCard) return 'border-zinc-200';
   return CARD_COLOR_CLASSES[corCard]?.border ?? 'border-zinc-200';
+}
+
+function getCardBorderLeftClass(corCard?: string | null): string {
+  if (corCard && CARD_COLOR_CLASSES[corCard]) {
+    return CARD_COLOR_CLASSES[corCard].borderLeft;
+  }
+  return 'border-l-zinc-300';
 }
 
 function statusBadgeVariant(status: JapProjectStatus): 'default' | 'success' | 'warning' | 'danger' | 'neutral' {
@@ -143,7 +151,7 @@ export function VisaoGeralTab({ project, canCreateModulo, onCriarModulo, onNavig
                     'hover:shadow-lg hover:-translate-y-0.5 cursor-pointer text-left',
                     getCardBgClass(m.corCard),
                     getCardBorderClass(m.corCard),
-                    'border-l-zinc-400'
+                    getCardBorderLeftClass(m.corCard)
                   )}
                 >
                   <h3 className={DesignTokens.typography.cardTitle}>{m.nome}</h3>
