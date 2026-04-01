@@ -1016,6 +1016,7 @@ export const TarefasPage = () => {
           onSave={handleCreateTask}
           projects={projects}
           teamMembers={teamMembers}
+          currentUserId={userId}
         />
       )}
 
@@ -1274,11 +1275,12 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
 interface NewTaskModalProps {
   onClose: () => void;
   onSave: (task: Partial<TaskListItem>) => void;
+  currentUserId?: string;
   projects: { id: string; nome: string; codigoInterno: string }[];
   teamMembers: { id: string; name: string | null }[];
 }
 
-const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, teamMembers }) => {
+const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, teamMembers, currentUserId }) => {
   const [form, setForm] = useState<Partial<TaskListItem> & { responsavelIdForm?: string }>({
     titulo: '',
     descricao: '',
@@ -1287,6 +1289,8 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
     prazo: null,
     dataInicio: null,
     projetoId: '',
+    responsavelId: currentUserId || null,
+    responsavelIdForm: currentUserId || '',
   });
 
   const handleSubmit = (e: React.FormEvent) => {
