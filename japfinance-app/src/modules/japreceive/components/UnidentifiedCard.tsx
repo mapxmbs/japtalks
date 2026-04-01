@@ -1,12 +1,28 @@
-import { useState } from 'react';
-import { HelpCircle, ArrowLeft, Eye, X, AlertTriangle, CheckSquare, FileText, Building, CreditCard, Edit2, Save, User, Clock, CheckCircle2, Calendar, DollarSign, Search } from 'lucide-react';
-import { PageToolbar } from '@japhub/shared';
-import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { useMemo, useState } from 'react';
+import { HelpCircle, Eye, X, AlertTriangle, CheckSquare, FileText, Building, CreditCard, Edit2, Save, User, Clock, CheckCircle2, Calendar, DollarSign, Search, ArrowLeft } from 'lucide-react';
+import {
+  UNIDENTIFIED_PENDING_TRANSACTIONS,
+  UNIDENTIFIED_RESOLVED_TRANSACTIONS,
+  unidentifiedListCounts,
+} from './unidentifiedMockData';
 
-export function UnidentifiedCard() {
+export type NaoIdentificadosView = 'main' | 'pending' | 'resolved';
+
+export interface UnidentifiedCardProps {
+  view: NaoIdentificadosView;
+  /** Busca nas listas pendentes/resolvidos (toolbar do pai) */
+  listSearchTerm: string;
+  onNavigatePending: () => void;
+  onNavigateResolved: () => void;
+}
+
+export function UnidentifiedCard({
+  view,
+  listSearchTerm,
+  onNavigatePending,
+  onNavigateResolved,
+}: UnidentifiedCardProps) {
   const [showUnidentifiedModal, setShowUnidentifiedModal] = useState(false);
-  const [showUnidentifiedPending, setShowUnidentifiedPending] = useState(false);
-  const [showUnidentifiedResolved, setShowUnidentifiedResolved] = useState(false);
   const [showSimilarTitlesModal, setShowSimilarTitlesModal] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
   const [selectedTitles, setSelectedTitles] = useState<number[]>([]);
@@ -15,7 +31,6 @@ export function UnidentifiedCard() {
   const [isEditingContact, setIsEditingContact] = useState(false);
   const [editedPhone, setEditedPhone] = useState('');
   const [editedEmail, setEditedEmail] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
   const [selectedResolvedTransaction, setSelectedResolvedTransaction] = useState<any>(null);
 
   const openSimilarTitles = (transaction: any) => {
@@ -53,433 +68,35 @@ export function UnidentifiedCard() {
     alert('Contato atualizado com sucesso!');
   };
 
-  // Mock de transações resolvidas com logs de auditoria
-  const resolvedTransactions = [
-    {
-      id: 1229,
-      dataBoleto: '20/02/2026',
-      documento: '34.567.890/0001-12',
-      banco: 'Bradesco',
-      valor: 18500,
-      dataResolucao: '22/02/2026 14:35',
-      resolvidoPor: 'Carlos Silva',
-      titulosAssociados: [
-        { nmTitulo: '2890/1', valor: 9250, cliente: 'Empresa Delta LTDA' },
-        { nmTitulo: '2890/2', valor: 9250, cliente: 'Empresa Delta LTDA' },
-      ],
-      logs: [
-        { acao: 'Visualização', usuario: 'Maria Santos', data: '20/02/2026 09:15', detalhes: 'Abriu a transação para análise' },
-        { acao: 'Visualização', usuario: 'Carlos Silva', data: '22/02/2026 10:20', detalhes: 'Revisou os títulos semelhantes' },
-        { acao: 'Edição', usuario: 'Carlos Silva', data: '22/02/2026 14:30', detalhes: 'Atualizou telefone de contato' },
-        { acao: 'Resolução', usuario: 'Carlos Silva', data: '22/02/2026 14:35', detalhes: 'Associou 2 títulos à transação' },
-      ]
-    },
-    {
-      id: 1228,
-      dataBoleto: '18/02/2026',
-      documento: '56.789.012/0001-34',
-      banco: 'Itaú',
-      valor: 12300,
-      dataResolucao: '21/02/2026 16:48',
-      resolvidoPor: 'Ana Paula',
-      titulosAssociados: [
-        { nmTitulo: '2775/1', valor: 12300, cliente: 'Transportes Sigma S.A.' },
-      ],
-      logs: [
-        { acao: 'Visualização', usuario: 'Ana Paula', data: '19/02/2026 11:05', detalhes: 'Primeira análise da transação' },
-        { acao: 'Visualização', usuario: 'João Mendes', data: '20/02/2026 15:30', detalhes: 'Verificou dados do cliente' },
-        { acao: 'Edição', usuario: 'Ana Paula', data: '21/02/2026 16:40', detalhes: 'Corrigiu e-mail de contato' },
-        { acao: 'Resolução', usuario: 'Ana Paula', data: '21/02/2026 16:48', detalhes: 'Associou 1 título à transação' },
-      ]
-    },
-    {
-      id: 1225,
-      dataBoleto: '15/02/2026',
-      documento: '78.901.234/0001-56',
-      banco: 'Santander',
-      valor: 25600,
-      dataResolucao: '19/02/2026 10:22',
-      resolvidoPor: 'Maria Santos',
-      titulosAssociados: [
-        { nmTitulo: '2650/1', valor: 6400, cliente: 'Indústria Omega LTDA' },
-        { nmTitulo: '2650/2', valor: 6400, cliente: 'Indústria Omega LTDA' },
-        { nmTitulo: '2650/3', valor: 6400, cliente: 'Indústria Omega LTDA' },
-        { nmTitulo: '2650/4', valor: 6400, cliente: 'Indústria Omega LTDA' },
-      ],
-      logs: [
-        { acao: 'Visualização', usuario: 'Maria Santos', data: '16/02/2026 08:45', detalhes: 'Identificou múltiplos títulos' },
-        { acao: 'Visualização', usuario: 'Carlos Silva', data: '17/02/2026 14:20', detalhes: 'Revisou associações sugeridas' },
-        { acao: 'Edição', usuario: 'Maria Santos', data: '19/02/2026 10:15', detalhes: 'Atualizou telefone e e-mail' },
-        { acao: 'Resolução', usuario: 'Maria Santos', data: '19/02/2026 10:22', detalhes: 'Associou 4 títulos à transação' },
-      ]
-    },
-    {
-      id: 1223,
-      dataBoleto: '12/02/2026',
-      documento: '89.012.345/0001-78',
-      banco: 'Banco do Brasil',
-      valor: 7800,
-      dataResolucao: '17/02/2026 13:55',
-      resolvidoPor: 'João Mendes',
-      titulosAssociados: [
-        { nmTitulo: '2540/1', valor: 7800, cliente: 'Comércio Theta EIRELI' },
-      ],
-      logs: [
-        { acao: 'Visualização', usuario: 'João Mendes', data: '13/02/2026 09:30', detalhes: 'Primeira verificação' },
-        { acao: 'Visualização', usuario: 'João Mendes', data: '17/02/2026 13:45', detalhes: 'Confirmou dados do título' },
-        { acao: 'Resolução', usuario: 'João Mendes', data: '17/02/2026 13:55', detalhes: 'Associou 1 título à transação' },
-      ]
-    },
-    {
-      id: 1220,
-      dataBoleto: '10/02/2026',
-      documento: '90.123.456/0001-90',
-      banco: 'Caixa Econômica',
-      valor: 16400,
-      dataResolucao: '15/02/2026 11:18',
-      resolvidoPor: 'Ana Paula',
-      titulosAssociados: [
-        { nmTitulo: '2420/1', valor: 8200, cliente: 'Distribuidora Kappa LTDA' },
-        { nmTitulo: '2420/2', valor: 8200, cliente: 'Distribuidora Kappa LTDA' },
-      ],
-      logs: [
-        { acao: 'Visualização', usuario: 'Carlos Silva', data: '11/02/2026 10:15', detalhes: 'Analisou transação' },
-        { acao: 'Visualização', usuario: 'Ana Paula', data: '14/02/2026 16:30', detalhes: 'Revisou títulos disponíveis' },
-        { acao: 'Edição', usuario: 'Ana Paula', data: '15/02/2026 11:10', detalhes: 'Atualizou dados de contato' },
-        { acao: 'Resolução', usuario: 'Ana Paula', data: '15/02/2026 11:18', detalhes: 'Associou 2 títulos à transação' },
-      ]
-    },
-  ];
+  const resolvedTransactions = UNIDENTIFIED_RESOLVED_TRANSACTIONS;
+  const pendingTransactions = UNIDENTIFIED_PENDING_TRANSACTIONS;
 
-  // Mock de dados de transações
-  const pendingTransactions = [
-    {
-      id: 1235,
-      dataBoleto: '05/03/2026',
-      documento: '12.345.678/0001-90',
-      banco: 'Itaú',
-      valor: 15750,
-      similarTitles: [
-        { 
-          id: 1, 
-          nmTitulo: '3456/1', 
-          valor: 7875, 
-          vencimento: '05/03/2026', 
-          cliente: 'Transportes ABC LTDA',
-          telefone: '(11) 98765-4321',
-          email: 'financeiro@transportesabc.com.br',
-          doc: '12.345.678/0001-90',
-          endereco: 'Rua das Flores, 123',
-          bairro: 'Centro',
-          cep: '01234-567'
-        },
-        { 
-          id: 2, 
-          nmTitulo: '3456/2', 
-          valor: 7875, 
-          vencimento: '05/03/2026', 
-          cliente: 'Transportes ABC LTDA',
-          telefone: '(11) 98765-4321',
-          email: 'financeiro@transportesabc.com.br',
-          doc: '12.345.678/0001-90',
-          endereco: 'Rua das Flores, 123',
-          bairro: 'Centro',
-          cep: '01234-567'
-        },
-      ]
-    },
-    {
-      id: 1236,
-      dataBoleto: '04/03/2026',
-      documento: '23.456.789/0001-01',
-      banco: 'Bradesco',
-      valor: 8250,
-      similarTitles: [
-        { 
-          id: 3, 
-          nmTitulo: '3457/1', 
-          valor: 8250, 
-          vencimento: '04/03/2026', 
-          cliente: 'Comércio XYZ S.A.',
-          telefone: '(21) 99876-5432',
-          email: 'contato@comercioxyz.com',
-          doc: '23.456.789/0001-01',
-          endereco: 'Av. Principal, 456',
-          bairro: 'Jardins',
-          cep: '12345-678'
-        },
-      ]
-    },
-    {
-      id: 1237,
-      dataBoleto: '03/03/2026',
-      documento: '34.567.890/0001-12',
-      banco: 'Santander',
-      valor: 22500,
-      similarTitles: [
-        { 
-          id: 4, 
-          nmTitulo: '3458/1', 
-          valor: 7500, 
-          vencimento: '03/03/2026', 
-          cliente: 'Indústria Delta LTDA',
-          telefone: '(31) 91234-5678',
-          email: 'pagamentos@industriadelta.com.br',
-          doc: '34.567.890/0001-12',
-          endereco: 'Rua Industrial, 789',
-          bairro: 'Distrito Industrial',
-          cep: '23456-789'
-        },
-        { 
-          id: 5, 
-          nmTitulo: '3458/2', 
-          valor: 7500, 
-          vencimento: '03/03/2026', 
-          cliente: 'Indústria Delta LTDA',
-          telefone: '(31) 91234-5678',
-          email: 'pagamentos@industriadelta.com.br',
-          doc: '34.567.890/0001-12',
-          endereco: 'Rua Industrial, 789',
-          bairro: 'Distrito Industrial',
-          cep: '23456-789'
-        },
-        { 
-          id: 6, 
-          nmTitulo: '3458/3', 
-          valor: 7500, 
-          vencimento: '03/03/2026', 
-          cliente: 'Indústria Delta LTDA',
-          telefone: '(31) 91234-5678',
-          email: 'pagamentos@industriadelta.com.br',
-          doc: '34.567.890/0001-12',
-          endereco: 'Rua Industrial, 789',
-          bairro: 'Distrito Industrial',
-          cep: '23456-789'
-        },
-      ]
-    },
-    {
-      id: 1238,
-      dataBoleto: '02/03/2026',
-      documento: '45.678.901/0001-23',
-      banco: 'Banco do Brasil',
-      valor: 12000,
-      similarTitles: [
-        { 
-          id: 7, 
-          nmTitulo: '3459/1', 
-          valor: 6000, 
-          vencimento: '02/03/2026', 
-          cliente: 'Distribuidora Omega S.A.',
-          telefone: '(41) 98765-1234',
-          email: 'financeiro@omega.com',
-          doc: '45.678.901/0001-23',
-          endereco: 'Av. Comercial, 321',
-          bairro: 'Centro Empresarial',
-          cep: '34567-890'
-        },
-        { 
-          id: 8, 
-          nmTitulo: '3459/2', 
-          valor: 6000, 
-          vencimento: '02/03/2026', 
-          cliente: 'Distribuidora Omega S.A.',
-          telefone: '(41) 98765-1234',
-          email: 'financeiro@omega.com',
-          doc: '45.678.901/0001-23',
-          endereco: 'Av. Comercial, 321',
-          bairro: 'Centro Empresarial',
-          cep: '34567-890'
-        },
-      ]
-    },
-    {
-      id: 1239,
-      dataBoleto: '01/03/2026',
-      documento: '56.789.012/0001-34',
-      banco: 'Caixa Econômica',
-      valor: 9800,
-      similarTitles: [
-        { 
-          id: 9, 
-          nmTitulo: '3460/1', 
-          valor: 9800, 
-          vencimento: '01/03/2026', 
-          cliente: 'Serviços Sigma EIRELI',
-          telefone: '(51) 99123-4567',
-          email: 'contato@servicos sigma.com.br',
-          doc: '56.789.012/0001-34',
-          endereco: 'Rua dos Serviços, 654',
-          bairro: 'Zona Sul',
-          cep: '45678-901'
-        },
-      ]
-    },
-    {
-      id: 1240,
-      dataBoleto: '28/02/2026',
-      documento: '67.890.123/0001-45',
-      banco: 'Itaú',
-      valor: 18900,
-      similarTitles: [
-        { 
-          id: 10, 
-          nmTitulo: '3461/1', 
-          valor: 6300, 
-          vencimento: '28/02/2026', 
-          cliente: 'Logística Beta LTDA',
-          telefone: '(61) 98234-5678',
-          email: 'financeiro@logisticabeta.com',
-          doc: '67.890.123/0001-45',
-          endereco: 'Rodovia BR-101, Km 45',
-          bairro: 'Distrito Logístico',
-          cep: '56789-012'
-        },
-        { 
-          id: 11, 
-          nmTitulo: '3461/2', 
-          valor: 6300, 
-          vencimento: '28/02/2026', 
-          cliente: 'Logística Beta LTDA',
-          telefone: '(61) 98234-5678',
-          email: 'financeiro@logisticabeta.com',
-          doc: '67.890.123/0001-45',
-          endereco: 'Rodovia BR-101, Km 45',
-          bairro: 'Distrito Logístico',
-          cep: '56789-012'
-        },
-        { 
-          id: 12, 
-          nmTitulo: '3461/3', 
-          valor: 6300, 
-          vencimento: '28/02/2026', 
-          cliente: 'Logística Beta LTDA',
-          telefone: '(61) 98234-5678',
-          email: 'financeiro@logisticabeta.com',
-          doc: '67.890.123/0001-45',
-          endereco: 'Rodovia BR-101, Km 45',
-          bairro: 'Distrito Logístico',
-          cep: '56789-012'
-        },
-      ]
-    },
-    {
-      id: 1241,
-      dataBoleto: '27/02/2026',
-      documento: '78.901.234/0001-56',
-      banco: 'Bradesco',
-      valor: 14200,
-      similarTitles: [
-        { 
-          id: 13, 
-          nmTitulo: '3462/1', 
-          valor: 7100, 
-          vencimento: '27/02/2026', 
-          cliente: 'Materiais Gamma S.A.',
-          telefone: '(71) 99345-6789',
-          email: 'cobranca@materiaisgamma.com.br',
-          doc: '78.901.234/0001-56',
-          endereco: 'Av. dos Materiais, 987',
-          bairro: 'Polo Industrial',
-          cep: '67890-123'
-        },
-        { 
-          id: 14, 
-          nmTitulo: '3462/2', 
-          valor: 7100, 
-          vencimento: '27/02/2026', 
-          cliente: 'Materiais Gamma S.A.',
-          telefone: '(71) 99345-6789',
-          email: 'cobranca@materiaisgamma.com.br',
-          doc: '78.901.234/0001-56',
-          endereco: 'Av. dos Materiais, 987',
-          bairro: 'Polo Industrial',
-          cep: '67890-123'
-        },
-      ]
-    },
-    {
-      id: 1242,
-      dataBoleto: '26/02/2026',
-      documento: '89.012.345/0001-67',
-      banco: 'Santander',
-      valor: 20500,
-      similarTitles: [
-        { 
-          id: 15, 
-          nmTitulo: '3463/1', 
-          valor: 20500, 
-          vencimento: '26/02/2026', 
-          cliente: 'Equipamentos Theta LTDA',
-          telefone: '(81) 98456-7890',
-          email: 'financeiro@equipamentostheta.com',
-          doc: '89.012.345/0001-67',
-          endereco: 'Rua dos Equipamentos, 234',
-          bairro: 'Setor Comercial',
-          cep: '78901-234'
-        },
-      ]
-    },
-  ];
-
-  const handleTabChange = (tabId: string) => {
-    if (tabId === 'pending') {
-      setShowUnidentifiedPending(true);
-      setShowUnidentifiedResolved(false);
-    } else {
-      setShowUnidentifiedPending(false);
-      setShowUnidentifiedResolved(true);
-    }
-    setSearchTerm('');
-  };
-
-  const handleBack = () => {
-    setShowUnidentifiedPending(false);
-    setShowUnidentifiedResolved(false);
-    setSearchTerm('');
-  };
-
-  const filteredPending = pendingTransactions.filter(trans =>
-    trans.id.toString().includes(searchTerm) ||
-    trans.documento.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    trans.banco.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredPending = useMemo(
+    () =>
+      pendingTransactions.filter(
+        (trans) =>
+          trans.id.toString().includes(listSearchTerm) ||
+          trans.documento.toLowerCase().includes(listSearchTerm.toLowerCase()) ||
+          trans.banco.toLowerCase().includes(listSearchTerm.toLowerCase())
+      ),
+    [pendingTransactions, listSearchTerm]
   );
 
-  const filteredResolved = resolvedTransactions.filter(trans => 
-    trans.id.toString().includes(searchTerm) ||
-    trans.documento.includes(searchTerm) ||
-    trans.resolvidoPor.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredResolved = useMemo(
+    () =>
+      resolvedTransactions.filter(
+        (trans) =>
+          trans.id.toString().includes(listSearchTerm) ||
+          trans.documento.includes(listSearchTerm) ||
+          trans.resolvidoPor.toLowerCase().includes(listSearchTerm.toLowerCase())
+      ),
+    [resolvedTransactions, listSearchTerm]
   );
 
   return (
     <>
-      {/* Tela de Pendentes */}
-      {showUnidentifiedPending && (
-        <JappayPageScaffold
-          toolbar={
-            <PageToolbar
-              leadingSlot={
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  className="flex items-center gap-2 text-japhub-gray-medium hover:text-japhub-black transition-colors"
-                >
-                  <ArrowLeft className="w-5 h-5" />
-                  <span className="text-sm font-medium">Voltar</span>
-                </button>
-              }
-              filters={[
-                { id: 'pending', label: 'Pendentes', icon: AlertTriangle, badge: pendingTransactions.length },
-                { id: 'resolved', label: 'Resolvidos', icon: CheckSquare, badge: resolvedTransactions.length },
-              ]}
-              activeFilter="pending"
-              onFilterChange={handleTabChange}
-              searchPlaceholder="Buscar por ID, documento ou banco..."
-              searchValue={searchTerm}
-              onSearchChange={setSearchTerm}
-            />
-          }
-        >
+      {view === 'pending' && (
+        <>
               <div className="space-y-4">
                 {filteredPending.map((transaction) => (
                   <div
@@ -765,36 +382,11 @@ export function UnidentifiedCard() {
               </div>
             </div>
           )}
-        </JappayPageScaffold>
+        </>
       )}
 
-      {/* Tela de Resolvidos */}
-      {showUnidentifiedResolved && (
-        <JappayPageScaffold
-          toolbar={
-            <PageToolbar
-              leadingSlot={
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  className="flex items-center gap-2 text-japhub-gray-medium hover:text-japhub-black transition-colors"
-                >
-                  <ArrowLeft className="w-5 h-5" />
-                  <span className="text-sm font-medium">Voltar</span>
-                </button>
-              }
-              filters={[
-                { id: 'pending', label: 'Pendentes', icon: AlertTriangle, badge: pendingTransactions.length },
-                { id: 'resolved', label: 'Resolvidos', icon: CheckSquare, badge: resolvedTransactions.length },
-              ]}
-              activeFilter="resolved"
-              onFilterChange={handleTabChange}
-              searchPlaceholder="Buscar por ID, documento ou responsável..."
-              searchValue={searchTerm}
-              onSearchChange={setSearchTerm}
-            />
-          }
-        >
+      {view === 'resolved' && (
+        <>
                 <div>
                   {filteredResolved.length === 0 ? (
                     <div className="text-center py-12">
@@ -999,11 +591,10 @@ export function UnidentifiedCard() {
               </div>
             </div>
           )}
-        </JappayPageScaffold>
+        </>
       )}
 
-      {/* Tela principal com o card */}
-      {!showUnidentifiedPending && !showUnidentifiedResolved && (
+      {view === 'main' && (
         <>
           <div
             onClick={() => setShowUnidentifiedModal(true)}
@@ -1031,9 +622,10 @@ export function UnidentifiedCard() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Botão Pendentes */}
                     <button
+                      type="button"
                       onClick={() => {
                         setShowUnidentifiedModal(false);
-                        setShowUnidentifiedPending(true);
+                        onNavigatePending();
                       }}
                       className="bg-white border-2 border-warning-300 rounded-xl p-6 duration-200 transition-all group"
                     >
@@ -1042,15 +634,16 @@ export function UnidentifiedCard() {
                       </div>
                       <h3 className="text-xl font-semibold text-japhub-black mb-2">Pendentes</h3>
                       <p className="text-japhub-gray-medium text-sm mb-4">Transações aguardando identificação</p>
-                      <div className="text-xl font-bold text-warning-600">8</div>
+                      <div className="text-xl font-bold text-warning-600">{unidentifiedListCounts.pending}</div>
                       <p className="text-sm text-japhub-gray-medium mt-1">transações</p>
                     </button>
 
                     {/* Botão Resolvidos */}
                     <button
+                      type="button"
                       onClick={() => {
                         setShowUnidentifiedModal(false);
-                        setShowUnidentifiedResolved(true);
+                        onNavigateResolved();
                       }}
                       className="bg-white border-2 border-success-300 rounded-xl p-6 duration-200 transition-all group"
                     >
@@ -1059,7 +652,7 @@ export function UnidentifiedCard() {
                       </div>
                       <h3 className="text-xl font-semibold text-japhub-black mb-2">Resolvidos</h3>
                       <p className="text-japhub-gray-medium text-sm mb-4">Transações já identificadas</p>
-                      <div className="text-xl font-bold text-success-600">5</div>
+                      <div className="text-xl font-bold text-success-600">{unidentifiedListCounts.resolved}</div>
                       <p className="text-sm text-japhub-gray-medium mt-1">transações</p>
                     </button>
                   </div>
