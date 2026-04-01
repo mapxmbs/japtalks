@@ -213,8 +213,12 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
     const tasks = await prisma.japTask.findMany({
       where: {
         projetoId: { in: projectIds },
-        atualizadoEm: { gte: start },
+        status: 'CONCLUIDA',
         responsavelId: { not: null },
+        OR: [
+          { dataConclusao: { gte: start } },
+          { dataConclusao: null, atualizadoEm: { gte: start } },
+        ],
       },
       include: {
         responsavel: { select: { id: true, name: true } },
@@ -230,14 +234,12 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
         byUser.set(uid, { name, concluidas: 0, noPrazo: 0, comAtraso: 0 });
       }
       const rec = byUser.get(uid)!;
-      if (t.status === 'CONCLUIDA') {
-        rec.concluidas++;
-        if (t.prazo) {
-          const prazoDate = toDateOnly(t.prazo);
-          const concDate = toDateOnly(t.atualizadoEm);
-          if (concDate <= prazoDate) rec.noPrazo++;
-          else rec.comAtraso++;
-        }
+      rec.concluidas++;
+      if (t.prazo) {
+        const prazoDate = toDateOnly(t.prazo);
+        const concDate = toDateOnly(t.dataConclusao ?? t.atualizadoEm);
+        if (concDate <= prazoDate) rec.noPrazo++;
+        else rec.comAtraso++;
       }
     }
     const data = Array.from(byUser.entries()).map(([uid, v]) => {

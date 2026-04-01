@@ -112,6 +112,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     if (!projetoId) {
       return res.status(400).json({ success: false, message: 'projetoId é obrigatório' });
     }
+    const taskStatus = ((body['status'] as JapTaskStatus) ?? 'NAO_INICIADA') as JapTaskStatus;
     const task = await prisma.japTask.create({
       data: {
         projetoId,
@@ -121,7 +122,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         responsavelId: (body['responsavelId'] as string) || null,
         revisadoPorId: (body['revisadoPorId'] as string) || null,
         especialidadeRequerida: (body['especialidadeRequerida'] as string) ?? null,
-        status: ((body['status'] as JapTaskStatus) ?? 'NAO_INICIADA') as JapTaskStatus,
+        status: taskStatus,
         prioridade: ((body['prioridade'] as JapPrioridade) ?? 'MEDIA') as JapPrioridade,
         dataInicio: body['dataInicio'] ? new Date((body['dataInicio'] as string) + 'T12:00:00') : null,
         prazo: body['prazo'] ? new Date((body['prazo'] as string) + 'T12:00:00') : null,
@@ -131,6 +132,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         camposCustomizados: (body['camposCustomizados'] as object) ?? null,
         tags: Array.isArray(body['tags']) ? (body['tags'] as string[]) : [],
         taskPaiId: (body['taskPaiId'] as string) || null,
+        dataConclusao: taskStatus === 'CONCLUIDA' ? new Date() : null,
       },
       include: {
         responsavel: { select: { id: true, name: true, email: true } },
@@ -248,7 +250,10 @@ router.patch('/:id/status', async (req: AuthRequest, res: Response) => {
     await validateStatusTransition(id, status, userId);
     const task = await prisma.japTask.update({
       where: { id },
-      data: { status },
+      data: {
+        status,
+        dataConclusao: status === 'CONCLUIDA' ? new Date() : null,
+      },
       include: {
         responsavel: { select: { id: true, name: true } },
         projeto: { select: { id: true } },
