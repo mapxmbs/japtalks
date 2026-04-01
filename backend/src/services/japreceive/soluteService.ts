@@ -6,11 +6,6 @@
 
 const DEFAULT_BASE = 'https://api-v3.cob.cloud';
 
-/** Em desenvolvimento: `SOLUTE_DEV_MOCK=true` ativa clientes e páginas fictícias sem tokens CobCloud. */
-function isSoluteDevMock(): boolean {
-  return process.env['NODE_ENV'] === 'development' && process.env['SOLUTE_DEV_MOCK'] === 'true';
-}
-
 export type SoluteClientKey = 'japura' | 'msm';
 
 export type SoluteListPath =
@@ -42,6 +37,24 @@ function resolveTokenClients(): Record<SoluteClientKey, string | null> {
     japura: process.env['SOLUTE_TOKEN_CLIENT_JAPURA']?.trim() || null,
     msm: process.env['SOLUTE_TOKEN_CLIENT_MSM']?.trim() || null,
   };
+}
+
+/**
+ * Mock CobCloud em desenvolvimento:
+ * - `SOLUTE_DEV_MOCK=true` força mock;
+ * - `SOLUTE_DEV_MOCK=false` desliga mock (útil para ver erro de config sem credenciais);
+ * - Sem a variável: em `NODE_ENV=development`, se não houver credenciais completas
+ *   (empresa + pelo menos um cliente), usa mock automático (não exige linhas extras no `.env` local).
+ */
+function isSoluteDevMock(): boolean {
+  if (process.env['NODE_ENV'] !== 'development') return false;
+  const flag = process.env['SOLUTE_DEV_MOCK']?.trim().toLowerCase();
+  if (flag === 'true') return true;
+  if (flag === 'false') return false;
+  const company = resolveTokenCompany();
+  const c = resolveTokenClients();
+  const hasFullCredentials = !!(company && (c.japura || c.msm));
+  return !hasFullCredentials;
 }
 
 /** true quando há empresa + pelo menos um token_client, ou mock de dev ativo. */
