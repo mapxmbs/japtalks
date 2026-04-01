@@ -4,6 +4,7 @@ import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { JapReceiveTituloListItem } from '../../../services/japreceive/types';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { PageToolbar } from '@japhub/shared';
+import { LoadingView } from '../../../components/ui/LoadingView';
 
 const DEFAULT_PAGE_SIZE = 15;
 const STATUS_OPTIONS = [
@@ -536,7 +537,7 @@ export function TitulosPanel() {
       <div className="bg-white rounded-xl border border-japhub-gray-medium/15 overflow-hidden">
         <div className="overflow-x-auto bg-white">
           {loading ? (
-            <div className="p-6 text-center text-sm text-japhub-gray-medium">Carregando títulos...</div>
+            <LoadingView inline />
           ) : items.length === 0 ? (
             <div className="p-6 text-center text-sm text-japhub-gray-medium">Nenhum título encontrado.</div>
           ) : (

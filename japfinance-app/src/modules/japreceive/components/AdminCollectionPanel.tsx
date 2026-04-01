@@ -19,6 +19,7 @@ import { RelatorioPanel } from './RelatorioPanel';
 import { NoticeBoard } from './NoticeBoard';
 import { CollectionRulerPanel } from './CollectionRulerPanel';
 import { SoluteCobCloudPanel } from './SoluteCobCloudPanel';
+import { LoadingView } from '../../../components/ui/LoadingView';
 
 interface CollectorData {
   id: string;
@@ -307,28 +308,7 @@ export function AdminCollectionPanel() {
 
       {activeTab === 'cobradores' && (
         <>
-          {loading && (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-              {[...Array(6)].map((_, i) => (
-                <div key={i} className="bg-white rounded-xl border border-japhub-gray-light px-4 py-3.5 animate-pulse">
-                  <div className="flex items-center gap-3 mb-2.5">
-                    <div className="w-9 h-9 rounded-full bg-japhub-gray-light" />
-                    <div className="flex-1 min-w-0 space-y-1.5">
-                      <div className="h-3.5 bg-japhub-gray-light rounded w-24" />
-                      <div className="h-2.5 bg-japhub-gray-light rounded w-36" />
-                    </div>
-                    <div className="h-5 bg-japhub-gray-light rounded w-10" />
-                  </div>
-                  <div className="h-1 bg-japhub-gray-light rounded-full mb-3" />
-                  <div className="flex gap-4 pt-2.5 border-t border-japhub-gray-light">
-                    <div className="h-3 bg-japhub-gray-light rounded w-16" />
-                    <div className="h-3 bg-japhub-gray-light rounded w-16" />
-                    <div className="h-3 bg-japhub-gray-light rounded w-16" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          {loading && <LoadingView inline />}
           {error && (
             <div className="py-4 px-4 rounded-lg bg-error-50 text-error-700">{error}</div>
           )}

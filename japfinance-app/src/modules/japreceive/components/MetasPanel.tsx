@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { ArrowLeft, Target, TrendingUp, DollarSign, Calendar, Award, AlertCircle, CheckCircle, BarChart3, Phone, Users } from 'lucide-react';
 import { PageToolbar } from '@japhub/shared';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { LoadingView } from '../../../components/ui/LoadingView';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { CobradorDetalhe, SemanaMetaItem } from '../../../services/japreceive/types';
 
@@ -77,7 +78,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
   if (loading) {
     return (
       <JappayPageScaffold toolbar={toolbar}>
-        <div className="py-12 text-center text-japhub-gray-medium">Carregando metas...</div>
+        <LoadingView inline />
       </JappayPageScaffold>
     );
   }

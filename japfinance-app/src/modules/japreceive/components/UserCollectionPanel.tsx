@@ -3,6 +3,7 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import { Bell, Eye, Users, FileText, Target, AlertTriangle, Clock, StickyNote, LayoutDashboard, Calendar, ListTodo } from 'lucide-react';
 import { PageToolbar, type PageToolbarFilterOption } from '@japhub/shared';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { LoadingView } from '../../../components/ui/LoadingView';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { CobradorDetalhe } from '../../../services/japreceive/types';
 import { CollectorQueue } from './CollectorQueue';
@@ -114,7 +115,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
           />
         }
       >
-        <div className="py-12 text-center text-japhub-gray-medium">Carregando...</div>
+        <LoadingView inline />
       </JappayPageScaffold>
     );
   }

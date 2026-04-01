@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Plus, Pin, Trash2, Bell, Clock, ChevronRight } from 'lucide-react';
 import { PageToolbar } from '@japhub/shared';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { LoadingView } from '../../../components/ui/LoadingView';
 import { japreceiveApi, type JapReceiveAvisoItem } from '../../../services/japreceive/japreceiveApi';
 
 interface UpdateHistoryEntry {
@@ -147,7 +148,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
 
         <div>
           {loading ? (
-            <p className="text-japhub-gray-medium">Carregando avisos...</p>
+            <LoadingView inline />
           ) : filteredNotices.length === 0 ? (
             <p className="text-japhub-gray-medium">
               {notices.length === 0 ? 'Nenhum aviso publicado ainda.' : 'Nenhum aviso encontrado para a busca.'}
@@ -268,7 +269,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
 
       <div className="space-y-4">
         {loading ? (
-          <p className="text-japhub-gray-medium">Carregando avisos...</p>
+          <LoadingView inline />
         ) : filteredNotices.length === 0 ? (
           <p className="text-japhub-gray-medium">
             {notices.length === 0

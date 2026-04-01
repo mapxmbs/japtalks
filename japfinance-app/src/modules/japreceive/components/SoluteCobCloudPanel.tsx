@@ -4,6 +4,7 @@ import { PageToolbar } from '@japhub/shared';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { SoluteClientOption, SoluteListPage } from '../../../services/japreceive/types';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { LoadingView } from '../../../components/ui/LoadingView';
 
 type SoluteTab = 'titulos' | 'devedores' | 'ocorrencias' | 'devolucoes';
 
@@ -198,7 +199,7 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
       }
     >
       {clients.length === 0 ? null : loading ? (
-        <p className="text-sm text-japhub-gray-medium">Carregando…</p>
+        <LoadingView inline />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-japhub-gray-light bg-white">
           <SoluteTable tab={tab} rows={filteredRows} />

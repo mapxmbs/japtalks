@@ -4,6 +4,7 @@ import { PageToolbar } from '@japhub/shared';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { CollaboratorDetail } from './CollaboratorDetail';
 import type { CollaboratorDetailData } from './CollaboratorDetail';
+import { LoadingView } from '../../../components/ui/LoadingView';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 
 const MOCK_COLLABORATORS: CollaboratorDetailData[] = [
@@ -165,9 +166,7 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
       }
     >
 
-      {loading && (
-        <div className="text-center py-12 text-japhub-gray-medium">Carregando colaboradores...</div>
-      )}
+      {loading && <LoadingView inline />}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
         {!loading && filteredCollaborators.map((collaborator) => {
