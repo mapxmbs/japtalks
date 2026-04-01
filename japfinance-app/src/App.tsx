@@ -29,6 +29,7 @@ const BudgetImportPage = lazy(() => import('./modules/cost-centers/pages/BudgetI
 const JapReceiveLandingPage = lazy(() => import('./modules/japreceive/pages/JapReceiveLandingPage').then(m => ({ default: m.JapReceiveLandingPage })));
 const JapReceiveUserPage = lazy(() => import('./modules/japreceive/pages/JapReceiveUserPage').then(m => ({ default: m.JapReceiveUserPage })));
 const JapReceiveViewAsGuard = lazy(() => import('./modules/japreceive/pages/JapReceiveRedirect').then(m => ({ default: m.JapReceiveViewAsGuard })));
+const JapDailyLandingPage = lazy(() => import('./modules/japdaily/pages/JapDailyLandingPage').then(m => ({ default: m.JapDailyLandingPage })));
 
 function useHighContrastSync() {
   useEffect(() => {
@@ -242,6 +243,15 @@ const App = () => {
                       <Route path="/japreceive/admin" element={<Navigate to="/japreceive" replace />} />
                       <Route path="/japreceive/user" element={<Navigate to="/japreceive" replace />} />
                       <Route path="/japreceive/user/me" element={<Navigate to="/japreceive" replace />} />
+
+                      <Route
+                        path="/japdaily"
+                        element={
+                          <ModulePermissionGuard requireAccess moduleName="japdaily">
+                            <JapDailyLandingPage />
+                          </ModulePermissionGuard>
+                        }
+                      />
 
                       <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>

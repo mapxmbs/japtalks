@@ -48,15 +48,20 @@ export interface ModulePermissionData {
   canAccessJapReceiveJuridico?: boolean;
   canAccessJapReceiveAuditoria?: boolean;
 
+  canAccessJapDailyExecutive?: boolean;
+  canAccessJapDailyTeam?: boolean;
+  canAccessJapDailyMeetings?: boolean;
+  canAccessJapDailyBoard?: boolean;
+
   // Campos de escopo para Gestão de Assinaturas / tabelas
   allowedSectors?: string[]; // Setores permitidos para ver assinaturas (legado)
   allowedDepartmentIds?: string[]; // IDs dos departamentos que pode ver nas assinaturas
 }
 
-export type SupportedModuleName = 'japfinance' | 'jappay' | 'japreceive';
+export type SupportedModuleName = 'japfinance' | 'jappay' | 'japreceive' | 'japdaily';
 
 /**
- * Serviço de permissões por módulo (japfinance, jappay, japreceive).
+ * Serviço de permissões por módulo (japfinance, jappay, japreceive, japdaily).
  */
 export class ModulePermissionService {
   /**
@@ -139,14 +144,17 @@ export class ModulePermissionService {
       const japfinanceKey = `${userId}:japfinance`;
       const jappayKey = `${userId}:jappay`;
       const japreceiveKey = `${userId}:japreceive`;
+      const japdailyKey = `${userId}:japdaily`;
       const deleted1 = permissionCache.delete(japfinanceKey);
       const deleted2 = permissionCache.delete(jappayKey);
       const deleted3 = permissionCache.delete(japreceiveKey);
+      const deleted4 = permissionCache.delete(japdailyKey);
       logger.info('🗑️ Cache invalidado (todos os módulos)', {
         userId,
         japfinanceDeleted: deleted1,
         jappayDeleted: deleted2,
         japreceiveDeleted: deleted3,
+        japdailyDeleted: deleted4,
         cacheSize: permissionCache.size,
       });
     }
@@ -347,7 +355,7 @@ export class ModulePermissionService {
   ): Promise<string[]> {
     try {
       // JAPBudget e JAPReceive: usar apenas departmentIds da permissão (sem lógica de gestor/membro)
-      if (moduleName === 'japfinance' || moduleName === 'japreceive') {
+      if (moduleName === 'japfinance' || moduleName === 'japreceive' || moduleName === 'japdaily') {
         // Se já temos a permissão, usar diretamente
         if (permission) {
           return permission.departmentIds ?? [];
@@ -769,6 +777,10 @@ export class ModulePermissionService {
       canAccessJapReceiveSerasa: data.canAccessJapReceiveSerasa ?? false,
       canAccessJapReceiveJuridico: data.canAccessJapReceiveJuridico ?? false,
       canAccessJapReceiveAuditoria: data.canAccessJapReceiveAuditoria ?? false,
+      canAccessJapDailyExecutive: data.canAccessJapDailyExecutive ?? false,
+      canAccessJapDailyTeam: data.canAccessJapDailyTeam ?? false,
+      canAccessJapDailyMeetings: data.canAccessJapDailyMeetings ?? false,
+      canAccessJapDailyBoard: data.canAccessJapDailyBoard ?? false,
     };
     const createPayload = {
       userId: data.userId,
@@ -850,13 +862,15 @@ export class ModulePermissionService {
     japfinance: ModulePermission | null;
     jappay: ModulePermission | null;
     japreceive: ModulePermission | null;
+    japdaily: ModulePermission | null;
   }> {
-    const [japfinance, jappay, japreceive] = await Promise.all([
+    const [japfinance, jappay, japreceive, japdaily] = await Promise.all([
       this.getUserModulePermissions(userId, 'japfinance'),
       this.getUserModulePermissions(userId, 'jappay'),
       this.getUserModulePermissions(userId, 'japreceive'),
+      this.getUserModulePermissions(userId, 'japdaily'),
     ]);
-    return { japfinance, jappay, japreceive };
+    return { japfinance, jappay, japreceive, japdaily };
   }
 
   /**

@@ -23,6 +23,7 @@ import {
   Minus,
   RefreshCw,
   Shield,
+  ListTodo,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
@@ -202,10 +203,20 @@ export const HomeDashboardPage: React.FC = () => {
   );
   const japReceiveEntry = japReceiveModule ? getFirstAvailableRoute(japReceiveModule) : '/japreceive';
 
+  const hasJapDailyAccess = useMemo(
+    () => filteredModules.some((m) => m.id === 'japdaily'),
+    [filteredModules],
+  );
+  const japDailyModule = useMemo(
+    () => filteredModules.find((m) => m.id === 'japdaily'),
+    [filteredModules],
+  );
+  const japDailyEntry = japDailyModule ? getFirstAvailableRoute(japDailyModule) : '/japdaily';
+
   const monthRange = useMemo(() => getMonthRange(), []);
 
   useEffect(() => {
-    const hasAnyAccess = hasJappayAccess || hasJAPBudgetAccess || hasJapReceiveAccess;
+    const hasAnyAccess = hasJappayAccess || hasJAPBudgetAccess || hasJapReceiveAccess || hasJapDailyAccess;
     if (!hasAnyAccess) {
       setLoadingMetrics(false);
       setLoadingTimeline(false);
@@ -248,7 +259,7 @@ export const HomeDashboardPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [hasJappayAccess, hasJAPBudgetAccess, hasJapReceiveAccess, monthRange.startDate, monthRange.endDate]);
+  }, [hasJappayAccess, hasJAPBudgetAccess, hasJapReceiveAccess, hasJapDailyAccess, monthRange.startDate, monthRange.endDate]);
 
   useEffect(() => {
     if (!hasJapReceiveAccess) return;
@@ -310,7 +321,7 @@ export const HomeDashboardPage: React.FC = () => {
     return list;
   }, [metrics]);
 
-  const hasAnyAccess = hasJappayAccess || hasJAPBudgetAccess || hasJapReceiveAccess;
+  const hasAnyAccess = hasJappayAccess || hasJAPBudgetAccess || hasJapReceiveAccess || hasJapDailyAccess;
   const overdueCount = metrics?.overdueCount ?? 0;
   const topCostCenters = metrics?.budgetMetrics?.topCostCenters ?? [];
   const totalsByStatus = metrics?.totalsByStatus ?? [];
@@ -813,6 +824,52 @@ export const HomeDashboardPage: React.FC = () => {
                   </li>
                 </ul>
               )}
+            </div>
+          </section>
+        )}
+
+        {hasJapDailyAccess && (
+          <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 space-y-4 overflow-hidden')}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-dark">
+                  <ListTodo className="w-4 h-4 text-white" strokeWidth={1.8} />
+                </div>
+                <h2 className="text-base font-semibold text-japhub-black truncate">JapDaily</h2>
+              </div>
+              <Link
+                to={japDailyEntry}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-japhub-gray-dark px-3 py-1.5 text-sm font-medium text-white transition-all duration-200 hover:bg-japhub-black"
+              >
+                Acessar
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+            <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
+              Tarefas rastreáveis, score por pessoa e área, JapMeeting e área de diretoria — alinhado à arquitetura funcional v1.0.
+            </p>
+            <div className="grid grid-cols-3 gap-3">
+              <Link
+                to="/japdaily?section=tasks"
+                className="rounded-xl border border-japhub-gray-medium/15 bg-white px-3 py-2.5 transition-all duration-200 hover:border-japhub-gray-medium/30 overflow-hidden"
+              >
+                <p className="text-sm font-medium text-japhub-gray-medium truncate">Em andamento</p>
+                <p className="text-lg font-bold tabular-nums text-japhub-black truncate">—</p>
+              </Link>
+              <Link
+                to="/japdaily?section=alerts"
+                className="rounded-xl border border-japhub-gray-medium/15 bg-white px-3 py-2.5 transition-all duration-200 hover:border-japhub-gray-medium/30 overflow-hidden"
+              >
+                <p className="text-sm font-medium text-japhub-gray-medium truncate">Alertas ativos</p>
+                <p className="text-lg font-bold tabular-nums text-japhub-black truncate">—</p>
+              </Link>
+              <Link
+                to="/japdaily?section=meetings"
+                className="rounded-xl border border-japhub-gray-medium/15 bg-white px-3 py-2.5 transition-all duration-200 hover:border-japhub-gray-medium/30 overflow-hidden"
+              >
+                <p className="text-sm font-medium text-japhub-gray-medium truncate">Reuniões</p>
+                <p className="text-lg font-bold tabular-nums text-japhub-black truncate">MVP</p>
+              </Link>
             </div>
           </section>
         )}

@@ -8,9 +8,9 @@ import { viteApiOriginForAxios } from '../../utils/viteApiOriginForAxios';
 
 interface ModulePermissionGuardProps {
   children: ReactNode;
-  requiredPermission?: keyof import('../../contexts/ModulePermissionContext').ModulePermissions;
+  requiredPermission?: keyof import('../../contexts/ModulePermissionContext').ModulePermissions | string;
   requireAccess?: boolean;
-  moduleName?: 'jappay' | 'japfinance' | 'japreceive'; // Permite especificar qual módulo verificar
+  moduleName?: 'jappay' | 'japfinance' | 'japreceive' | 'japdaily';
 }
 
 export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
@@ -23,7 +23,13 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
   const japfinanceContextPermissions = useModulePermissions(); // Contexto principal agora é japfinance
   
   // Determinar qual módulo verificar baseado na rota ou prop
-  const targetModule = moduleName || (location.pathname.startsWith('/cost-centers') ? 'japfinance' : 'jappay');
+  const targetModule =
+    moduleName ||
+    (location.pathname.startsWith('/cost-centers')
+      ? 'japfinance'
+      : location.pathname.startsWith('/japdaily')
+        ? 'japdaily'
+        : 'jappay');
   
   const [japfinancePermissions, setJapfinancePermissions] = useState<{
     canAccess: boolean;
@@ -44,9 +50,11 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     canAccessSubscriptions: boolean;
   } | null>(null);
   const [japreceivePermissions, setJapreceivePermissions] = useState<Record<string, boolean> | null>(null);
+  const [japdailyPermissions, setJapdailyPermissions] = useState<Record<string, boolean> | null>(null);
   const [isLoadingJapfinance, setIsLoadingJapfinance] = useState(targetModule === 'japfinance');
   const [isLoadingJappay, setIsLoadingJappay] = useState(targetModule === 'jappay');
   const [isLoadingJapreceive, setIsLoadingJapreceive] = useState(targetModule === 'japreceive');
+  const [isLoadingJapdaily, setIsLoadingJapdaily] = useState(targetModule === 'japdaily');
 
   // Buscar permissões de japfinance quando necessário
   useEffect(() => {
@@ -251,6 +259,56 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     }
   }, [targetModule]);
 
+  useEffect(() => {
+    if (targetModule === 'japdaily') {
+      const fetchJapdailyPermissions = async () => {
+        try {
+          setIsLoadingJapdaily(true);
+          const token = getToken();
+          const user = getUser();
+          const isAdmin = user?.role === 'admin';
+
+          if (!token) {
+            throw new Error('Token não encontrado');
+          }
+
+          const baseURL = viteApiOriginForAxios();
+          const response = await axios.get(`/api/module-permissions/check/japdaily`, {
+            ...(baseURL && { baseURL }),
+            headers: { Authorization: `Bearer ${token}` },
+          });
+
+          if (response.data.success) {
+            setJapdailyPermissions(response.data.data);
+          } else if (isAdmin) {
+            setJapdailyPermissions({
+              canAccess: true,
+              canAccessJapDailyExecutive: true,
+              canAccessJapDailyTeam: true,
+              canAccessJapDailyMeetings: true,
+              canAccessJapDailyBoard: true,
+            });
+          }
+        } catch (err: any) {
+          console.error('[ModulePermissionGuard] Erro ao buscar permissões japdaily:', err);
+          const user = getUser();
+          const isAdmin = user?.role === 'admin';
+          setJapdailyPermissions({
+            canAccess: isAdmin,
+            canAccessJapDailyExecutive: isAdmin,
+            canAccessJapDailyTeam: isAdmin,
+            canAccessJapDailyMeetings: isAdmin,
+            canAccessJapDailyBoard: isAdmin,
+          });
+        } finally {
+          setIsLoadingJapdaily(false);
+        }
+      };
+
+      fetchJapdailyPermissions();
+    }
+  }, [targetModule]);
+
   // Usar permissões do módulo correto
   const permissions = targetModule === 'japfinance' 
     ? japfinancePermissions 
@@ -269,12 +327,16 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
           canAccessCardExpenses: japfinanceContextPermissions.permissions?.canAccessCardExpenses || false,
           canAccessSubscriptions: japfinanceContextPermissions.permissions?.canAccessSubscriptions || false,
         })
-      : japreceivePermissions;
+      : targetModule === 'japdaily'
+        ? japdailyPermissions
+        : japreceivePermissions;
   const isLoading = targetModule === 'japfinance' 
     ? isLoadingJapfinance 
     : targetModule === 'jappay'
       ? isLoadingJappay
-      : isLoadingJapreceive;
+      : targetModule === 'japdaily'
+        ? isLoadingJapdaily
+        : isLoadingJapreceive;
 
   if (isLoading) {
     return <LoadingView />;
@@ -293,6 +355,8 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     } else if (targetModule === 'jappay') {
       // Para jappay, usar as permissões buscadas ou fallback para contexto
       hasAccess = jappayPermissions?.canAccess || japfinanceContextPermissions.permissions?.canAccess || isAdmin;
+    } else if (targetModule === 'japdaily') {
+      hasAccess = Boolean(japdailyPermissions?.canAccess) || isAdmin;
     } else {
       hasAccess = Boolean(japreceivePermissions?.canAccess) || isAdmin;
     }
@@ -369,8 +433,13 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
         }
       } else {
         // Fallback para contexto se ainda não carregou
-        hasPermission = japfinanceContextPermissions.hasPermission(requiredPermission) || isAdmin;
+        hasPermission =
+          japfinanceContextPermissions.hasPermission(
+            requiredPermission as keyof import('../../contexts/ModulePermissionContext').ModulePermissions,
+          ) || isAdmin;
       }
+    } else if (targetModule === 'japdaily') {
+      hasPermission = Boolean(japdailyPermissions?.[requiredPermission as string]) || isAdmin;
     } else {
       hasPermission = Boolean(japreceivePermissions?.[requiredPermission]) || isAdmin;
     }
@@ -395,6 +464,11 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
         const hasModuleAccess = japreceivePermissions?.canAccess || isAdmin;
         if (hasModuleAccess) {
           return <Navigate to="/japreceive" replace />;
+        }
+      } else if (targetModule === 'japdaily') {
+        const hasModuleAccess = japdailyPermissions?.canAccess || isAdmin;
+        if (hasModuleAccess) {
+          return <Navigate to="/japdaily" replace />;
         }
       }
       

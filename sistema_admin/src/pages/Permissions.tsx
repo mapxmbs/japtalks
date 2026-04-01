@@ -10,6 +10,7 @@ import {
   AlertCircle,
   RotateCcw,
   Users,
+  ListTodo,
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -45,7 +46,7 @@ const ALLOWED_SECTORS = [
 interface ModulePermission {
   id: string;
   userId: string;
-  moduleName: 'japfinance' | 'jappay' | 'japreceive';
+  moduleName: 'japfinance' | 'jappay' | 'japreceive' | 'japdaily';
   canAccess: boolean;
   canCreateRequests: boolean;
   canViewAllCostCenters: boolean;
@@ -68,6 +69,10 @@ interface ModulePermission {
   canAccessJapReceiveSerasa?: boolean;
   canAccessJapReceiveJuridico?: boolean;
   canAccessJapReceiveAuditoria?: boolean;
+  canAccessJapDailyExecutive?: boolean;
+  canAccessJapDailyTeam?: boolean;
+  canAccessJapDailyMeetings?: boolean;
+  canAccessJapDailyBoard?: boolean;
   canAccessSubscriptions?: boolean;
   canViewAllSubscriptions?: boolean;
   departmentIds: string[];
@@ -103,7 +108,8 @@ export const Permissions: React.FC = () => {
     japfinance: ModulePermission | null;
     jappay: ModulePermission | null;
     japreceive: ModulePermission | null;
-  }>({ japfinance: null, jappay: null, japreceive: null });
+    japdaily: ModulePermission | null;
+  }>({ japfinance: null, jappay: null, japreceive: null, japdaily: null });
   const [departments, setDepartments] = useState<Department[]>([]);
   
   const [isLoadingUsers, setIsLoadingUsers] = useState(true);
@@ -114,7 +120,7 @@ export const Permissions: React.FC = () => {
   
   const [searchTerm, setSearchTerm] = useState('');
   const [userFilter, setUserFilter] = useState<'all' | 'admin' | 'user'>('all');
-  const [selectedModule, setSelectedModule] = useState<'japfinance' | 'jappay' | 'japreceive'>('japfinance');
+  const [selectedModule, setSelectedModule] = useState<'japfinance' | 'jappay' | 'japreceive' | 'japdaily'>('japfinance');
   
   const [isAppsExpanded, setIsAppsExpanded] = useState(true);
   const [isModulesExpanded, setIsModulesExpanded] = useState(true);
@@ -171,7 +177,7 @@ export const Permissions: React.FC = () => {
       setIsLoadingPermissions(true);
       setLoadPermissionsError(null);
       
-      const [appsResponse, japfinanceResponse, jappayResponse, japreceiveResponse] = await Promise.all([
+      const [appsResponse, japfinanceResponse, jappayResponse, japreceiveResponse, japdailyResponse] = await Promise.all([
         axios.get(`${API_BASE_URL}/permissions/user/${selectedUserId}/details`, {
           headers: getAuthHeaders(),
         }).catch(() => ({ data: { success: false, data: null } })),
@@ -182,6 +188,9 @@ export const Permissions: React.FC = () => {
           headers: getAuthHeaders(),
         }).catch(() => ({ data: { success: true, data: null } })),
         axios.get(`${API_BASE_URL}/module-permissions/user/${selectedUserId}?moduleName=japreceive`, {
+          headers: getAuthHeaders(),
+        }).catch(() => ({ data: { success: true, data: null } })),
+        axios.get(`${API_BASE_URL}/module-permissions/user/${selectedUserId}?moduleName=japdaily`, {
           headers: getAuthHeaders(),
         }).catch(() => ({ data: { success: true, data: null } })),
       ]);
@@ -270,6 +279,31 @@ export const Permissions: React.FC = () => {
         allowedDepartmentIds: [],
       };
 
+      const defaultJapdailyPerm = {
+        id: '',
+        userId: selectedUserId,
+        moduleName: 'japdaily' as const,
+        canAccess: isAdmin,
+        canCreateRequests: false,
+        canViewAllCostCenters: false,
+        canViewAllRequests: false,
+        canApprove: false,
+        canExecutePayments: false,
+        canAccessDashboard: false,
+        canAccessCompliance: false,
+        canAccessScheduling: false,
+        canAccessAccountsPayable: false,
+        canAccessAccountsPaid: false,
+        canAccessCardExpenses: false,
+        canAccessJapDailyExecutive: isAdmin,
+        canAccessJapDailyTeam: isAdmin,
+        canAccessJapDailyMeetings: isAdmin,
+        canAccessJapDailyBoard: isAdmin,
+        departmentIds: [],
+        allowedSectors: [],
+        allowedDepartmentIds: [],
+      };
+
       const japfinancePerm = japfinanceResponse.data?.success && japfinanceResponse.data.data
         ? {
             ...japfinanceResponse.data.data,
@@ -311,10 +345,26 @@ export const Permissions: React.FC = () => {
           }
         : defaultJapreceivePerm;
 
+      const japdailyPerm = japdailyResponse.data?.success && japdailyResponse.data.data
+        ? {
+            ...japdailyResponse.data.data,
+            departmentIds: Array.isArray(japdailyResponse.data.data.departmentIds)
+              ? japdailyResponse.data.data.departmentIds
+              : [],
+            allowedSectors: Array.isArray(japdailyResponse.data.data.allowedSectors)
+              ? japdailyResponse.data.data.allowedSectors
+              : [],
+            allowedDepartmentIds: Array.isArray(japdailyResponse.data.data.allowedDepartmentIds)
+              ? japdailyResponse.data.data.allowedDepartmentIds
+              : [],
+          }
+        : defaultJapdailyPerm;
+
       setModulePermissions({
         japfinance: japfinancePerm,
         jappay: jappayPerm,
         japreceive: japreceivePerm,
+        japdaily: japdailyPerm,
       });
     } catch (error: any) {
       console.error('Erro ao carregar permissões:', error);
@@ -332,7 +382,7 @@ export const Permissions: React.FC = () => {
   useEffect(() => {
     if (!selectedUserId) {
       setPermissionDetails(null);
-      setModulePermissions({ japfinance: null, jappay: null, japreceive: null });
+      setModulePermissions({ japfinance: null, jappay: null, japreceive: null, japdaily: null });
       setLoadPermissionsError(null);
       return;
     }
@@ -365,6 +415,7 @@ export const Permissions: React.FC = () => {
     const japfinanceActive = modulePermissions.japfinance?.canAccess || false;
     const jappayActive = modulePermissions.jappay?.canAccess || false;
     const japreceiveActive = modulePermissions.japreceive?.canAccess || false;
+    const japdailyActive = modulePermissions.japdaily?.canAccess || false;
     const japfinanceDepts = modulePermissions.japfinance?.departmentIds?.length || 0;
     const jappayDepts = modulePermissions.jappay?.departmentIds?.length || 0;
 
@@ -373,6 +424,7 @@ export const Permissions: React.FC = () => {
       japfinanceActive,
       jappayActive,
       japreceiveActive,
+      japdailyActive,
       japfinanceDepts,
       jappayDepts,
       formsCount: 0,
@@ -396,7 +448,7 @@ export const Permissions: React.FC = () => {
   };
 
   const handleToggleModulePermission = (
-    module: 'japfinance' | 'jappay' | 'japreceive',
+    module: 'japfinance' | 'jappay' | 'japreceive' | 'japdaily',
     field: keyof ModulePermission
   ) => {
     const current = modulePermissions[module];
@@ -449,7 +501,7 @@ export const Permissions: React.FC = () => {
     });
   };
 
-  const handleToggleDepartment = (module: 'japfinance' | 'jappay' | 'japreceive', departmentId: string) => {
+  const handleToggleDepartment = (module: 'japfinance' | 'jappay' | 'japreceive' | 'japdaily', departmentId: string) => {
     const current = modulePermissions[module];
     if (!current) return;
 
@@ -467,7 +519,7 @@ export const Permissions: React.FC = () => {
     });
   };
 
-  const handleToggleSector = (module: 'japfinance' | 'jappay' | 'japreceive', sector: string) => {
+  const handleToggleSector = (module: 'japfinance' | 'jappay' | 'japreceive' | 'japdaily', sector: string) => {
     const current = modulePermissions[module];
     if (!current) return;
 
@@ -592,6 +644,30 @@ export const Permissions: React.FC = () => {
               canAccessJapReceiveJuridico: modulePermissions.japreceive.canAccessJapReceiveJuridico ?? false,
               canAccessJapReceiveAuditoria: modulePermissions.japreceive.canAccessJapReceiveAuditoria ?? false,
               departmentIds: modulePermissions.japreceive.departmentIds,
+            },
+            {
+              headers: {
+                'Content-Type': 'application/json',
+                ...getAuthHeaders(),
+              },
+            }
+          )
+        );
+      }
+
+      if (modulePermissions.japdaily) {
+        modulePromises.push(
+          axios.post(
+            `${API_BASE_URL}/module-permissions`,
+            {
+              userId: modulePermissions.japdaily.userId,
+              moduleName: 'japdaily',
+              canAccess: modulePermissions.japdaily.canAccess,
+              canAccessJapDailyExecutive: modulePermissions.japdaily.canAccessJapDailyExecutive ?? false,
+              canAccessJapDailyTeam: modulePermissions.japdaily.canAccessJapDailyTeam ?? false,
+              canAccessJapDailyMeetings: modulePermissions.japdaily.canAccessJapDailyMeetings ?? false,
+              canAccessJapDailyBoard: modulePermissions.japdaily.canAccessJapDailyBoard ?? false,
+              departmentIds: modulePermissions.japdaily.departmentIds,
             },
             {
               headers: {
@@ -826,7 +902,7 @@ export const Permissions: React.FC = () => {
                       </div>
                       <div>
                         <p className={clsx(DesignTokens.japhub.card.sectionLabel, 'mb-2')}>Módulos do JAPFinance</p>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                           <div className={clsx(DesignTokens.border.radius, 'p-3 ring-1 shadow-sm', summary.japfinanceActive ? 'ring-emerald-500 bg-emerald-50 shadow-md' : 'ring-zinc-300 bg-zinc-100')}>
                             <div className="flex items-center justify-between mb-1">
                               <p className={DesignTokens.typography.label}>JAPBudget</p>
@@ -865,6 +941,20 @@ export const Permissions: React.FC = () => {
                                   </span>
                                 )}
                                 {modulePermissions.japreceive.canAccessJapReceiveConciliacao && <span className={DesignTokens.typography.bodySmall}>Conciliação</span>}
+                              </div>
+                            )}
+                          </div>
+                          <div className={clsx(DesignTokens.border.radius, 'p-3 ring-1 shadow-sm', summary.japdailyActive ? 'ring-emerald-500 bg-emerald-50 shadow-md' : 'ring-zinc-300 bg-zinc-100')}>
+                            <div className="flex items-center justify-between mb-1">
+                              <p className={DesignTokens.typography.label}>JapDaily</p>
+                              {summary.japdailyActive ? <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2} /> : <X className="h-3.5 w-3.5 text-zinc-400" strokeWidth={2} />}
+                            </div>
+                            {summary.japdailyActive && modulePermissions.japdaily && (
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {modulePermissions.japdaily.canAccessJapDailyExecutive && <span className={DesignTokens.typography.bodySmall}>COO</span>}
+                                {modulePermissions.japdaily.canAccessJapDailyTeam && <span className={DesignTokens.typography.bodySmall}>Time</span>}
+                                {modulePermissions.japdaily.canAccessJapDailyMeetings && <span className={DesignTokens.typography.bodySmall}>Reuniões</span>}
+                                {modulePermissions.japdaily.canAccessJapDailyBoard && <span className={DesignTokens.typography.bodySmall}>Diretoria</span>}
                               </div>
                             )}
                           </div>
@@ -957,7 +1047,7 @@ export const Permissions: React.FC = () => {
                         2. Módulos Financeiros
                       </h3>
                       <span className={clsx(DesignTokens.typography.bodySmall, 'inline-flex items-center rounded-full bg-zinc-200 px-2.5 py-0.5')}>
-                        {summary?.japfinanceActive || summary?.jappayActive || summary?.japreceiveActive ? 'Configurado' : 'Não configurado'}
+                        {summary?.japfinanceActive || summary?.jappayActive || summary?.japreceiveActive || summary?.japdailyActive ? 'Configurado' : 'Não configurado'}
                       </span>
                     </div>
                     {isModulesExpanded ? (
@@ -974,7 +1064,7 @@ export const Permissions: React.FC = () => {
                         <p className={DesignTokens.typography.bodySmall}>
                           Selecione o módulo para configurar permissões:
                         </p>
-                        <div className="grid grid-cols-3 gap-4">
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                           <button
                             type="button"
                             onClick={() => setSelectedModule('japfinance')}
@@ -1029,9 +1119,27 @@ export const Permissions: React.FC = () => {
                               <p className={clsx(DesignTokens.typography.bodySmall, selectedModule === 'japreceive' && '!text-white/80')}>Cobrança e recebíveis</p>
                             </div>
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedModule('japdaily')}
+                            className={clsx(
+                              'flex items-center gap-3 p-4 ring-1 shadow-sm',
+                              DesignTokens.border.radius,
+                              DesignTokens.animation.transition,
+                              selectedModule === 'japdaily'
+                                ? 'ring-zinc-800 bg-zinc-800 text-white shadow-md'
+                                : 'ring-zinc-200/70 bg-white hover:ring-zinc-300 hover:shadow-md'
+                            )}
+                          >
+                            <ListTodo className="h-5 w-5" />
+                            <div className="text-left">
+                              <p className={clsx(DesignTokens.typography.label, selectedModule === 'japdaily' && '!text-white')}>JapDaily</p>
+                              <p className={clsx(DesignTokens.typography.bodySmall, selectedModule === 'japdaily' && '!text-white/80')}>Tarefas e produtividade</p>
+                            </div>
+                          </button>
                         </div>
                         <p className={clsx(DesignTokens.typography.bodySmall, 'italic')}>
-                          JAPBudget, JAPPay e JAPReceive são módulos independentes dentro do app JAPFinance.
+                          JAPBudget, JAPPay, JAPReceive e JapDaily são módulos independentes dentro do app JAPFinance.
                         </p>
                       </div>
 
@@ -1346,6 +1454,54 @@ export const Permissions: React.FC = () => {
                                         onClick={() =>
                                           handleToggleModulePermission(selectedModule, key as keyof ModulePermission)
                                         }
+                                        className={clsx(
+                                          'flex h-10 w-10 items-center justify-center',
+                                          DesignTokens.border.radius,
+                                          DesignTokens.animation.transition,
+                                          isEnabled ? 'bg-japhub-gray-dark text-white shadow-md' : 'bg-zinc-100 text-zinc-500 shadow-sm hover:bg-zinc-200'
+                                        )}
+                                      >
+                                        {isEnabled ? <Check className="h-4 w-4" strokeWidth={2} /> : <X className="h-4 w-4" strokeWidth={2} />}
+                                      </button>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            )}
+
+                            {selectedModule === 'japdaily' && (
+                              <div>
+                                <h4 className={clsx(DesignTokens.japhub.card.sectionLabel, 'mb-3')}>
+                                  Permissões do JapDaily
+                                </h4>
+                                <p className={clsx(DesignTokens.typography.bodySmall, 'mb-4')}>
+                                  Visão executiva (COO), gestão de time, JapMeeting e área de diretoria. Meu dia, tarefas e alertas ficam disponíveis para quem tem acesso ao módulo.
+                                </p>
+                                {[
+                                  ['canAccessJapDailyExecutive', 'Visão executiva (COO)', 'Painel das 11 áreas'],
+                                  ['canAccessJapDailyTeam', 'Meu time', 'Gestor: equipe e aprovações'],
+                                  ['canAccessJapDailyMeetings', 'JapMeeting', 'Reuniões, transcrição e atas'],
+                                  ['canAccessJapDailyBoard', 'Área de diretoria', 'Deliberações e votações'],
+                                ].map(([key, label, description]) => {
+                                  const permission = modulePermissions.japdaily!;
+                                  const isEnabled = permission[key as keyof ModulePermission] as boolean;
+                                  return (
+                                    <label
+                                      key={key}
+                                      className={clsx(
+                                        'flex items-center justify-between p-4 ring-1 shadow-sm mb-3 cursor-pointer',
+                                        DesignTokens.border.radius,
+                                        DesignTokens.animation.transition,
+                                        isEnabled ? 'ring-zinc-800 bg-zinc-800/5 shadow-md' : 'ring-zinc-200/70 hover:ring-zinc-300 hover:shadow-md'
+                                      )}
+                                    >
+                                      <div>
+                                        <p className={DesignTokens.typography.label}>{label}</p>
+                                        <p className={DesignTokens.typography.bodySmall}>{description}</p>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleToggleModulePermission('japdaily', key as keyof ModulePermission)}
                                         className={clsx(
                                           'flex h-10 w-10 items-center justify-center',
                                           DesignTokens.border.radius,
