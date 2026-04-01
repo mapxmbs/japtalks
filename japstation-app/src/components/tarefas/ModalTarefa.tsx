@@ -71,6 +71,7 @@ export function ModalTarefa({
   const [loading, setLoading] = useState(!isCreate);
   const [titleEdit, setTitleEdit] = useState('');
   const [editingTitle, setEditingTitle] = useState(false);
+  const [descEdit, setDescEdit] = useState('');
   const [commentText, setCommentText] = useState('');
   const [newChecklistItem, setNewChecklistItem] = useState('');
   const [timerStartedAt, setTimerStartedAt] = useState<Date | null>(null);
@@ -90,6 +91,7 @@ export function ModalTarefa({
       const data = (res.data as { data?: TaskFull })?.data;
       setTask(data ?? null);
       setTitleEdit(data?.titulo ?? '');
+      setDescEdit(data?.descricao ?? '');
     }).catch(() => {
       toast.error('Erro ao carregar tarefa.');
       setTask(null);
@@ -101,14 +103,24 @@ export function ModalTarefa({
     else setTitleEdit('Nova tarefa');
   }, [taskId, fetchTask]);
 
-  const patchTask = useCallback((data: Record<string, unknown>) => {
+  const patchTask = useCallback((patch: Record<string, unknown>) => {
     if (!taskId) return;
     setSaving(true);
-    tasksService.atualizar(taskId, data as Parameters<typeof tasksService.atualizar>[1]).then((res) => {
+    setTask((prev) => prev ? { ...prev, ...patch } as TaskFull : prev);
+    tasksService.atualizar(taskId, patch as Parameters<typeof tasksService.atualizar>[1]).then((res) => {
       const updated = (res.data as { data?: TaskFull })?.data;
-      if (updated) setTask((prev) => (prev ? { ...prev, ...updated } : prev));
-    }).catch(() => toast.error('Erro ao atualizar.')).finally(() => setSaving(false));
-  }, [taskId]);
+      if (updated) {
+        const merged: Record<string, unknown> = {};
+        for (const key of Object.keys(patch)) {
+          if (key in updated) merged[key] = (updated as Record<string, unknown>)[key];
+        }
+        setTask((prev) => (prev ? { ...prev, ...merged } as TaskFull : prev));
+      }
+    }).catch(() => {
+      fetchTask();
+      toast.error('Erro ao atualizar.');
+    }).finally(() => setSaving(false));
+  }, [taskId, fetchTask]);
 
   const patchStatus = useCallback((status: string) => {
     if (!taskId) return;
@@ -263,9 +275,9 @@ export function ModalTarefa({
                   <p className="text-xs font-medium text-zinc-500 uppercase mb-2">Descrição</p>
                   {/* TODO: Trocar por editor rico (ex.: TipTap) com suporte a markdown */}
                   <textarea
-                    value={task?.descricao ?? ''}
-                    onChange={(e) => patchTask({ descricao: e.target.value })}
-                    onBlur={(e) => patchTask({ descricao: e.target.value })}
+                    value={descEdit}
+                    onChange={(e) => setDescEdit(e.target.value)}
+                    onBlur={() => { if (descEdit !== (task?.descricao ?? '')) patchTask({ descricao: descEdit }); }}
                     placeholder="Descreva a tarefa..."
                     rows={4}
                     className={clsx(DesignTokens.form.controlSm, 'text-sm resize-y')}
