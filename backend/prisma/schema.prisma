@@ -2158,7 +2158,7 @@ model JapTask {
   criadoEm              DateTime  @default(now()) @map("criado_em")
   atualizadoEm          DateTime  @updatedAt @map("atualizado_em")
   projeto               JapProject    @relation(fields: [projetoId], references: [id], onDelete: Cascade)
-  milestone             JapMilestone? @relation(fields: [milestoneId], references: [id])
+  milestone             JapMilestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
   responsavel           User?         @relation("JapTaskResponsavel", fields: [responsavelId], references: [id])
   revisadoPor           User?         @relation("JapTaskRevisadoPor", fields: [revisadoPorId], references: [id])
   taskPai               JapTask?      @relation("Subtarefas", fields: [taskPaiId], references: [id])
@@ -2275,7 +2275,7 @@ model JapActivityLog {
   valorNovo     Json?    @map("valor_novo")
   projetoId     String?  @map("projeto_id")
   criadoEm      DateTime @default(now()) @map("criado_em")
-  projeto       JapProject? @relation(fields: [projetoId], references: [id])
+  projeto       JapProject? @relation(fields: [projetoId], references: [id], onDelete: Cascade)
   autor         User       @relation(fields: [autorId], references: [id], onDelete: Cascade)
 
   @@map("jap_activity_logs")
@@ -2291,7 +2291,7 @@ model JapNotification {
   lida           Boolean  @default(false)
   projetoId      String?  @map("projeto_id")
   criadoEm       DateTime @default(now()) @map("criado_em")
-  projeto        JapProject? @relation(fields: [projetoId], references: [id])
+  projeto        JapProject? @relation(fields: [projetoId], references: [id], onDelete: Cascade)
   user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("jap_notifications")
