@@ -1214,64 +1214,49 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
         size="lg"
       >
         {ligacaoSelecionada && (
-          <div className="space-y-6">
+          <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <span className={`inline-flex rounded-lg border px-2 py-1 text-sm font-medium ${statusReativaMap[ligacaoSelecionada.status]?.color || ''}`}>
+              <span className={clsx('inline-flex rounded border px-1.5 py-0.5 text-xs font-semibold', statusReativaMap[ligacaoSelecionada.status]?.color || '')}>
                 {statusReativaMap[ligacaoSelecionada.status]?.label || ligacaoSelecionada.status}
               </span>
-              <p className="text-sm text-japhub-gray-medium">
+              <p className="text-xs text-japhub-gray-medium tabular-nums">
                 {new Date(ligacaoSelecionada.dataLigacao).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
               </p>
             </div>
-            <div className="border-t border-japhub-gray-light pt-4">
-              <h3 className="font-semibold text-japhub-black mb-3 flex items-center gap-2"><User className="size-4" /> Informações do Cliente</h3>
-              <div className="bg-japhub-gray-light border border-japhub-gray-light rounded-lg p-4 space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-sm text-japhub-gray-medium mb-1">Nome do Cliente</p>
-                    <p className="font-semibold text-japhub-black">{ligacaoSelecionada.cliente}</p>
+            <div className="rounded-lg border border-japhub-gray-medium/15 bg-japhub-gray-light/50 p-3">
+              <p className="text-[11px] text-japhub-gray-medium uppercase tracking-wider font-medium mb-2">Informações do Cliente</p>
+              <div className="grid grid-cols-2 gap-3">
+                {([
+                  ['Cliente', ligacaoSelecionada.cliente],
+                  ...(ligacaoSelecionada.doc?.trim() ? [['CPF/CNPJ', ligacaoSelecionada.doc]] : []),
+                  ...(ligacaoSelecionada.telefoneOrigem?.trim() ? [['Telefone', ligacaoSelecionada.telefoneOrigem]] : []),
+                  ...(ligacaoSelecionada.email?.trim() ? [['E-mail', ligacaoSelecionada.email]] : []),
+                ] as [string, string][]).map(([label, value]) => (
+                  <div key={label}>
+                    <p className="text-[11px] text-japhub-gray-medium">{label}</p>
+                    <p className="text-xs font-medium text-japhub-black break-all mt-0.5">{value}</p>
                   </div>
-                  {(ligacaoSelecionada.doc ?? '').trim() !== '' && (
-                    <div>
-                      <p className="text-sm text-japhub-gray-medium mb-1">CPF/CNPJ</p>
-                      <p className="font-semibold text-japhub-black">{ligacaoSelecionada.doc}</p>
-                    </div>
-                  )}
-                  {(ligacaoSelecionada.telefoneOrigem ?? '').trim() !== '' && (
-                    <div>
-                      <p className="text-sm text-japhub-gray-medium mb-1">Telefone de origem</p>
-                      <p className="font-semibold text-japhub-black break-all">{ligacaoSelecionada.telefoneOrigem}</p>
-                    </div>
-                  )}
-                  {(ligacaoSelecionada.email ?? '').trim() !== '' && (
-                    <div>
-                      <p className="text-sm text-japhub-gray-medium mb-1">E-mail</p>
-                      <p className="font-semibold text-japhub-black break-all">{ligacaoSelecionada.email}</p>
-                    </div>
-                  )}
-                </div>
+                ))}
               </div>
             </div>
-            <div>
-              <h3 className="font-semibold text-japhub-black mb-3 flex items-center gap-2"><FileText className="size-4" /> Motivo do Contato</h3>
-              <div className="bg-info-50 border border-info-200 rounded-lg p-4">
-                <p className="text-sm font-semibold text-info-900 mb-2">{tipoSolicitacaoMap[ligacaoSelecionada.tipoSolicitacao] || ligacaoSelecionada.tipoSolicitacao}</p>
-                <p className="text-sm text-info-800">{ligacaoSelecionada.descricao}</p>
-              </div>
+            <div className="rounded-lg border border-japhub-gray-medium/15 p-3">
+              <p className="text-[11px] text-japhub-gray-medium uppercase tracking-wider font-medium mb-1">Motivo do Contato</p>
+              <p className="text-xs font-semibold text-japhub-black">{tipoSolicitacaoMap[ligacaoSelecionada.tipoSolicitacao] || ligacaoSelecionada.tipoSolicitacao}</p>
+              <p className="text-xs text-japhub-gray-medium mt-1">{ligacaoSelecionada.descricao}</p>
             </div>
-            <div className="border-t border-japhub-gray-light pt-4 space-y-3">
+            <div className="pt-2 border-t border-japhub-gray-light">
               {ligacaoSelecionada.status === 'fila-espera' ? (
-                <Button className="w-full bg-japhub-gray-dark hover:bg-japhub-black text-white" onClick={() => handleRetornarOuAtenderLigacao(ligacaoSelecionada.id)}>
-                  <Phone className="size-4 mr-2" /> Retornar Ligação
-                </Button>
+                <button type="button" className="w-full inline-flex items-center justify-center gap-1.5 h-9 bg-japhub-gray-dark hover:bg-japhub-black text-white text-sm font-medium rounded-lg transition-colors" onClick={() => handleRetornarOuAtenderLigacao(ligacaoSelecionada.id)}>
+                  <Phone className="size-3.5" /> Retornar Ligação
+                </button>
               ) : ligacaoSelecionada.status === 'pendente' ? (
-                <Button className="w-full bg-japhub-gray-dark hover:bg-japhub-black text-white" onClick={() => handleRetornarOuAtenderLigacao(ligacaoSelecionada.id)}>
-                  <CheckCircle className="size-4 mr-2" /> Registrar
-                </Button>
+                <button type="button" className="w-full inline-flex items-center justify-center gap-1.5 h-9 bg-japhub-gray-dark hover:bg-japhub-black text-white text-sm font-medium rounded-lg transition-colors" onClick={() => handleRetornarOuAtenderLigacao(ligacaoSelecionada.id)}>
+                  <CheckCircle className="size-3.5" /> Registrar
+                </button>
               ) : (
-                <div className="p-4 bg-success-50 border border-success-200 rounded-lg text-center">
-                  <p className="text-sm font-medium text-success-800">
-                    Esta ligação já foi {ligacaoSelecionada.status === 'atendido' ? 'atendida' : 'resolvida'}
+                <div className="px-3 py-2 bg-success-50 border border-success-200 rounded-lg text-center">
+                  <p className="text-xs font-medium text-success-800">
+                    Ligação {ligacaoSelecionada.status === 'atendido' ? 'atendida' : 'resolvida'}
                   </p>
                 </div>
               )}
@@ -1350,233 +1335,174 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
       <OverlayModal
         isOpen={resumoModalOpen && !!tipoResumo}
         onClose={() => { setResumoModalOpen(false); setTipoResumo(null); }}
-        title={tipoResumo === 'semanais' ? 'Resumo - Cobranças Semanais' : tipoResumo === 'resgatar' ? 'Resumo - Valor a Resgatar' : tipoResumo === 'realizadas' ? 'Resumo - Cobranças Realizadas' : tipoResumo === 'pendentes' ? 'Resumo - Cobranças Pendentes' : ''}
-        description={tipoResumo === 'semanais' ? 'Visão geral de todas as cobranças atribuídas para esta semana' : tipoResumo === 'resgatar' ? 'Detalhamento da meta de recuperação e progresso atual' : tipoResumo === 'realizadas' ? 'Histórico e estatísticas das cobranças concluídas com sucesso' : tipoResumo === 'pendentes' ? 'Análise das cobranças que ainda precisam ser realizadas' : ''}
-        size="xl"
+        title={tipoResumo === 'semanais' ? 'Cobranças Semanais' : tipoResumo === 'resgatar' ? 'Valor a Resgatar' : tipoResumo === 'realizadas' ? 'Cobranças Realizadas' : tipoResumo === 'pendentes' ? 'Cobranças Pendentes' : ''}
+        description={tipoResumo === 'semanais' ? 'Cobranças atribuídas para esta semana' : tipoResumo === 'resgatar' ? 'Meta de recuperação e progresso' : tipoResumo === 'realizadas' ? 'Cobranças concluídas com sucesso' : tipoResumo === 'pendentes' ? 'Cobranças que precisam ser realizadas' : ''}
+        size="lg"
       >
         {tipoResumo && (
-          <div className="space-y-6">
+          <div className="space-y-4">
             {tipoResumo === 'semanais' && (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="bg-info-50 border border-info-200 rounded-lg p-4">
-                    <p className="text-sm text-info-600 font-medium mb-1">Total de Títulos</p>
-                    <p className="text-2xl font-bold text-info-900">{cobrancasSemanais.length}</p>
-                  </div>
-                  <div className="bg-success-50 border border-success-200 rounded-lg p-4">
-                    <p className="text-sm text-success-600 font-medium mb-1">Realizadas</p>
-                    <p className="text-2xl font-bold text-success-900">{cobrancasRealizadas}</p>
-                  </div>
-                  <div className="bg-warning-50 border border-warning-200 rounded-lg p-4">
-                    <p className="text-sm text-warning-600 font-medium mb-1">Pendentes</p>
-                    <p className="text-2xl font-bold text-warning-900">{cobrancasPendentes}</p>
-                  </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    { l: 'Total', v: cobrancasSemanais.length, c: 'text-japhub-black' },
+                    { l: 'Realizadas', v: cobrancasRealizadas, c: 'text-success-700' },
+                    { l: 'Pendentes', v: cobrancasPendentes, c: 'text-warning-700' },
+                  ] as const).map(({ l, v, c }) => (
+                    <div key={l} className="bg-white rounded-lg border border-japhub-gray-medium/15 p-3 text-center">
+                      <p className="text-[11px] text-japhub-gray-medium uppercase tracking-wider font-medium">{l}</p>
+                      <p className={clsx('text-lg font-bold tabular-nums mt-0.5', c)}>{v}</p>
+                    </div>
+                  ))}
                 </div>
                 <div>
-                  <h3 className="font-semibold text-japhub-black mb-3 flex items-center gap-2"><TrendingUp className="size-4" /> Progresso da Semana</h3>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="text-japhub-gray-medium">Taxa de Conclusão</span>
-                      <span className="font-semibold text-japhub-black">{cobrancasSemanais.length ? Math.round((cobrancasRealizadas / cobrancasSemanais.length) * 100) : 0}%</span>
-                    </div>
-                    <div className="h-3 bg-japhub-gray-light rounded-full overflow-hidden">
-                      <div className="h-full bg-japhub-gray-dark rounded-full transition-all" style={{ width: `${cobrancasSemanais.length ? (cobrancasRealizadas / cobrancasSemanais.length) * 100 : 0}%` }} />
-                    </div>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-japhub-gray-medium">Taxa de Conclusão</span>
+                    <span className="font-bold text-japhub-black tabular-nums">{cobrancasSemanais.length ? Math.round((cobrancasRealizadas / cobrancasSemanais.length) * 100) : 0}%</span>
+                  </div>
+                  <div className="h-1.5 bg-japhub-gray-light rounded-full overflow-hidden">
+                    <div className="h-full bg-japhub-gray-dark rounded-full transition-all" style={{ width: `${cobrancasSemanais.length ? (cobrancasRealizadas / cobrancasSemanais.length) * 100 : 0}%` }} />
                   </div>
                 </div>
-                <div className="border-t border-japhub-gray-light pt-4">
-                  <h3 className="font-semibold text-japhub-black mb-3">Distribuição por Empresa</h3>
-                  <div className="space-y-3">
-                    {cobrancasSemanais.map((c) => (
-                      <div key={c.id} className="flex items-center justify-between p-3 bg-japhub-gray-light rounded-lg">
-                        <div className="flex items-center gap-3">
-                          <Building2 className="size-4 text-japhub-gray-medium" />
-                          <div>
-                            <p className="font-medium text-japhub-black text-sm">{c.cliente}</p>
-                            <p className="text-sm text-japhub-gray-medium">1 título(s)</p>
-                          </div>
-                        </div>
-                        <p className="font-semibold text-japhub-black">{formatCurrency(c.valor)}</p>
-                      </div>
-                    ))}
+                {cobrancasSemanais.length > 0 && (
+                  <div className="overflow-x-auto rounded-lg border border-japhub-gray-medium/15">
+                    <table className="w-full text-sm">
+                      <thead><tr className="bg-zinc-200/80 border-b border-zinc-300">
+                        <th className="px-3 py-2 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cliente</th>
+                        <th className="px-3 py-2 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Valor</th>
+                      </tr></thead>
+                      <tbody className="divide-y divide-japhub-gray-light">
+                        {cobrancasSemanais.map((c) => (
+                          <tr key={c.id} className="hover:bg-japhub-gray-light/50">
+                            <td className="px-3 py-2 text-sm text-japhub-black">{c.cliente}</td>
+                            <td className="px-3 py-2 text-sm text-right font-semibold text-japhub-black tabular-nums">{formatCurrency(c.valor)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                </div>
+                )}
               </>
             )}
             {tipoResumo === 'resgatar' && (
               <>
-                <div className="bg-japhub-gray-light border border-japhub-gray-medium/15 rounded-lg p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <p className="text-sm text-japhub-gray-medium font-medium mb-1">Meta Semanal</p>
-                      <p className="text-2xl font-bold text-japhub-gray-dark">{formatCurrency(valorAResgatar)}</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    { l: 'Meta Semanal', v: formatCurrency(valorAResgatar), c: 'text-japhub-black' },
+                    { l: 'Recuperado', v: formatCurrency(valorRecuperadoTotal), c: 'text-success-700' },
+                    { l: 'Faltante', v: formatCurrency(Math.max(valorAResgatar - valorRecuperadoTotal, 0)), c: 'text-error-700' },
+                  ] as const).map(({ l, v, c }) => (
+                    <div key={l} className="bg-white rounded-lg border border-japhub-gray-medium/15 p-3 text-center">
+                      <p className="text-[11px] text-japhub-gray-medium uppercase tracking-wider font-medium">{l}</p>
+                      <p className={clsx('text-sm font-bold tabular-nums mt-0.5 truncate', c)}>{v}</p>
                     </div>
-                    <DollarSign className="size-12 text-japhub-gray-medium" />
-                  </div>
-                  <div className="border-t border-japhub-gray-medium/15 my-4" />
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <p className="text-sm text-japhub-gray-medium font-medium mb-1">Recuperado</p>
-                      <p className="text-xl font-bold text-japhub-gray-dark">{formatCurrency(valorRecuperadoTotal)}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-japhub-gray-medium font-medium mb-1">Faltante</p>
-                      <p className="text-xl font-bold text-japhub-gray-dark">{formatCurrency(Math.max(valorAResgatar - valorRecuperadoTotal, 0))}</p>
-                    </div>
-                  </div>
+                  ))}
                 </div>
                 <div>
-                  <h3 className="font-semibold text-japhub-black mb-3 flex items-center gap-2"><TrendingUp className="size-4" /> Progresso da Meta</h3>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="text-japhub-gray-medium">Percentual Atingido</span>
-                      <span className="font-semibold text-japhub-black">{(valorAResgatar > 0 ? (valorRecuperadoTotal / valorAResgatar) * 100 : 0).toFixed(1)}%</span>
-                    </div>
-                    <div className="h-3 bg-japhub-gray-light rounded-full overflow-hidden">
-                      <div className="h-full bg-japhub-gray-medium rounded-full transition-all" style={{ width: `${valorAResgatar > 0 ? (valorRecuperadoTotal / valorAResgatar) * 100 : 0}%` }} />
-                    </div>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-japhub-gray-medium">Percentual Atingido</span>
+                    <span className="font-bold text-japhub-black tabular-nums">{(valorAResgatar > 0 ? (valorRecuperadoTotal / valorAResgatar) * 100 : 0).toFixed(1)}%</span>
+                  </div>
+                  <div className="h-1.5 bg-japhub-gray-light rounded-full overflow-hidden">
+                    <div className="h-full bg-japhub-gray-dark rounded-full transition-all" style={{ width: `${valorAResgatar > 0 ? (valorRecuperadoTotal / valorAResgatar) * 100 : 0}%` }} />
                   </div>
                 </div>
-                <div className="border-t border-japhub-gray-light pt-4">
-                  <h3 className="font-semibold text-japhub-black mb-3">Valores por Status</h3>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between p-3 bg-success-50 border border-success-200 rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <CheckCircle className="size-4 text-success-600" />
-                        <div>
-                          <p className="font-medium text-success-900 text-sm">Recuperado</p>
-                          <p className="text-sm text-success-600">Cobranças com êxito</p>
-                        </div>
+                <div className="space-y-1.5">
+                  {([
+                    { l: 'Recuperado', sub: 'Cobranças com êxito', v: formatCurrency(valorRecuperadoTotal), border: 'border-success-200', bg: 'bg-success-50', tc: 'text-success-800' },
+                    { l: 'Em Negociação', sub: 'Promessas de pagamento', v: formatCurrency(valorEmNegociacao), border: 'border-warning-200', bg: 'bg-warning-50', tc: 'text-warning-800' },
+                    { l: 'Pendente', sub: 'Aguardando contato', v: formatCurrency(valorPendenteTotal), border: 'border-error-200', bg: 'bg-error-50', tc: 'text-error-800' },
+                  ] as const).map(({ l, sub, v, border, bg, tc }) => (
+                    <div key={l} className={clsx('flex items-center justify-between px-3 py-2 rounded-lg border', border, bg)}>
+                      <div>
+                        <p className={clsx('text-xs font-semibold', tc)}>{l}</p>
+                        <p className="text-[11px] text-japhub-gray-medium">{sub}</p>
                       </div>
-                      <p className="font-semibold text-success-900">{formatCurrency(valorRecuperadoTotal)}</p>
+                      <p className={clsx('text-sm font-bold tabular-nums', tc)}>{v}</p>
                     </div>
-                    <div className="flex items-center justify-between p-3 bg-warning-50 border border-warning-200 rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <AlertCircle className="size-4 text-warning-600" />
-                        <div>
-                          <p className="font-medium text-warning-900 text-sm">Em Negociação</p>
-                          <p className="text-sm text-warning-600">Promessas de pagamento</p>
-                        </div>
-                      </div>
-                      <p className="font-semibold text-warning-900">{formatCurrency(valorEmNegociacao)}</p>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-error-50 border border-error-200 rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <AlertCircle className="size-4 text-error-600" />
-                        <div>
-                          <p className="font-medium text-error-900 text-sm">Pendente</p>
-                          <p className="text-sm text-error-600">Aguardando contato</p>
-                        </div>
-                      </div>
-                      <p className="font-semibold text-error-900">{formatCurrency(valorPendenteTotal)}</p>
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </>
             )}
             {tipoResumo === 'realizadas' && (
               <>
-                <div className="bg-success-50 border border-success-200 rounded-lg p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-success-600 font-medium mb-1">Total de Cobranças Realizadas</p>
-                      <p className="text-2xl font-bold text-success-900">{cobrancasRealizadas}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {([
+                    { l: 'Realizadas', v: String(cobrancasRealizadas), c: 'text-success-700' },
+                    { l: 'Taxa de Sucesso', v: `${taxaSucessoReal}%`, c: 'text-japhub-black' },
+                  ] as const).map(({ l, v, c }) => (
+                    <div key={l} className="bg-white rounded-lg border border-japhub-gray-medium/15 p-3 text-center">
+                      <p className="text-[11px] text-japhub-gray-medium uppercase tracking-wider font-medium">{l}</p>
+                      <p className={clsx('text-lg font-bold tabular-nums mt-0.5', c)}>{v}</p>
                     </div>
-                    <CheckCircle className="size-12 text-success-400" />
-                  </div>
+                  ))}
                 </div>
-                <div>
-                  <h3 className="font-semibold text-japhub-black mb-3 flex items-center gap-2"><Calendar className="size-4" /> Histórico Recente</h3>
-                  <div className="space-y-3">
-                    {historicosRecentes.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between p-3 bg-japhub-gray-light rounded-lg">
-                        <div className="flex items-center gap-3 flex-1 min-w-0">
-                          <User className="size-4 text-japhub-gray-medium flex-shrink-0" />
-                          <div className="min-w-0">
-                            <p className="font-medium text-japhub-black text-sm truncate">{item.cliente}</p>
-                            <p className="text-sm text-japhub-gray-medium">{formatDateBR(item.dataUltimaAcao)}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <p className="font-semibold text-japhub-black text-sm">{formatCurrency(item.valor)}</p>
-                          <span className={`inline-flex rounded-lg border px-2 py-0.5 text-sm font-medium ${statusHistLabel(item.statusCobranca) === 'Pago' ? 'bg-success-100 text-success-800 border-success-200' : 'bg-info-100 text-info-800 border-info-200'}`}>{statusHistLabel(item.statusCobranca)}</span>
-                        </div>
-                      </div>
-                    ))}
+                {historicosRecentes.length > 0 && (
+                  <div className="overflow-x-auto rounded-lg border border-japhub-gray-medium/15">
+                    <table className="w-full text-sm">
+                      <thead><tr className="bg-zinc-200/80 border-b border-zinc-300">
+                        <th className="px-3 py-2 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cliente</th>
+                        <th className="px-3 py-2 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Data</th>
+                        <th className="px-3 py-2 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Status</th>
+                        <th className="px-3 py-2 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Valor</th>
+                      </tr></thead>
+                      <tbody className="divide-y divide-japhub-gray-light">
+                        {historicosRecentes.map((item) => (
+                          <tr key={item.id} className="hover:bg-japhub-gray-light/50">
+                            <td className="px-3 py-2 text-sm font-medium text-japhub-black truncate max-w-[160px]">{item.cliente}</td>
+                            <td className="px-3 py-2 text-sm text-japhub-gray-medium tabular-nums">{formatDateBR(item.dataUltimaAcao)}</td>
+                            <td className="px-3 py-2">
+                              <span className={clsx('inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold', statusHistLabel(item.statusCobranca) === 'Pago' ? 'bg-success-100 text-success-800 border-success-200' : 'bg-info-100 text-info-800 border-info-200')}>
+                                {statusHistLabel(item.statusCobranca)}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 text-sm text-right font-semibold text-japhub-black tabular-nums">{formatCurrency(item.valor)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                </div>
-                <div className="border-t border-japhub-gray-light pt-4">
-                  <h3 className="font-semibold text-japhub-black mb-3">Estatísticas</h3>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="border border-japhub-gray-light rounded-lg p-4">
-                      <p className="text-sm text-japhub-gray-medium mb-1">Taxa de Sucesso</p>
-                      <p className="text-2xl font-bold text-success-600">{taxaSucessoReal}%</p>
-                    </div>
-                    <div className="border border-japhub-gray-light rounded-lg p-4">
-                      <p className="text-sm text-japhub-gray-medium mb-1">Valor Médio</p>
-                      <p className="text-2xl font-bold text-japhub-black">{formatCurrency(valorMedioReal)}</p>
-                    </div>
-                  </div>
-                </div>
+                )}
               </>
             )}
             {tipoResumo === 'pendentes' && (
               <>
-                <div className="bg-error-50 border border-error-200 rounded-lg p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-error-600 font-medium mb-1">Total de Cobranças Pendentes</p>
-                      <p className="text-2xl font-bold text-error-900">{cobrancasPendentes}</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    { l: 'Crítico (>30d)', v: urgenciaCritica.length, c: 'text-error-700' },
+                    { l: 'Alto (15-30d)', v: urgenciaAlta.length, c: 'text-warning-700' },
+                    { l: 'Médio (<15d)', v: urgenciaMedia.length, c: 'text-japhub-black' },
+                  ] as const).map(({ l, v, c }) => (
+                    <div key={l} className="bg-white rounded-lg border border-japhub-gray-medium/15 p-3 text-center">
+                      <p className="text-[11px] text-japhub-gray-medium uppercase tracking-wider font-medium">{l}</p>
+                      <p className={clsx('text-lg font-bold tabular-nums mt-0.5', c)}>{v}</p>
                     </div>
-                    <AlertCircle className="size-12 text-error-400" />
-                  </div>
+                  ))}
                 </div>
-                <div>
-                  <h3 className="font-semibold text-japhub-black mb-3 flex items-center gap-2"><AlertCircle className="size-4" /> Urgência por Atraso</h3>
-                  <div className="space-y-3">
-                    <div className="p-4 bg-error-50 border-l-4 border-error-500 rounded-r-lg">
-                      <div className="flex items-center justify-between mb-2">
-                        <p className="font-semibold text-error-900">Crítico (&gt; 30 dias)</p>
-                        <span className="bg-error-600 text-white text-sm font-medium px-2 py-0.5 rounded">{urgenciaCritica.length} título(s)</span>
-                      </div>
-                      <p className="text-sm text-error-700">Valor total: {formatCurrency(urgenciaCritica.reduce((s, c) => s + c.valor, 0))}</p>
-                    </div>
-                    <div className="p-4 bg-warning-50 border-l-4 border-warning-500 rounded-r-lg">
-                      <div className="flex items-center justify-between mb-2">
-                        <p className="font-semibold text-warning-900">Alto (15-30 dias)</p>
-                        <span className="bg-warning-600 text-white text-sm font-medium px-2 py-0.5 rounded">{urgenciaAlta.length} título(s)</span>
-                      </div>
-                      <p className="text-sm text-warning-700">Valor total: {formatCurrency(urgenciaAlta.reduce((s, c) => s + c.valor, 0))}</p>
-                    </div>
-                    <div className="p-4 bg-warning-50 border-l-4 border-warning-500 rounded-r-lg">
-                      <div className="flex items-center justify-between mb-2">
-                        <p className="font-semibold text-warning-900">Médio (7-14 dias)</p>
-                        <span className="bg-warning-600 text-white text-sm font-medium px-2 py-0.5 rounded">{urgenciaMedia.length} título(s)</span>
-                      </div>
-                      <p className="text-sm text-warning-700">Valor total: {formatCurrency(urgenciaMedia.reduce((s, c) => s + c.valor, 0))}</p>
-                    </div>
+                {cobrancasSemanais.length > 0 && (
+                  <div className="overflow-x-auto rounded-lg border border-japhub-gray-medium/15">
+                    <table className="w-full text-sm">
+                      <thead><tr className="bg-zinc-200/80 border-b border-zinc-300">
+                        <th className="px-3 py-2 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cliente</th>
+                        <th className="px-3 py-2 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Empresa</th>
+                        <th className="px-3 py-2 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Dias Atraso</th>
+                        <th className="px-3 py-2 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Valor</th>
+                      </tr></thead>
+                      <tbody className="divide-y divide-japhub-gray-light">
+                        {cobrancasSemanais.map((c) => (
+                          <tr key={c.id} className="hover:bg-japhub-gray-light/50">
+                            <td className="px-3 py-2 text-sm font-medium text-japhub-black truncate max-w-[160px]">{c.cliente}</td>
+                            <td className="px-3 py-2 text-sm text-japhub-gray-medium">{c.empresa}</td>
+                            <td className="px-3 py-2 text-sm text-right tabular-nums">
+                              <span className={clsx('font-bold', c.diasAtraso >= 30 ? 'text-error-700' : c.diasAtraso >= 15 ? 'text-warning-700' : 'text-japhub-black')}>{c.diasAtraso}d</span>
+                            </td>
+                            <td className="px-3 py-2 text-sm text-right font-semibold text-japhub-black tabular-nums">{formatCurrency(c.valor)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                </div>
-                <div className="border-t border-japhub-gray-light pt-4">
-                  <h3 className="font-semibold text-japhub-black mb-3">Títulos Pendentes</h3>
-                  <div className="space-y-3">
-                    {cobrancasSemanais.map((c) => (
-                      <div key={c.id} className="flex items-center justify-between p-3 bg-japhub-gray-light rounded-lg">
-                        <div className="flex items-center gap-3 flex-1 min-w-0">
-                          <Building2 className="size-4 text-japhub-gray-medium flex-shrink-0" />
-                          <div className="min-w-0">
-                            <p className="font-medium text-japhub-black text-sm truncate">{c.cliente}</p>
-                            <p className="text-sm text-japhub-gray-medium">{c.empresa}</p>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-semibold text-japhub-black text-sm">{formatCurrency(c.valor)}</p>
-                          <p className="text-sm text-error-600">{c.diasAtraso} dias</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                )}
               </>
             )}
           </div>
