@@ -519,10 +519,23 @@ export function AdminCollectionPanel() {
         { id: 'revisitas' as ReguaSubTab, label: 'Revisitas', Icon: RotateCcw, iconOnly: true },
       ] as const).map(({ id, label, Icon, iconOnly }) => {
         const badge = reguaRef.current?.subTabBadges?.[id];
+        const isActive = reguaSubTab === id;
         return (
-          <button key={id} type="button" onClick={() => { setReguaSubTab(id); reguaRef.current?.setActiveSubTab(id); }} className={clsx(pillBtn, reguaSubTab === id && '!bg-japhub-gray-dark !text-white !border-japhub-gray-dark', iconOnly && '!px-2.5')} title={label}>
-            {Icon && <Icon className={jappayToolbarIconClass} strokeWidth={2} />}
-            {!iconOnly && <span>{label}</span>}
+          <button
+            key={id}
+            type="button"
+            onClick={() => { setReguaSubTab(id); reguaRef.current?.setActiveSubTab(id); }}
+            className={clsx(pillBtn, isActive && '!bg-japhub-gray-dark !text-white !border-japhub-gray-dark', iconOnly && '!px-2.5')}
+            title={label}
+            aria-current={isActive ? 'page' : undefined}
+          >
+            {Icon && (
+              <Icon
+                className={clsx('h-4 w-4 flex-shrink-0', isActive ? '!text-white' : 'text-japhub-gray-dark')}
+                strokeWidth={2}
+              />
+            )}
+            {!iconOnly && <span className={clsx(isActive && '!text-white')}>{label}</span>}
             {badge != null && badge > 0 && (
               <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-error-500 text-white text-[10px] font-bold px-1">{badge}</span>
             )}

@@ -220,6 +220,8 @@ const MOCK_LIGACOES_REATIVAS: LigacaoReativa[] = [
   { id: 'lr2', cliente: 'Auto Peças Brasil ME', doc: '34.567.890/0001-12', telefoneOrigem: '(11) 94567-8901', dataLigacao: '2026-03-31T10:30:00', tipoSolicitacao: 'negociacao', status: 'fila-espera', descricao: 'Deseja renegociar dívida de R$ 45.000 em 3x.' },
   { id: 'lr3', cliente: 'Frota Rápida LTDA', doc: '56.789.012/0001-34', telefoneOrigem: '(21) 3456-7890', email: 'pagamentos@frotarapida.com', dataLigacao: '2026-03-30T14:00:00', tipoSolicitacao: 'comprovante', status: 'atendido', descricao: 'Enviou comprovante de pagamento parcial.' },
   { id: 'lr4', cliente: 'Logistics Express S/A', doc: '78.901.234/0001-56', dataLigacao: '2026-03-30T16:45:00', tipoSolicitacao: 'spc-serasa', status: 'resolvido', descricao: 'Solicitou retirada do SPC após quitação.' },
+  { id: 'lr5', cliente: 'Distribuidora Norte Ltda', doc: '11.222.333/0001-44', telefoneOrigem: '(85) 98888-1122', dataLigacao: '2026-03-29T11:20:00', tipoSolicitacao: 'reclamacao', status: 'pendente', descricao: 'Reclamação sobre cobrança duplicada na fatura de março.' },
+  { id: 'lr6', cliente: 'Comercial Sul ME', doc: '99.888.777/0001-66', email: 'cobranca@comercialsul.com', dataLigacao: '2026-03-29T08:45:00', tipoSolicitacao: 'informacao-divida', status: 'fila-espera', descricao: 'Dúvida sobre saldo devedor e juros contratuais.' },
 ];
 
 const MOCK_HISTORICOS: HistoricoTitulo[] = [
@@ -228,12 +230,15 @@ const MOCK_HISTORICOS: HistoricoTitulo[] = [
   { id: 'h3', cliente: 'Casas Bahia S/A', doc: '59.291.534/0001-67', valor: 15600, vencimento: '2026-03-01', diasAtraso: 0, empresa: 'MSM Distribuidora', estabelecimento: 'Filial 03', situacaoTitulo: 'normal', statusCobranca: 'Pago', cobrador: 'Carlos Mendes', cobradorId: '3', ultimaAcao: 'Pagamento confirmado', dataUltimaAcao: '2026-03-29T09:00:00', reguaAtual: 'Finalizado', tentativasContato: 3, canalUltimoContato: 'WhatsApp' },
   { id: 'h4', cliente: 'Riachuelo S/A', doc: '44.074.534/0001-55', valor: 92400, vencimento: '2026-01-10', diasAtraso: 80, empresa: 'JAPURA Comércio', estabelecimento: 'Matriz', situacaoTitulo: 'normal', statusCobranca: 'Juridico', cobrador: 'João Silva', cobradorId: '1', ultimaAcao: 'Encaminhado ao jurídico', dataUltimaAcao: '2026-03-20T11:00:00', reguaAtual: 'D+90', tentativasContato: 12, canalUltimoContato: 'Telefone' },
   { id: 'h5', cliente: 'Ambev S/A', doc: '07.526.557/0001-00', valor: 34500, vencimento: '2026-03-05', diasAtraso: 26, empresa: 'MSM Distribuidora', estabelecimento: 'CD Central', situacaoTitulo: 'normal', statusCobranca: 'Aguardando', cobrador: 'Ana Paula', cobradorId: '4', ultimaAcao: 'Promessa de pagamento', dataUltimaAcao: '2026-03-30T16:00:00', reguaAtual: 'D+27', tentativasContato: 4, canalUltimoContato: 'WhatsApp' },
+  { id: 'h6', cliente: 'Metalúrgica Beta S/A', doc: '22.333.444/0001-77', valor: 18900, vencimento: '2026-02-28', diasAtraso: 32, empresa: 'JAPURA Comércio', estabelecimento: 'Filial Norte', situacaoTitulo: 'normal', statusCobranca: 'Em Andamento', cobrador: 'Maria Santos', cobradorId: '2', ultimaAcao: 'Ligação GoTo', dataUltimaAcao: '2026-03-31T09:00:00', reguaAtual: 'D+35', tentativasContato: 2, canalUltimoContato: 'Telefone', fonteHistorico: 'GOTO', rawGoTo: true, peerLabel: 'Metalúrgica Beta S/A' },
 ];
 
 const MOCK_REVISITAS: RevisitaItem[] = [
   { id: 'rv1', cliente: 'Transportadora XYZ LTDA', empresa: 'MSM Distribuidora', valor: 67800, vencimento: '2026-02-10', diasAtraso: 49, statusCobranca: 'Em Andamento', doc: '12.345.678/0001-90' },
   { id: 'rv2', cliente: 'Auto Peças Brasil ME', empresa: 'JAPURA Comércio', valor: 23400, vencimento: '2026-02-20', diasAtraso: 39, statusCobranca: 'Aguardando', doc: '34.567.890/0001-12' },
   { id: 'rv3', cliente: 'Frota Rápida LTDA', empresa: 'MSM Distribuidora', valor: 41200, vencimento: '2026-03-01', diasAtraso: 30, statusCobranca: 'Em Andamento', doc: '56.789.012/0001-34' },
+  { id: 'rv4', cliente: 'Papelaria Central Ltda', empresa: 'JAPURA Comércio', valor: 15200, vencimento: '2026-02-25', diasAtraso: 35, statusCobranca: 'Em Andamento', doc: '55.444.333/0001-11' },
+  { id: 'rv5', cliente: 'Indústria Gamma S/A', empresa: 'MSM Distribuidora', valor: 95600, vencimento: '2026-01-28', diasAtraso: 62, statusCobranca: 'Aguardando', doc: '88.777.666/0001-22' },
 ];
 
 function formatCurrency(value: number) {
@@ -344,11 +349,14 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
     japreceiveApi
       .getLigacoesReativas()
       .then((list) => {
-        if (!cancelled) setLigacoesReativas(Array.isArray(list) ? list.map(ligacaoReativaApiToLocal) : []);
+        if (!cancelled) {
+          const mapped = Array.isArray(list) ? list.map(ligacaoReativaApiToLocal) : [];
+          setLigacoesReativas(mapped.length > 0 ? mapped : MOCK_LIGACOES_REATIVAS);
+        }
       })
       .catch((err) => {
         if (!cancelled) {
-          setLigacoesReativas([]);
+          setLigacoesReativas(MOCK_LIGACOES_REATIVAS);
           setErroLigacoes(err?.response?.data?.message || err?.message || 'Erro ao carregar ligações.');
         }
       })
