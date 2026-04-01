@@ -20,6 +20,8 @@ import {
   ChevronDown,
   FileSpreadsheet,
 } from 'lucide-react';
+import { format, startOfWeek, endOfWeek, startOfMonth, parse, isValid } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 import { BarChart, Bar, PieChart as RePieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { UnidentifiedCard, type NaoIdentificadosView } from './UnidentifiedCard';
 import { unidentifiedListCounts } from './unidentifiedMockData';
@@ -38,15 +40,6 @@ const formatMoney = (n: number) =>
 
 const formatCompact = (n: number) =>
   n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1_000 ? `${(n / 1_000).toFixed(0)}k` : String(n);
-
-const RECEB_BAR_CHART_DATA = [
-  { name: '03/03', valor: 45000 },
-  { name: '04/03', valor: 25000 },
-  { name: '05/03', valor: 6575 },
-  { name: '06/03', valor: 12000 },
-  { name: '07/03', valor: 38000 },
-  { name: '10/03', valor: 15000 },
-];
 
 const RECEB_PIE_DATA = [
   { name: 'Cartão', value: 35 },
@@ -298,6 +291,49 @@ const mockReceivablesDetailed = [
 
 const mockReceivables = mockReceivablesDetailed as Receivable[];
 
+function parseDataPrevisaoRecebivel(s: string): Date | null {
+  const d = parse(s.trim(), 'dd/MM/yyyy', new Date());
+  return isValid(d) ? d : null;
+}
+
+/** Agrega valores da lista filtrada por granularidade do gráfico de previsão */
+function buildForecastBarData(
+  items: Receivable[],
+  period: 'dia' | 'semana' | 'mes',
+): { name: string; valor: number; sortKey: string }[] {
+  const acc = new Map<string, { valor: number; sortKey: string; name: string }>();
+
+  for (const r of items) {
+    const d = parseDataPrevisaoRecebivel(r.dataPrevisao);
+    if (!d) continue;
+
+    let sortKey: string;
+    let name: string;
+
+    if (period === 'dia') {
+      sortKey = format(d, 'yyyy-MM-dd');
+      name = format(d, 'dd/MM', { locale: ptBR });
+    } else if (period === 'semana') {
+      const ws = startOfWeek(d, { weekStartsOn: 1 });
+      const we = endOfWeek(d, { weekStartsOn: 1 });
+      sortKey = format(ws, 'yyyy-MM-dd');
+      name = `${format(ws, 'dd/MM', { locale: ptBR })}–${format(we, 'dd/MM', { locale: ptBR })}`;
+    } else {
+      const m0 = startOfMonth(d);
+      sortKey = format(m0, 'yyyy-MM');
+      name = format(m0, 'MMM/yy', { locale: ptBR });
+    }
+
+    const cur = acc.get(sortKey);
+    if (cur) cur.valor += r.valor;
+    else acc.set(sortKey, { valor: r.valor, sortKey, name });
+  }
+
+  return Array.from(acc.values())
+    .sort((a, b) => a.sortKey.localeCompare(b.sortKey))
+    .map(({ name, valor, sortKey }) => ({ name, valor, sortKey }));
+}
+
 const LIST_PAGE_SIZE = 8;
 
 /** Um único cartão da página (menos caixas aninhadas, mais contraste) */
@@ -386,6 +422,14 @@ export function RecebiveisPanel() {
       atrasado: items.filter((r) => r.status === 'Atrasado').length,
     };
   }, [filteredReceivables]);
+
+  const forecastBarData = useMemo(
+    () => buildForecastBarData(filteredReceivables, selectedPeriod),
+    [filteredReceivables, selectedPeriod],
+  );
+
+  const forecastPeriodHint =
+    selectedPeriod === 'dia' ? 'por dia' : selectedPeriod === 'semana' ? 'por semana (seg–dom)' : 'por mês';
 
   const activeFiltersCount =
     (filterType !== 'todos' ? 1 : 0) + (filterStatus !== 'todos' ? 1 : 0) + (searchTerm.trim() ? 1 : 0);
@@ -866,7 +910,9 @@ export function RecebiveisPanel() {
           <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold text-zinc-900">Previsão de recebimentos</h3>
-              <p className="text-xs text-zinc-600">Valores por data (referência)</p>
+              <p className="text-xs text-zinc-600">
+                Soma dos valores da lista filtrada, {forecastPeriodHint}
+              </p>
             </div>
             <div className="flex flex-wrap gap-1">
               {(['dia', 'semana', 'mes'] as const).map((p) => (
@@ -876,31 +922,41 @@ export function RecebiveisPanel() {
               ))}
             </div>
           </div>
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={RECEB_BAR_CHART_DATA} barGap={2}>
-              <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} vertical={false} />
-              <XAxis
-                dataKey="name"
-                stroke={CHART_COLORS.axis}
-                style={{ fontSize: '13px' }}
-                tickLine={false}
-                axisLine={false}
-              />
-              <YAxis
-                stroke={CHART_COLORS.axis}
-                style={{ fontSize: '13px' }}
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={formatCompact}
-              />
-              <Tooltip formatter={(v: number) => formatMoney(v)} contentStyle={TOOLTIP_STYLE} />
-              <Bar dataKey="valor" name="Valor" radius={[4, 4, 0, 0]} isAnimationActive={false}>
-                {RECEB_BAR_CHART_DATA.map((_, index) => (
-                  <Cell key={`receb-bar-${index}`} fill={CHART_PALETTE[index % CHART_PALETTE.length]} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          {forecastBarData.length === 0 ? (
+            <div className="flex h-[220px] items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-50 text-sm text-zinc-600">
+              Nenhum registro com data de previsão válida nos filtros atuais.
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={forecastBarData} barGap={2}>
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} vertical={false} />
+                <XAxis
+                  dataKey="name"
+                  stroke={CHART_COLORS.axis}
+                  style={{ fontSize: '12px' }}
+                  tickLine={false}
+                  axisLine={false}
+                  interval={0}
+                  angle={selectedPeriod === 'semana' ? -28 : 0}
+                  textAnchor={selectedPeriod === 'semana' ? 'end' : 'middle'}
+                  height={selectedPeriod === 'semana' ? 56 : 32}
+                />
+                <YAxis
+                  stroke={CHART_COLORS.axis}
+                  style={{ fontSize: '13px' }}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={formatCompact}
+                />
+                <Tooltip formatter={(v: number) => formatMoney(v)} contentStyle={TOOLTIP_STYLE} />
+                <Bar dataKey="valor" name="Valor" radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                  {forecastBarData.map((entry, index) => (
+                    <Cell key={`receb-bar-${entry.sortKey}`} fill={CHART_PALETTE[index % CHART_PALETTE.length]} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </div>
 
         <div className="p-4 lg:p-5">
