@@ -346,75 +346,28 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
     clients.length > 0 ? (
       <div className={clsx(jappaySurfaceCard, 'overflow-hidden')}>
         <div className="flex flex-col gap-3 border-b border-japhub-gray-medium/10 bg-japhub-gray-light/35 px-3 py-3 sm:px-4">
-          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-japhub-gray-medium/12 bg-white/60 p-0.5">
-            {TAB_FILTERS.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => {
-                  setTab(id);
-                  setPage(0);
-                }}
-                className={tab === id ? pillActive : pillInactive}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {/* Barra padrão: carteira + paginação + Filtros + lupa (como PageToolbar) */}
-          <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-              <label className="sr-only" htmlFor="solute-client">
-                Carteira
-              </label>
-              <select
-                id="solute-client"
-                value={client}
-                onChange={(e) => {
-                  setClient(e.target.value);
-                  setPage(0);
-                }}
-                className={clsx(jappaySelect, 'min-w-[10rem] shrink-0')}
-              >
-                {clients.map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                disabled={!canPrev || loading}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className={clsx(
-                  DesignTokens.projectTab.pill,
-                  DesignTokens.projectTab.pillInactive,
-                  'h-10 gap-1 px-3 disabled:pointer-events-none disabled:opacity-40'
-                )}
-              >
-                <ChevronLeft className="h-4 w-4 shrink-0" strokeWidth={2} />
-                <span className="hidden sm:inline">Anterior</span>
-              </button>
-              <button
-                type="button"
-                disabled={!canNext || loading}
-                onClick={() => setPage((p) => p + 1)}
-                className={clsx(
-                  DesignTokens.projectTab.pill,
-                  DesignTokens.projectTab.pillInactive,
-                  'h-10 gap-1 px-3 disabled:pointer-events-none disabled:opacity-40'
-                )}
-              >
-                <span className="hidden sm:inline">Próxima</span>
-                <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2} />
-              </button>
+          {/* Barra superior (padrão hub): abas à esquerda | Filtros + lupa à direita */}
+          <div className={clsx('flex min-h-10 w-full min-w-0 flex-wrap items-center', DesignTokens.spacing.gapSmall)}>
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1 rounded-lg border border-japhub-gray-medium/12 bg-white/60 p-0.5">
+              {TAB_FILTERS.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setTab(id);
+                    setPage(0);
+                  }}
+                  className={tab === id ? pillActive : pillInactive}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
             <div
               className={clsx(
-                'flex min-h-10 shrink-0 items-center gap-1.5',
-                'border-t border-zinc-200/90 pt-2 sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0'
+                'flex min-h-10 shrink-0 items-center',
+                DesignTokens.spacing.gapSmall,
+                'w-full justify-end border-t border-zinc-200/90 pt-2 sm:w-auto sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0'
               )}
             >
               <button
@@ -483,6 +436,56 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
                   </div>
                 )}
               </div>
+            </div>
+          </div>
+          {/* Segunda linha: carteira + paginação */}
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
+            <label className="sr-only" htmlFor="solute-client">
+              Carteira
+            </label>
+            <select
+              id="solute-client"
+              value={client}
+              onChange={(e) => {
+                setClient(e.target.value);
+                setPage(0);
+              }}
+              className={clsx(jappaySelect, 'min-w-[10rem] shrink-0')}
+            >
+              {clients.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            <div className="flex flex-1" aria-hidden />
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                disabled={!canPrev || loading}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                className={clsx(
+                  DesignTokens.projectTab.pill,
+                  DesignTokens.projectTab.pillInactive,
+                  'h-10 gap-1 px-3 disabled:pointer-events-none disabled:opacity-40'
+                )}
+              >
+                <ChevronLeft className="h-4 w-4 shrink-0" strokeWidth={2} />
+                <span className="hidden sm:inline">Anterior</span>
+              </button>
+              <button
+                type="button"
+                disabled={!canNext || loading}
+                onClick={() => setPage((p) => p + 1)}
+                className={clsx(
+                  DesignTokens.projectTab.pill,
+                  DesignTokens.projectTab.pillInactive,
+                  'h-10 gap-1 px-3 disabled:pointer-events-none disabled:opacity-40'
+                )}
+              >
+                <span className="hidden sm:inline">Próxima</span>
+                <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2} />
+              </button>
             </div>
           </div>
           {filtersPanelOpen ? (
