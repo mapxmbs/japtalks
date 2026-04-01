@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BarChart3, FolderKanban, Users, Link2, Copy, Check } from 'lucide-react';
+import { BarChart3, FolderKanban, Users, Link2, Copy, Check, ArrowUpDown, ChevronUp, ChevronDown } from 'lucide-react';
 import clsx from 'clsx';
 import {
   Chart as ChartJS,
@@ -194,6 +194,70 @@ export const RelatoriosPage = () => {
 
   const [search, setSearch] = useState('');
 
+  type ExecSortKey = 'nome' | 'pm' | 'status' | 'saude' | 'progress' | 'prazo' | 'diasRestantes';
+  const [execSortBy, setExecSortBy] = useState<ExecSortKey>('nome');
+  const [execSortDir, setExecSortDir] = useState<'asc' | 'desc'>('asc');
+
+  type TeamSortKey = 'name' | 'concluidas' | 'noPrazo' | 'comAtraso' | 'pontualidade' | 'horasEst' | 'horasReais';
+  const [teamSortBy, setTeamSortBy] = useState<TeamSortKey>('concluidas');
+  const [teamSortDir, setTeamSortDir] = useState<'asc' | 'desc'>('desc');
+
+  const toggleExecSort = (key: ExecSortKey) => {
+    if (execSortBy === key) setExecSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else { setExecSortBy(key); setExecSortDir('asc'); }
+  };
+  const toggleTeamSort = (key: TeamSortKey) => {
+    if (teamSortBy === key) setTeamSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else { setTeamSortBy(key); setTeamSortDir('desc'); }
+  };
+
+  const SortIcon = ({ active, dir }: { active: boolean; dir: 'asc' | 'desc' }) =>
+    active ? (dir === 'asc' ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />) : <ArrowUpDown className="w-3.5 h-3.5 opacity-40" />;
+
+  const sortedProjects = useMemo(() => {
+    if (!execData?.projects) return [];
+    const list = [...execData.projects];
+    const dir = execSortDir === 'asc' ? 1 : -1;
+    list.sort((a: any, b: any) => {
+      switch (execSortBy) {
+        case 'nome': return dir * (a.nome ?? '').localeCompare(b.nome ?? '');
+        case 'pm': return dir * ((a.pm?.name ?? '').localeCompare(b.pm?.name ?? ''));
+        case 'status': return dir * ((STATUS_LABEL[a.status] ?? a.status).localeCompare(STATUS_LABEL[b.status] ?? b.status));
+        case 'saude': return dir * ((a.saude ?? '').localeCompare(b.saude ?? ''));
+        case 'progress': return dir * ((a.progress ?? 0) - (b.progress ?? 0));
+        case 'prazo': return dir * ((a.dataTerminoPlanejada ?? '9999').toString().localeCompare((b.dataTerminoPlanejada ?? '9999').toString()));
+        case 'diasRestantes': return dir * ((a.diasRestantes ?? 9999) - (b.diasRestantes ?? 9999));
+        default: return 0;
+      }
+    });
+    return search
+      ? list.filter((p: any) =>
+          (p.nome ?? '').toLowerCase().includes(search.toLowerCase()) ||
+          (p.pm?.name ?? '').toLowerCase().includes(search.toLowerCase())
+        )
+      : list;
+  }, [execData?.projects, execSortBy, execSortDir, search]);
+
+  const sortedTeam = useMemo(() => {
+    const list = [...teamData];
+    const dir = teamSortDir === 'asc' ? 1 : -1;
+    list.sort((a, b) => {
+      switch (teamSortBy) {
+        case 'name': return dir * (a.name ?? '').localeCompare(b.name ?? '');
+        case 'concluidas': return dir * (a.concluidas - b.concluidas);
+        case 'noPrazo': return dir * (a.noPrazo - b.noPrazo);
+        case 'comAtraso': return dir * (a.comAtraso - b.comAtraso);
+        case 'pontualidade': return dir * (a.pontualidade - b.pontualidade);
+        case 'horasEst': return dir * (a.horasEst - b.horasEst);
+        case 'horasReais': return dir * (a.horasReais - b.horasReais);
+        default: return 0;
+      }
+    });
+    return search
+      ? list.filter((r) => (r.name ?? '').toLowerCase().includes(search.toLowerCase()))
+      : list;
+  }, [teamData, teamSortBy, teamSortDir, search]);
+
   return (
     <div className={DesignTokens.spacing.section}>
       <PageToolbar
@@ -266,17 +330,30 @@ export const RelatoriosPage = () => {
                   <table className={clsx('w-full', DesignTokens.typography.label)}>
                     <thead>
                       <tr className={clsx(DesignTokens.bg.secondary, 'border-0')}>
-                        <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Nome</th>
-                        <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>PM</th>
-                        <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Status</th>
-                        <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Saúde</th>
-                        <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Progresso</th>
-                        <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Prazo</th>
-                        <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Dias restantes</th>
+                        {([
+                          { key: 'nome' as ExecSortKey, label: 'Nome', align: 'text-left' },
+                          { key: 'pm' as ExecSortKey, label: 'PM', align: 'text-left' },
+                          { key: 'status' as ExecSortKey, label: 'Status', align: 'text-left' },
+                          { key: 'saude' as ExecSortKey, label: 'Saúde', align: 'text-left' },
+                          { key: 'progress' as ExecSortKey, label: 'Progresso', align: 'text-left' },
+                          { key: 'prazo' as ExecSortKey, label: 'Prazo', align: 'text-left' },
+                          { key: 'diasRestantes' as ExecSortKey, label: 'Dias restantes', align: 'text-right' },
+                        ]).map((col) => (
+                          <th
+                            key={col.key}
+                            onClick={() => toggleExecSort(col.key)}
+                            className={clsx(col.align, 'py-3 px-4 font-semibold cursor-pointer select-none hover:bg-zinc-200/60', DesignTokens.text.secondary, DesignTokens.animation.transition)}
+                          >
+                            <span className="inline-flex items-center gap-1">
+                              {col.label}
+                              <SortIcon active={execSortBy === col.key} dir={execSortDir} />
+                            </span>
+                          </th>
+                        ))}
                       </tr>
                     </thead>
                     <tbody>
-                      {execData.projects.map((p: ExecutiveProject) => (
+                      {sortedProjects.map((p: ExecutiveProject) => (
                         <tr key={p.id} className={clsx('border-0 hover:bg-zinc-50/50')}>
                           <td className={clsx('py-3 px-4 font-medium', DesignTokens.text.primary)}>{p.nome}</td>
                           <td className={clsx('py-3 px-4', DesignTokens.text.secondary)}>{p.pm?.name ?? '—'}</td>
@@ -301,6 +378,11 @@ export const RelatoriosPage = () => {
                           </td>
                         </tr>
                       ))}
+                      {sortedProjects.length === 0 && (
+                        <tr>
+                          <td colSpan={7} className={clsx('py-6 text-center', DesignTokens.text.tertiary)}>Nenhum projeto encontrado</td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -430,17 +512,30 @@ export const RelatoriosPage = () => {
                 <table className={clsx('w-full', DesignTokens.typography.label)}>
                   <thead>
                     <tr className={clsx(DesignTokens.bg.secondary, 'border-0')}>
-                      <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Membro</th>
-                      <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Concluídas</th>
-                      <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>No prazo</th>
-                      <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Com atraso</th>
-                      <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>% pontualidade</th>
-                      <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Horas est.</th>
-                      <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Horas reais</th>
+                      {([
+                        { key: 'name' as TeamSortKey, label: 'Membro', align: 'text-left' },
+                        { key: 'concluidas' as TeamSortKey, label: 'Concluídas', align: 'text-right' },
+                        { key: 'noPrazo' as TeamSortKey, label: 'No prazo', align: 'text-right' },
+                        { key: 'comAtraso' as TeamSortKey, label: 'Com atraso', align: 'text-right' },
+                        { key: 'pontualidade' as TeamSortKey, label: '% pontualidade', align: 'text-right' },
+                        { key: 'horasEst' as TeamSortKey, label: 'Horas est.', align: 'text-right' },
+                        { key: 'horasReais' as TeamSortKey, label: 'Horas reais', align: 'text-right' },
+                      ]).map((col) => (
+                        <th
+                          key={col.key}
+                          onClick={() => toggleTeamSort(col.key)}
+                          className={clsx(col.align, 'py-3 px-4 font-semibold cursor-pointer select-none hover:bg-zinc-200/60', DesignTokens.text.secondary, DesignTokens.animation.transition)}
+                        >
+                          <span className={clsx('inline-flex items-center gap-1', col.align === 'text-right' && 'justify-end')}>
+                            {col.label}
+                            <SortIcon active={teamSortBy === col.key} dir={teamSortDir} />
+                          </span>
+                        </th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {teamData.map((r) => (
+                    {sortedTeam.map((r) => (
                       <tr
                         key={r.userId}
                         className={clsx(
@@ -451,13 +546,13 @@ export const RelatoriosPage = () => {
                         <td className={clsx('py-3 px-4 font-medium', DesignTokens.text.primary)}>{r.name}</td>
                         <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{r.concluidas}</td>
                         <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{r.noPrazo}</td>
-                        <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{r.comAtraso}</td>
-                        <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{r.pontualidade}%</td>
+                        <td className={clsx('py-3 px-4 text-right font-medium', r.comAtraso > 0 ? 'text-red-500' : DesignTokens.text.secondary)}>{r.comAtraso}</td>
+                        <td className={clsx('py-3 px-4 text-right font-medium', r.pontualidade < 70 && r.concluidas > 0 ? 'text-red-500' : r.pontualidade >= 90 ? 'text-emerald-600' : DesignTokens.text.secondary)}>{r.pontualidade}%</td>
                         <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{r.horasEst}</td>
                         <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{r.horasReais}</td>
                       </tr>
                     ))}
-                    {teamData.length === 0 && (
+                    {sortedTeam.length === 0 && (
                       <tr>
                         <td colSpan={7} className={clsx('py-6 text-center', DesignTokens.text.tertiary)}>Nenhum dado no período</td>
                       </tr>
