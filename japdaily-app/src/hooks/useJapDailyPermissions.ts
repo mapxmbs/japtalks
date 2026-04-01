@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { getToken, getUser } from '@japhub/shared';
-import { viteApiOriginForAxios } from '../utils/viteApiOriginForAxios';
+import { apiUrl, getToken, getUser } from '@japhub/shared';
 
 export interface JapdailyPermissions {
   canAccess: boolean;
@@ -27,10 +26,9 @@ export function useJapDailyPermissions(): { japdaily: JapdailyPermissions | null
           throw new Error('Token não encontrado');
         }
 
-        const baseURL = viteApiOriginForAxios();
-        const response = await axios.get(`/api/module-permissions/check/japdaily`, {
-          ...(baseURL && { baseURL }),
+        const response = await axios.get(apiUrl.build('/module-permissions/check/japdaily'), {
           headers: { Authorization: `Bearer ${token}` },
+          timeout: 15_000,
         });
 
         if (response.data.success) {

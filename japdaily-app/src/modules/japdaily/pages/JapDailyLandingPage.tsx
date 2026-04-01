@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getUser } from '@japhub/shared';
 import { AccessDenied } from '../../../components/ui/AccessDenied';
+import { LoadingView } from '../../../components/ui/LoadingView';
 import { useJapDailyPermissions } from '../../../hooks/useJapDailyPermissions';
 import {
   JapDailyExecutivePanel,
@@ -32,7 +33,7 @@ export function JapDailyLandingPage() {
   const isAdmin = user?.role === 'admin';
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const sectionFromQuery = searchParams.get('section');
+  const sectionFromQuery = searchParams.get('section') ?? '';
 
   const allowedSectionIds = useMemo(() => {
     if (isAdmin) return [...SECTION_ORDER];
@@ -46,28 +47,30 @@ export function JapDailyLandingPage() {
     return ids;
   }, [japdaily, isAdmin]);
 
-  const [activeSection, setActiveSection] = useState<string | null>(sectionFromQuery);
-
-  useEffect(() => {
-    if (sectionFromQuery) setActiveSection(sectionFromQuery);
-  }, [sectionFromQuery]);
+  const [activeSection, setActiveSection] = useState<string | null>(null);
 
   useEffect(() => {
     if (isLoading) return;
+
     if (allowedSectionIds.length === 0) {
       setActiveSection(null);
       return;
     }
-    if (!activeSection || !allowedSectionIds.includes(activeSection as SectionId)) {
-      const prefer = allowedSectionIds.includes('executive')
-        ? 'executive'
-        : allowedSectionIds.includes('my-day')
-          ? 'my-day'
-          : allowedSectionIds[0];
-      setActiveSection(prefer);
-      setSearchParams({ section: prefer }, { replace: true });
+
+    if (sectionFromQuery && allowedSectionIds.includes(sectionFromQuery as SectionId)) {
+      setActiveSection((prev) => (prev === sectionFromQuery ? prev : sectionFromQuery));
+      return;
     }
-  }, [isLoading, allowedSectionIds, activeSection, setSearchParams]);
+
+    const prefer = allowedSectionIds.includes('executive')
+      ? 'executive'
+      : allowedSectionIds.includes('my-day')
+        ? 'my-day'
+        : allowedSectionIds[0];
+
+    setActiveSection(prefer);
+    setSearchParams({ section: prefer }, { replace: true });
+  }, [isLoading, allowedSectionIds, sectionFromQuery, setSearchParams]);
 
   const hasAccessToCurrentSection = !!activeSection && allowedSectionIds.includes(activeSection as SectionId);
 
@@ -103,6 +106,10 @@ export function JapDailyLandingPage() {
 
   if (!isLoading && allowedSectionIds.length === 0) {
     return <AccessDenied message="Sem permissão para acessar o JapDaily." />;
+  }
+
+  if (isLoading) {
+    return <LoadingView inline />;
   }
 
   return <div className="min-w-0">{renderContent()}</div>;
