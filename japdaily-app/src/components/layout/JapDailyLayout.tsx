@@ -13,7 +13,7 @@ interface JapDailyLayoutProps {
 
 const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
   '/': {
-    title: 'JapDaily',
+    title: 'JAPDaily',
     subtitle: 'Tarefas rastreáveis, score de produtividade, JapMeeting e diretoria.',
   },
 };

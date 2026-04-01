@@ -25,8 +25,6 @@ import {
   Mic,
   Pause,
   Play,
-  Plus,
-  Search,
   Shield,
   SortAsc,
   TrendingDown,
@@ -58,7 +56,6 @@ import {
   type TaskStatus,
   type TaskPriority,
   type TaskComplexity,
-  type AlertSeverity,
 } from '../constants';
 
 // ---------------------------------------------------------------------------
@@ -120,6 +117,7 @@ function useNav() {
 export function JapDailyExecutivePanel() {
   const nav = useNav();
   const [search, setSearch] = useState('');
+  const [areaFilter, setAreaFilter] = useState('all');
   const [sortBy, setSortBy] = useState<'score' | 'overdue' | 'area'>('score');
 
   const summary = useMemo(() => {
@@ -131,20 +129,30 @@ export function JapDailyExecutivePanel() {
     const areasAttention = MOCK_AREA_METRICS.filter(a => a.score < 60).length;
     const totalCompleted = MOCK_AREA_METRICS.reduce((s, a) => s + a.completed, 0);
     const totalTasks = MOCK_AREA_METRICS.reduce((s, a) => s + a.totalTasks, 0);
-    return { total, avgScore, totalOverdue, totalBlocked, totalAlerts, areasAttention, totalCompleted, totalTasks };
+    const critical = MOCK_AREA_METRICS.filter(a => a.score < 50).length;
+    const attention = MOCK_AREA_METRICS.filter(a => a.score >= 50 && a.score < 70).length;
+    const healthy = MOCK_AREA_METRICS.filter(a => a.score >= 70).length;
+    return { total, avgScore, totalOverdue, totalBlocked, totalAlerts, areasAttention, totalCompleted, totalTasks, critical, attention, healthy };
   }, []);
+
+  const areaFilters = useMemo(() => [
+    { id: 'all', label: `Todas ${summary.total}`, icon: BarChart3 },
+    { id: 'critical', label: `Críticas ${summary.critical}`, icon: XCircle },
+    { id: 'attention', label: `Atenção ${summary.attention}`, icon: AlertTriangle },
+    { id: 'healthy', label: `Saudáveis ${summary.healthy}`, icon: CheckCircle2 },
+  ], [summary]);
 
   const sorted = useMemo(() => {
     let arr = [...MOCK_AREA_METRICS];
-    if (search) {
-      const q = search.toLowerCase();
-      arr = arr.filter(a => a.area.toLowerCase().includes(q));
-    }
+    if (search) { const q = search.toLowerCase(); arr = arr.filter(a => a.area.toLowerCase().includes(q)); }
+    if (areaFilter === 'critical') arr = arr.filter(a => a.score < 50);
+    else if (areaFilter === 'attention') arr = arr.filter(a => a.score >= 50 && a.score < 70);
+    else if (areaFilter === 'healthy') arr = arr.filter(a => a.score >= 70);
     if (sortBy === 'score') arr.sort((a, b) => a.score - b.score);
     else if (sortBy === 'overdue') arr.sort((a, b) => b.overdue - a.overdue || a.score - b.score);
     else arr.sort((a, b) => a.area.localeCompare(b.area));
     return arr;
-  }, [sortBy, search]);
+  }, [sortBy, search, areaFilter]);
 
   const avgCls = getScoreClassification(summary.avgScore);
 
@@ -152,6 +160,9 @@ export function JapDailyExecutivePanel() {
     <JappayPageScaffold
       toolbar={
         <PageToolbar
+          filters={areaFilters}
+          activeFilter={areaFilter}
+          onFilterChange={setAreaFilter}
           onSearchChange={setSearch}
           searchValue={search}
           searchPlaceholder="Buscar área..."
@@ -208,7 +219,9 @@ export function JapDailyExecutivePanel() {
               </tr>
             </thead>
             <tbody>
-              {sorted.map(row => {
+              {sorted.length === 0 ? (
+                <tr><td colSpan={8}><EmptyState icon={BarChart3} message="Nenhuma área encontrada." /></td></tr>
+              ) : sorted.map(row => {
                 const cls = getScoreClassification(row.score);
                 return (
                   <tr key={row.areaId} className="border-b border-japhub-gray-medium/8 hover:bg-japhub-gray-light/30 transition-colors">
@@ -238,31 +251,48 @@ export function JapDailyExecutivePanel() {
 export function JapDailyTeamPanel() {
   const nav = useNav();
   const [search, setSearch] = useState('');
+  const [perfFilter, setPerfFilter] = useState('all');
 
   const teamSummary = useMemo(() => {
     const avg = Math.round(MOCK_TEAM_MEMBERS.reduce((s, m) => s + m.score, 0) / MOCK_TEAM_MEMBERS.length);
     const totalOverdue = MOCK_TEAM_MEMBERS.reduce((s, m) => s + m.overdue, 0);
     const totalBlocked = MOCK_TEAM_MEMBERS.reduce((s, m) => s + m.blocked, 0);
     const completionRate = Math.round((MOCK_TEAM_MEMBERS.reduce((s, m) => s + m.completed, 0) / Math.max(MOCK_TEAM_MEMBERS.reduce((s, m) => s + m.totalTasks, 0), 1)) * 100);
-    return { avg, totalOverdue, totalBlocked, completionRate };
+    const attention = MOCK_TEAM_MEMBERS.filter(m => m.score < 60).length;
+    const highlight = MOCK_TEAM_MEMBERS.filter(m => m.score >= 80).length;
+    const overloaded = MOCK_TEAM_MEMBERS.filter(m => m.overdue >= 3 || m.blocked >= 2).length;
+    return { avg, totalOverdue, totalBlocked, completionRate, attention, highlight, overloaded };
   }, []);
 
+  const perfFilters = useMemo(() => [
+    { id: 'all', label: `Todos ${MOCK_TEAM_MEMBERS.length}`, icon: Users },
+    { id: 'attention', label: `Atenção ${teamSummary.attention}`, icon: AlertTriangle },
+    { id: 'highlight', label: `Destaque ${teamSummary.highlight}`, icon: TrendingUp },
+    { id: 'overloaded', label: `Sobrecarga ${teamSummary.overloaded}`, icon: AlertCircle },
+  ], [teamSummary]);
+
   const filtered = useMemo(() => {
-    if (!search) return MOCK_TEAM_MEMBERS;
-    const q = search.toLowerCase();
-    return MOCK_TEAM_MEMBERS.filter(m => m.name.toLowerCase().includes(q) || m.role.toLowerCase().includes(q));
-  }, [search]);
+    let arr = [...MOCK_TEAM_MEMBERS];
+    if (search) { const q = search.toLowerCase(); arr = arr.filter(m => m.name.toLowerCase().includes(q) || m.role.toLowerCase().includes(q)); }
+    if (perfFilter === 'attention') arr = arr.filter(m => m.score < 60);
+    else if (perfFilter === 'highlight') arr = arr.filter(m => m.score >= 80);
+    else if (perfFilter === 'overloaded') arr = arr.filter(m => m.overdue >= 3 || m.blocked >= 2);
+    return arr;
+  }, [search, perfFilter]);
 
   return (
     <JappayPageScaffold
       toolbar={
         <PageToolbar
+          filters={perfFilters}
+          activeFilter={perfFilter}
+          onFilterChange={setPerfFilter}
           onSearchChange={setSearch}
           searchValue={search}
           searchPlaceholder="Buscar colaborador..."
           rightActions={
             <div className="flex items-center gap-1">
-              <button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Ver tarefas do time">
+              <button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Tarefas do time">
                 <ListChecks className={jappayToolbarIconClass} strokeWidth={2} />
                 <span className="hidden sm:inline">Tarefas</span>
               </button>
@@ -284,9 +314,8 @@ export function JapDailyTeamPanel() {
       }
     >
       <section className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
-        <div className="px-4 py-3 border-b border-japhub-gray-medium/10 bg-japhub-gray-light/40"><SectionLabel>Colaboradores</SectionLabel></div>
         <div className="divide-y divide-japhub-gray-medium/8">
-          {filtered.map(member => {
+          {filtered.length === 0 ? <EmptyState icon={Users} message="Nenhum colaborador encontrado." /> : filtered.map(member => {
             const cls = getScoreClassification(member.score);
             return (
               <div key={member.id} className="px-4 py-3.5 hover:bg-japhub-gray-light/30 transition-colors">
@@ -327,6 +356,7 @@ export function JapDailyMyDayPanel() {
   const cls = getScoreClassification(score);
 
   const [showNewTask, setShowNewTask] = useState(false);
+  const [dayFilter, setDayFilter] = useState('all');
   const [newTask, setNewTask] = useState({ title: '', area: AREA_OPTIONS[0], priority: 'NORMAL' as TaskPriority, complexity: 'SIMPLES' as TaskComplexity, dueDate: '', description: '' });
   const [localTasks, setLocalTasks] = useState(MOCK_MY_DAY_TASKS);
 
@@ -337,12 +367,25 @@ export function JapDailyMyDayPanel() {
     concluida:    localTasks.filter(t => t.status === 'concluida'),
   }), [localTasks]);
 
+  const dayFilters = useMemo(() => [
+    { id: 'all', label: `Todas ${localTasks.length}`, icon: ListChecks },
+    { id: 'em_andamento', label: `Em andamento ${groups.em_andamento.length}`, icon: Play },
+    { id: 'aguardando', label: `Aguardando ${groups.aguardando.length}`, icon: Clock },
+    { id: 'para_iniciar', label: `Iniciar ${groups.para_iniciar.length}`, icon: Flag },
+    { id: 'concluida', label: `Concluídas ${groups.concluida.length}`, icon: CheckCircle2 },
+  ], [localTasks, groups]);
+
   const groupConfig = [
     { key: 'em_andamento' as const, label: 'Em andamento',         icon: Play,         color: 'border-l-info-500' },
     { key: 'aguardando' as const,   label: 'Aguardando aprovação', icon: Clock,         color: 'border-l-warning-500' },
     { key: 'para_iniciar' as const, label: 'Para iniciar',         icon: ListChecks,    color: 'border-l-neutral-400' },
     { key: 'concluida' as const,    label: 'Concluídas hoje',      icon: CheckCircle2,  color: 'border-l-success-500' },
   ];
+
+  const visibleGroups = useMemo(() => {
+    if (dayFilter === 'all') return groupConfig;
+    return groupConfig.filter(g => g.key === dayFilter);
+  }, [dayFilter]);
 
   function handleAddTask() {
     if (!newTask.title.trim() || newTask.title.trim().length < 10) return;
@@ -355,6 +398,12 @@ export function JapDailyMyDayPanel() {
     <JappayPageScaffold
       toolbar={
         <PageToolbar
+          filters={dayFilters}
+          activeFilter={dayFilter}
+          onFilterChange={setDayFilter}
+          showPrimaryAction
+          primaryActionLabel="Nova tarefa"
+          onPrimaryAction={() => setShowNewTask(v => !v)}
           rightActions={
             <div className="flex items-center gap-1">
               <button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Todas as tarefas">
@@ -367,9 +416,6 @@ export function JapDailyMyDayPanel() {
               </button>
             </div>
           }
-          showPrimaryAction
-          primaryActionLabel="Nova tarefa"
-          onPrimaryAction={() => setShowNewTask(v => !v)}
         />
       }
       metrics={
@@ -387,7 +433,6 @@ export function JapDailyMyDayPanel() {
         </section>
       }
     >
-      {/* Form nova tarefa */}
       {showNewTask && (
         <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 border-l-4 border-l-japhub-gray-dark animate-fade-in')}>
           <div className="flex items-center justify-between mb-4"><h3 className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>Criar tarefa</h3><button onClick={() => setShowNewTask(false)} className="p-1 rounded-lg hover:bg-japhub-gray-light transition-colors"><X className="h-4 w-4 text-japhub-gray-medium" /></button></div>
@@ -410,9 +455,8 @@ export function JapDailyMyDayPanel() {
         </section>
       )}
 
-      {/* Task groups */}
       <div className="grid gap-4 md:grid-cols-2">
-        {groupConfig.map(g => {
+        {visibleGroups.map(g => {
           const tasks = groups[g.key];
           const GroupIcon = g.icon;
           return (
@@ -455,6 +499,7 @@ export function JapDailyMyDayPanel() {
 // ---------------------------------------------------------------------------
 
 export function JapDailyTasksPanel() {
+  const nav = useNav();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [showNewTask, setShowNewTask] = useState(false);
@@ -503,14 +548,19 @@ export function JapDailyTasksPanel() {
           primaryActionLabel="Nova tarefa"
           onPrimaryAction={() => setShowNewTask(v => !v)}
           rightActions={
-            <button onClick={() => {}} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Filtros avançados">
-              <Filter className={jappayToolbarIconClass} strokeWidth={2} />
-            </button>
+            <div className="flex items-center gap-1">
+              <button onClick={() => nav('my-day')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Meu dia">
+                <CalendarClock className={jappayToolbarIconClass} strokeWidth={2} />
+                <span className="hidden sm:inline">Meu dia</span>
+              </button>
+              <button onClick={() => {}} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Filtros avançados">
+                <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+              </button>
+            </div>
           }
         />
       }
     >
-      {/* Form nova tarefa */}
       {showNewTask && (
         <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 border-l-4 border-l-japhub-gray-dark animate-fade-in')}>
           <div className="flex items-center justify-between mb-4"><h3 className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>Criar tarefa</h3><button onClick={() => setShowNewTask(false)} className="p-1 rounded-lg hover:bg-japhub-gray-light transition-colors"><X className="h-4 w-4 text-japhub-gray-medium" /></button></div>
@@ -580,21 +630,45 @@ export function JapDailyMeetingsPanel() {
   const nav = useNav();
   const [expanded, setExpanded] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [meetingFilter, setMeetingFilter] = useState('all');
 
-  const upcoming = MOCK_MEETINGS.filter(m => m.status === 'agendada');
-  const recent = useMemo(() => {
-    let arr = MOCK_MEETINGS.filter(m => m.status !== 'agendada');
+  const meetingFilters = useMemo(() => {
+    const agendadas = MOCK_MEETINGS.filter(m => m.status === 'agendada').length;
+    const concluidas = MOCK_MEETINGS.filter(m => m.status === 'concluida').length;
+    const emAndamento = MOCK_MEETINGS.filter(m => m.status === 'em_andamento').length;
+    const canceladas = MOCK_MEETINGS.filter(m => m.status === 'cancelada').length;
+    return [
+      { id: 'all', label: `Todas ${MOCK_MEETINGS.length}`, icon: Mic },
+      { id: 'agendada', label: `Agendadas ${agendadas}`, icon: CalendarClock },
+      { id: 'concluida', label: `Concluídas ${concluidas}`, icon: CheckCircle2 },
+      { id: 'em_andamento', label: `Em andamento ${emAndamento}`, icon: Play },
+      ...(canceladas > 0 ? [{ id: 'cancelada', label: `Canceladas ${canceladas}`, icon: XCircle }] : []),
+    ];
+  }, []);
+
+  const meetings = useMemo(() => {
+    let arr = [...MOCK_MEETINGS];
+    if (meetingFilter !== 'all') arr = arr.filter(m => m.status === meetingFilter);
     if (search) { const q = search.toLowerCase(); arr = arr.filter(m => m.title.toLowerCase().includes(q) || m.area.toLowerCase().includes(q)); }
     return arr;
-  }, [search]);
+  }, [search, meetingFilter]);
+
+  const upcoming = meetings.filter(m => m.status === 'agendada');
+  const recent = meetings.filter(m => m.status !== 'agendada');
 
   return (
     <JappayPageScaffold
       toolbar={
         <PageToolbar
+          filters={meetingFilters}
+          activeFilter={meetingFilter}
+          onFilterChange={setMeetingFilter}
           onSearchChange={setSearch}
           searchValue={search}
           searchPlaceholder="Buscar reunião..."
+          showPrimaryAction
+          primaryActionLabel="Nova reunião"
+          onPrimaryAction={() => {}}
           rightActions={
             <div className="flex items-center gap-1">
               <button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Tarefas criadas">
@@ -607,9 +681,6 @@ export function JapDailyMeetingsPanel() {
               </button>
             </div>
           }
-          showPrimaryAction
-          primaryActionLabel="Nova reunião"
-          onPrimaryAction={() => {}}
         />
       }
       metrics={
@@ -617,7 +688,7 @@ export function JapDailyMeetingsPanel() {
           <MetricCard icon={Mic} title="Reuniões este mês" value={String(MOCK_MEETINGS.length)} variant="neutral" layout="compact" className={jappayMetricCardClass} />
           <MetricCard icon={FileText} title="Atas geradas" value={String(MOCK_MEETINGS.filter(m => m.hasAta).length)} variant="success" layout="compact" className={jappayMetricCardClass} />
           <MetricCard icon={ListChecks} title="Tarefas criadas" value={String(MOCK_MEETINGS.reduce((s, m) => s + m.tasksCreated, 0))} variant="info" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} />
-          <MetricCard icon={CalendarClock} title="Próximas agendadas" value={String(upcoming.length)} variant="neutral" layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={CalendarClock} title="Próximas agendadas" value={String(MOCK_MEETINGS.filter(m => m.status === 'agendada').length)} variant="neutral" layout="compact" className={jappayMetricCardClass} />
         </section>
       }
     >
@@ -630,30 +701,34 @@ export function JapDailyMeetingsPanel() {
         </div></section>
       )}
 
-      <section><SectionLabel>Reuniões recentes</SectionLabel><div className="space-y-2 mt-3">
-        {recent.map(m => { const sCfg = MEETING_STATUS_CONFIG[m.status]; const isExp = expanded === m.id; return (
-          <div key={m.id} className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
-            <button type="button" onClick={() => setExpanded(isExp ? null : m.id)} className="w-full text-left p-4 hover:bg-japhub-gray-light/30 transition-colors">
-              <div className="flex items-center gap-3">
-                <div className={clsx('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', m.hasAta ? 'bg-success-50 text-success-700' : m.status === 'em_andamento' ? 'bg-warning-50 text-warning-700' : 'bg-japhub-gray-light text-japhub-gray-medium')}><Mic className="h-5 w-5" strokeWidth={1.8} /></div>
-                <div className="flex-1 min-w-0"><h4 className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>{m.title}</h4><p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5')}>{new Date(m.date).toLocaleDateString('pt-BR')} às {m.time} · {m.duration} · {m.area}</p></div>
-                <div className="flex items-center gap-2 shrink-0"><span className={clsx('rounded-md px-2 py-0.5 text-xs font-medium', sCfg.color, sCfg.bg)}>{sCfg.label}</span>{isExp ? <ChevronUp className="h-4 w-4 text-japhub-gray-medium" /> : <ChevronDown className="h-4 w-4 text-japhub-gray-medium" />}</div>
-              </div>
-            </button>
-            {isExp && (
-              <div className="px-4 pb-4 border-t border-japhub-gray-medium/8 pt-3 animate-fade-in">
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-3">
-                  {[{ label: 'Gravação', done: m.hasRecording, icon: Mic }, { label: 'Transcrição', done: m.hasTranscription, icon: FileText }, { label: 'Ata gerada', done: m.hasAta, icon: ClipboardList }, { label: 'Tarefas criadas', done: m.tasksCreated > 0, icon: ListChecks, extra: m.tasksCreated > 0 ? String(m.tasksCreated) : undefined }].map(out => (
-                    <div key={out.label} className={clsx('rounded-lg border p-2.5 flex items-center gap-2', out.done ? 'border-success-200 bg-success-50' : 'border-japhub-gray-medium/15 bg-white')}>
-                      {out.done ? <CheckCircle2 className="h-4 w-4 text-success-600 shrink-0" strokeWidth={2} /> : <out.icon className="h-4 w-4 text-japhub-gray-medium shrink-0" strokeWidth={1.8} />}
-                      <span className={clsx('text-xs font-medium', out.done ? 'text-success-700' : 'text-japhub-gray-medium')}>{out.label}{out.extra && <span className="ml-1 font-bold">({out.extra})</span>}</span>
-                    </div>))}
+      {recent.length > 0 && (
+        <section><SectionLabel>Reuniões recentes</SectionLabel><div className="space-y-2 mt-3">
+          {recent.map(m => { const sCfg = MEETING_STATUS_CONFIG[m.status]; const isExp = expanded === m.id; return (
+            <div key={m.id} className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
+              <button type="button" onClick={() => setExpanded(isExp ? null : m.id)} className="w-full text-left p-4 hover:bg-japhub-gray-light/30 transition-colors">
+                <div className="flex items-center gap-3">
+                  <div className={clsx('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', m.hasAta ? 'bg-success-50 text-success-700' : m.status === 'em_andamento' ? 'bg-warning-50 text-warning-700' : 'bg-japhub-gray-light text-japhub-gray-medium')}><Mic className="h-5 w-5" strokeWidth={1.8} /></div>
+                  <div className="flex-1 min-w-0"><h4 className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>{m.title}</h4><p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5')}>{new Date(m.date).toLocaleDateString('pt-BR')} às {m.time} · {m.duration} · {m.area}</p></div>
+                  <div className="flex items-center gap-2 shrink-0"><span className={clsx('rounded-md px-2 py-0.5 text-xs font-medium', sCfg.color, sCfg.bg)}>{sCfg.label}</span>{isExp ? <ChevronUp className="h-4 w-4 text-japhub-gray-medium" /> : <ChevronDown className="h-4 w-4 text-japhub-gray-medium" />}</div>
                 </div>
-                <div className="flex items-center gap-1 flex-wrap"><span className={clsx(DesignTokens.typography.bodySmall, 'mr-1')}>Participantes:</span>{m.participants.map(p => <span key={p} className="rounded bg-japhub-gray-light px-1.5 py-0.5 text-xs text-japhub-gray-dark">{p}</span>)}</div>
-              </div>
-            )}
-          </div>); })}
-      </div></section>
+              </button>
+              {isExp && (
+                <div className="px-4 pb-4 border-t border-japhub-gray-medium/8 pt-3 animate-fade-in">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-3">
+                    {[{ label: 'Gravação', done: m.hasRecording, icon: Mic }, { label: 'Transcrição', done: m.hasTranscription, icon: FileText }, { label: 'Ata gerada', done: m.hasAta, icon: ClipboardList }, { label: 'Tarefas criadas', done: m.tasksCreated > 0, icon: ListChecks, extra: m.tasksCreated > 0 ? String(m.tasksCreated) : undefined }].map(out => (
+                      <div key={out.label} className={clsx('rounded-lg border p-2.5 flex items-center gap-2', out.done ? 'border-success-200 bg-success-50' : 'border-japhub-gray-medium/15 bg-white')}>
+                        {out.done ? <CheckCircle2 className="h-4 w-4 text-success-600 shrink-0" strokeWidth={2} /> : <out.icon className="h-4 w-4 text-japhub-gray-medium shrink-0" strokeWidth={1.8} />}
+                        <span className={clsx('text-xs font-medium', out.done ? 'text-success-700' : 'text-japhub-gray-medium')}>{out.label}{out.extra && <span className="ml-1 font-bold">({out.extra})</span>}</span>
+                      </div>))}
+                  </div>
+                  <div className="flex items-center gap-1 flex-wrap"><span className={clsx(DesignTokens.typography.bodySmall, 'mr-1')}>Participantes:</span>{m.participants.map(p => <span key={p} className="rounded bg-japhub-gray-light px-1.5 py-0.5 text-xs text-japhub-gray-dark">{p}</span>)}</div>
+                </div>
+              )}
+            </div>); })}
+        </div></section>
+      )}
+
+      {meetings.length === 0 && <EmptyState icon={Mic} message="Nenhuma reunião encontrada." />}
 
       <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
         <SectionLabel>Stack de IA</SectionLabel>
@@ -674,15 +749,20 @@ export function JapDailyBoardPanel() {
   const nav = useNav();
   const [expanded, setExpanded] = useState<string | null>(null);
   const [filter, setFilter] = useState('all');
+  const [search, setSearch] = useState('');
 
   const filters = useMemo(() => [
-    { id: 'all', label: `Todas ${MOCK_DELIBERATIONS.length}` },
-    { id: 'em_votacao', label: `Em votação ${MOCK_DELIBERATIONS.filter(d => d.status === 'em_votacao').length}` },
-    { id: 'em_execucao', label: `Em execução ${MOCK_DELIBERATIONS.filter(d => d.status === 'em_execucao').length}` },
-    { id: 'concluida', label: `Concluídas ${MOCK_DELIBERATIONS.filter(d => d.status === 'concluida').length}` },
+    { id: 'all', label: `Todas ${MOCK_DELIBERATIONS.length}`, icon: Gavel },
+    { id: 'em_votacao', label: `Em votação ${MOCK_DELIBERATIONS.filter(d => d.status === 'em_votacao').length}`, icon: Vote },
+    { id: 'em_execucao', label: `Em execução ${MOCK_DELIBERATIONS.filter(d => d.status === 'em_execucao').length}`, icon: Activity },
+    { id: 'concluida', label: `Concluídas ${MOCK_DELIBERATIONS.filter(d => d.status === 'concluida').length}`, icon: CheckCircle2 },
   ], []);
 
-  const filtered = useMemo(() => filter === 'all' ? MOCK_DELIBERATIONS : MOCK_DELIBERATIONS.filter(d => d.status === filter), [filter]);
+  const filtered = useMemo(() => {
+    let arr = filter === 'all' ? [...MOCK_DELIBERATIONS] : MOCK_DELIBERATIONS.filter(d => d.status === filter);
+    if (search) { const q = search.toLowerCase(); arr = arr.filter(d => d.title.toLowerCase().includes(q) || d.responsible.toLowerCase().includes(q)); }
+    return arr;
+  }, [filter, search]);
 
   const summary = useMemo(() => ({ total: MOCK_DELIBERATIONS.length, emVotacao: MOCK_DELIBERATIONS.filter(d => d.status === 'em_votacao').length, emExecucao: MOCK_DELIBERATIONS.filter(d => d.status === 'em_execucao').length, concluidas: MOCK_DELIBERATIONS.filter(d => d.status === 'concluida').length }), []);
 
@@ -693,11 +773,18 @@ export function JapDailyBoardPanel() {
           filters={filters}
           activeFilter={filter}
           onFilterChange={setFilter}
+          onSearchChange={setSearch}
+          searchValue={search}
+          searchPlaceholder="Buscar deliberação..."
           rightActions={
             <div className="flex items-center gap-1">
               <button onClick={() => nav('meetings')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Reuniões">
                 <Mic className={jappayToolbarIconClass} strokeWidth={2} />
                 <span className="hidden sm:inline">Reuniões</span>
+              </button>
+              <button onClick={() => nav('executive')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Visão executiva">
+                <BarChart3 className={jappayToolbarIconClass} strokeWidth={2} />
+                <span className="hidden sm:inline">Executiva</span>
               </button>
             </div>
           }
@@ -712,26 +799,28 @@ export function JapDailyBoardPanel() {
         </section>
       }
     >
-      <div className="space-y-2">
-        {filtered.map(delib => { const sCfg = DELIBERATION_STATUS_CONFIG[delib.status]; const isExp = expanded === delib.id; const hasVotes = delib.votes.favor + delib.votes.contra + delib.votes.abstencao > 0; const vp = hasVotes ? Math.round(((delib.votes.favor + delib.votes.contra + delib.votes.abstencao) / delib.votes.total) * 100) : 0;
-          return (
-            <div key={delib.id} className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
-              <button type="button" onClick={() => setExpanded(isExp ? null : delib.id)} className="w-full text-left p-4 hover:bg-japhub-gray-light/30 transition-colors">
-                <div className="flex items-start gap-3"><div className={clsx('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', sCfg.bg)}><Gavel className={clsx('h-4 w-4', sCfg.color)} strokeWidth={1.8} /></div><div className="flex-1 min-w-0"><h4 className={clsx(DesignTokens.typography.label, '!text-japhub-black mb-0.5')}>{delib.title}</h4><p className={DesignTokens.typography.bodySmall}>{new Date(delib.date).toLocaleDateString('pt-BR')} · {delib.responsible}{delib.deadline && ` · Prazo: ${new Date(delib.deadline).toLocaleDateString('pt-BR')}`}</p></div><div className="flex items-center gap-2 shrink-0"><span className={clsx('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium', sCfg.color, sCfg.bg)}><span className={clsx('h-1.5 w-1.5 rounded-full shrink-0', sCfg.dot)} />{sCfg.label}</span>{isExp ? <ChevronUp className="h-4 w-4 text-japhub-gray-medium" /> : <ChevronDown className="h-4 w-4 text-japhub-gray-medium" />}</div></div>
-              </button>
-              {isExp && (
-                <div className="px-4 pb-4 border-t border-japhub-gray-medium/8 pt-3 animate-fade-in space-y-3">
-                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-dark')}>{delib.description}</p>
-                  {(delib.status === 'em_votacao' || hasVotes) && (
-                    <div className="rounded-lg border border-japhub-gray-medium/15 bg-japhub-gray-light/30 p-3">
-                      <div className="flex items-center justify-between mb-2"><SectionLabel>Votação</SectionLabel><span className={clsx(DesignTokens.typography.bodySmall, 'tabular-nums')}>{vp}% votaram</span></div>
-                      <div className="w-full h-2 bg-neutral-100 rounded-full overflow-hidden mb-3"><div className="h-full bg-info-500 rounded-full transition-all duration-500" style={{ width: `${vp}%` }} /></div>
-                      <div className="flex items-center gap-4">{[{ l: 'A favor', v: delib.votes.favor, d: 'bg-success-500' }, { l: 'Contra', v: delib.votes.contra, d: 'bg-error-500' }, { l: 'Abstenção', v: delib.votes.abstencao, d: 'bg-neutral-400' }].map(vv => <div key={vv.l} className="flex items-center gap-1.5"><span className={clsx('h-3 w-3 rounded-full shrink-0', vv.d)} /><span className={DesignTokens.typography.bodySmall}>{vv.l}: <strong className="font-semibold text-japhub-gray-dark">{vv.v}</strong></span></div>)}</div>
-                    </div>)}
-                  <div className="flex flex-wrap gap-1.5"><span className="rounded bg-japhub-gray-light px-2 py-0.5 text-xs text-japhub-gray-dark font-medium flex items-center gap-1"><Shield className="h-3 w-3" /> CONFIDENCIAL</span><span className="rounded bg-japhub-gray-light px-2 py-0.5 text-xs text-japhub-gray-medium">Google Drive</span><span className="rounded bg-japhub-gray-light px-2 py-0.5 text-xs text-japhub-gray-medium">Auditável</span></div>
-                </div>)}
-            </div>); })}
-      </div>
+      {filtered.length === 0 ? <EmptyState icon={Gavel} message="Nenhuma deliberação encontrada." /> : (
+        <div className="space-y-2">
+          {filtered.map(delib => { const sCfg = DELIBERATION_STATUS_CONFIG[delib.status]; const isExp = expanded === delib.id; const hasVotes = delib.votes.favor + delib.votes.contra + delib.votes.abstencao > 0; const vp = hasVotes ? Math.round(((delib.votes.favor + delib.votes.contra + delib.votes.abstencao) / delib.votes.total) * 100) : 0;
+            return (
+              <div key={delib.id} className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
+                <button type="button" onClick={() => setExpanded(isExp ? null : delib.id)} className="w-full text-left p-4 hover:bg-japhub-gray-light/30 transition-colors">
+                  <div className="flex items-start gap-3"><div className={clsx('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', sCfg.bg)}><Gavel className={clsx('h-4 w-4', sCfg.color)} strokeWidth={1.8} /></div><div className="flex-1 min-w-0"><h4 className={clsx(DesignTokens.typography.label, '!text-japhub-black mb-0.5')}>{delib.title}</h4><p className={DesignTokens.typography.bodySmall}>{new Date(delib.date).toLocaleDateString('pt-BR')} · {delib.responsible}{delib.deadline && ` · Prazo: ${new Date(delib.deadline).toLocaleDateString('pt-BR')}`}</p></div><div className="flex items-center gap-2 shrink-0"><span className={clsx('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium', sCfg.color, sCfg.bg)}><span className={clsx('h-1.5 w-1.5 rounded-full shrink-0', sCfg.dot)} />{sCfg.label}</span>{isExp ? <ChevronUp className="h-4 w-4 text-japhub-gray-medium" /> : <ChevronDown className="h-4 w-4 text-japhub-gray-medium" />}</div></div>
+                </button>
+                {isExp && (
+                  <div className="px-4 pb-4 border-t border-japhub-gray-medium/8 pt-3 animate-fade-in space-y-3">
+                    <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-dark')}>{delib.description}</p>
+                    {(delib.status === 'em_votacao' || hasVotes) && (
+                      <div className="rounded-lg border border-japhub-gray-medium/15 bg-japhub-gray-light/30 p-3">
+                        <div className="flex items-center justify-between mb-2"><SectionLabel>Votação</SectionLabel><span className={clsx(DesignTokens.typography.bodySmall, 'tabular-nums')}>{vp}% votaram</span></div>
+                        <div className="w-full h-2 bg-neutral-100 rounded-full overflow-hidden mb-3"><div className="h-full bg-info-500 rounded-full transition-all duration-500" style={{ width: `${vp}%` }} /></div>
+                        <div className="flex items-center gap-4">{[{ l: 'A favor', v: delib.votes.favor, d: 'bg-success-500' }, { l: 'Contra', v: delib.votes.contra, d: 'bg-error-500' }, { l: 'Abstenção', v: delib.votes.abstencao, d: 'bg-neutral-400' }].map(vv => <div key={vv.l} className="flex items-center gap-1.5"><span className={clsx('h-3 w-3 rounded-full shrink-0', vv.d)} /><span className={DesignTokens.typography.bodySmall}>{vv.l}: <strong className="font-semibold text-japhub-gray-dark">{vv.v}</strong></span></div>)}</div>
+                      </div>)}
+                    <div className="flex flex-wrap gap-1.5"><span className="rounded bg-japhub-gray-light px-2 py-0.5 text-xs text-japhub-gray-dark font-medium flex items-center gap-1"><Shield className="h-3 w-3" /> CONFIDENCIAL</span><span className="rounded bg-japhub-gray-light px-2 py-0.5 text-xs text-japhub-gray-medium">Google Drive</span><span className="rounded bg-japhub-gray-light px-2 py-0.5 text-xs text-japhub-gray-medium">Auditável</span></div>
+                  </div>)}
+              </div>); })}
+        </div>
+      )}
     </JappayPageScaffold>
   );
 }
@@ -743,15 +832,20 @@ export function JapDailyBoardPanel() {
 export function JapDailyAlertsPanel() {
   const nav = useNav();
   const [filterSeverity, setFilterSeverity] = useState<string>('all');
+  const [search, setSearch] = useState('');
 
   const grouped = useMemo(() => ({ active: MOCK_ALERTS.filter(a => a.status === 'ativo'), silenced: MOCK_ALERTS.filter(a => a.status === 'silenciado') }), []);
-  const filtered = useMemo(() => filterSeverity === 'all' ? grouped.active : grouped.active.filter(a => a.severity === filterSeverity), [filterSeverity, grouped.active]);
+  const filtered = useMemo(() => {
+    let arr = filterSeverity === 'all' ? [...grouped.active] : grouped.active.filter(a => a.severity === filterSeverity);
+    if (search) { const q = search.toLowerCase(); arr = arr.filter(a => a.title.toLowerCase().includes(q) || a.area.toLowerCase().includes(q) || a.person.toLowerCase().includes(q)); }
+    return arr;
+  }, [filterSeverity, grouped.active, search]);
 
   const severityFilters = useMemo(() => [
-    { id: 'all', label: `Todos ${grouped.active.length}` },
-    { id: 'critical', label: `Críticos ${grouped.active.filter(a => a.severity === 'critical').length}` },
-    { id: 'warning', label: `Atenção ${grouped.active.filter(a => a.severity === 'warning').length}` },
-    { id: 'info', label: `Info ${grouped.active.filter(a => a.severity === 'info').length}` },
+    { id: 'all', label: `Todos ${grouped.active.length}`, icon: Bell },
+    { id: 'critical', label: `Críticos ${grouped.active.filter(a => a.severity === 'critical').length}`, icon: XCircle },
+    { id: 'warning', label: `Atenção ${grouped.active.filter(a => a.severity === 'warning').length}`, icon: AlertTriangle },
+    { id: 'info', label: `Info ${grouped.active.filter(a => a.severity === 'info').length}`, icon: AlertCircle },
   ], [grouped.active]);
 
   function formatAlertTime(ts: string) { const d = Date.now() - new Date(ts).getTime(); const m = Math.floor(d / 60000); if (m < 60) return `${m}min`; const h = Math.floor(m / 60); if (h < 24) return `${h}h`; return `${Math.floor(h / 24)}d`; }
@@ -763,6 +857,9 @@ export function JapDailyAlertsPanel() {
           filters={severityFilters}
           activeFilter={filterSeverity}
           onFilterChange={setFilterSeverity}
+          onSearchChange={setSearch}
+          searchValue={search}
+          searchPlaceholder="Buscar alerta, área ou pessoa..."
           rightActions={
             <div className="flex items-center gap-1">
               <button onClick={() => nav('executive')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Visão executiva">
@@ -785,7 +882,7 @@ export function JapDailyAlertsPanel() {
         </section>
       }
     >
-      {filtered.length === 0 ? <EmptyState icon={CheckCircle2} message="Nenhum alerta ativo nesta categoria." /> : (
+      {filtered.length === 0 ? <EmptyState icon={CheckCircle2} message="Nenhum alerta encontrado." /> : (
         <div className="space-y-2">
           {filtered.map(alert => { const sCfg = ALERT_SEVERITY_CONFIG[alert.severity]; return (
             <div key={alert.id} className={clsx('rounded-xl border border-l-4 bg-white p-4 transition-colors border-japhub-gray-medium/15', sCfg.border)}>

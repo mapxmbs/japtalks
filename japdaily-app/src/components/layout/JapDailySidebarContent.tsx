@@ -74,8 +74,8 @@ export const JapDailySidebarContent = ({
       <HubSidebarBrandPanel
         collapsed={collapsed}
         brandLogoSrc={icons.logoJaphub}
-        brandLogoAlt="JapDaily"
-        title="JapDaily"
+        brandLogoAlt="JAPDaily"
+        title="JAPDaily"
         subtitle="Produtividade"
         onReturnToApps={handleReturnToApps}
       />
