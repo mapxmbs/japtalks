@@ -715,87 +715,69 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
   );
 
   const kpiCards = (
-    <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <button type="button" onClick={() => { setTipoResumo('semanais'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-5`}>
-        <div className="flex items-start gap-3">
-          <div className="rounded-lg bg-japhub-gray-dark p-2">
-            <FileText className="size-4 text-white" />
+    <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      {([
+        { key: 'semanais' as const, label: 'Cobranças Semanais', value: String(cobrancasSemanais.length), Icon: FileText, color: 'text-japhub-black' },
+        { key: 'resgatar' as const, label: 'Valor a Resgatar', value: formatCurrency(valorAResgatar), Icon: TrendingUp, color: 'text-japhub-black' },
+        { key: 'realizadas' as const, label: 'Realizadas', value: String(cobrancasRealizadas), Icon: CheckCircle, color: 'text-success-600' },
+        { key: 'pendentes' as const, label: 'Pendentes', value: String(cobrancasPendentes), Icon: AlertCircle, color: 'text-error-600' },
+      ] as const).map(({ key, label, value, Icon, color }) => (
+        <button key={key} type="button" onClick={() => { setTipoResumo(key); setResumoModalOpen(true); }} className="bg-white rounded-xl border border-japhub-gray-medium/15 p-3 text-left hover:border-japhub-gray-medium/30 transition-all">
+          <div className="flex items-center gap-2 mb-1.5">
+            <div className="rounded-lg bg-japhub-gray-dark p-1.5"><Icon className="size-3.5 text-white" /></div>
+            <span className="text-[11px] text-japhub-gray-medium uppercase tracking-wider font-medium truncate">{label}</span>
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm text-japhub-gray-medium">Cobranças Semanais</p>
-            <p className="text-xl font-semibold text-japhub-black mt-1">{cobrancasSemanais.length}</p>
-          </div>
-        </div>
-      </button>
-      <button type="button" onClick={() => { setTipoResumo('resgatar'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-5`}>
-        <div className="flex items-start gap-3">
-          <div className="rounded-lg bg-japhub-gray-dark p-2">
-            <TrendingUp className="size-4 text-white" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm text-japhub-gray-medium">Valor a Resgatar</p>
-            <p className="text-xl font-semibold text-japhub-black mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
-          </div>
-        </div>
-      </button>
-      <button type="button" onClick={() => { setTipoResumo('realizadas'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-5`}>
-        <div className="flex items-start gap-3">
-          <div className="rounded-lg bg-japhub-gray-dark p-2">
-            <CheckCircle className="size-4 text-white" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm text-japhub-gray-medium">Cobranças Realizadas</p>
-            <p className="text-xl font-semibold text-success-600 mt-1">{cobrancasRealizadas}</p>
-          </div>
-        </div>
-      </button>
-      <button type="button" onClick={() => { setTipoResumo('pendentes'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-5`}>
-        <div className="flex items-start gap-3">
-          <div className="rounded-lg bg-japhub-gray-dark p-2">
-            <AlertCircle className="size-4 text-white" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm text-japhub-gray-medium">Cobranças Pendentes</p>
-            <p className="text-xl font-semibold text-error-600 mt-1">{cobrancasPendentes}</p>
-          </div>
-        </div>
-      </button>
+          <p className={clsx('text-base font-bold tabular-nums truncate', color)}>{value}</p>
+        </button>
+      ))}
     </section>
   );
 
-  const reguaFiltersPanel = (
-    <div className={clsx('rounded-xl border border-japhub-gray-light bg-white p-4 space-y-3', !showFiltersPanel && 'hidden')}>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <select value={filtroRegra} onChange={(e) => setFiltroRegra(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
-          <option value="todos">Todas as Réguas</option>
-          {(['D-7', 'D-3', 'D-0', 'D+1', 'D+5', 'D+10'] as const).map((r) => (
-            <option key={r} value={r}>{r}</option>
-          ))}
-        </select>
-        <select value={filtroCanal} onChange={(e) => setFiltroCanal(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
-          <option value="todos">Todos os Canais</option>
-          <option value="Email">Email</option>
-          <option value="WhatsApp">WhatsApp</option>
-        </select>
-        <select value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
-          <option value="todos">Todos os Status</option>
-          <option value="Enviado">Enviado</option>
-          <option value="Pendente">Pendente</option>
-          <option value="Erro">Erro</option>
-        </select>
-        <select value={filtroSituacaoTitulo} onChange={(e) => setFiltroSituacaoTitulo(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
-          <option value="todos">Situação Título</option>
-          <option value="normal">Normal</option>
-          <option value="spc">SPC / Negativado</option>
-        </select>
-      </div>
-      <div className="flex justify-end">
-        <button type="button" onClick={handleClearFilters} className="inline-flex items-center gap-1.5 text-sm text-japhub-gray-medium hover:text-japhub-black">
-          <Filter className="size-3.5" /> Limpar Filtros
+  const INPUT_FILTER = 'h-9 rounded-lg border border-japhub-gray-medium/20 bg-white px-3 text-sm text-japhub-black focus-visible:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15';
+
+  const reguaFiltersPanel = showFiltersPanel ? (
+    <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4 mb-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-0.5">
+          <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Régua</label>
+          <select value={filtroRegra} onChange={(e) => setFiltroRegra(e.target.value)} className={INPUT_FILTER}>
+            <option value="todos">Todas</option>
+            {(['D-7', 'D-3', 'D-0', 'D+1', 'D+5', 'D+10'] as const).map((r) => (
+              <option key={r} value={r}>{r}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Canal</label>
+          <select value={filtroCanal} onChange={(e) => setFiltroCanal(e.target.value)} className={INPUT_FILTER}>
+            <option value="todos">Todos</option>
+            <option value="Email">Email</option>
+            <option value="WhatsApp">WhatsApp</option>
+          </select>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Status</label>
+          <select value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value)} className={INPUT_FILTER}>
+            <option value="todos">Todos</option>
+            <option value="Enviado">Enviado</option>
+            <option value="Pendente">Pendente</option>
+            <option value="Erro">Erro</option>
+          </select>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Situação</label>
+          <select value={filtroSituacaoTitulo} onChange={(e) => setFiltroSituacaoTitulo(e.target.value)} className={INPUT_FILTER}>
+            <option value="todos">Todas</option>
+            <option value="normal">Normal</option>
+            <option value="spc">SPC / Negativado</option>
+          </select>
+        </div>
+        <button type="button" onClick={handleClearFilters} className="h-9 px-3 text-xs font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors">
+          Limpar
         </button>
       </div>
     </div>
-  );
+  ) : null;
 
   const tabContent = (
     <>
@@ -814,37 +796,35 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
               <p className="text-sm text-japhub-gray-medium">Os títulos são distribuídos automaticamente pela carteira semanal e régua de cobrança.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-japhub-gray-light">
+            <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-japhub-gray-dark text-white text-left">
-                    <th className="px-4 py-3 font-semibold">Cliente</th>
-                    <th className="px-4 py-3 font-semibold">Empresa</th>
-                    <th className="px-4 py-3 font-semibold">Vencimento</th>
-                    <th className="px-4 py-3 font-semibold text-right">Dias Atraso</th>
-                    <th className="px-4 py-3 font-semibold text-right">Valor</th>
-                    <th className="px-4 py-3 font-semibold text-center">Ações</th>
+                  <tr className="bg-zinc-200/80 border-b border-zinc-300">
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cliente</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Empresa</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Vencimento</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Dias Atraso</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Valor</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-center">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-japhub-gray-light">
                   {cobrancasSemanais.map((c) => (
-                    <tr
-                      key={c.id}
-                      onClick={() => openModalCobranca(c)}
-                      className="hover:bg-japhub-gray-light/40 cursor-pointer transition-colors"
-                    >
-                      <td className="px-4 py-3 font-medium text-japhub-black">{c.cliente}</td>
-                      <td className="px-4 py-3 text-japhub-gray-medium">{c.empresa}</td>
-                      <td className="px-4 py-3 text-japhub-gray-medium">{formatDateBR(c.vencimento)}</td>
-                      <td className="px-4 py-3 text-right text-error-600 font-medium">{c.diasAtraso}</td>
-                      <td className="px-4 py-3 text-right font-semibold text-japhub-black">{formatCurrency(c.valor)}</td>
-                      <td className="px-4 py-3 text-center">
+                    <tr key={c.id} onClick={() => openModalCobranca(c)} className="hover:bg-japhub-gray-light/50 cursor-pointer transition-colors">
+                      <td className="px-3 py-2 font-medium text-japhub-black">{c.cliente}</td>
+                      <td className="px-3 py-2 text-sm text-japhub-gray-medium">{c.empresa}</td>
+                      <td className="px-3 py-2 text-sm text-japhub-black tabular-nums">{formatDateBR(c.vencimento)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        <span className={clsx('font-bold', c.diasAtraso >= 60 ? 'text-error-700' : c.diasAtraso >= 30 ? 'text-warning-700' : 'text-japhub-black')}>{c.diasAtraso}d</span>
+                      </td>
+                      <td className="px-3 py-2 text-right font-semibold text-japhub-black tabular-nums">{formatCurrency(c.valor)}</td>
+                      <td className="px-3 py-2 text-center">
                         <div className="flex justify-center gap-1">
                           <button type="button" className="p-1.5 rounded-lg hover:bg-japhub-gray-light" aria-label="Ligar" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
-                            <Phone className="size-4 text-japhub-gray-medium" />
+                            <Phone className="size-3.5 text-japhub-gray-medium" />
                           </button>
                           <button type="button" className="p-1.5 rounded-lg hover:bg-japhub-gray-light" aria-label="Mensagem" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
-                            <MessageSquare className="size-4 text-japhub-gray-medium" />
+                            <MessageSquare className="size-3.5 text-japhub-gray-medium" />
                           </button>
                         </div>
                       </td>
@@ -869,33 +849,29 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
           ) : ligacoesReativas.length === 0 ? (
             <p className="text-japhub-gray-medium py-12 text-center">Nenhuma ligação reativa no momento.</p>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-japhub-gray-light">
+            <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-japhub-gray-dark text-white text-left">
-                    <th className="px-4 py-3 font-semibold">Cliente</th>
-                    <th className="px-4 py-3 font-semibold">Data</th>
-                    <th className="px-4 py-3 font-semibold">Tipo</th>
-                    <th className="px-4 py-3 font-semibold">Status</th>
+                  <tr className="bg-zinc-200/80 border-b border-zinc-300">
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cliente</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Data</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Tipo</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-japhub-gray-light">
                   {ligacoesReativas.map((ligacao) => (
-                    <tr
-                      key={ligacao.id}
-                      onClick={() => { setLigacaoSelecionada(ligacao); setModalLigacaoViewOpen(true); }}
-                      className="hover:bg-japhub-gray-light/40 cursor-pointer transition-colors"
-                    >
-                      <td className="px-4 py-3">
+                    <tr key={ligacao.id} onClick={() => { setLigacaoSelecionada(ligacao); setModalLigacaoViewOpen(true); }} className="hover:bg-japhub-gray-light/50 cursor-pointer transition-colors">
+                      <td className="px-3 py-2">
                         <p className="font-medium text-japhub-black">{ligacao.cliente}</p>
-                        {ligacao.doc && <p className="text-xs text-japhub-gray-medium">{ligacao.doc}</p>}
+                        {ligacao.doc && <p className="text-[11px] text-japhub-gray-medium">{ligacao.doc}</p>}
                       </td>
-                      <td className="px-4 py-3 text-japhub-gray-medium whitespace-nowrap">
+                      <td className="px-3 py-2 text-sm text-japhub-black tabular-nums whitespace-nowrap">
                         {new Date(ligacao.dataLigacao).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                       </td>
-                      <td className="px-4 py-3 text-japhub-gray-medium">{tipoSolicitacaoMap[ligacao.tipoSolicitacao] || ligacao.tipoSolicitacao}</td>
-                      <td className="px-4 py-3">
-                        <span className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-xs font-medium ${statusReativaMap[ligacao.status]?.color || 'bg-japhub-gray-light text-japhub-gray-medium'}`}>
+                      <td className="px-3 py-2 text-sm text-japhub-gray-medium">{tipoSolicitacaoMap[ligacao.tipoSolicitacao] || ligacao.tipoSolicitacao}</td>
+                      <td className="px-3 py-2">
+                        <span className={clsx('inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold', statusReativaMap[ligacao.status]?.color || 'bg-japhub-gray-light text-japhub-gray-medium')}>
                           {statusReativaMap[ligacao.status]?.label || ligacao.status}
                         </span>
                       </td>
@@ -925,47 +901,47 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
               <p className="text-japhub-gray-medium">Nenhum título encontrado com os filtros aplicados</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-japhub-gray-light">
-              <table className="w-full text-sm">
+            <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15">
+              <table className="w-full text-sm min-w-[800px]">
                 <thead>
-                  <tr className="bg-japhub-gray-dark text-white text-left">
-                    <th className="px-4 py-3 font-semibold">Cliente</th>
-                    <th className="px-4 py-3 font-semibold">Régua</th>
-                    <th className="px-4 py-3 font-semibold">Canal</th>
-                    <th className="px-4 py-3 font-semibold">Status</th>
-                    <th className="px-4 py-3 font-semibold">Vencimento</th>
-                    <th className="px-4 py-3 font-semibold text-right">Valor</th>
-                    <th className="px-4 py-3 font-semibold">Situação</th>
+                  <tr className="bg-zinc-200/80 border-b border-zinc-300">
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cliente</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Régua</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Canal</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Status</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Vencimento</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Valor</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Situação</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-japhub-gray-light">
                   {titulosFiltrados.map((titulo) => (
-                    <tr key={titulo.id} className="hover:bg-japhub-gray-light/40 transition-colors">
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-japhub-black truncate max-w-[200px]">{titulo.cliente}</p>
-                        <p className="text-xs text-japhub-gray-medium">{titulo.doc ?? '—'}</p>
+                    <tr key={titulo.id} className="hover:bg-japhub-gray-light/50 transition-colors">
+                      <td className="px-3 py-2">
+                        <p className="font-medium text-japhub-black truncate max-w-[180px]">{titulo.cliente}</p>
+                        <p className="text-[11px] text-japhub-gray-medium">{titulo.doc ?? '—'}</p>
                       </td>
-                      <td className="px-4 py-3">
-                        <span className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-xs font-medium ${getRegraColor(titulo.regraAtual)}`}>
+                      <td className="px-3 py-2">
+                        <span className={clsx('inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold', getRegraColor(titulo.regraAtual))}>
                           {titulo.regraAtual}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2">
                         <span className={clsx('inline-flex items-center gap-1 text-xs font-medium', titulo.canalEnvio === 'WhatsApp' ? 'text-success-600' : 'text-info-600')}>
                           {titulo.canalEnvio === 'WhatsApp' ? <MessageCircle className="size-3" /> : <Mail className="size-3" />}
                           {titulo.canalEnvio}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
-                        <span className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-xs font-medium ${getStatusColor(titulo.statusEnvio)}`}>
+                      <td className="px-3 py-2">
+                        <span className={clsx('inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold', getStatusColor(titulo.statusEnvio))}>
                           {titulo.statusEnvio}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-japhub-gray-medium whitespace-nowrap">{formatDateBR(titulo.vencimento)}</td>
-                      <td className="px-4 py-3 text-right font-semibold text-japhub-black">{formatCurrency(titulo.valor)}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2 text-sm text-japhub-black tabular-nums whitespace-nowrap">{formatDateBR(titulo.vencimento)}</td>
+                      <td className="px-3 py-2 text-right font-semibold text-japhub-black tabular-nums">{formatCurrency(titulo.valor)}</td>
+                      <td className="px-3 py-2">
                         {titulo.situacaoTitulo === 'spc' ? (
-                          <span className="inline-flex items-center gap-1 rounded-lg border border-error-300 bg-error-50 px-2 py-0.5 text-xs font-medium text-error-800">
+                          <span className="inline-flex items-center gap-1 rounded border border-error-300 bg-error-50 px-1.5 py-0.5 text-xs font-semibold text-error-800">
                             <AlertTriangle className="size-3" /> SPC
                           </span>
                         ) : (
@@ -978,177 +954,169 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
               </table>
             </div>
           )}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
-              <p className="text-lg font-bold text-japhub-black">{titulosFiltrados.length}</p>
-              <p className="text-xs text-japhub-gray-medium">Total</p>
-            </div>
-            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
-              <p className="text-lg font-bold text-success-600">{titulosFiltrados.filter((t) => t.statusEnvio === 'Enviado').length}</p>
-              <p className="text-xs text-japhub-gray-medium">Enviados</p>
-            </div>
-            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
-              <p className="text-lg font-bold text-japhub-black">{formatCurrency(titulosFiltrados.reduce((sum, t) => sum + t.valor, 0))}</p>
-              <p className="text-xs text-japhub-gray-medium">Valor Total</p>
-            </div>
-            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
-              <p className="text-lg font-bold text-info-600">{titulosFiltrados.filter((t) => t.canalEnvio === 'WhatsApp').length}</p>
-              <p className="text-xs text-japhub-gray-medium">Via WhatsApp</p>
-            </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            {([
+              { v: titulosFiltrados.length, l: 'Total', c: 'text-japhub-black' },
+              { v: titulosFiltrados.filter((t) => t.statusEnvio === 'Enviado').length, l: 'Enviados', c: 'text-success-600' },
+              { v: formatCurrency(titulosFiltrados.reduce((sum, t) => sum + t.valor, 0)), l: 'Valor Total', c: 'text-japhub-black' },
+              { v: titulosFiltrados.filter((t) => t.canalEnvio === 'WhatsApp').length, l: 'Via WhatsApp', c: 'text-info-600' },
+            ] as const).map(({ v, l, c }) => (
+              <div key={l} className="bg-white border border-japhub-gray-medium/15 rounded-lg p-2.5">
+                <p className={clsx('text-sm font-bold tabular-nums truncate', c)}>{v}</p>
+                <p className="text-[11px] text-japhub-gray-medium">{l}</p>
+              </div>
+            ))}
           </div>
         </div>
       )}
 
       {activeTab === 'historicos' && (
         <div className="space-y-3">
-          <div className={clsx('rounded-xl border border-japhub-gray-light bg-white p-4 space-y-3', !filtrosHistOpen && 'hidden')}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <select value={filtroStatusHist} onChange={(e) => setFiltroStatusHist(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
-                <option value="todos">Todos os Status</option>
-                <option value="Em Andamento">Em Andamento</option>
-                <option value="Pago">Pago</option>
-                <option value="Negativado">Negativado</option>
-                <option value="Juridico">Jurídico</option>
-                <option value="Aguardando">Aguardando</option>
-              </select>
-              <select value={filtroSituacaoHist} onChange={(e) => setFiltroSituacaoHist(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
-                <option value="todos">Todas as Situações</option>
-                <option value="normal">Normal</option>
-                <option value="spc">SPC</option>
-              </select>
-              <select value={filtroFonteHist} onChange={(e) => setFiltroFonteHist(e.target.value as 'todos' | 'goto' | 'interno')} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
-                <option value="todos">Todas as Fontes</option>
-                <option value="goto">Somente GoTo</option>
-                <option value="interno">Somente Interno</option>
-              </select>
-              <select value={filtroCobradorHist} onChange={(e) => setFiltroCobradorHist(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
-                <option value="todos">Todos os Cobradores</option>
-                {cobradoresHist.map((c) => (
-                  <option key={c.id} value={c.id}>{c.nome}</option>
-                ))}
-              </select>
-            </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-japhub-gray-medium" />
-                <input
-                  type="text"
-                  placeholder="Buscar cliente ou CPF/CNPJ..."
-                  value={buscaHist}
-                  onChange={(e) => setBuscaHist(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 rounded-lg border border-japhub-gray-light text-sm bg-white"
-                />
+          {filtrosHistOpen && (
+          <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4 mb-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="flex flex-col gap-0.5">
+                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Status</label>
+                <select value={filtroStatusHist} onChange={(e) => setFiltroStatusHist(e.target.value)} className={INPUT_FILTER}>
+                  <option value="todos">Todos</option>
+                  <option value="Em Andamento">Em Andamento</option>
+                  <option value="Pago">Pago</option>
+                  <option value="Negativado">Negativado</option>
+                  <option value="Juridico">Jurídico</option>
+                  <option value="Aguardando">Aguardando</option>
+                </select>
               </div>
-              <select value={filtroReguaHist} onChange={(e) => setFiltroReguaHist(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
-                <option value="todos">Todas as Réguas</option>
-                <option value="D+15">D+15</option>
-                <option value="D+20">D+20</option>
-                <option value="D+27">D+27</option>
-                <option value="D+33">D+33</option>
-                <option value="D+48">D+48</option>
-                <option value="D+60">D+60</option>
-                <option value="D+90">D+90</option>
-                <option value="Finalizado">Finalizado</option>
-              </select>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              <select value={filtroValorHist} onChange={(e) => setFiltroValorHist(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
-                <option value="todos">Todos os Valores</option>
-                <option value="acima20k">Acima de R$ 20.000</option>
-                <option value="abaixo20k">Abaixo de R$ 20.000</option>
-              </select>
-              <input type="date" value={dataInicioHist} onChange={(e) => setDataInicioHist(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black" />
-              <input type="date" value={dataFimHist} onChange={(e) => setDataFimHist(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black" />
-            </div>
-            <div className="flex justify-end">
-              <button type="button" onClick={handleLimparFiltrosHist} className="inline-flex items-center gap-1.5 text-sm text-japhub-gray-medium hover:text-japhub-black">
-                <Filter className="size-3.5" /> Limpar filtros
+              <div className="flex flex-col gap-0.5">
+                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Situação</label>
+                <select value={filtroSituacaoHist} onChange={(e) => setFiltroSituacaoHist(e.target.value)} className={INPUT_FILTER}>
+                  <option value="todos">Todas</option>
+                  <option value="normal">Normal</option>
+                  <option value="spc">SPC</option>
+                </select>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Fonte</label>
+                <select value={filtroFonteHist} onChange={(e) => setFiltroFonteHist(e.target.value as 'todos' | 'goto' | 'interno')} className={INPUT_FILTER}>
+                  <option value="todos">Todas</option>
+                  <option value="goto">GoTo</option>
+                  <option value="interno">Interno</option>
+                </select>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Cobrador</label>
+                <select value={filtroCobradorHist} onChange={(e) => setFiltroCobradorHist(e.target.value)} className={INPUT_FILTER}>
+                  <option value="todos">Todos</option>
+                  {cobradoresHist.map((c) => (
+                    <option key={c.id} value={c.id}>{c.nome}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Régua</label>
+                <select value={filtroReguaHist} onChange={(e) => setFiltroReguaHist(e.target.value)} className={INPUT_FILTER}>
+                  <option value="todos">Todas</option>
+                  {['D+15', 'D+20', 'D+27', 'D+33', 'D+48', 'D+60', 'D+90', 'Finalizado'].map(r => <option key={r} value={r}>{r}</option>)}
+                </select>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Valor</label>
+                <select value={filtroValorHist} onChange={(e) => setFiltroValorHist(e.target.value)} className={INPUT_FILTER}>
+                  <option value="todos">Todos</option>
+                  <option value="acima20k">&gt; R$ 20k</option>
+                  <option value="abaixo20k">&lt; R$ 20k</option>
+                </select>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">De</label>
+                <input type="date" value={dataInicioHist} onChange={(e) => setDataInicioHist(e.target.value)} className={INPUT_FILTER} />
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wider">Até</label>
+                <input type="date" value={dataFimHist} onChange={(e) => setDataFimHist(e.target.value)} className={INPUT_FILTER} />
+              </div>
+              <button type="button" onClick={handleLimparFiltrosHist} className="h-9 px-3 text-xs font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors">
+                Limpar
               </button>
             </div>
           </div>
+          )}
           {erroHistoricos && (
             <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
               {erroHistoricos}
             </div>
           )}
           {loadingHistoricos ? (
-            <div className="text-center py-12">
-              <p className="text-japhub-gray-medium">Carregando histórico...</p>
-            </div>
+            <p className="text-japhub-gray-medium py-12 text-center">Carregando histórico...</p>
           ) : historicosFiltrados.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-japhub-gray-medium">Nenhum histórico encontrado com os filtros aplicados</p>
-            </div>
+            <p className="text-japhub-gray-medium py-12 text-center">Nenhum histórico encontrado com os filtros aplicados</p>
           ) : (
-            historicosFiltrados.map((historico) => {
-              const isRawGoTo = isGoToRawHistorico(historico);
-              if (isRawGoTo) {
-                const contatoGo = historico.peerLabel?.trim() || historico.cliente || '—';
-                return (
-                  <FilaCompactListRow
-                    key={historico.id}
-                    icon={<Phone className="size-4 sm:size-5 text-black" />}
-                    title={contatoGo}
-                    badge={historico.extensionNumber ? `Ramal ${historico.extensionNumber}` : 'GoTo'}
-                    subtitle={
-                      <>
-                        <span className="font-medium text-black">
-                          {historico.cobrador !== '—' ? historico.cobrador : 'Nome não informado'}
-                        </span>
-                        <span className="mx-1 text-japhub-gray-medium">•</span>
-                        <span>{safeFormatDateTimeBR(historico.dataUltimaAcao)}</span>
-                      </>
-                    }
-                    valorLabel={formatCurrency(historico.valor)}
-                    onActivate={() => handleOpenHistoricoDetalhe(historico)}
-                    rowAriaLabel={`Ligação GoTo, ${contatoGo}`}
-                  />
-                );
-              }
-              return (
-                <FilaCompactListRow
-                  key={historico.id}
-                  icon={<FileText className="size-4 sm:size-5 text-black" />}
-                  title={historico.cliente}
-                  badge={historico.empresa || historico.estabelecimento}
-                  subtitle={
-                    <>
-                      <span>Vencimento: {safeFormatDateBR(historico.vencimento)}</span>
-                      <span className="text-error-600"> • {historico.diasAtraso} dias em atraso</span>
-                    </>
-                  }
-                  valorLabel={formatCurrency(historico.valor)}
-                  onActivate={() => handleOpenHistoricoDetalhe(historico)}
-                  rowAriaLabel={`Histórico ${historico.cliente}`}
-                />
-              );
-            })
+            <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15">
+              <table className="w-full text-sm min-w-[900px]">
+                <thead>
+                  <tr className="bg-zinc-200/80 border-b border-zinc-300">
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cliente</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cobrador</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Status</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Régua</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Vencimento</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Dias Atraso</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Valor</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Fonte</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-japhub-gray-light">
+                  {historicosFiltrados.map((h) => {
+                    const isGo = isGoToRawHistorico(h);
+                    return (
+                      <tr key={h.id} onClick={() => handleOpenHistoricoDetalhe(h)} className="hover:bg-japhub-gray-light/50 cursor-pointer transition-colors">
+                        <td className="px-3 py-2">
+                          <p className="font-medium text-japhub-black truncate max-w-[180px]">{isGo ? (h.peerLabel?.trim() || h.cliente || '—') : h.cliente}</p>
+                          <p className="text-[11px] text-japhub-gray-medium">{h.empresa || h.estabelecimento || '—'}</p>
+                        </td>
+                        <td className="px-3 py-2 text-sm text-japhub-black truncate max-w-[120px]">{h.cobrador !== '—' ? h.cobrador : '—'}</td>
+                        <td className="px-3 py-2">
+                          <span className={clsx('inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold', getStatusColorHist(String(h.statusCobranca)))}>
+                            {String(h.statusCobranca)}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2">
+                          {h.reguaAtual ? <span className="text-xs font-medium text-japhub-black">{h.reguaAtual}</span> : <span className="text-xs text-japhub-gray-medium">—</span>}
+                        </td>
+                        <td className="px-3 py-2 text-sm text-japhub-black tabular-nums whitespace-nowrap">{safeFormatDateBR(h.vencimento)}</td>
+                        <td className="px-3 py-2 text-sm text-right tabular-nums">
+                          {h.diasAtraso > 0 ? (
+                            <span className={clsx('font-bold', h.diasAtraso >= 60 ? 'text-error-700' : h.diasAtraso >= 30 ? 'text-warning-700' : 'text-japhub-black')}>{h.diasAtraso}d</span>
+                          ) : <span className="text-xs text-japhub-gray-medium">—</span>}
+                        </td>
+                        <td className="px-3 py-2 text-sm text-right font-semibold text-japhub-black tabular-nums whitespace-nowrap">{formatCurrency(h.valor)}</td>
+                        <td className="px-3 py-2">
+                          {isGo ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-info-600"><Phone className="size-3" /> GoTo</span>
+                          ) : (
+                            <span className="text-xs text-japhub-gray-medium">Interno</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 text-center">
-            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
-              <p className="text-lg font-bold text-japhub-black">{historicosFiltrados.length}</p>
-              <p className="text-xs text-japhub-gray-medium">Total</p>
-            </div>
-            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
-              <p className="text-lg font-bold text-info-600">{historicosFiltrados.filter((h) => ['ABERTO', 'PARCIAL'].includes(String(h.statusCobranca))).length}</p>
-              <p className="text-xs text-japhub-gray-medium">Em Andamento</p>
-            </div>
-            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
-              <p className="text-lg font-bold text-success-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'PAGO').length}</p>
-              <p className="text-xs text-japhub-gray-medium">Pagos</p>
-            </div>
-            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
-              <p className="text-lg font-bold text-error-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'CANCELADO').length}</p>
-              <p className="text-xs text-japhub-gray-medium">Negativados</p>
-            </div>
-            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
-              <p className="text-lg font-bold text-japhub-gray-medium">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'RENEGOCIADO').length}</p>
-              <p className="text-xs text-japhub-gray-medium">Jurídico</p>
-            </div>
-            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
-              <p className="text-lg font-bold text-japhub-black">{formatCurrency(historicosFiltrados.reduce((sum, h) => sum + h.valor, 0))}</p>
-              <p className="text-xs text-japhub-gray-medium">Valor Total</p>
-            </div>
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+            {([
+              { v: historicosFiltrados.length, l: 'Total', c: 'text-japhub-black' },
+              { v: historicosFiltrados.filter((h) => ['ABERTO', 'PARCIAL'].includes(String(h.statusCobranca))).length, l: 'Em Andamento', c: 'text-info-600' },
+              { v: historicosFiltrados.filter((h) => String(h.statusCobranca) === 'PAGO').length, l: 'Pagos', c: 'text-success-600' },
+              { v: historicosFiltrados.filter((h) => String(h.statusCobranca) === 'CANCELADO').length, l: 'Negativados', c: 'text-error-600' },
+              { v: historicosFiltrados.filter((h) => String(h.statusCobranca) === 'RENEGOCIADO').length, l: 'Jurídico', c: 'text-japhub-gray-medium' },
+              { v: formatCurrency(historicosFiltrados.reduce((sum, h) => sum + h.valor, 0)), l: 'Valor Total', c: 'text-japhub-black' },
+            ] as const).map(({ v, l, c }) => (
+              <div key={l} className="bg-white border border-japhub-gray-medium/15 rounded-lg p-2.5">
+                <p className={clsx('text-sm font-bold tabular-nums truncate', c)}>{v}</p>
+                <p className="text-[11px] text-japhub-gray-medium">{l}</p>
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -1165,35 +1133,37 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
           ) : revisitas.length === 0 ? (
             <p className="text-japhub-gray-medium py-12 text-center">Nenhum título em revisita no momento.</p>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-japhub-gray-light">
+            <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-japhub-gray-dark text-white text-left">
-                    <th className="px-4 py-3 font-semibold">Cliente</th>
-                    <th className="px-4 py-3 font-semibold">Empresa</th>
-                    <th className="px-4 py-3 font-semibold">Vencimento</th>
-                    <th className="px-4 py-3 font-semibold text-right">Dias Atraso</th>
-                    <th className="px-4 py-3 font-semibold text-right">Valor</th>
-                    <th className="px-4 py-3 font-semibold">Status</th>
+                  <tr className="bg-zinc-200/80 border-b border-zinc-300">
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Cliente</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Empresa</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Vencimento</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Dias Atraso</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-right">Valor</th>
+                    <th className="px-3 py-2.5 text-xs font-bold text-zinc-600 uppercase tracking-wider text-left">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-japhub-gray-light">
                   {revisitas.map((r) => (
-                    <tr key={r.id} className="hover:bg-japhub-gray-light/40 transition-colors">
-                      <td className="px-4 py-3">
+                    <tr key={r.id} className="hover:bg-japhub-gray-light/50 transition-colors">
+                      <td className="px-3 py-2">
                         <p className="font-medium text-japhub-black">{r.cliente}</p>
-                        {r.doc && <p className="text-xs text-japhub-gray-medium">{r.doc}</p>}
+                        {r.doc && <p className="text-[11px] text-japhub-gray-medium">{r.doc}</p>}
                       </td>
-                      <td className="px-4 py-3 text-japhub-gray-medium">{r.empresa}</td>
-                      <td className="px-4 py-3 text-japhub-gray-medium">{new Date(r.vencimento).toLocaleDateString('pt-BR')}</td>
-                      <td className="px-4 py-3 text-right text-warning-600 font-medium">{r.diasAtraso}</td>
-                      <td className="px-4 py-3 text-right font-semibold text-japhub-black">{formatCurrency(r.valor)}</td>
-                      <td className="px-4 py-3">
-                        {r.statusCobranca && (
-                          <span className="inline-flex items-center rounded-lg border border-japhub-gray-light px-2 py-0.5 text-xs text-japhub-gray-medium">
+                      <td className="px-3 py-2 text-sm text-japhub-gray-medium">{r.empresa}</td>
+                      <td className="px-3 py-2 text-sm text-japhub-black tabular-nums">{new Date(r.vencimento).toLocaleDateString('pt-BR')}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        <span className={clsx('font-bold', r.diasAtraso >= 60 ? 'text-error-700' : r.diasAtraso >= 30 ? 'text-warning-700' : 'text-japhub-black')}>{r.diasAtraso}d</span>
+                      </td>
+                      <td className="px-3 py-2 text-right font-semibold text-japhub-black tabular-nums">{formatCurrency(r.valor)}</td>
+                      <td className="px-3 py-2">
+                        {r.statusCobranca ? (
+                          <span className="inline-flex items-center rounded border border-japhub-gray-medium/20 px-1.5 py-0.5 text-xs font-medium text-japhub-gray-medium">
                             {r.statusCobranca}
                           </span>
-                        )}
+                        ) : <span className="text-xs text-japhub-gray-medium">—</span>}
                       </td>
                     </tr>
                   ))}
@@ -1202,21 +1172,17 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
             </div>
           )}
           {revisitas.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-center">
-              <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
-                <p className="text-lg font-bold text-japhub-black">{revisitas.length}</p>
-                <p className="text-xs text-japhub-gray-medium">Total em Revisita</p>
-              </div>
-              <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
-                <p className="text-lg font-bold text-warning-600">{formatCurrency(revisitas.reduce((s, r) => s + r.valor, 0))}</p>
-                <p className="text-xs text-japhub-gray-medium">Valor Total</p>
-              </div>
-              <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
-                <p className="text-lg font-bold text-error-600">
-                  {Math.round(revisitas.reduce((s, r) => s + r.diasAtraso, 0) / revisitas.length)}
-                </p>
-                <p className="text-xs text-japhub-gray-medium">Média Dias Atraso</p>
-              </div>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              {([
+                { v: revisitas.length, l: 'Total em Revisita', c: 'text-japhub-black' },
+                { v: formatCurrency(revisitas.reduce((s, r) => s + r.valor, 0)), l: 'Valor Total', c: 'text-warning-600' },
+                { v: Math.round(revisitas.reduce((s, r) => s + r.diasAtraso, 0) / revisitas.length), l: 'Média Dias Atraso', c: 'text-error-600' },
+              ] as const).map(({ v, l, c }) => (
+                <div key={l} className="bg-white border border-japhub-gray-medium/15 rounded-lg p-2.5">
+                  <p className={clsx('text-sm font-bold tabular-nums truncate', c)}>{v}</p>
+                  <p className="text-[11px] text-japhub-gray-medium">{l}</p>
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -1962,24 +1928,21 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
     <JappayPageScaffold
       toolbar={
         <PageToolbar
-          leadingSlot={
-            !hideHeaderBack ? (
-              <button
-                type="button"
-                onClick={onBack}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-white/80"
-                aria-label="Voltar"
-              >
-                <ArrowLeft className="h-5 w-5 text-japhub-black" />
-              </button>
-            ) : undefined
-          }
           filters={tabFilters}
           activeFilter={activeTab}
           onFilterChange={(id) => setActiveTab(id as TabValue)}
           searchPlaceholder="Buscar cliente..."
           searchValue={busca}
           onSearchChange={setBusca}
+          rightActions={
+            <button type="button" onClick={() => setShowFiltersPanel(p => !p)} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+              <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+              <span className="hidden sm:inline">Filtros</span>
+              {reguaActiveFilters > 0 && (
+                <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-japhub-gray-dark text-white text-[10px] font-bold px-1">{reguaActiveFilters}</span>
+              )}
+            </button>
+          }
         />
       }
       metrics={kpiCards}
