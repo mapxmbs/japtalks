@@ -164,11 +164,11 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
             </div>
           )}
 
-          {EMPTY_UPDATE_HISTORY.length > 0 && (
+          {([] as Array<{ id: string; description: string; author: string; dateTime: string }>).length > 0 && (
             <>
               <h3 className="text-xl font-semibold text-japhub-black mt-8 mb-4">Histórico de Atualizações</h3>
               <div className="space-y-4">
-                {EMPTY_UPDATE_HISTORY.map((entry) => (
+                {([] as Array<{ id: string; description: string; author: string; dateTime: string }>).map((entry) => (
                   <div
                     key={entry.id}
                     className="bg-white rounded-xl border border-japhub-gray-light p-5"

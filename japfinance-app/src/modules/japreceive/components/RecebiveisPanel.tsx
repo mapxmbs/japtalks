@@ -759,15 +759,15 @@ export function RecebiveisPanel() {
                   </div>
                   <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-1">VL Nominal</p>
-                    <p className="text-sm font-bold text-success-600">R$ {selectedReceivable.vlNominal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    <p className="text-sm font-bold text-success-600">R$ {(selectedReceivable.vlNominal ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
                   <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-1">VL Título</p>
-                    <p className="text-sm font-bold text-success-600">R$ {selectedReceivable.vlTitulo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    <p className="text-sm font-bold text-success-600">R$ {(selectedReceivable.vlTitulo ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
                   <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-1">Saldo Título</p>
-                    <p className="text-sm font-bold text-success-600">R$ {selectedReceivable.saldoTitulo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    <p className="text-sm font-bold text-success-600">R$ {(selectedReceivable.saldoTitulo ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
                   <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                     <p className="text-sm text-japhub-gray-medium mb-1">Banco</p>

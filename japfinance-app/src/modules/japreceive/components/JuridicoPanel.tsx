@@ -602,7 +602,7 @@ export function JuridicoPanel() {
                     Documentos do Processo ({selectedTitulo.documentos})
                   </h3>
                   <button
-                    onClick={() => setShowDocumentModal(true)}
+                    onClick={() => setShowDetailModal(true)}
                     className="px-3 py-1.5 h-8 bg-japhub-gray-dark text-white rounded-lg text-sm font-semibold hover:bg-japhub-black transition-colors flex items-center gap-2"
                   >
                     <Upload className="w-3 h-3" />
