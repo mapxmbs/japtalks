@@ -477,7 +477,20 @@ async function generateSubmissionPdfInternal(
 
   doc.setFont('helvetica', 'normal')
   const data = submissionData
-  const keys = Object.keys(data).filter((k) => data[k] != null && data[k] !== '')
+  const keySet = new Set<string>()
+  const orderedKeys: string[] = []
+  for (const field of formFields) {
+    if (field.id in data && data[field.id] != null && data[field.id] !== '') {
+      orderedKeys.push(field.id)
+      keySet.add(field.id)
+    }
+  }
+  for (const k of Object.keys(data)) {
+    if (!keySet.has(k) && data[k] != null && data[k] !== '') {
+      orderedKeys.push(k)
+    }
+  }
+  const keys = orderedKeys
   const maxY = PAGE_HEIGHT - MARGIN - FOOTER_HEIGHT
   const fieldPadding = 2
   const boxPadding = 3
