@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, forwardRef, useImperativeHandle, type Ref } from 'react';
 import {
   ArrowLeft,
   FileText,
@@ -25,6 +25,7 @@ import {
   DollarSign,
   RotateCcw,
 } from 'lucide-react';
+import clsx from 'clsx';
 import { Button } from '../../../components/ui/Button';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { JAPRECEIVE_PAGE_BG } from '../theme';
@@ -34,14 +35,22 @@ import { FilaCompactListRow } from './FilaCompactListRow';
 import { GoToHistoricoDetalheModalBody } from './GoToHistoricoDetalheModalBody';
 import toast from 'react-hot-toast';
 import type { JapReceiveHistoricoDetalhe, JapReceiveTituloListItem, RevisitaItem } from '../../../services/japreceive/types';
-import { PageToolbar } from '@japhub/shared';
+import { PageToolbar, DesignTokens } from '@japhub/shared';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { jappayToolbarIconClass } from '../../jappay/jappayUi';
 import type { PageToolbarFilterOption } from '@japhub/shared';
+
+export interface CollectionRulerRef {
+  showFilters: boolean;
+  toggleFilters: () => void;
+  activeFiltersCount: number;
+}
 
 interface CollectionRulerPanelProps {
   onBack: () => void;
-  /** Quando true, oculta o botão com seta no cabeçalho (voltar só pelo link superior da página). */
   hideHeaderBack?: boolean;
+  embedded?: boolean;
+  parentSearch?: string;
 }
 
 type RegraAtual = 'D-7' | 'D-3' | 'D-0' | 'D+1' | 'D+5' | 'D+10';
@@ -215,7 +224,10 @@ function apiTituloToReguaTitulo(item: JapReceiveTituloListItem): ReguaTitulo {
 }
 
 
-export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: CollectionRulerPanelProps) {
+export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
+  { onBack, hideHeaderBack = false, embedded = false, parentSearch }: CollectionRulerPanelProps,
+  ref: Ref<CollectionRulerRef>,
+) {
   const { config } = useJapReceiveConfig();
   const gotoEnabled = config?.integrations?.goto?.enabled === true;
 
@@ -303,11 +315,14 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
   const [filtroStatus, setFiltroStatus] = useState<string>('todos');
   const [filtroSituacaoTitulo, setFiltroSituacaoTitulo] = useState<string>('todos');
   const [busca, setBusca] = useState('');
+  const [showFiltersPanel, setShowFiltersPanel] = useState(false);
+
+  const effectiveSearch = embedded ? (parentSearch ?? '') : busca;
 
   const titulosFiltrados = titulos.filter((titulo) => {
-    const matchBusca = !busca.trim() ||
-      titulo.cliente.toLowerCase().includes(busca.toLowerCase()) ||
-      (titulo.doc ?? '').includes(busca);
+    const matchBusca = !effectiveSearch.trim() ||
+      titulo.cliente.toLowerCase().includes(effectiveSearch.toLowerCase()) ||
+      (titulo.doc ?? '').includes(effectiveSearch);
     const matchRegra = filtroRegra === 'todos' || titulo.regraAtual === filtroRegra;
     const matchCanal = filtroCanal === 'todos' || titulo.canalEnvio === filtroCanal;
     const matchStatus = filtroStatus === 'todos' || titulo.statusEnvio === filtroStatus;
@@ -663,6 +678,14 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
     setFiltroSituacaoTitulo('todos');
   };
 
+  const reguaActiveFilters = [filtroRegra !== 'todos', filtroCanal !== 'todos', filtroStatus !== 'todos', filtroSituacaoTitulo !== 'todos'].filter(Boolean).length;
+
+  useImperativeHandle(ref, () => ({
+    showFilters: showFiltersPanel,
+    toggleFilters: () => setShowFiltersPanel(p => !p),
+    activeFiltersCount: reguaActiveFilters,
+  }), [showFiltersPanel, reguaActiveFilters]);
+
   const tabFilters: PageToolbarFilterOption[] = [
     { id: 'cobrancas-semanais', label: 'Cobranças Semanais', icon: FileText },
     { id: 'ligacoes-reativas', label: 'Ligações Reativas', icon: Bell, badge: notificacoesReativas > 0 ? notificacoesReativas : undefined },
@@ -671,657 +694,538 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
     { id: 'revisitas', label: 'Revisitas', icon: RotateCcw, badge: revisitas.length > 0 ? revisitas.length : undefined },
   ];
 
-  return (
-    <JappayPageScaffold
-      toolbar={
-        <PageToolbar
-          leadingSlot={
-            !hideHeaderBack ? (
-              <button
-                type="button"
-                onClick={onBack}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-white/80"
-                aria-label="Voltar"
-              >
-                <ArrowLeft className="h-5 w-5 text-japhub-black" />
-              </button>
-            ) : undefined
-          }
-          filters={tabFilters}
-          activeFilter={activeTab}
-          onFilterChange={(id) => setActiveTab(id as TabValue)}
-          searchPlaceholder="Buscar cliente..."
-          searchValue={busca}
-          onSearchChange={setBusca}
-        />
-      }
-      metrics={
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
-          <button type="button" onClick={() => { setTipoResumo('semanais'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}>
-            <div className="flex items-start gap-3 sm:gap-4">
-              <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
-                <FileText className="size-4 sm:size-5 text-white" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Semanais</p>
-                <p className="text-xl sm:text-xl lg:text-xl font-semibold text-japhub-black mt-1">{cobrancasSemanais.length}</p>
-              </div>
-            </div>
-          </button>
-          <button type="button" onClick={() => { setTipoResumo('resgatar'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}>
-            <div className="flex items-start gap-3 sm:gap-4">
-              <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
-                <TrendingUp className="size-4 sm:size-5 text-white" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className={`text-sm sm:text-sm ${palette.muted}`}>Valor a Resgatar</p>
-                <p className="text-xl sm:text-xl font-semibold text-japhub-black mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
-              </div>
-            </div>
-          </button>
-          <button type="button" onClick={() => { setTipoResumo('realizadas'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}>
-            <div className="flex items-start gap-3 sm:gap-4">
-              <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
-                <CheckCircle className="size-4 sm:size-5 text-white" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Realizadas</p>
-                <p className="text-xl sm:text-xl lg:text-xl font-semibold text-success-600 mt-1">{cobrancasRealizadas}</p>
-              </div>
-            </div>
-          </button>
-          <button type="button" onClick={() => { setTipoResumo('pendentes'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}>
-            <div className="flex items-start gap-3 sm:gap-4">
-              <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
-                <AlertCircle className="size-4 sm:size-5 text-white" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Pendentes</p>
-                <p className="text-xl sm:text-xl lg:text-xl font-semibold text-error-600 mt-1">{cobrancasPendentes}</p>
-              </div>
-            </div>
-          </button>
-        </section>
-      }
+  const pillBtn = (id: TabValue, label: string, icon: React.ReactNode, badge?: number) => (
+    <button
+      key={id}
+      type="button"
+      onClick={() => setActiveTab(id)}
+      className={clsx(
+        'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap',
+        activeTab === id
+          ? 'bg-japhub-gray-dark text-white'
+          : 'bg-white text-japhub-gray-medium border border-japhub-gray-light hover:bg-japhub-gray-light',
+      )}
     >
-      {/* Conteúdo: Cobranças Semanais – lista em cards (designer CobrancasList) */}
+      {icon}
+      {label}
+      {badge != null && badge > 0 && (
+        <span className="ml-1 rounded-full bg-error-500 text-white text-xs px-1.5 py-0.5 leading-none">{badge}</span>
+      )}
+    </button>
+  );
+
+  const kpiCards = (
+    <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <button type="button" onClick={() => { setTipoResumo('semanais'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-5`}>
+        <div className="flex items-start gap-3">
+          <div className="rounded-lg bg-japhub-gray-dark p-2">
+            <FileText className="size-4 text-white" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm text-japhub-gray-medium">Cobranças Semanais</p>
+            <p className="text-xl font-semibold text-japhub-black mt-1">{cobrancasSemanais.length}</p>
+          </div>
+        </div>
+      </button>
+      <button type="button" onClick={() => { setTipoResumo('resgatar'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-5`}>
+        <div className="flex items-start gap-3">
+          <div className="rounded-lg bg-japhub-gray-dark p-2">
+            <TrendingUp className="size-4 text-white" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm text-japhub-gray-medium">Valor a Resgatar</p>
+            <p className="text-xl font-semibold text-japhub-black mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
+          </div>
+        </div>
+      </button>
+      <button type="button" onClick={() => { setTipoResumo('realizadas'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-5`}>
+        <div className="flex items-start gap-3">
+          <div className="rounded-lg bg-japhub-gray-dark p-2">
+            <CheckCircle className="size-4 text-white" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm text-japhub-gray-medium">Cobranças Realizadas</p>
+            <p className="text-xl font-semibold text-success-600 mt-1">{cobrancasRealizadas}</p>
+          </div>
+        </div>
+      </button>
+      <button type="button" onClick={() => { setTipoResumo('pendentes'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-5`}>
+        <div className="flex items-start gap-3">
+          <div className="rounded-lg bg-japhub-gray-dark p-2">
+            <AlertCircle className="size-4 text-white" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm text-japhub-gray-medium">Cobranças Pendentes</p>
+            <p className="text-xl font-semibold text-error-600 mt-1">{cobrancasPendentes}</p>
+          </div>
+        </div>
+      </button>
+    </section>
+  );
+
+  const reguaFiltersPanel = (
+    <div className={clsx('rounded-xl border border-japhub-gray-light bg-white p-4 space-y-3', !showFiltersPanel && 'hidden')}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <select value={filtroRegra} onChange={(e) => setFiltroRegra(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
+          <option value="todos">Todas as Réguas</option>
+          {(['D-7', 'D-3', 'D-0', 'D+1', 'D+5', 'D+10'] as const).map((r) => (
+            <option key={r} value={r}>{r}</option>
+          ))}
+        </select>
+        <select value={filtroCanal} onChange={(e) => setFiltroCanal(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
+          <option value="todos">Todos os Canais</option>
+          <option value="Email">Email</option>
+          <option value="WhatsApp">WhatsApp</option>
+        </select>
+        <select value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
+          <option value="todos">Todos os Status</option>
+          <option value="Enviado">Enviado</option>
+          <option value="Pendente">Pendente</option>
+          <option value="Erro">Erro</option>
+        </select>
+        <select value={filtroSituacaoTitulo} onChange={(e) => setFiltroSituacaoTitulo(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
+          <option value="todos">Situação Título</option>
+          <option value="normal">Normal</option>
+          <option value="spc">SPC / Negativado</option>
+        </select>
+      </div>
+      <div className="flex justify-end">
+        <button type="button" onClick={handleClearFilters} className="inline-flex items-center gap-1.5 text-sm text-japhub-gray-medium hover:text-japhub-black">
+          <Filter className="size-3.5" /> Limpar Filtros
+        </button>
+      </div>
+    </div>
+  );
+
+  const tabContent = (
+    <>
       {activeTab === 'cobrancas-semanais' && (
-        <div className={`${palette.card} rounded-lg p-4 sm:p-6`}>
-          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-japhub-gray-light -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
-            <h2 className="text-xl sm:text-xl font-semibold text-japhub-black">Títulos para Cobrança</h2>
-            <p className="text-sm sm:text-sm text-japhub-gray-medium mt-1">
-              {cobrancasSemanais.length > 0
-                ? `${cobrancasSemanais.length} título(s) atribuído(s) a você para cobrança`
-                : 'Lista de clientes atribuídos para cobrança esta semana'}
-            </p>
-          </div>
-          <div className="space-y-3">
-            {erroCobrancasSemanais && (
-              <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
-                {erroCobrancasSemanais}
-              </div>
-            )}
-            {loadingCobrancasSemanais ? (
-              <p className="text-japhub-gray-medium py-12 text-center">Carregando cobranças semanais...</p>
-            ) : cobrancasSemanais.length === 0 ? (
-              <div className="py-12 text-center space-y-2">
-                <p className="text-japhub-gray-medium">Nenhum título atribuído a você esta semana.</p>
-                <p className="text-sm text-japhub-gray-medium">Os títulos são atribuídos automaticamente: todo sábado a <strong>carteira semanal</strong> distribui os vencidos na semana anterior; a <strong>régua de cobrança</strong> atribui por etapa (50 maiores → Joane, Convênio → Kamilla, padrão por etapa → Aprendiz, Rebeca, André). Cada cobrador vê só os títulos atribuídos a ele.</p>
-              </div>
-            ) : (
-            cobrancasSemanais.map((c) => (
-              <div
-                key={c.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => openModalCobranca(c)}
-                onKeyDown={(e) => e.key === 'Enter' && openModalCobranca(c)}
-                className="border border-japhub-gray-light rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-shadow cursor-pointer"
-              >
-                <div className="flex items-start sm:items-center gap-3 flex-1 min-w-0">
-                  <div className="rounded-lg bg-japhub-gray-light p-2.5 flex-shrink-0">
-                    <FileText className="size-5 text-japhub-gray-medium" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="font-semibold text-japhub-black">{c.cliente}</h3>
-                    <span className="inline-flex mt-1 rounded-full bg-japhub-gray-light px-2 py-0.5 text-sm text-japhub-gray-medium">{c.empresa}</span>
-                    <p className="text-sm text-japhub-gray-medium mt-1">
-                      Vencimento: {formatDateBR(c.vencimento)}
-                      <span className="text-error-600 font-medium ml-1">• {c.diasAtraso} dias em atraso</span>
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 flex-shrink-0">
-                  <span className="font-semibold text-japhub-black">{formatCurrency(c.valor)}</span>
-                  <div className="flex gap-2">
-                    <button type="button" className="p-2 rounded-lg border border-japhub-gray-light hover:bg-japhub-gray-light" aria-label="Ligar" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
-                      <Phone className="size-4 text-japhub-gray-medium" />
-                    </button>
-                    <button type="button" className="p-2 rounded-lg border border-japhub-gray-light hover:bg-japhub-gray-light" aria-label="Mensagem" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
-                      <MessageSquare className="size-4 text-japhub-gray-medium" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Conteúdo: Ligações Reativas – lista em cards (designer LigacoesReativasList) */}
-      {activeTab === 'ligacoes-reativas' && (
-        <div className={`${palette.card} rounded-lg p-4 sm:p-6`}>
-          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-japhub-gray-light -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <h2 className="text-xl sm:text-xl font-semibold text-japhub-black">Ligações Reativas</h2>
-              <p className="text-sm sm:text-sm text-japhub-gray-medium mt-1">Clientes que entraram em contato solicitando atendimento</p>
+        <div className="space-y-3">
+          {erroCobrancasSemanais && (
+            <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
+              {erroCobrancasSemanais}
             </div>
-            <Button className="bg-japhub-gray-dark hover:bg-japhub-black text-white flex-shrink-0" onClick={handleAbrirNovaLigacao}>
-              <Bell className="size-4 mr-2" />
-              Registrar Reativa
-            </Button>
-          </div>
-          <div className="space-y-3">
-            {erroLigacoes && (
-              <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
-                {erroLigacoes}
-              </div>
-            )}
-            {loadingLigacoes ? (
-              <p className="text-japhub-gray-medium py-12 text-center">Carregando ligações reativas...</p>
-            ) : ligacoesReativas.length === 0 ? (
-              <p className="text-japhub-gray-medium py-12 text-center">Nenhuma ligação reativa no momento.</p>
-            ) : (
-            ligacoesReativas.map((ligacao) => (
-              <div
-                key={ligacao.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => { setLigacaoSelecionada(ligacao); setModalLigacaoViewOpen(true); }}
-                onKeyDown={(e) => e.key === 'Enter' && (setLigacaoSelecionada(ligacao), setModalLigacaoViewOpen(true))}
-                className="border border-japhub-gray-light rounded-lg p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 transition-shadow cursor-pointer"
-              >
-                <div className="flex items-start gap-3 flex-1 min-w-0">
-                  <div className="rounded-lg bg-japhub-gray-light p-2 flex-shrink-0">
-                    <Phone className="size-4 text-japhub-black" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1">
-                      <h3 className="font-semibold text-japhub-black">{ligacao.cliente}</h3>
-                      {ligacao.doc && <span className="text-sm text-japhub-gray-medium">• {ligacao.doc}</span>}
-                    </div>
-                    <p className="text-sm sm:text-sm text-japhub-gray-medium mt-1">
-                      {new Date(ligacao.dataLigacao).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                      {' • '}{tipoSolicitacaoMap[ligacao.tipoSolicitacao] || ligacao.tipoSolicitacao}
-                    </p>
-                    <p className="text-sm text-japhub-gray-medium mt-2 line-clamp-2">{ligacao.descricao}</p>
-                  </div>
-                </div>
-                <span className={`self-start lg:self-center inline-flex items-center rounded-lg border px-2 py-1 text-sm font-medium ${statusReativaMap[ligacao.status]?.color || 'bg-japhub-gray-light text-japhub-gray-medium'}`}>
-                  {statusReativaMap[ligacao.status]?.label || ligacao.status}
-                </span>
-              </div>
-            ))
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Conteúdo: Régua Automática – interface completa do designer */}
-      {activeTab === 'regua-automatica' && (
-        <div className={`${palette.card} rounded-lg p-4 sm:p-6`}>
-          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-japhub-gray-light -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
-            <h2 className="text-xl sm:text-xl font-semibold text-japhub-black">Régua Automática de Cobrança</h2>
-            <p className="text-sm sm:text-sm text-japhub-gray-medium mt-1">
-              Visualização de títulos em cobrança automática (D-7 até D+10) via Marketing Cloud
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 mb-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-japhub-gray-medium" />
-              <input
-                type="text"
-                placeholder="Buscar cliente..."
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 rounded-lg border border-japhub-gray-light focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-transparent text-sm bg-white"
-              />
+          )}
+          {loadingCobrancasSemanais ? (
+            <p className="text-japhub-gray-medium py-12 text-center">Carregando cobranças semanais...</p>
+          ) : cobrancasSemanais.length === 0 ? (
+            <div className="py-12 text-center space-y-2">
+              <p className="text-japhub-gray-medium">Nenhum título atribuído a você esta semana.</p>
+              <p className="text-sm text-japhub-gray-medium">Os títulos são distribuídos automaticamente pela carteira semanal e régua de cobrança.</p>
             </div>
-            <select
-              value={filtroRegra}
-              onChange={(e) => setFiltroRegra(e.target.value)}
-              className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-transparent text-japhub-black"
-            >
-              <option value="todos">Todas as Réguas</option>
-              {(['D-7', 'D-3', 'D-0', 'D+1', 'D+5', 'D+10'] as const).map((r) => (
-                <option key={r} value={r}>{r}</option>
-              ))}
-            </select>
-            <select
-              value={filtroCanal}
-              onChange={(e) => setFiltroCanal(e.target.value)}
-              className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-transparent text-japhub-black"
-            >
-              <option value="todos">Todos os Canais</option>
-              <option value="Email">Email</option>
-              <option value="WhatsApp">WhatsApp</option>
-            </select>
-            <select
-              value={filtroStatus}
-              onChange={(e) => setFiltroStatus(e.target.value)}
-              className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-transparent text-japhub-black"
-            >
-              <option value="todos">Todos os Status</option>
-              <option value="Enviado">Enviado</option>
-              <option value="Pendente">Pendente</option>
-              <option value="Erro">Erro</option>
-            </select>
-            <select
-              value={filtroSituacaoTitulo}
-              onChange={(e) => setFiltroSituacaoTitulo(e.target.value)}
-              className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-transparent text-japhub-black"
-            >
-              <option value="todos">Situação Título</option>
-              <option value="normal">Normal</option>
-              <option value="spc">SPC / Negativado</option>
-            </select>
-            <Button variant="outline" className="w-full border-japhub-gray-light text-japhub-gray-medium" onClick={handleClearFilters}>
-              <Filter className="size-4 mr-2" />
-              Limpar Filtros
-            </Button>
-          </div>
-
-          <div className="space-y-3">
-            {erroTitulos && (
-              <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
-                {erroTitulos}
-              </div>
-            )}
-            {loadingTitulos ? (
-              <div className="text-center py-12">
-                <p className="text-japhub-gray-medium">Carregando títulos...</p>
-              </div>
-            ) : titulosFiltrados.length === 0 ? (
-              <div className="text-center py-12">
-                <p className="text-japhub-gray-medium">Nenhum título encontrado com os filtros aplicados</p>
-              </div>
-            ) : (
-              titulosFiltrados.map((titulo) => (
-                <div key={titulo.id} className="border border-japhub-gray-light rounded-lg p-4 transition-shadow">
-                  <div className="flex-1 min-w-0 space-y-2">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-semibold text-japhub-black min-w-0 truncate">{titulo.cliente}</h3>
-                      <span className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-sm font-medium ${getRegraColor(titulo.regraAtual)}`}>
-                        {titulo.regraAtual}
-                      </span>
-                      <span className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-sm font-medium ${getStatusColor(titulo.statusEnvio)}`}>
-                        {titulo.statusEnvio}
-                      </span>
-                      {titulo.situacaoTitulo === 'spc' && (
-                        <span className="inline-flex items-center gap-1 rounded-lg border border-error-300 bg-error-50 px-2 py-0.5 text-sm font-medium text-error-800">
-                          <AlertTriangle className="size-3" />
-                          SPC
-                        </span>
-                      )}
-                      {titulo.canalEnvio === 'WhatsApp' ? (
-                        <div className="flex items-center gap-1 text-sm text-success-600">
-                          <MessageCircle className="size-3" />
-                          WhatsApp
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-japhub-gray-light">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-japhub-gray-dark text-white text-left">
+                    <th className="px-4 py-3 font-semibold">Cliente</th>
+                    <th className="px-4 py-3 font-semibold">Empresa</th>
+                    <th className="px-4 py-3 font-semibold">Vencimento</th>
+                    <th className="px-4 py-3 font-semibold text-right">Dias Atraso</th>
+                    <th className="px-4 py-3 font-semibold text-right">Valor</th>
+                    <th className="px-4 py-3 font-semibold text-center">Ações</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-japhub-gray-light">
+                  {cobrancasSemanais.map((c) => (
+                    <tr
+                      key={c.id}
+                      onClick={() => openModalCobranca(c)}
+                      className="hover:bg-japhub-gray-light/40 cursor-pointer transition-colors"
+                    >
+                      <td className="px-4 py-3 font-medium text-japhub-black">{c.cliente}</td>
+                      <td className="px-4 py-3 text-japhub-gray-medium">{c.empresa}</td>
+                      <td className="px-4 py-3 text-japhub-gray-medium">{formatDateBR(c.vencimento)}</td>
+                      <td className="px-4 py-3 text-right text-error-600 font-medium">{c.diasAtraso}</td>
+                      <td className="px-4 py-3 text-right font-semibold text-japhub-black">{formatCurrency(c.valor)}</td>
+                      <td className="px-4 py-3 text-center">
+                        <div className="flex justify-center gap-1">
+                          <button type="button" className="p-1.5 rounded-lg hover:bg-japhub-gray-light" aria-label="Ligar" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
+                            <Phone className="size-4 text-japhub-gray-medium" />
+                          </button>
+                          <button type="button" className="p-1.5 rounded-lg hover:bg-japhub-gray-light" aria-label="Mensagem" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
+                            <MessageSquare className="size-4 text-japhub-gray-medium" />
+                          </button>
                         </div>
-                      ) : (
-                        <div className="flex items-center gap-1 text-sm text-info-600">
-                          <Mail className="size-3" />
-                          Email
-                        </div>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-sm">
-                      <div><span className="text-japhub-gray-medium">CPF/CNPJ: </span><span className="text-japhub-black font-medium">{titulo.doc ?? '—'}</span></div>
-                      <div><span className="text-japhub-gray-medium">Valor: </span><span className="text-japhub-black font-semibold">{formatCurrency(titulo.valor)}</span></div>
-                      <div><span className="text-japhub-gray-medium">Vencimento: </span><span className="text-japhub-black">{formatDateBR(titulo.vencimento)}</span></div>
-                      <div><span className="text-japhub-gray-medium">Último Envio: </span><span className="text-japhub-black">{formatDateTimeBR(titulo.dataUltimoEnvio)}</span></div>
-                    </div>
-                    <div className="text-sm text-japhub-gray-medium">
-                      <span className="font-medium">{titulo.estabelecimento}</span> • {titulo.empresa}
-                    </div>
-                    <div className="flex items-start gap-2 bg-japhub-gray-light p-2 rounded border border-japhub-gray-light">
-                      <Info className="size-4 text-japhub-gray-medium mt-0.5 flex-shrink-0" />
-                      <div className="text-sm">
-                        <p className="font-medium text-japhub-black">{regrasInfo[titulo.regraAtual].nome}</p>
-                        <p className="text-japhub-gray-medium">{regrasInfo[titulo.regraAtual].descricao}</p>
-                        <p className="text-japhub-gray-medium mt-1">
-                          <strong>Critério de Canal:</strong>{' '}
-                          {titulo.valor >= 20000 ? 'Valor ≥ R$ 20.000 → WhatsApp' : 'Valor < R$ 20.000 → Email'}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-          <div className="mt-6 pt-4 border-t border-japhub-gray-light">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
-              <div className="bg-japhub-gray-light rounded-lg p-3">
-                <p className="text-2xl font-bold text-japhub-black">{titulosFiltrados.length}</p>
-                <p className="text-sm text-japhub-gray-medium">Títulos Total</p>
-              </div>
-              <div className="bg-japhub-gray-light rounded-lg p-3">
-                <p className="text-2xl font-bold text-success-600">{titulosFiltrados.filter((t) => t.statusEnvio === 'Enviado').length}</p>
-                <p className="text-sm text-japhub-gray-medium">Enviados</p>
-              </div>
-              <div className="bg-japhub-gray-light rounded-lg p-3">
-                <p className="text-2xl font-bold text-japhub-black">{formatCurrency(titulosFiltrados.reduce((sum, t) => sum + t.valor, 0))}</p>
-                <p className="text-sm text-japhub-gray-medium">Valor Total</p>
-              </div>
-              <div className="bg-japhub-gray-light rounded-lg p-3">
-                <p className="text-2xl font-bold text-info-600">{titulosFiltrados.filter((t) => t.canalEnvio === 'WhatsApp').length}</p>
-                <p className="text-sm text-japhub-gray-medium">Via WhatsApp</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-
-      {/* Conteúdo: Históricos – regras de negócio e interface (HistoricosInterface) */}
-      {activeTab === 'historicos' && (
-        <div className={`${palette.card} rounded-lg p-4 sm:p-6`}>
-          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-japhub-gray-light -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
-            <h2 className="text-xl sm:text-xl font-semibold text-japhub-black">Histórico de Cobranças</h2>
-            <p className="text-sm sm:text-sm text-japhub-gray-medium mt-1">Visualize todos os títulos e histórico de ações de cada cobrador</p>
-          </div>
-
-          <div className="rounded-xl border border-japhub-gray-light bg-white mb-4">
-            <div className="px-4 sm:px-5 py-4 border-b border-japhub-gray-light flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="rounded-lg bg-japhub-black p-2">
-                  <Filter className="size-4 text-white" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-semibold text-japhub-black leading-none">Central de Filtros</h3>
-                  <p className="text-sm text-japhub-gray-medium mt-1">Refine seus resultados em tempo real</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="px-3 py-1 rounded-full border border-japhub-gray-light text-sm text-japhub-gray-medium">
-                  {filtrosAtivosHist} ativos
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setFiltrosHistOpen((v) => !v)}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-japhub-gray-light text-sm text-japhub-gray-dark hover:bg-japhub-gray-light"
-                >
-                  {filtrosHistOpen ? 'Recolher' : 'Expandir'}
-                  {filtrosHistOpen ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
-                </button>
-              </div>
-            </div>
-
-            {filtrosHistOpen && (
-              <div className="p-4 sm:p-5 space-y-4">
-                <div className="flex justify-end">
-                  <Button variant="outline" className="border-japhub-gray-light text-japhub-gray-medium" onClick={handleLimparFiltrosHist}>
-                    <Filter className="size-4 mr-2" />
-                    Limpar filtros
-                  </Button>
-                </div>
-
-                <div>
-                  <p className="text-sm font-semibold text-japhub-gray-medium mb-2">Status e Situação</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <select value={filtroStatusHist} onChange={(e) => setFiltroStatusHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-transparent text-japhub-black">
-                      <option value="todos">Todos os Status</option>
-                      <option value="Em Andamento">Em Andamento</option>
-                      <option value="Pago">Pago</option>
-                      <option value="Negativado">Negativado</option>
-                      <option value="Juridico">Jurídico</option>
-                      <option value="Aguardando">Aguardando</option>
-                    </select>
-                    <select value={filtroSituacaoHist} onChange={(e) => setFiltroSituacaoHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-transparent text-japhub-black">
-                      <option value="todos">Todas as Situações</option>
-                      <option value="normal">Normal</option>
-                      <option value="spc">SPC</option>
-                    </select>
-                    <select value={filtroFonteHist} onChange={(e) => setFiltroFonteHist(e.target.value as 'todos' | 'goto' | 'interno')} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-transparent text-japhub-black">
-                      <option value="todos">Todas as Fontes</option>
-                      <option value="goto">Somente GoTo</option>
-                      <option value="interno">Somente Interno</option>
-                    </select>
-                    <select value={filtroCobradorHist} onChange={(e) => setFiltroCobradorHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-transparent text-japhub-black">
-                      <option value="todos">Todos os Cobradores</option>
-                      {cobradoresHist.map((c) => (
-                        <option key={c.id} value={c.id}>{c.nome}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <p className="text-sm font-semibold text-japhub-gray-medium mb-2">Identificação do Cliente</p>
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-japhub-gray-medium" />
-                      <input
-                        type="text"
-                        placeholder="Buscar cliente ou CPF/CNPJ..."
-                        value={buscaHist}
-                        onChange={(e) => setBuscaHist(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2 rounded-lg border border-japhub-gray-light focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-transparent text-sm bg-white"
-                      />
-                    </div>
-                    <select value={filtroReguaHist} onChange={(e) => setFiltroReguaHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-transparent text-japhub-black">
-                      <option value="todos">Todas as Réguas</option>
-                      <option value="D+15">D+15</option>
-                      <option value="D+20">D+20</option>
-                      <option value="D+27">D+27</option>
-                      <option value="D+33">D+33</option>
-                      <option value="D+48">D+48</option>
-                      <option value="D+60">D+60</option>
-                      <option value="D+90">D+90</option>
-                      <option value="Finalizado">Finalizado</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <p className="text-sm font-semibold text-japhub-gray-medium mb-2">Período e Faixa de Valor</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    <select value={filtroValorHist} onChange={(e) => setFiltroValorHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 focus-visible:border-transparent text-japhub-black">
-                      <option value="todos">Todos os Valores</option>
-                      <option value="acima20k">Acima de R$ 20.000</option>
-                      <option value="abaixo20k">Abaixo de R$ 20.000</option>
-                    </select>
-                    <input type="date" value={dataInicioHist} onChange={(e) => setDataInicioHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 text-japhub-black" />
-                    <input type="date" value={dataFimHist} onChange={(e) => setDataFimHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 text-japhub-black" />
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Lista de históricos em cards */}
-          <div className="space-y-3">
-            {erroHistoricos && (
-              <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800 mb-4">
-                {erroHistoricos}
-              </div>
-            )}
-            {loadingHistoricos ? (
-              <div className="text-center py-12">
-                <p className="text-japhub-gray-medium">Carregando histórico...</p>
-              </div>
-            ) : historicosFiltrados.length === 0 ? (
-              <div className="text-center py-12">
-                <p className="text-japhub-gray-medium">Nenhum histórico encontrado com os filtros aplicados</p>
-              </div>
-            ) : (
-              historicosFiltrados.map((historico) => {
-                const isRawGoTo = isGoToRawHistorico(historico);
-                if (isRawGoTo) {
-                  const contatoGo = historico.peerLabel?.trim() || historico.cliente || '—';
-                  return (
-                    <FilaCompactListRow
-                      key={historico.id}
-                      icon={<Phone className="size-4 sm:size-5 text-black" />}
-                      title={contatoGo}
-                      badge={historico.extensionNumber ? `Ramal ${historico.extensionNumber}` : 'GoTo'}
-                      subtitle={
-                        <>
-                          <span className="font-medium text-black">
-                            {historico.cobrador !== '—' ? historico.cobrador : 'Nome não informado'}
-                          </span>
-                          <span className="mx-1 text-japhub-gray-medium">•</span>
-                          <span>{safeFormatDateTimeBR(historico.dataUltimaAcao)}</span>
-                        </>
-                      }
-                      valorLabel={formatCurrency(historico.valor)}
-                      onActivate={() => handleOpenHistoricoDetalhe(historico)}
-                      rowAriaLabel={`Ligação GoTo, ${contatoGo}`}
-                    />
-                  );
-                }
-                return (
-                  <FilaCompactListRow
-                    key={historico.id}
-                    icon={<FileText className="size-4 sm:size-5 text-black" />}
-                    title={historico.cliente}
-                    badge={historico.empresa || historico.estabelecimento}
-                    subtitle={
-                      <>
-                        <span>Vencimento: {safeFormatDateBR(historico.vencimento)}</span>
-                        <span className="text-error-600"> • {historico.diasAtraso} dias em atraso</span>
-                      </>
-                    }
-                    valorLabel={formatCurrency(historico.valor)}
-                    onActivate={() => handleOpenHistoricoDetalhe(historico)}
-                    rowAriaLabel={`Histórico ${historico.cliente}`}
-                  />
-                );
-              })
-            )}
-          </div>
-
-          {/* Resumo */}
-          <div className="mt-6 pt-4 border-t border-japhub-gray-light">
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4 text-center">
-              <div className="bg-japhub-gray-light rounded-lg p-3">
-                <p className="text-2xl font-bold text-japhub-black">{historicosFiltrados.length}</p>
-                <p className="text-sm text-japhub-gray-medium">Total</p>
-              </div>
-              <div className="bg-japhub-gray-light rounded-lg p-3">
-                <p className="text-2xl font-bold text-info-600">{historicosFiltrados.filter((h) => ['ABERTO', 'PARCIAL'].includes(String(h.statusCobranca))).length}</p>
-                <p className="text-sm text-japhub-gray-medium">Em Andamento</p>
-              </div>
-              <div className="bg-japhub-gray-light rounded-lg p-3">
-                <p className="text-2xl font-bold text-success-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'PAGO').length}</p>
-                <p className="text-sm text-japhub-gray-medium">Pagos</p>
-              </div>
-              <div className="bg-japhub-gray-light rounded-lg p-3">
-                <p className="text-2xl font-bold text-error-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'CANCELADO').length}</p>
-                <p className="text-sm text-japhub-gray-medium">Negativados</p>
-              </div>
-              <div className="bg-japhub-gray-light rounded-lg p-3">
-                <p className="text-2xl font-bold text-japhub-gray-medium">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'RENEGOCIADO').length}</p>
-                <p className="text-sm text-japhub-gray-medium">Jurídico</p>
-              </div>
-              <div className="bg-japhub-gray-light rounded-lg p-3">
-                <p className="text-2xl font-bold text-japhub-black">{formatCurrency(historicosFiltrados.reduce((sum, h) => sum + h.valor, 0))}</p>
-                <p className="text-sm text-japhub-gray-medium">Valor Total</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Conteúdo: Revisitas */}
-      {activeTab === 'revisitas' && (
-        <div className={`${palette.card} rounded-lg p-4 sm:p-6`}>
-          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-japhub-gray-light -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
-            <h2 className="text-xl sm:text-xl font-semibold text-japhub-black">Revisitas</h2>
-            <p className="text-sm sm:text-sm text-japhub-gray-medium mt-1">Títulos que saíram da carteira semanal e aguardam retomada de contato</p>
-          </div>
-          <div className="space-y-3">
-            {erroRevisitas && (
-              <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
-                {erroRevisitas}
-              </div>
-            )}
-            {loadingRevisitas ? (
-              <p className="text-japhub-gray-medium py-12 text-center">Carregando revisitas...</p>
-            ) : revisitas.length === 0 ? (
-              <p className="text-japhub-gray-medium py-12 text-center">Nenhum título em revisita no momento.</p>
-            ) : (
-              revisitas.map((r) => (
-                <div
-                  key={r.id}
-                  className="border border-japhub-gray-light rounded-lg p-3 sm:p-4 transition-shadow"
-                >
-                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 lg:gap-4">
-                    <div className="flex items-start sm:items-center gap-3 sm:gap-4 flex-1 min-w-0">
-                      <div className={`rounded-lg bg-japhub-gray-light p-2 sm:p-3 flex-shrink-0`}>
-                        <RotateCcw className="size-4 sm:size-5 text-japhub-black" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mb-1">
-                          <h3 className="font-semibold text-sm sm:text-base text-japhub-black truncate">{r.cliente}</h3>
-                          {r.doc && <span className="text-sm text-japhub-gray-medium">• {r.doc}</span>}
-                          <span className="text-sm border border-japhub-gray-light rounded px-2 py-0.5 w-fit truncate">{r.empresa}</span>
-                        </div>
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-sm sm:text-sm text-japhub-gray-medium">
-                          <span>Venc.: {new Date(r.vencimento).toLocaleDateString('pt-BR')}</span>
-                          <span className="text-warning-600">• {r.diasAtraso} dias em atraso</span>
-                          {r.estabelecimento && <span>• {r.estabelecimento}</span>}
-                          {r.dataMovido && <span>• Movido: {new Date(r.dataMovido).toLocaleDateString('pt-BR')}</span>}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between lg:justify-end gap-3 flex-shrink-0">
-                      <p className="text-base sm:text-xl font-semibold text-japhub-black">
-                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(r.valor)}
-                      </p>
-                      {r.statusCobranca && (
-                        <span className="inline-flex items-center rounded-lg border border-japhub-gray-light px-2 py-0.5 text-sm text-japhub-gray-medium">
-                          {r.statusCobranca}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-          {revisitas.length > 0 && (
-            <div className="mt-6 pt-4 border-t border-japhub-gray-light">
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-center">
-                <div className="bg-japhub-gray-light rounded-lg p-3">
-                  <p className="text-2xl font-bold text-japhub-black">{revisitas.length}</p>
-                  <p className="text-sm text-japhub-gray-medium">Total em Revisita</p>
-                </div>
-                <div className="bg-japhub-gray-light rounded-lg p-3">
-                  <p className="text-2xl font-bold text-warning-600">
-                    {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
-                      revisitas.reduce((s, r) => s + r.valor, 0)
-                    )}
-                  </p>
-                  <p className="text-sm text-japhub-gray-medium">Valor Total</p>
-                </div>
-                <div className="bg-japhub-gray-light rounded-lg p-3">
-                  <p className="text-2xl font-bold text-error-600">
-                    {Math.round(revisitas.reduce((s, r) => s + r.diasAtraso, 0) / revisitas.length)}
-                  </p>
-                  <p className="text-sm text-japhub-gray-medium">Média de Dias Atraso</p>
-                </div>
-              </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
       )}
 
-      {/* Modal: Detalhes da Ligação Reativa (LigacaoReativaViewModal) */}
+      {activeTab === 'ligacoes-reativas' && (
+        <div className="space-y-3">
+          {erroLigacoes && (
+            <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
+              {erroLigacoes}
+            </div>
+          )}
+          {loadingLigacoes ? (
+            <p className="text-japhub-gray-medium py-12 text-center">Carregando ligações reativas...</p>
+          ) : ligacoesReativas.length === 0 ? (
+            <p className="text-japhub-gray-medium py-12 text-center">Nenhuma ligação reativa no momento.</p>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-japhub-gray-light">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-japhub-gray-dark text-white text-left">
+                    <th className="px-4 py-3 font-semibold">Cliente</th>
+                    <th className="px-4 py-3 font-semibold">Data</th>
+                    <th className="px-4 py-3 font-semibold">Tipo</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-japhub-gray-light">
+                  {ligacoesReativas.map((ligacao) => (
+                    <tr
+                      key={ligacao.id}
+                      onClick={() => { setLigacaoSelecionada(ligacao); setModalLigacaoViewOpen(true); }}
+                      className="hover:bg-japhub-gray-light/40 cursor-pointer transition-colors"
+                    >
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-japhub-black">{ligacao.cliente}</p>
+                        {ligacao.doc && <p className="text-xs text-japhub-gray-medium">{ligacao.doc}</p>}
+                      </td>
+                      <td className="px-4 py-3 text-japhub-gray-medium whitespace-nowrap">
+                        {new Date(ligacao.dataLigacao).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                      </td>
+                      <td className="px-4 py-3 text-japhub-gray-medium">{tipoSolicitacaoMap[ligacao.tipoSolicitacao] || ligacao.tipoSolicitacao}</td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-xs font-medium ${statusReativaMap[ligacao.status]?.color || 'bg-japhub-gray-light text-japhub-gray-medium'}`}>
+                          {statusReativaMap[ligacao.status]?.label || ligacao.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'regua-automatica' && (
+        <div className="space-y-3">
+          {reguaFiltersPanel}
+          {erroTitulos && (
+            <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
+              {erroTitulos}
+            </div>
+          )}
+          {loadingTitulos ? (
+            <div className="text-center py-12">
+              <p className="text-japhub-gray-medium">Carregando títulos...</p>
+            </div>
+          ) : titulosFiltrados.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-japhub-gray-medium">Nenhum título encontrado com os filtros aplicados</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-japhub-gray-light">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-japhub-gray-dark text-white text-left">
+                    <th className="px-4 py-3 font-semibold">Cliente</th>
+                    <th className="px-4 py-3 font-semibold">Régua</th>
+                    <th className="px-4 py-3 font-semibold">Canal</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
+                    <th className="px-4 py-3 font-semibold">Vencimento</th>
+                    <th className="px-4 py-3 font-semibold text-right">Valor</th>
+                    <th className="px-4 py-3 font-semibold">Situação</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-japhub-gray-light">
+                  {titulosFiltrados.map((titulo) => (
+                    <tr key={titulo.id} className="hover:bg-japhub-gray-light/40 transition-colors">
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-japhub-black truncate max-w-[200px]">{titulo.cliente}</p>
+                        <p className="text-xs text-japhub-gray-medium">{titulo.doc ?? '—'}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-xs font-medium ${getRegraColor(titulo.regraAtual)}`}>
+                          {titulo.regraAtual}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={clsx('inline-flex items-center gap-1 text-xs font-medium', titulo.canalEnvio === 'WhatsApp' ? 'text-success-600' : 'text-info-600')}>
+                          {titulo.canalEnvio === 'WhatsApp' ? <MessageCircle className="size-3" /> : <Mail className="size-3" />}
+                          {titulo.canalEnvio}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-xs font-medium ${getStatusColor(titulo.statusEnvio)}`}>
+                          {titulo.statusEnvio}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-japhub-gray-medium whitespace-nowrap">{formatDateBR(titulo.vencimento)}</td>
+                      <td className="px-4 py-3 text-right font-semibold text-japhub-black">{formatCurrency(titulo.valor)}</td>
+                      <td className="px-4 py-3">
+                        {titulo.situacaoTitulo === 'spc' ? (
+                          <span className="inline-flex items-center gap-1 rounded-lg border border-error-300 bg-error-50 px-2 py-0.5 text-xs font-medium text-error-800">
+                            <AlertTriangle className="size-3" /> SPC
+                          </span>
+                        ) : (
+                          <span className="text-xs text-japhub-gray-medium">Normal</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
+              <p className="text-lg font-bold text-japhub-black">{titulosFiltrados.length}</p>
+              <p className="text-xs text-japhub-gray-medium">Total</p>
+            </div>
+            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
+              <p className="text-lg font-bold text-success-600">{titulosFiltrados.filter((t) => t.statusEnvio === 'Enviado').length}</p>
+              <p className="text-xs text-japhub-gray-medium">Enviados</p>
+            </div>
+            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
+              <p className="text-lg font-bold text-japhub-black">{formatCurrency(titulosFiltrados.reduce((sum, t) => sum + t.valor, 0))}</p>
+              <p className="text-xs text-japhub-gray-medium">Valor Total</p>
+            </div>
+            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
+              <p className="text-lg font-bold text-info-600">{titulosFiltrados.filter((t) => t.canalEnvio === 'WhatsApp').length}</p>
+              <p className="text-xs text-japhub-gray-medium">Via WhatsApp</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'historicos' && (
+        <div className="space-y-3">
+          <div className={clsx('rounded-xl border border-japhub-gray-light bg-white p-4 space-y-3', !filtrosHistOpen && 'hidden')}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <select value={filtroStatusHist} onChange={(e) => setFiltroStatusHist(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
+                <option value="todos">Todos os Status</option>
+                <option value="Em Andamento">Em Andamento</option>
+                <option value="Pago">Pago</option>
+                <option value="Negativado">Negativado</option>
+                <option value="Juridico">Jurídico</option>
+                <option value="Aguardando">Aguardando</option>
+              </select>
+              <select value={filtroSituacaoHist} onChange={(e) => setFiltroSituacaoHist(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
+                <option value="todos">Todas as Situações</option>
+                <option value="normal">Normal</option>
+                <option value="spc">SPC</option>
+              </select>
+              <select value={filtroFonteHist} onChange={(e) => setFiltroFonteHist(e.target.value as 'todos' | 'goto' | 'interno')} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
+                <option value="todos">Todas as Fontes</option>
+                <option value="goto">Somente GoTo</option>
+                <option value="interno">Somente Interno</option>
+              </select>
+              <select value={filtroCobradorHist} onChange={(e) => setFiltroCobradorHist(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
+                <option value="todos">Todos os Cobradores</option>
+                {cobradoresHist.map((c) => (
+                  <option key={c.id} value={c.id}>{c.nome}</option>
+                ))}
+              </select>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-japhub-gray-medium" />
+                <input
+                  type="text"
+                  placeholder="Buscar cliente ou CPF/CNPJ..."
+                  value={buscaHist}
+                  onChange={(e) => setBuscaHist(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 rounded-lg border border-japhub-gray-light text-sm bg-white"
+                />
+              </div>
+              <select value={filtroReguaHist} onChange={(e) => setFiltroReguaHist(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
+                <option value="todos">Todas as Réguas</option>
+                <option value="D+15">D+15</option>
+                <option value="D+20">D+20</option>
+                <option value="D+27">D+27</option>
+                <option value="D+33">D+33</option>
+                <option value="D+48">D+48</option>
+                <option value="D+60">D+60</option>
+                <option value="D+90">D+90</option>
+                <option value="Finalizado">Finalizado</option>
+              </select>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <select value={filtroValorHist} onChange={(e) => setFiltroValorHist(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black">
+                <option value="todos">Todos os Valores</option>
+                <option value="acima20k">Acima de R$ 20.000</option>
+                <option value="abaixo20k">Abaixo de R$ 20.000</option>
+              </select>
+              <input type="date" value={dataInicioHist} onChange={(e) => setDataInicioHist(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black" />
+              <input type="date" value={dataFimHist} onChange={(e) => setDataFimHist(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm text-japhub-black" />
+            </div>
+            <div className="flex justify-end">
+              <button type="button" onClick={handleLimparFiltrosHist} className="inline-flex items-center gap-1.5 text-sm text-japhub-gray-medium hover:text-japhub-black">
+                <Filter className="size-3.5" /> Limpar filtros
+              </button>
+            </div>
+          </div>
+          {erroHistoricos && (
+            <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
+              {erroHistoricos}
+            </div>
+          )}
+          {loadingHistoricos ? (
+            <div className="text-center py-12">
+              <p className="text-japhub-gray-medium">Carregando histórico...</p>
+            </div>
+          ) : historicosFiltrados.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-japhub-gray-medium">Nenhum histórico encontrado com os filtros aplicados</p>
+            </div>
+          ) : (
+            historicosFiltrados.map((historico) => {
+              const isRawGoTo = isGoToRawHistorico(historico);
+              if (isRawGoTo) {
+                const contatoGo = historico.peerLabel?.trim() || historico.cliente || '—';
+                return (
+                  <FilaCompactListRow
+                    key={historico.id}
+                    icon={<Phone className="size-4 sm:size-5 text-black" />}
+                    title={contatoGo}
+                    badge={historico.extensionNumber ? `Ramal ${historico.extensionNumber}` : 'GoTo'}
+                    subtitle={
+                      <>
+                        <span className="font-medium text-black">
+                          {historico.cobrador !== '—' ? historico.cobrador : 'Nome não informado'}
+                        </span>
+                        <span className="mx-1 text-japhub-gray-medium">•</span>
+                        <span>{safeFormatDateTimeBR(historico.dataUltimaAcao)}</span>
+                      </>
+                    }
+                    valorLabel={formatCurrency(historico.valor)}
+                    onActivate={() => handleOpenHistoricoDetalhe(historico)}
+                    rowAriaLabel={`Ligação GoTo, ${contatoGo}`}
+                  />
+                );
+              }
+              return (
+                <FilaCompactListRow
+                  key={historico.id}
+                  icon={<FileText className="size-4 sm:size-5 text-black" />}
+                  title={historico.cliente}
+                  badge={historico.empresa || historico.estabelecimento}
+                  subtitle={
+                    <>
+                      <span>Vencimento: {safeFormatDateBR(historico.vencimento)}</span>
+                      <span className="text-error-600"> • {historico.diasAtraso} dias em atraso</span>
+                    </>
+                  }
+                  valorLabel={formatCurrency(historico.valor)}
+                  onActivate={() => handleOpenHistoricoDetalhe(historico)}
+                  rowAriaLabel={`Histórico ${historico.cliente}`}
+                />
+              );
+            })
+          )}
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 text-center">
+            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
+              <p className="text-lg font-bold text-japhub-black">{historicosFiltrados.length}</p>
+              <p className="text-xs text-japhub-gray-medium">Total</p>
+            </div>
+            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
+              <p className="text-lg font-bold text-info-600">{historicosFiltrados.filter((h) => ['ABERTO', 'PARCIAL'].includes(String(h.statusCobranca))).length}</p>
+              <p className="text-xs text-japhub-gray-medium">Em Andamento</p>
+            </div>
+            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
+              <p className="text-lg font-bold text-success-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'PAGO').length}</p>
+              <p className="text-xs text-japhub-gray-medium">Pagos</p>
+            </div>
+            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
+              <p className="text-lg font-bold text-error-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'CANCELADO').length}</p>
+              <p className="text-xs text-japhub-gray-medium">Negativados</p>
+            </div>
+            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
+              <p className="text-lg font-bold text-japhub-gray-medium">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'RENEGOCIADO').length}</p>
+              <p className="text-xs text-japhub-gray-medium">Jurídico</p>
+            </div>
+            <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
+              <p className="text-lg font-bold text-japhub-black">{formatCurrency(historicosFiltrados.reduce((sum, h) => sum + h.valor, 0))}</p>
+              <p className="text-xs text-japhub-gray-medium">Valor Total</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'revisitas' && (
+        <div className="space-y-3">
+          {erroRevisitas && (
+            <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
+              {erroRevisitas}
+            </div>
+          )}
+          {loadingRevisitas ? (
+            <p className="text-japhub-gray-medium py-12 text-center">Carregando revisitas...</p>
+          ) : revisitas.length === 0 ? (
+            <p className="text-japhub-gray-medium py-12 text-center">Nenhum título em revisita no momento.</p>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-japhub-gray-light">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-japhub-gray-dark text-white text-left">
+                    <th className="px-4 py-3 font-semibold">Cliente</th>
+                    <th className="px-4 py-3 font-semibold">Empresa</th>
+                    <th className="px-4 py-3 font-semibold">Vencimento</th>
+                    <th className="px-4 py-3 font-semibold text-right">Dias Atraso</th>
+                    <th className="px-4 py-3 font-semibold text-right">Valor</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-japhub-gray-light">
+                  {revisitas.map((r) => (
+                    <tr key={r.id} className="hover:bg-japhub-gray-light/40 transition-colors">
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-japhub-black">{r.cliente}</p>
+                        {r.doc && <p className="text-xs text-japhub-gray-medium">{r.doc}</p>}
+                      </td>
+                      <td className="px-4 py-3 text-japhub-gray-medium">{r.empresa}</td>
+                      <td className="px-4 py-3 text-japhub-gray-medium">{new Date(r.vencimento).toLocaleDateString('pt-BR')}</td>
+                      <td className="px-4 py-3 text-right text-warning-600 font-medium">{r.diasAtraso}</td>
+                      <td className="px-4 py-3 text-right font-semibold text-japhub-black">{formatCurrency(r.valor)}</td>
+                      <td className="px-4 py-3">
+                        {r.statusCobranca && (
+                          <span className="inline-flex items-center rounded-lg border border-japhub-gray-light px-2 py-0.5 text-xs text-japhub-gray-medium">
+                            {r.statusCobranca}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {revisitas.length > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-center">
+              <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
+                <p className="text-lg font-bold text-japhub-black">{revisitas.length}</p>
+                <p className="text-xs text-japhub-gray-medium">Total em Revisita</p>
+              </div>
+              <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
+                <p className="text-lg font-bold text-warning-600">{formatCurrency(revisitas.reduce((s, r) => s + r.valor, 0))}</p>
+                <p className="text-xs text-japhub-gray-medium">Valor Total</p>
+              </div>
+              <div className="bg-white border border-japhub-gray-light rounded-lg p-3">
+                <p className="text-lg font-bold text-error-600">
+                  {Math.round(revisitas.reduce((s, r) => s + r.diasAtraso, 0) / revisitas.length)}
+                </p>
+                <p className="text-xs text-japhub-gray-medium">Média Dias Atraso</p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+
+  const modals = (
+    <>
       <OverlayModal
         isOpen={modalLigacaoViewOpen && !!ligacaoSelecionada}
         onClose={() => { setModalLigacaoViewOpen(false); setLigacaoSelecionada(null); }}
@@ -2034,7 +1938,54 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
           </div>
         )}
       </OverlayModal>
+    </>
+  );
 
+  if (embedded) {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap gap-2">
+          {pillBtn('cobrancas-semanais', 'Cobranças Semanais', <FileText className="size-3.5" />)}
+          {pillBtn('ligacoes-reativas', 'Ligações Reativas', <Bell className="size-3.5" />, notificacoesReativas)}
+          {pillBtn('regua-automatica', 'Régua Automática', <Clock className="size-3.5" />)}
+          {pillBtn('historicos', 'Históricos', <History className="size-3.5" />)}
+          {pillBtn('revisitas', 'Revisitas', <RotateCcw className="size-3.5" />, revisitas.length)}
+        </div>
+        {kpiCards}
+        {tabContent}
+        {modals}
+      </div>
+    );
+  }
+
+  return (
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          leadingSlot={
+            !hideHeaderBack ? (
+              <button
+                type="button"
+                onClick={onBack}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-white/80"
+                aria-label="Voltar"
+              >
+                <ArrowLeft className="h-5 w-5 text-japhub-black" />
+              </button>
+            ) : undefined
+          }
+          filters={tabFilters}
+          activeFilter={activeTab}
+          onFilterChange={(id) => setActiveTab(id as TabValue)}
+          searchPlaceholder="Buscar cliente..."
+          searchValue={busca}
+          onSearchChange={setBusca}
+        />
+      }
+      metrics={kpiCards}
+    >
+      {tabContent}
+      {modals}
     </JappayPageScaffold>
   );
-}
+});

@@ -38,7 +38,7 @@ import { CollaboratorsPanel } from './CollaboratorsPanel';
 import { RelatorioPanel, type RelatorioRef } from './RelatorioPanel';
 import { type CollaboratorsRef } from './CollaboratorsPanel';
 import { NoticeBoard, type NoticeBoardRef } from './NoticeBoard';
-import { CollectionRulerPanel } from './CollectionRulerPanel';
+import { CollectionRulerPanel, type CollectionRulerRef } from './CollectionRulerPanel';
 import { SoluteCobCloudPanel } from './SoluteCobCloudPanel';
 import { LoadingView } from '../../../components/ui/LoadingView';
 
@@ -340,6 +340,7 @@ export function AdminCollectionPanel() {
   const relatorioRef = useRef<RelatorioRef>(null);
   const collabRef = useRef<CollaboratorsRef>(null);
   const noticeBoardRef = useRef<NoticeBoardRef>(null);
+  const reguaRef = useRef<CollectionRulerRef>(null);
   const [/* relTick */, setRelTick] = useState(0);
   const [listSortKey, setListSortKey] = useState<'name' | 'collected' | 'meta' | 'pct' | 'ligacoes' | null>(null);
   const [listSortDir, setListSortDir] = useState<'asc' | 'desc'>('asc');
@@ -497,6 +498,16 @@ export function AdminCollectionPanel() {
       <button type="button" onClick={() => rRef?.handleExport()} className={pillBtn} title="Exportar CSV">
         <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
         <span className="hidden sm:inline">Exportar</span>
+      </button>
+    </div>
+  ) : activeTab === 'admin-regua' ? (
+    <div className="flex items-center gap-1.5">
+      <button type="button" onClick={() => reguaRef.current?.toggleFilters()} className={pillBtn}>
+        <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+        <span className="hidden sm:inline">Filtros</span>
+        {(reguaRef.current?.activeFiltersCount ?? 0) > 0 && (
+          <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-japhub-gray-dark text-white text-[10px] font-bold px-1">{reguaRef.current!.activeFiltersCount}</span>
+        )}
       </button>
     </div>
   ) : undefined;
@@ -805,7 +816,7 @@ export function AdminCollectionPanel() {
       )}
 
       {activeTab === 'admin-regua' && (
-        <CollectionRulerPanel onBack={() => handleTabChange('cobradores')} hideHeaderBack />
+        <CollectionRulerPanel ref={reguaRef} onBack={() => handleTabChange('cobradores')} hideHeaderBack embedded parentSearch={search} />
       )}
 
       {activeTab === 'solute-cobcloud' && (
