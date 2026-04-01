@@ -1,7 +1,7 @@
 import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
-import { requireJapStationAccess } from './japstationAuth';
+import { requireJapStationAccess, isJapStationElevatedRole } from './japstationAuth';
 import {
   validateStatusTransition,
   JapStationRulesError,
@@ -23,7 +23,15 @@ const activeTimers = new Map<string, { taskId: string; startedAt: Date }>();
 router.get('/', async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.id;
-    const isAdmin = req.user!.role === 'admin';
+    let isElevated = isJapStationElevatedRole(req.user!.role);
+    if (!isElevated) {
+      const access = await prisma.appAccess.findUnique({
+        where: { userId_appName: { userId, appName: 'japstation' } },
+        select: { japRole: true },
+      });
+      const jr = (access?.japRole ?? '').toUpperCase();
+      isElevated = jr === 'HEAD' || jr === 'DIRETORA';
+    }
 
     const { status, prioridade, search, responsavel, projetoId: projetoIdFilter } = req.query as Record<string, string | undefined>;
 
@@ -53,7 +61,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       return res.json({ success: true, data: tasks });
     }
 
-    const projectIds = isAdmin
+    const projectIds = isElevated
       ? (await prisma.japProject.findMany({ select: { id: true } })).map(p => p.id)
       : (await prisma.japProjectMember.findMany({ where: { userId }, select: { projetoId: true } })).map(m => m.projetoId);
 

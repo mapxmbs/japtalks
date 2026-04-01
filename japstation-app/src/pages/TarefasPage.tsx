@@ -15,10 +15,10 @@ import { LoadingView } from '@/components/ui/LoadingView';
 
 const TABS = [
   { id: 'minhas', label: 'Minhas tarefas', icon: CheckSquare },
-  { id: 'criadas', label: 'Criadas por mim', icon: UserPlus },
+  { id: 'todas', label: 'Todas abertas', icon: ListTodo },
   { id: 'vencidas', label: 'Prazos vencidos', icon: AlertTriangle },
-  { id: 'delegadas-para', label: 'Delegadas para mim', icon: Send },
-  { id: 'delegadas-por', label: 'Delegadas por mim', icon: ListTodo },
+  { id: 'sem-responsavel', label: 'Sem responsável', icon: UserPlus },
+  { id: 'atribuidas', label: 'Atribuídas a outros', icon: Send },
   { id: 'concluidas', label: 'Concluídas', icon: CheckCircle },
 ] as const;
 
@@ -135,10 +135,10 @@ export const TarefasPage = () => {
   const hoje = new Date().toISOString().slice(0, 10);
   
   const minhas = useMemo(() => tasks.filter((t) => t.responsavelId === userId && t.status !== 'CONCLUIDA'), [tasks, userId]);
-  const criadas = useMemo(() => tasks.filter((t) => t.responsavelId === userId), [tasks, userId]);
+  const todasAbertas = useMemo(() => tasks.filter((t) => !['CONCLUIDA', 'CANCELADA'].includes(t.status)), [tasks]);
   const vencidas = useMemo(() => tasks.filter((t) => t.prazo && t.prazo.slice(0, 10) < hoje && !['CONCLUIDA', 'CANCELADA'].includes(t.status)), [tasks, hoje]);
-  const delegadasPara = useMemo(() => tasks.filter((t) => t.responsavelId === userId && t.status !== 'CONCLUIDA'), [tasks, userId]);
-  const delegadasPor = useMemo(() => tasks.filter((t) => t.responsavelId !== userId && t.responsavelId !== null), [tasks, userId]);
+  const semResponsavel = useMemo(() => tasks.filter((t) => !t.responsavelId && !['CONCLUIDA', 'CANCELADA'].includes(t.status)), [tasks]);
+  const atribuidas = useMemo(() => tasks.filter((t) => t.responsavelId !== null && t.responsavelId !== userId && !['CONCLUIDA', 'CANCELADA'].includes(t.status)), [tasks, userId]);
   const concluidas = useMemo(() => tasks.filter((t) => t.status === 'CONCLUIDA'), [tasks]);
 
   const setTabAndUrl = (id: TabId) => {
@@ -161,10 +161,10 @@ export const TarefasPage = () => {
     
     switch (tab) {
       case 'minhas': return 'Minhas tarefas';
-      case 'criadas': return 'Criadas por mim';
+      case 'todas': return 'Todas abertas';
       case 'vencidas': return 'Prazos vencidos';
-      case 'delegadas-para': return 'Delegadas para mim';
-      case 'delegadas-por': return 'Delegadas por mim';
+      case 'sem-responsavel': return 'Sem responsável';
+      case 'atribuidas': return 'Atribuídas a outros';
       case 'concluidas': return 'Tarefas concluídas';
       default: return 'Tarefas';
     }
@@ -189,10 +189,10 @@ export const TarefasPage = () => {
     // Caso contrário, usar as abas normais
     switch (tab) {
       case 'minhas': return minhas;
-      case 'criadas': return criadas;
+      case 'todas': return todasAbertas;
       case 'vencidas': return vencidas;
-      case 'delegadas-para': return delegadasPara;
-      case 'delegadas-por': return delegadasPor;
+      case 'sem-responsavel': return semResponsavel;
+      case 'atribuidas': return atribuidas;
       case 'concluidas': return concluidas;
       default: return [];
     }
