@@ -512,17 +512,17 @@ export function AdminCollectionPanel() {
   ) : activeTab === 'admin-regua' ? (
     <div className="flex items-center gap-1.5">
       {([
-        { id: 'cobrancas-semanais' as ReguaSubTab, label: 'Semanais', Icon: FileText },
-        { id: 'ligacoes-reativas' as ReguaSubTab, label: 'Reativas', Icon: Bell },
-        { id: 'regua-automatica' as ReguaSubTab, label: 'Régua', Icon: Clock },
-        { id: 'historicos' as ReguaSubTab, label: 'Históricos', Icon: History },
-        { id: 'revisitas' as ReguaSubTab, label: 'Revisitas', Icon: RotateCcw },
-      ] as const).map(({ id, label, Icon }) => {
+        { id: 'cobrancas-semanais' as ReguaSubTab, label: 'Semanais', Icon: null as unknown as typeof FileText, iconOnly: false },
+        { id: 'ligacoes-reativas' as ReguaSubTab, label: 'Reativas', Icon: Bell, iconOnly: true },
+        { id: 'regua-automatica' as ReguaSubTab, label: 'Régua', Icon: Clock, iconOnly: true },
+        { id: 'historicos' as ReguaSubTab, label: 'Históricos', Icon: History, iconOnly: true },
+        { id: 'revisitas' as ReguaSubTab, label: 'Revisitas', Icon: RotateCcw, iconOnly: true },
+      ] as const).map(({ id, label, Icon, iconOnly }) => {
         const badge = reguaRef.current?.subTabBadges?.[id];
         return (
-          <button key={id} type="button" onClick={() => { setReguaSubTab(id); reguaRef.current?.setActiveSubTab(id); }} className={clsx(pillBtn, reguaSubTab === id && '!bg-japhub-gray-dark !text-white !border-japhub-gray-dark')}>
-            <Icon className={jappayToolbarIconClass} strokeWidth={2} />
-            <span className="hidden sm:inline">{label}</span>
+          <button key={id} type="button" onClick={() => { setReguaSubTab(id); reguaRef.current?.setActiveSubTab(id); }} className={clsx(pillBtn, reguaSubTab === id && '!bg-japhub-gray-dark !text-white !border-japhub-gray-dark', iconOnly && '!px-2.5')} title={label}>
+            {Icon && <Icon className={jappayToolbarIconClass} strokeWidth={2} />}
+            {!iconOnly && <span>{label}</span>}
             {badge != null && badge > 0 && (
               <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-error-500 text-white text-[10px] font-bold px-1">{badge}</span>
             )}

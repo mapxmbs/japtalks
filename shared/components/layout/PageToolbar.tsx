@@ -104,7 +104,7 @@ export function PageToolbar({
   const hasTrailCluster = Boolean(rightActions) || showSearch;
 
   return (
-    <div className="flex w-full min-w-0 items-center gap-2 pb-1">
+    <div className="flex w-full min-w-0 items-start gap-2 pb-1">
       <div
         className={clsx(
           'flex min-h-10 min-w-0 flex-1 flex-wrap items-center',
@@ -192,7 +192,7 @@ export function PageToolbar({
       {hasTrailCluster && (
         <div
           className={clsx(
-            'flex shrink-0 items-center',
+            'flex shrink-0 items-center min-h-10',
             DesignTokens.spacing.gapSmall,
             hasLeftCluster && 'border-l border-zinc-200/90 pl-2 sm:pl-3'
           )}

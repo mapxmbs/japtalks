@@ -195,7 +195,43 @@ interface HistoricoTitulo {
   extensionNumber?: string;
 }
 
-const EMPTY_LIGACOES_REATIVAS: LigacaoReativa[] = [];
+const MOCK_REGUA_TITULOS: ReguaTitulo[] = [
+  { id: 'rt1', cliente: 'Bemol Comércio LTDA', doc: '04.149.079/0001-34', valor: 32000, vencimento: '2026-04-07', empresa: 'MSM Distribuidora', estabelecimento: 'Matriz', regraAtual: 'D-7', canalEnvio: 'WhatsApp', statusEnvio: 'Enviado', dataUltimoEnvio: '2026-03-31T08:00:00', situacaoTitulo: 'normal' },
+  { id: 'rt2', cliente: 'Casas Bahia S/A', doc: '59.291.534/0001-67', valor: 18500, vencimento: '2026-04-03', empresa: 'JAPURA Comércio', estabelecimento: 'Filial 02', regraAtual: 'D-3', canalEnvio: 'Email', statusEnvio: 'Pendente', dataUltimoEnvio: '2026-03-28T10:30:00', situacaoTitulo: 'normal' },
+  { id: 'rt3', cliente: 'Magazine Luiza S/A', doc: '47.960.950/0001-21', valor: 56700, vencimento: '2026-03-31', empresa: 'MSM Distribuidora', estabelecimento: 'CD Manaus', regraAtual: 'D-0', canalEnvio: 'WhatsApp', statusEnvio: 'Enviado', dataUltimoEnvio: '2026-03-31T07:00:00', situacaoTitulo: 'normal' },
+  { id: 'rt4', cliente: 'Riachuelo S/A', doc: '44.074.534/0001-55', valor: 41200, vencimento: '2026-03-30', empresa: 'JAPURA Comércio', estabelecimento: 'Loja 05', regraAtual: 'D+1', canalEnvio: 'Email', statusEnvio: 'Erro', dataUltimoEnvio: '2026-03-31T09:15:00', situacaoTitulo: 'spc' },
+  { id: 'rt5', cliente: 'Lojas Americanas S/A', doc: '33.014.556/0001-96', valor: 89000, vencimento: '2026-03-26', empresa: 'MSM Distribuidora', estabelecimento: 'Matriz', regraAtual: 'D+5', canalEnvio: 'WhatsApp', statusEnvio: 'Enviado', dataUltimoEnvio: '2026-03-30T14:00:00', situacaoTitulo: 'normal' },
+  { id: 'rt6', cliente: 'Carrefour Comércio LTDA', doc: '75.315.333/0001-09', valor: 125000, vencimento: '2026-03-21', empresa: 'JAPURA Comércio', estabelecimento: 'Hipermercado', regraAtual: 'D+10', canalEnvio: 'WhatsApp', statusEnvio: 'Enviado', dataUltimoEnvio: '2026-03-31T06:00:00', situacaoTitulo: 'spc' },
+];
+
+const MOCK_COBRANCAS_SEMANAIS: CobrancaSemanal[] = [
+  { id: 'cs1', cliente: 'Bemol Comércio LTDA', empresa: 'MSM Distribuidora', valor: 45200, vencimento: '2026-03-20', diasAtraso: 11, telefone: '(92) 99123-4567', doc: '04.149.079/0001-34', situacaoTitulo: 'normal' },
+  { id: 'cs2', cliente: 'Magazine Luiza S/A', empresa: 'JAPURA Comércio', valor: 28750, vencimento: '2026-03-15', diasAtraso: 16, telefone: '(11) 98765-4321', doc: '47.960.950/0001-21', situacaoTitulo: 'normal' },
+  { id: 'cs3', cliente: 'Carrefour Comércio LTDA', empresa: 'MSM Distribuidora', valor: 112000, vencimento: '2026-03-10', diasAtraso: 21, telefone: '(11) 3004-2020', doc: '75.315.333/0001-09', situacaoTitulo: 'spc' },
+  { id: 'cs4', cliente: 'Lojas Americanas S/A', empresa: 'JAPURA Comércio', valor: 67300, vencimento: '2026-02-28', diasAtraso: 31, telefone: '(21) 2206-6100', doc: '33.014.556/0001-96', situacaoTitulo: 'normal' },
+  { id: 'cs5', cliente: 'Riachuelo S/A', empresa: 'MSM Distribuidora', valor: 19800, vencimento: '2026-03-25', diasAtraso: 6, telefone: '(84) 3204-5100', doc: '44.074.534/0001-55', situacaoTitulo: 'normal' },
+];
+
+const MOCK_LIGACOES_REATIVAS: LigacaoReativa[] = [
+  { id: 'lr1', cliente: 'Transportadora XYZ LTDA', doc: '12.345.678/0001-90', telefoneOrigem: '(92) 3233-4455', email: 'fin@xyz.com.br', dataLigacao: '2026-03-31T09:15:00', tipoSolicitacao: 'boleto', status: 'pendente', descricao: 'Cliente solicita segunda via do boleto vencido em 20/03.' },
+  { id: 'lr2', cliente: 'Auto Peças Brasil ME', doc: '34.567.890/0001-12', telefoneOrigem: '(11) 94567-8901', dataLigacao: '2026-03-31T10:30:00', tipoSolicitacao: 'negociacao', status: 'fila-espera', descricao: 'Deseja renegociar dívida de R$ 45.000 em 3x.' },
+  { id: 'lr3', cliente: 'Frota Rápida LTDA', doc: '56.789.012/0001-34', telefoneOrigem: '(21) 3456-7890', email: 'pagamentos@frotarapida.com', dataLigacao: '2026-03-30T14:00:00', tipoSolicitacao: 'comprovante', status: 'atendido', descricao: 'Enviou comprovante de pagamento parcial.' },
+  { id: 'lr4', cliente: 'Logistics Express S/A', doc: '78.901.234/0001-56', dataLigacao: '2026-03-30T16:45:00', tipoSolicitacao: 'spc-serasa', status: 'resolvido', descricao: 'Solicitou retirada do SPC após quitação.' },
+];
+
+const MOCK_HISTORICOS: HistoricoTitulo[] = [
+  { id: 'h1', cliente: 'Bemol Comércio LTDA', doc: '04.149.079/0001-34', valor: 45200, vencimento: '2026-02-15', diasAtraso: 44, empresa: 'MSM Distribuidora', estabelecimento: 'Matriz', situacaoTitulo: 'normal', statusCobranca: 'Em Andamento', cobrador: 'João Silva', cobradorId: '1', ultimaAcao: 'Ligação', dataUltimaAcao: '2026-03-28T10:00:00', reguaAtual: 'D+33', tentativasContato: 5, canalUltimoContato: 'Telefone' },
+  { id: 'h2', cliente: 'Magazine Luiza S/A', doc: '47.960.950/0001-21', valor: 28750, vencimento: '2026-01-20', diasAtraso: 70, empresa: 'JAPURA Comércio', estabelecimento: 'Loja 01', situacaoTitulo: 'spc', statusCobranca: 'Negativado', cobrador: 'Maria Santos', cobradorId: '2', ultimaAcao: 'Negativação SPC', dataUltimaAcao: '2026-03-25T14:30:00', reguaAtual: 'D+60', tentativasContato: 8, canalUltimoContato: 'E-mail' },
+  { id: 'h3', cliente: 'Casas Bahia S/A', doc: '59.291.534/0001-67', valor: 15600, vencimento: '2026-03-01', diasAtraso: 0, empresa: 'MSM Distribuidora', estabelecimento: 'Filial 03', situacaoTitulo: 'normal', statusCobranca: 'Pago', cobrador: 'Carlos Mendes', cobradorId: '3', ultimaAcao: 'Pagamento confirmado', dataUltimaAcao: '2026-03-29T09:00:00', reguaAtual: 'Finalizado', tentativasContato: 3, canalUltimoContato: 'WhatsApp' },
+  { id: 'h4', cliente: 'Riachuelo S/A', doc: '44.074.534/0001-55', valor: 92400, vencimento: '2026-01-10', diasAtraso: 80, empresa: 'JAPURA Comércio', estabelecimento: 'Matriz', situacaoTitulo: 'normal', statusCobranca: 'Juridico', cobrador: 'João Silva', cobradorId: '1', ultimaAcao: 'Encaminhado ao jurídico', dataUltimaAcao: '2026-03-20T11:00:00', reguaAtual: 'D+90', tentativasContato: 12, canalUltimoContato: 'Telefone' },
+  { id: 'h5', cliente: 'Ambev S/A', doc: '07.526.557/0001-00', valor: 34500, vencimento: '2026-03-05', diasAtraso: 26, empresa: 'MSM Distribuidora', estabelecimento: 'CD Central', situacaoTitulo: 'normal', statusCobranca: 'Aguardando', cobrador: 'Ana Paula', cobradorId: '4', ultimaAcao: 'Promessa de pagamento', dataUltimaAcao: '2026-03-30T16:00:00', reguaAtual: 'D+27', tentativasContato: 4, canalUltimoContato: 'WhatsApp' },
+];
+
+const MOCK_REVISITAS: RevisitaItem[] = [
+  { id: 'rv1', cliente: 'Transportadora XYZ LTDA', empresa: 'MSM Distribuidora', valor: 67800, vencimento: '2026-02-10', diasAtraso: 49, statusCobranca: 'Em Andamento', doc: '12.345.678/0001-90' },
+  { id: 'rv2', cliente: 'Auto Peças Brasil ME', empresa: 'JAPURA Comércio', valor: 23400, vencimento: '2026-02-20', diasAtraso: 39, statusCobranca: 'Aguardando', doc: '34.567.890/0001-12' },
+  { id: 'rv3', cliente: 'Frota Rápida LTDA', empresa: 'MSM Distribuidora', valor: 41200, vencimento: '2026-03-01', diasAtraso: 30, statusCobranca: 'Em Andamento', doc: '56.789.012/0001-34' },
+];
 
 function formatCurrency(value: number) {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 }).format(value);
@@ -258,11 +294,12 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
       .getTitulos({ page: 1, pageSize: 500 })
       .then(({ items }) => {
         if (cancelled) return;
-        setTitulos(items.map(apiTituloToReguaTitulo));
+        const mapped = items.map(apiTituloToReguaTitulo);
+        setTitulos(mapped.length > 0 ? mapped : MOCK_REGUA_TITULOS);
       })
       .catch((err) => {
         if (!cancelled) {
-          setTitulos([]);
+          setTitulos(MOCK_REGUA_TITULOS);
           setErroTitulos(err?.response?.data?.message || err?.message || 'Erro ao carregar títulos.');
         }
       })
@@ -281,10 +318,10 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
     japreceiveApi
       .getCobrancasSemanais()
       .then((list) => {
-        setCobrancasSemanais(list.map((c) => ({ ...c, situacaoTitulo: 'normal' as const })));
+        setCobrancasSemanais(list.length > 0 ? list.map((c) => ({ ...c, situacaoTitulo: 'normal' as const })) : MOCK_COBRANCAS_SEMANAIS);
       })
       .catch((err) => {
-        setCobrancasSemanais([]);
+        setCobrancasSemanais(MOCK_COBRANCAS_SEMANAIS);
         setErroCobrancasSemanais(err?.response?.data?.message || err?.message || 'Erro ao carregar cobranças semanais.');
       })
       .finally(() => setLoadingCobrancasSemanais(false));
@@ -338,7 +375,7 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
     return matchBusca && matchRegra && matchCanal && matchStatus && matchSituacaoTitulo;
   });
 
-  const [ligacoesReativas, setLigacoesReativas] = useState<LigacaoReativa[]>(EMPTY_LIGACOES_REATIVAS);
+  const [ligacoesReativas, setLigacoesReativas] = useState<LigacaoReativa[]>(MOCK_LIGACOES_REATIVAS);
   const [ligacaoSelecionada, setLigacaoSelecionada] = useState<LigacaoReativa | null>(null);
   const [modalLigacaoViewOpen, setModalLigacaoViewOpen] = useState(false);
   const [modalNovaLigacaoOpen, setModalNovaLigacaoOpen] = useState(false);
@@ -431,7 +468,7 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
   };
 
   // Revisitas
-  const [revisitas, setRevisitas] = useState<RevisitaItem[]>([]);
+  const [revisitas, setRevisitas] = useState<RevisitaItem[]>(MOCK_REVISITAS);
   const [loadingRevisitas, setLoadingRevisitas] = useState(false);
   const [erroRevisitas, setErroRevisitas] = useState<string | null>(null);
 
@@ -441,9 +478,9 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
       setLoadingRevisitas(true);
       japreceiveApi
         .getRevisitas()
-        .then((list) => setRevisitas(Array.isArray(list) ? list : []))
+        .then((list) => setRevisitas(Array.isArray(list) && list.length > 0 ? list : MOCK_REVISITAS))
         .catch((err) => {
-          setRevisitas([]);
+          setRevisitas(MOCK_REVISITAS);
           setErroRevisitas(err?.response?.data?.message || err?.message || 'Erro ao carregar revisitas.');
         })
         .finally(() => setLoadingRevisitas(false));
@@ -451,7 +488,7 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
   }, [activeTab]);
 
   // Históricos – filtros e regras de negócio (HistoricosInterface)
-  const [historicos, setHistoricos] = useState<HistoricoTitulo[]>([]);
+  const [historicos, setHistoricos] = useState<HistoricoTitulo[]>(MOCK_HISTORICOS);
   const [loadingHistoricos, setLoadingHistoricos] = useState(false);
   const [historicoDetalheOpen, setHistoricoDetalheOpen] = useState(false);
   const [loadingHistoricoDetalhe, setLoadingHistoricoDetalhe] = useState(false);
@@ -464,9 +501,9 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
     setLoadingHistoricos(true);
     japreceiveApi
       .getHistoricos(cobradorId && cobradorId !== 'todos' ? { cobradorId } : undefined)
-      .then((list) => setHistoricos(Array.isArray(list) ? (list as HistoricoTitulo[]) : []))
+      .then((list) => setHistoricos(Array.isArray(list) && (list as HistoricoTitulo[]).length > 0 ? (list as HistoricoTitulo[]) : MOCK_HISTORICOS))
       .catch((err) => {
-        setHistoricos([]);
+        setHistoricos(MOCK_HISTORICOS);
         setErroHistoricos(err?.response?.data?.message || err?.message || 'Erro ao carregar histórico.');
       })
       .finally(() => setLoadingHistoricos(false));
@@ -492,9 +529,9 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
       setLoadingHistoricos(true);
       japreceiveApi
         .getHistoricos(params)
-        .then((list) => setHistoricos(Array.isArray(list) ? (list as HistoricoTitulo[]) : []))
+        .then((list) => setHistoricos(Array.isArray(list) && (list as HistoricoTitulo[]).length > 0 ? (list as HistoricoTitulo[]) : MOCK_HISTORICOS))
         .catch((err) => {
-          setHistoricos([]);
+          setHistoricos(MOCK_HISTORICOS);
           setErroHistoricos(err?.response?.data?.message || err?.message || 'Erro ao carregar histórico.');
         })
         .finally(() => setLoadingHistoricos(false));
