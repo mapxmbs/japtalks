@@ -198,7 +198,7 @@ export const RelatoriosPage = () => {
   const [execSortBy, setExecSortBy] = useState<ExecSortKey>('nome');
   const [execSortDir, setExecSortDir] = useState<'asc' | 'desc'>('asc');
 
-  type TeamSortKey = 'name' | 'concluidas' | 'noPrazo' | 'comAtraso' | 'pontualidade' | 'horasEst' | 'horasReais';
+  type TeamSortKey = 'name' | 'concluidas' | 'noPrazo' | 'comAtraso' | 'pontualidade';
   const [teamSortBy, setTeamSortBy] = useState<TeamSortKey>('concluidas');
   const [teamSortDir, setTeamSortDir] = useState<'asc' | 'desc'>('desc');
 
@@ -248,8 +248,6 @@ export const RelatoriosPage = () => {
         case 'noPrazo': return dir * (a.noPrazo - b.noPrazo);
         case 'comAtraso': return dir * (a.comAtraso - b.comAtraso);
         case 'pontualidade': return dir * (a.pontualidade - b.pontualidade);
-        case 'horasEst': return dir * (a.horasEst - b.horasEst);
-        case 'horasReais': return dir * (a.horasReais - b.horasReais);
         default: return 0;
       }
     });
@@ -518,8 +516,6 @@ export const RelatoriosPage = () => {
                         { key: 'noPrazo' as TeamSortKey, label: 'No prazo', align: 'text-right' },
                         { key: 'comAtraso' as TeamSortKey, label: 'Com atraso', align: 'text-right' },
                         { key: 'pontualidade' as TeamSortKey, label: '% pontualidade', align: 'text-right' },
-                        { key: 'horasEst' as TeamSortKey, label: 'Horas est.', align: 'text-right' },
-                        { key: 'horasReais' as TeamSortKey, label: 'Horas reais', align: 'text-right' },
                       ]).map((col) => (
                         <th
                           key={col.key}
@@ -548,13 +544,11 @@ export const RelatoriosPage = () => {
                         <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{r.noPrazo}</td>
                         <td className={clsx('py-3 px-4 text-right font-medium', r.comAtraso > 0 ? 'text-red-500' : DesignTokens.text.secondary)}>{r.comAtraso}</td>
                         <td className={clsx('py-3 px-4 text-right font-medium', r.pontualidade < 70 && r.concluidas > 0 ? 'text-red-500' : r.pontualidade >= 90 ? 'text-emerald-600' : DesignTokens.text.secondary)}>{r.pontualidade}%</td>
-                        <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{r.horasEst}</td>
-                        <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{r.horasReais}</td>
                       </tr>
                     ))}
                     {sortedTeam.length === 0 && (
                       <tr>
-                        <td colSpan={7} className={clsx('py-6 text-center', DesignTokens.text.tertiary)}>Nenhum dado no período</td>
+                        <td colSpan={5} className={clsx('py-6 text-center', DesignTokens.text.tertiary)}>Nenhum dado no período</td>
                       </tr>
                     )}
                   </tbody>

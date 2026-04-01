@@ -220,32 +220,32 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
         responsavel: { select: { id: true, name: true } },
       },
     });
-    const byUser = new Map<string, { name: string; concluidas: number; noPrazo: number; comAtraso: number; horasEst: number; horasReais: number }>();
+    const toDateOnly = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+    const byUser = new Map<string, { name: string; concluidas: number; noPrazo: number; comAtraso: number }>();
     for (const t of tasks) {
       const uid = t.responsavelId ?? 'unassigned';
       const name = t.responsavel?.name ?? 'Sem responsável';
       if (!byUser.has(uid)) {
-        byUser.set(uid, { name, concluidas: 0, noPrazo: 0, comAtraso: 0, horasEst: 0, horasReais: 0 });
+        byUser.set(uid, { name, concluidas: 0, noPrazo: 0, comAtraso: 0 });
       }
       const rec = byUser.get(uid)!;
-      rec.horasEst += t.estimativaHoras ?? 0;
-      rec.horasReais += t.horasRealizadas ?? 0;
       if (t.status === 'CONCLUIDA') {
         rec.concluidas++;
-        const prazo = t.prazo?.getTime() ?? 0;
-        const atualizado = t.atualizadoEm.getTime();
-        if (prazo && atualizado <= prazo) rec.noPrazo++;
-        else if (prazo && atualizado > prazo) rec.comAtraso++;
+        if (t.prazo) {
+          const prazoDate = toDateOnly(t.prazo);
+          const concDate = toDateOnly(t.atualizadoEm);
+          if (concDate <= prazoDate) rec.noPrazo++;
+          else rec.comAtraso++;
+        }
       }
     }
     const data = Array.from(byUser.entries()).map(([uid, v]) => {
-      const totalEntregues = v.concluidas;
-      const pontualidade = totalEntregues > 0 ? Math.round((v.noPrazo / totalEntregues) * 100) : 100;
+      const comPrazo = v.noPrazo + v.comAtraso;
+      const pontualidade = comPrazo > 0 ? Math.round((v.noPrazo / comPrazo) * 100) : 100;
       return {
         userId: uid,
         ...v,
-        horasEst: Math.round(v.horasEst * 10) / 10,
-        horasReais: Math.round((v.horasReais || 0) * 10) / 10,
         pontualidade,
       };
     });
