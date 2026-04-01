@@ -330,7 +330,7 @@ export const TimePage = () => {
                 <div className="space-y-4 mb-8">
                   {workload.map((w) => {
                     const total = w.totalTarefas || 1;
-                    const s = w.tasksByStatus;
+                    const s = w.tasksByStatus ?? { NAO_INICIADA: 0, EM_ANDAMENTO: 0, EM_REVISAO: 0, BLOQUEADA: 0, CONCLUIDA: 0 };
                     return (
                       <div key={w.userId} className="flex items-center gap-4">
                         <div className={clsx('w-8 h-8 rounded-full', DesignTokens.bg.tertiary, 'flex items-center justify-center text-sm font-medium', DesignTokens.text.secondary, 'flex-shrink-0')}>
@@ -376,7 +376,7 @@ export const TimePage = () => {
                     </thead>
                     <tbody>
                       {workload.map((w) => {
-                        const s = w.tasksByStatus;
+                        const s = w.tasksByStatus ?? { NAO_INICIADA: 0, EM_ANDAMENTO: 0, EM_REVISAO: 0, BLOQUEADA: 0, CONCLUIDA: 0 };
                         const active = w.totalTarefas - s.CONCLUIDA;
                         return (
                           <tr key={w.userId} className="border-0 hover:bg-zinc-50/80">
