@@ -33,6 +33,8 @@ export interface DashboardActivityItem {
   refId: string;
   projetoId: string | null;
   criadoEm: string;
+  valorAnterior?: Record<string, unknown> | null;
+  valorNovo?: Record<string, unknown> | null;
   autor?: { id: string; name: string | null; email: string | null };
 }
 

@@ -7,6 +7,7 @@ import { logger } from '../../utils/logger';
 import { isJapStationTableMissingError, warnJapStationSchemaMissing } from '../../utils/japstationDb';
 import { japStationNotesRoutes } from './notes.routes';
 import { japStationFilesRoutes } from './files.routes';
+import { logActivity } from '../../services/japstation/activityLog.service';
 
 const router = Router();
 
@@ -157,6 +158,14 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     await prisma.japProjectMember.create({
       data: { projetoId: project.id, userId: project.pmId, role: 'GERENTE' },
     });
+    logActivity({
+      autorId: userId,
+      tipoAcao: 'criou',
+      refTipo: 'project',
+      refId: project.id,
+      projetoId: project.id,
+      valorNovo: { nome: project.nome, codigoInterno: project.codigoInterno, status: project.status },
+    });
     return res.status(201).json({ success: true, data: project });
   } catch (e: any) {
     logger.error('JapStation create project', { error: e?.message });
@@ -243,6 +252,15 @@ router.post('/:id/milestones', async (req: AuthRequest, res: Response) => {
         dataFim: body['dataFim'] ? new Date(body['dataFim']) : null,
       },
     });
+    const userId = req.user!.id;
+    logActivity({
+      autorId: userId,
+      tipoAcao: 'criou',
+      refTipo: 'milestone',
+      refId: milestone.id,
+      projetoId,
+      valorNovo: { nome: milestone.nome, dataFim: milestone.dataFim },
+    });
     return res.status(201).json({ success: true, data: milestone });
   } catch (e: any) {
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao criar marco' });
@@ -273,6 +291,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
         }
       }
     }
+    const previous = await prisma.japProject.findUnique({ where: { id }, select: { nome: true, status: true, saude: true, prioridade: true } });
     const project = await prisma.japProject.update({
       where: { id },
       data,
@@ -280,6 +299,16 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
         pm: { select: { id: true, name: true, email: true } },
         projetoMacro: { select: { id: true, nome: true, codigoInterno: true } },
       },
+    });
+    const userId = req.user!.id;
+    logActivity({
+      autorId: userId,
+      tipoAcao: 'atualizou',
+      refTipo: 'project',
+      refId: id,
+      projetoId: id,
+      valorAnterior: previous ? { nome: previous.nome, status: previous.status, saude: previous.saude } : null,
+      valorNovo: { ...data },
     });
     return res.json({ success: true, data: project });
   } catch (e: any) {
@@ -296,7 +325,17 @@ router.delete('/:id', requireJapStationElevated, async (req: AuthRequest, res: R
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    const project = await prisma.japProject.findUnique({ where: { id }, select: { nome: true, codigoInterno: true } });
     await prisma.japProject.delete({ where: { id } });
+    const userId = req.user!.id;
+    logActivity({
+      autorId: userId,
+      tipoAcao: 'removeu',
+      refTipo: 'project',
+      refId: id,
+      projetoId: id,
+      valorAnterior: project ? { nome: project.nome, codigoInterno: project.codigoInterno } : null,
+    });
     return res.json({ success: true, message: 'Projeto excluído' });
   } catch (e: any) {
     if (e?.code === 'P2025') {
@@ -312,9 +351,20 @@ router.post('/:id/archive', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    const previous = await prisma.japProject.findUnique({ where: { id }, select: { status: true, nome: true } });
     await prisma.japProject.update({
       where: { id },
       data: { status: 'CANCELADO' },
+    });
+    const userId = req.user!.id;
+    logActivity({
+      autorId: userId,
+      tipoAcao: 'arquivou',
+      refTipo: 'project',
+      refId: id,
+      projetoId: id,
+      valorAnterior: previous ? { status: previous.status } : null,
+      valorNovo: { status: 'CANCELADO' },
     });
     return res.json({ success: true, message: 'Projeto arquivado' });
   } catch (e: any) {
@@ -406,6 +456,14 @@ router.post('/:id/members', async (req: AuthRequest, res: Response) => {
         user: { select: { id: true, name: true, email: true } },
       },
     });
+    logActivity({
+      autorId: req.user!.id,
+      tipoAcao: 'adicionou membro',
+      refTipo: 'member',
+      refId: userId,
+      projetoId: id,
+      valorNovo: { userName: member.user.name, role: member.role },
+    });
     return res.status(201).json({ success: true, data: member });
   } catch (e: any) {
     if (e?.code === 'P2002') {
@@ -435,6 +493,14 @@ router.patch('/:id/members/:userId', async (req: AuthRequest, res: Response) => 
         user: { select: { id: true, name: true, email: true } },
       },
     });
+    logActivity({
+      autorId: req.user!.id,
+      tipoAcao: 'atualizou membro',
+      refTipo: 'member',
+      refId: userId,
+      projetoId: id,
+      valorNovo: { userName: member.user.name, ...data },
+    });
     return res.json({ success: true, data: member });
   } catch (e: any) {
     if (e?.code === 'P2025') {
@@ -463,10 +529,22 @@ router.delete('/:id/members/:userId', async (req: AuthRequest, res: Response) =>
         message: `O membro possui ${openTasks} tarefa(s) em aberto. Reatribua ou conclua antes de remover.`,
       });
     }
+    const memberInfo = await prisma.japProjectMember.findUnique({
+      where: { projetoId_userId: { projetoId: id, userId } },
+      include: { user: { select: { name: true } } },
+    });
     await prisma.japProjectMember.delete({
       where: {
         projetoId_userId: { projetoId: id, userId },
       },
+    });
+    logActivity({
+      autorId: req.user!.id,
+      tipoAcao: 'removeu membro',
+      refTipo: 'member',
+      refId: userId,
+      projetoId: id,
+      valorAnterior: { userName: memberInfo?.user?.name },
     });
     return res.json({ success: true, message: 'Membro removido' });
   } catch (e: any) {

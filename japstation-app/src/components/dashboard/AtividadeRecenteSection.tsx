@@ -6,10 +6,25 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Skeleton } from '@/components/ui/Skeleton';
 import type { DashboardActivityItem } from '@/services/inicio.service';
 
+function refTypeLabel(refTipo: string): string {
+  switch (refTipo) {
+    case 'task': return 'tarefa';
+    case 'milestone': return 'marco';
+    case 'project': return 'projeto';
+    case 'member': return 'membro';
+    case 'comment': return 'comentário';
+    default: return 'item';
+  }
+}
+
 function actionDescription(item: DashboardActivityItem): string {
-  const tipo = item.tipoAcao ?? 'alteração';
-  const ref = item.refTipo === 'task' ? 'tarefa' : item.refTipo === 'milestone' ? 'marco' : item.refTipo === 'project' ? 'projeto' : 'item';
-  return `${tipo} em ${ref}`;
+  const acao = item.tipoAcao ?? 'alteração';
+  const ref = refTypeLabel(item.refTipo);
+  const nome = (item.valorNovo as Record<string, unknown>)?.titulo
+    ?? (item.valorNovo as Record<string, unknown>)?.nome
+    ?? (item.valorNovo as Record<string, unknown>)?.userName;
+  if (nome) return `${acao} ${ref} "${nome}"`;
+  return `${acao} em ${ref}`;
 }
 
 function getGroupLabel(dateStr: string): string {

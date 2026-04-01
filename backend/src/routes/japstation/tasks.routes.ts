@@ -9,6 +9,7 @@ import {
 import type { JapTaskStatus, JapPrioridade } from '@prisma/client';
 import { logger } from '../../utils/logger';
 import { isJapStationTableMissingError, warnJapStationSchemaMissing } from '../../utils/japstationDb';
+import { logActivity } from '../../services/japstation/activityLog.service';
 
 const router = Router();
 
@@ -128,6 +129,15 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         milestone: { select: { id: true, nome: true, ordem: true } },
       },
     });
+    const userId = req.user!.id;
+    logActivity({
+      autorId: userId,
+      tipoAcao: 'criou',
+      refTipo: 'task',
+      refId: task.id,
+      projetoId,
+      valorNovo: { titulo: task.titulo, status: task.status, prioridade: task.prioridade },
+    });
     return res.status(201).json({ success: true, data: task });
   } catch (e: any) {
     logger.error('JapStation create task', { error: e?.message });
@@ -188,6 +198,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
         }
       }
     }
+    const previous = await prisma.japTask.findUnique({ where: { id }, select: { titulo: true, status: true, prioridade: true, responsavelId: true, projetoId: true } });
     const task = await prisma.japTask.update({
       where: { id },
       data,
@@ -195,6 +206,16 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
         responsavel: { select: { id: true, name: true } },
         milestone: { select: { id: true, nome: true } },
       },
+    });
+    const userId = req.user!.id;
+    logActivity({
+      autorId: userId,
+      tipoAcao: 'atualizou',
+      refTipo: 'task',
+      refId: id,
+      projetoId: previous?.projetoId ?? task.projetoId,
+      valorAnterior: previous ? { titulo: previous.titulo, status: previous.status, prioridade: previous.prioridade } : null,
+      valorNovo: { ...data },
     });
     return res.json({ success: true, data: task });
   } catch (e: any) {
@@ -215,6 +236,7 @@ router.patch('/:id/status', async (req: AuthRequest, res: Response) => {
     if (!status) {
       return res.status(400).json({ success: false, message: 'status é obrigatório' });
     }
+    const previousTask = await prisma.japTask.findUnique({ where: { id }, select: { status: true, titulo: true, projetoId: true } });
     await validateStatusTransition(id, status, userId);
     const task = await prisma.japTask.update({
       where: { id },
@@ -223,6 +245,15 @@ router.patch('/:id/status', async (req: AuthRequest, res: Response) => {
         responsavel: { select: { id: true, name: true } },
         projeto: { select: { id: true } },
       },
+    });
+    logActivity({
+      autorId: userId,
+      tipoAcao: 'mudou status',
+      refTipo: 'task',
+      refId: id,
+      projetoId: previousTask?.projetoId ?? task.projeto?.id,
+      valorAnterior: previousTask ? { status: previousTask.status } : null,
+      valorNovo: { status, titulo: previousTask?.titulo },
     });
     if (status === 'CONCLUIDA') {
       const dependents = await prisma.japTaskDependency.findMany({
@@ -286,6 +317,13 @@ router.post('/:id/comments', async (req: AuthRequest, res: Response) => {
       include: {
         autor: { select: { id: true, name: true } },
       },
+    });
+    logActivity({
+      autorId,
+      tipoAcao: 'comentou',
+      refTipo: 'task',
+      refId: id,
+      projetoId: task.projetoId,
     });
     return res.status(201).json({ success: true, data: comment });
   } catch (e: any) {
@@ -444,6 +482,15 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
     const task = await prisma.japTask.findUnique({ where: { id } });
     if (!task) return res.status(404).json({ success: false, message: 'Tarefa não encontrada' });
     await prisma.japTask.delete({ where: { id } });
+    const userId = req.user!.id;
+    logActivity({
+      autorId: userId,
+      tipoAcao: 'removeu',
+      refTipo: 'task',
+      refId: id,
+      projetoId: task.projetoId,
+      valorAnterior: { titulo: task.titulo, status: task.status },
+    });
     return res.json({ success: true, message: 'Tarefa removida' });
   } catch (e: any) {
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao excluir tarefa' });

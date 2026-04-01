@@ -5,9 +5,25 @@ import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { DashboardActivityItem } from '@/services/inicio.service';
 
+function refTypeLabel(refTipo: string): string {
+  switch (refTipo) {
+    case 'task': return 'tarefa';
+    case 'milestone': return 'marco';
+    case 'project': return 'projeto';
+    case 'member': return 'membro';
+    case 'comment': return 'comentário';
+    default: return 'item';
+  }
+}
+
 function refLabel(item: DashboardActivityItem): string {
-  const ref = item.refTipo === 'task' ? 'tarefa' : item.refTipo === 'milestone' ? 'marco' : item.refTipo === 'project' ? 'projeto' : 'item';
-  return `${item.tipoAcao ?? 'Alteração'} em ${ref}`;
+  const acao = item.tipoAcao ?? 'Alteração';
+  const ref = refTypeLabel(item.refTipo);
+  const nome = (item.valorNovo as Record<string, unknown>)?.titulo
+    ?? (item.valorNovo as Record<string, unknown>)?.nome
+    ?? (item.valorNovo as Record<string, unknown>)?.userName;
+  if (nome) return `${acao} ${ref} "${nome}"`;
+  return `${acao} em ${ref}`;
 }
 
 interface LogPreviewSectionProps {
@@ -35,7 +51,6 @@ export function LogPreviewSection({ entries }: LogPreviewSectionProps) {
             <li key={entry.id} className="rounded-3xl bg-white/95 backdrop-blur-sm border border-zinc-200/80 p-3 shadow-dashboard-card">
               <p className="text-sm font-medium text-zinc-900">{entry.autor?.name ?? 'Usuário'}</p>
               <p className="text-sm text-zinc-600 mt-0.5">{refLabel(entry)}</p>
-              <p className="text-xs text-zinc-500 mt-1">{entry.refTipo} · {entry.refId.slice(0, 8)}</p>
               <time className="text-xs text-zinc-400 mt-1 block" title={new Date(entry.criadoEm).toLocaleString('pt-BR')}>
                 {formatDistanceToNow(new Date(entry.criadoEm), { addSuffix: true, locale: ptBR })}
               </time>
