@@ -113,7 +113,8 @@ router.get('/user/:userId/apps', authenticateToken, async (req: Request, res: Re
         submission: true,
         japfinance: true,
         vehicle: true,
-        japstation: true
+        japstation: true,
+        japdaily: true,
       };
       setCachedApps(userIdString, access);
       logger.info('✅ [BACKEND] Usuário admin detectado, concedendo acesso total');
@@ -135,7 +136,8 @@ router.get('/user/:userId/apps', authenticateToken, async (req: Request, res: Re
       submission: accessMap.has('submission'),
       japfinance: accessMap.has('japfinance'),
       vehicle: accessMap.has('vehicle'),
-      japstation: accessMap.has('japstation')
+      japstation: accessMap.has('japstation'),
+      japdaily: accessMap.has('japdaily'),
     };
     
     setCachedApps(userIdString, access);
@@ -190,7 +192,8 @@ router.get('/user/:userId/details', authenticateToken, requireRole(['admin']), a
             submission: true,
             japfinance: true,
             vehicle: true,
-            japstation: true
+            japstation: true,
+            japdaily: true,
           }
         }
       });
@@ -204,7 +207,8 @@ router.get('/user/:userId/details', authenticateToken, requireRole(['admin']), a
       submission: appAccess.some((a: any) => a.appName === 'submission' && a.hasAccess),
       japfinance: appAccess.some((a: any) => a.appName === 'japfinance' && a.hasAccess),
       vehicle: appAccess.some((a: any) => a.appName === 'vehicle' && a.hasAccess),
-      japstation: appAccess.some((a: any) => a.appName === 'japstation' && a.hasAccess)
+      japstation: appAccess.some((a: any) => a.appName === 'japstation' && a.hasAccess),
+      japdaily: appAccess.some((a: any) => a.appName === 'japdaily' && a.hasAccess),
     };
     
     return res.json({
@@ -242,6 +246,7 @@ router.post('/batch', authenticateToken, requireRole(['admin']), async (req: Req
         japfinance: Boolean(apps.japfinance),
         vehicle: Boolean(apps.vehicle),
         japstation: Boolean(apps.japstation),
+        japdaily: Boolean(apps.japdaily),
       });
       appsCache.delete(userId);
     }

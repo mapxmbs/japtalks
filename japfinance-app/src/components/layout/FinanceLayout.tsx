@@ -92,20 +92,6 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
     title: 'JAPReceive',
     subtitle: 'Gestão de cobrança, metas e desempenho de colaboradores.',
   },
-  '/japdaily': {
-    title: 'JapDaily',
-    subtitle: 'Tarefas rastreáveis, score de produtividade, JapMeeting e diretoria.',
-  },
-};
-
-const JAPDAILY_SECTION_METADATA: Record<string, { title: string; subtitle: string }> = {
-  executive: { title: 'Visão executiva', subtitle: 'Painel COO — onze áreas, scores e alertas.' },
-  team: { title: 'Meu time', subtitle: 'Gestão: acompanhamento do time e aprovações.' },
-  'my-day': { title: 'Meu dia', subtitle: 'Suas prioridades, score e tarefas do dia.' },
-  tasks: { title: 'Tarefas', subtitle: 'Lista e fluxo de status do JapDaily.' },
-  meetings: { title: 'JapMeeting', subtitle: 'Reuniões, transcrição e atas com IA.' },
-  board: { title: 'Área de diretoria', subtitle: 'Deliberações, votações e governança.' },
-  alerts: { title: 'Alertas', subtitle: 'Central de alertas e políticas de notificação.' },
 };
 
 const JAPRECEIVE_SECTION_METADATA: Record<string, { title: string; subtitle: string }> = {
@@ -190,14 +176,6 @@ export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
         return fallback ?? sectionMeta;
       }
       return sectionMeta;
-    }
-
-    if (pathname === '/japdaily' || pathname.startsWith('/japdaily/')) {
-      const section = searchParams.get('section');
-      if (!section) {
-        return PAGE_METADATA['/japdaily'];
-      }
-      return JAPDAILY_SECTION_METADATA[section] ?? PAGE_METADATA['/japdaily'];
     }
 
     let best: { path: string; meta: { title: string; subtitle: string } } | null = null;

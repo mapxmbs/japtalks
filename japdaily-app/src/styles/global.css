@@ -1,0 +1,293 @@
+/* Caminho relativo: alias do Vite aponta @japhub/shared → index.ts e quebra @import …/hub-layout.css (500 no dev) */
+@import '../../../shared/hub-layout.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+button:focus,
+button:focus-visible {
+  outline: none;
+}
+
+html {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: #F0EFEE;
+  color: #202121;
+  font-size: 1rem;
+  line-height: 1.5;
+  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+#root {
+  height: 100%;
+  min-height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+@layer base {
+  .font-display {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Card padrão Japurá — alinhado ao sistema_admin e auth-app */
+.glass-card {
+  position: relative;
+  border-radius: 0.75rem;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.glass-card:hover {
+  border-color: rgba(32, 33, 33, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.gradient-border {
+  position: relative;
+}
+
+.gradient-border::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: 1.25rem;
+  background: linear-gradient(135deg, #FFFFFF, #F0EFEE);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.card-surface {
+  position: relative;
+  border-radius: 0.75rem;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.card-surface:hover {
+  border-color: rgba(32, 33, 33, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: rgba(130, 127, 127, 0.35);
+  border-radius: 9999px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+/* Animações de entrada suaves */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+.animate-slide-in {
+  animation: slideIn 0.3s ease-out;
+}
+
+/* Melhorar transições globais */
+* {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+/* ========================================
+   HIGH CONTRAST MODE - Paleta preto e branco (preferência da tela inicial JAPForm)
+   Aplicado em todo o sistema quando o usuário ativa na home.
+   ======================================== */
+.high-contrast,
+.high-contrast * {
+  color: inherit;
+}
+.high-contrast {
+  --bg-base: #ffffff;
+  --text-base: #000000;
+  --border-base: #000000;
+}
+.high-contrast body,
+.high-contrast #root,
+.high-contrast .min-h-screen {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+.high-contrast [class*="sidebar"],
+.high-contrast aside,
+.high-contrast nav.bg-japhub-gray-dark,
+.high-contrast nav.bg-japhub-sidebar,
+.high-contrast .bg-japhub-gray-dark,
+.high-contrast .bg-japhub-sidebar {
+  background-color: #000000 !important;
+  border-color: #333333 !important;
+}
+.high-contrast aside *,
+.high-contrast .bg-japhub-gray-dark *,
+.high-contrast [class*="sidebar"] * {
+  color: #ffffff !important;
+}
+.high-contrast aside a:hover,
+.high-contrast [class*="sidebar"] a:hover {
+  background-color: #333333 !important;
+}
+.high-contrast .card,
+.high-contrast .btn,
+.high-contrast .input,
+.high-contrast .glass-card,
+.high-contrast .card-surface,
+.high-contrast [class*="rounded-xl"].bg-white,
+.high-contrast [class*="rounded-lg"].bg-white {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+  box-shadow: none !important;
+}
+.high-contrast .btn-primary,
+.high-contrast .btn-primary:hover,
+.high-contrast .bg-japhub-gray-dark.btn,
+.high-contrast .bg-japhub-sidebar.btn {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+.high-contrast .btn-outline,
+.high-contrast .btn-secondary,
+.high-contrast .btn-ghost {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+.high-contrast .btn-outline:hover,
+.high-contrast .btn-secondary:hover {
+  background-color: #f0f0f0 !important;
+}
+.high-contrast .text-japhub-text,
+.high-contrast .text-japhub-gray-medium,
+.high-contrast .text-japhub-text,
+.high-contrast h1, .high-contrast h2, .high-contrast h3,
+.high-contrast p, .high-contrast span:not([class*="sidebar"] *) {
+  color: #000000 !important;
+}
+.high-contrast .bg-black *,
+.high-contrast aside * {
+  color: #ffffff !important;
+}
+.high-contrast .badge,
+.high-contrast .badge-success,
+.high-contrast .badge-danger,
+.high-contrast .badge-warning,
+.high-contrast .badge-info,
+.high-contrast .alert,
+.high-contrast .alert-success,
+.high-contrast .alert-danger,
+.high-contrast .alert-warning {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+.high-contrast footer {
+  background-color: #000000 !important;
+  border-color: #333333 !important;
+  color: #ffffff !important;
+}
+.high-contrast footer * {
+  color: #ffffff !important;
+}
+.high-contrast footer img {
+  filter: brightness(0) invert(1);
+}
+.high-contrast a {
+  color: #000000 !important;
+  text-decoration: underline;
+  font-weight: 700;
+}
+.high-contrast aside a,
+.high-contrast .bg-black a {
+  color: #ffffff !important;
+}
+.high-contrast img:not(aside img):not(footer img) {
+  filter: grayscale(1) contrast(1.2);
+}
+.high-contrast .shadow-sm,
+.high-contrast .shadow-md,
+.high-contrast .shadow-lg,
+.high-contrast [class*="shadow"] {
+  box-shadow: none !important;
+}
+.high-contrast [class*="gradient"] {
+  background-image: none !important;
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+.high-contrast *:focus-visible {
+  outline: 4px solid #000000 !important;
+  outline-offset: 2px !important;
+}
+

@@ -133,31 +133,17 @@ const MODULES: Module[] = [
       { to: '/japreceive?section=auditoria', label: 'Auditoria', description: 'Trilhas e conferências de processo.', requiredPermission: 'canAccessJapReceiveAuditoria' },
     ],
   },
-  {
-    id: 'japdaily',
-    label: 'JapDaily',
-    routes: [
-      { to: '/japdaily?section=executive', label: 'Visão executiva', description: 'Painel COO — 11 áreas, score e alertas.', requiredPermission: 'canAccessJapDailyExecutive' },
-      { to: '/japdaily?section=team', label: 'Meu time', description: 'Gestor: score e tarefas do time.', requiredPermission: 'canAccessJapDailyTeam' },
-      { to: '/japdaily?section=my-day', label: 'Meu dia', description: 'Colaborador: prioridades e score pessoal.' },
-      { to: '/japdaily?section=tasks', label: 'Tarefas', description: 'Lista e fluxo de status (MVP).' },
-      { to: '/japdaily?section=meetings', label: 'JapMeeting', description: 'Reuniões, transcrição e atas.', requiredPermission: 'canAccessJapDailyMeetings' },
-      { to: '/japdaily?section=board', label: 'Área de diretoria', description: 'Deliberações e votações restritas.', requiredPermission: 'canAccessJapDailyBoard' },
-      { to: '/japdaily?section=alerts', label: 'Alertas', description: 'Central de alertas e silenciamentos (gestor/COO).' },
-    ],
-  },
 ];
 
 export const useModuleSidebar = () => {
   const location = useLocation();
-  const { jappay, japfinance, japreceive, japdaily, isLoading } = useModulePermissionsForSidebar();
+  const { jappay, japfinance, japreceive, isLoading } = useModulePermissionsForSidebar();
 
   const getActiveModule = () => {
     if (location.pathname === '/') return null;
     if (location.pathname.startsWith('/jappay') || location.pathname === '/dashboard') return 'jappay';
     if (location.pathname.startsWith('/cost-centers')) return 'cost-centers';
     if (location.pathname.startsWith('/japreceive')) return 'japreceive';
-    if (location.pathname.startsWith('/japdaily')) return 'japdaily';
     return null;
   };
 
@@ -190,10 +176,6 @@ export const useModuleSidebar = () => {
         const user = getUser();
         const isAdmin = user?.role === 'admin';
         hasAccess = isAdmin || (japreceive?.canAccess ?? false);
-      } else if (module.id === 'japdaily') {
-        const user = getUser();
-        const isAdmin = user?.role === 'admin';
-        hasAccess = isAdmin || (japdaily?.canAccess ?? false);
       } else {
         // Para módulos sem requiredPermission (como jappay)
         if (module.id === 'jappay') {
@@ -222,14 +204,6 @@ export const useModuleSidebar = () => {
             const user = getUser();
             const isAdmin = user?.role === 'admin';
             routeHasAccess = isAdmin || ((japreceive as any)?.[route.requiredPermission] ?? false);
-          } else if (module.id === 'japdaily') {
-            const user = getUser();
-            const isAdmin = user?.role === 'admin';
-            if (!route.requiredPermission) {
-              routeHasAccess = isAdmin || (japdaily?.canAccess ?? false);
-            } else {
-              routeHasAccess = isAdmin || ((japdaily as any)?.[route.requiredPermission] ?? false);
-            }
           } else {
             routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
           }
@@ -243,7 +217,7 @@ export const useModuleSidebar = () => {
       // Filtrar apenas módulos sem acesso (não baseado no módulo ativo)
       return module.hasAccess;
     });
-  }, [isLoading, jappay, japfinance, japreceive, japdaily]);
+  }, [isLoading, jappay, japfinance, japreceive]);
 
   const currentModule = activeModule ? MODULES.find((m) => m.id === activeModule) : null;
 
@@ -265,18 +239,6 @@ export const useModuleSidebar = () => {
         return isAdmin || ((japreceive as any)?.[route.requiredPermission] ?? false);
       });
       return availableRoute?.to || '/japreceive';
-    }
-
-    if (module.id === 'japdaily') {
-      const user = getUser();
-      const isAdmin = user?.role === 'admin';
-      const availableRoute = module.routes.find((route) => {
-        if (!route.requiredPermission) {
-          return isAdmin || (japdaily?.canAccess ?? false);
-        }
-        return isAdmin || ((japdaily as any)?.[route.requiredPermission] ?? false);
-      });
-      return availableRoute?.to || '/japdaily';
     }
 
     if (module.routes.length > 0) {
@@ -317,14 +279,6 @@ export const useModuleSidebar = () => {
           const user = getUser();
           const isAdmin = user?.role === 'admin';
           hasAccess = isAdmin || ((japreceive as any)?.[route.requiredPermission] ?? false);
-        } else if (activeModule === 'japdaily') {
-          const user = getUser();
-          const isAdmin = user?.role === 'admin';
-          if (!route.requiredPermission) {
-            hasAccess = isAdmin || (japdaily?.canAccess ?? false);
-          } else {
-            hasAccess = isAdmin || ((japdaily as any)?.[route.requiredPermission] ?? false);
-          }
         } else {
           hasAccess = jappay.hasPermission(route.requiredPermission as any);
         }
@@ -332,7 +286,7 @@ export const useModuleSidebar = () => {
 
       return { ...route, hasAccess };
     });
-  }, [currentModule, activeModule, jappay, japfinance, japreceive, japdaily]);
+  }, [currentModule, activeModule, jappay, japfinance, japreceive]);
 
   // Função para obter todas as rotas de um módulo específico com informações de acesso (não filtrar)
   const getModuleRoutes = (module: Module) => {
@@ -354,14 +308,6 @@ export const useModuleSidebar = () => {
           const user = getUser();
           const isAdmin = user?.role === 'admin';
           hasAccess = isAdmin || ((japreceive as any)?.[route.requiredPermission] ?? false);
-        } else if (module.id === 'japdaily') {
-          const user = getUser();
-          const isAdmin = user?.role === 'admin';
-          if (!route.requiredPermission) {
-            hasAccess = isAdmin || (japdaily?.canAccess ?? false);
-          } else {
-            hasAccess = isAdmin || ((japdaily as any)?.[route.requiredPermission] ?? false);
-          }
         } else {
           hasAccess = jappay.hasPermission(route.requiredPermission as any);
         }
@@ -382,7 +328,6 @@ export const useModuleSidebar = () => {
     jappay,
     japfinance,
     japreceive,
-    japdaily,
   };
 };
 

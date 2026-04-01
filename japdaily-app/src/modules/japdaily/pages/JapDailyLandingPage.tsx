@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getUser } from '@japhub/shared';
 import { AccessDenied } from '../../../components/ui/AccessDenied';
-import { useModulePermissionsForSidebar } from '../../../hooks/useModulePermissionsForSidebar';
+import { useJapDailyPermissions } from '../../../hooks/useJapDailyPermissions';
 import {
   JapDailyExecutivePanel,
   JapDailyTeamPanel,
@@ -26,12 +26,8 @@ const SECTION_ORDER = [
 
 type SectionId = (typeof SECTION_ORDER)[number];
 
-/**
- * JapDaily + referências JapMeeting e Diretoria (documento Arquitetura Funcional v1.0).
- * Navegação por `?section=` — mesmo padrão do JAPReceive.
- */
 export function JapDailyLandingPage() {
-  const { japdaily, isLoading } = useModulePermissionsForSidebar();
+  const { japdaily, isLoading } = useJapDailyPermissions();
   const user = getUser();
   const isAdmin = user?.role === 'admin';
 

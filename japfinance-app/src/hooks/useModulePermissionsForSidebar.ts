@@ -23,14 +23,6 @@ interface JapreceivePermissions {
   canAccessJapReceiveAuditoria: boolean;
 }
 
-interface JapdailyPermissions {
-  canAccess: boolean;
-  canAccessJapDailyExecutive?: boolean;
-  canAccessJapDailyTeam?: boolean;
-  canAccessJapDailyMeetings?: boolean;
-  canAccessJapDailyBoard?: boolean;
-}
-
 /**
  * Hook para obter permissões de ambos os módulos (jappay e japfinance)
  * Necessário porque o sidebar precisa verificar permissões de ambos
@@ -39,10 +31,8 @@ export const useModulePermissionsForSidebar = () => {
   const jappayPermissions = useModulePermissions();
   const [japfinancePermissions, setJapfinancePermissions] = useState<JapfinancePermissions | null>(null);
   const [japreceivePermissions, setJapreceivePermissions] = useState<JapreceivePermissions | null>(null);
-  const [japdailyPermissions, setJapdailyPermissions] = useState<JapdailyPermissions | null>(null);
   const [isLoadingJapfinance, setIsLoadingJapfinance] = useState(true);
   const [isLoadingJapreceive, setIsLoadingJapreceive] = useState(true);
-  const [isLoadingJapdaily, setIsLoadingJapdaily] = useState(true);
 
   useEffect(() => {
     const fetchJapfinancePermissions = async () => {
@@ -171,66 +161,11 @@ export const useModulePermissionsForSidebar = () => {
     fetchJapreceivePermissions();
   }, []);
 
-  useEffect(() => {
-    const fetchJapdailyPermissions = async () => {
-      try {
-        setIsLoadingJapdaily(true);
-        const token = getToken();
-        const user = getUser();
-        const isAdmin = user?.role === 'admin';
-
-        if (!token) {
-          throw new Error('Token não encontrado');
-        }
-
-        const baseURL = viteApiOriginForAxios();
-        const response = await axios.get(`/api/module-permissions/check/japdaily`, {
-          ...(baseURL && { baseURL }),
-          headers: { Authorization: `Bearer ${token}` },
-        });
-
-        if (response.data.success) {
-          setJapdailyPermissions({
-            canAccess: response.data.data.canAccess === true,
-            canAccessJapDailyExecutive: response.data.data.canAccessJapDailyExecutive === true,
-            canAccessJapDailyTeam: response.data.data.canAccessJapDailyTeam === true,
-            canAccessJapDailyMeetings: response.data.data.canAccessJapDailyMeetings === true,
-            canAccessJapDailyBoard: response.data.data.canAccessJapDailyBoard === true,
-          });
-        } else if (isAdmin) {
-          setJapdailyPermissions({
-            canAccess: true,
-            canAccessJapDailyExecutive: true,
-            canAccessJapDailyTeam: true,
-            canAccessJapDailyMeetings: true,
-            canAccessJapDailyBoard: true,
-          });
-        }
-      } catch (err: any) {
-        console.error('[useModulePermissionsForSidebar] Erro ao buscar permissões japdaily:', err);
-        const user = getUser();
-        const isAdmin = user?.role === 'admin';
-        setJapdailyPermissions({
-          canAccess: isAdmin,
-          canAccessJapDailyExecutive: isAdmin,
-          canAccessJapDailyTeam: isAdmin,
-          canAccessJapDailyMeetings: isAdmin,
-          canAccessJapDailyBoard: isAdmin,
-        });
-      } finally {
-        setIsLoadingJapdaily(false);
-      }
-    };
-
-    fetchJapdailyPermissions();
-  }, []);
-
   return {
     jappay: jappayPermissions,
     japfinance: japfinancePermissions,
     japreceive: japreceivePermissions,
-    japdaily: japdailyPermissions,
-    isLoading: jappayPermissions.isLoading || isLoadingJapfinance || isLoadingJapreceive || isLoadingJapdaily,
+    isLoading: jappayPermissions.isLoading || isLoadingJapfinance || isLoadingJapreceive,
   };
 };
 

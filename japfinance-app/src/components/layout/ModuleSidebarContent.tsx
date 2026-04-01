@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Wallet, Building2, ChevronRight, ChevronDown, Home, Package, ListTodo } from 'lucide-react';
+import { Wallet, Building2, ChevronRight, ChevronDown, Home, Package } from 'lucide-react';
 import clsx from 'clsx';
 import {
   redirectTo,
@@ -122,13 +122,7 @@ export const ModuleSidebarContent = ({
             <>
               {filteredModules.map((module) => {
                 const Icon =
-                  module.id === 'jappay'
-                    ? Wallet
-                    : module.id === 'japreceive'
-                      ? Package
-                      : module.id === 'japdaily'
-                        ? ListTodo
-                        : Building2;
+                  module.id === 'jappay' ? Wallet : module.id === 'japreceive' ? Package : Building2;
                 const isActive = currentModule?.id === module.id;
                 const isExpanded = !!expandedModules[module.id];
                 const routes = getModuleRoutes(module);

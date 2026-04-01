@@ -151,7 +151,7 @@ export const useAuthGuard = (): AuthGuardState => {
 
         if (!hasPermission) {
           const authHeader = { Authorization: `Bearer ${currentToken}` };
-          const modules = ['japfinance', 'jappay', 'japreceive', 'japdaily'] as const;
+          const modules = ['japfinance', 'jappay', 'japreceive'] as const;
           for (const mod of modules) {
             try {
               const { data: checkData } = await axios.get(

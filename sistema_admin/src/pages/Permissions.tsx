@@ -24,6 +24,9 @@ interface AppAccess {
   dashboard: boolean;
   submission: boolean;
   japfinance: boolean;
+  vehicle: boolean;
+  japstation: boolean;
+  japdaily: boolean;
 }
 
 
@@ -199,7 +202,15 @@ export const Permissions: React.FC = () => {
         setPermissionDetails(appsResponse.data.data);
       } else {
         setPermissionDetails({
-          apps: { frontend: false, dashboard: false, submission: false, japfinance: false },
+          apps: {
+            frontend: false,
+            dashboard: false,
+            submission: false,
+            japfinance: false,
+            vehicle: false,
+            japstation: false,
+            japdaily: false,
+          },
         });
         setLoadPermissionsError('Não foi possível carregar permissões de apps. Usando valores padrão.');
       }
@@ -372,7 +383,15 @@ export const Permissions: React.FC = () => {
       setLoadPermissionsError(errorMsg);
       toast.error(errorMsg);
       setPermissionDetails({
-        apps: { frontend: false, dashboard: false, submission: false, japfinance: false },
+        apps: {
+          frontend: false,
+          dashboard: false,
+          submission: false,
+          japfinance: false,
+          vehicle: false,
+          japstation: false,
+          japdaily: false,
+        },
       });
     } finally {
       setIsLoadingPermissions(false);
@@ -698,6 +717,8 @@ export const Permissions: React.FC = () => {
       submission: 'JAPForm',
       japfinance: 'JAPFinance',
       vehicle: 'JAPLog',
+      japstation: 'JapStation',
+      japdaily: 'JapDaily',
     };
     return names[appName] || appName;
   };
@@ -1139,7 +1160,7 @@ export const Permissions: React.FC = () => {
                           </button>
                         </div>
                         <p className={clsx(DesignTokens.typography.bodySmall, 'italic')}>
-                          JAPBudget, JAPPay, JAPReceive e JapDaily são módulos independentes dentro do app JAPFinance.
+                          JAPBudget, JAPPay e JAPReceive ficam no app JAPFinance. JapDaily é um aplicativo separado; conceda também o app &quot;JapDaily&quot; em Acesso aos Aplicativos.
                         </p>
                       </div>
 
@@ -1147,23 +1168,29 @@ export const Permissions: React.FC = () => {
                       {modulePermissions[selectedModule] && (
                         <div className="space-y-4">
                           {/* Validação: Avisar se módulo ativo sem acesso ao app */}
-                          {modulePermissions[selectedModule]?.canAccess && 
-                           !permissionDetails.apps.japfinance && (
+                          {modulePermissions[selectedModule]?.canAccess &&
+                            ((selectedModule === 'japdaily' && !permissionDetails.apps.japdaily) ||
+                              (selectedModule !== 'japdaily' && !permissionDetails.apps.japfinance)) && (
                             <div className={clsx(DesignTokens.border.radius, 'border border-amber-200 bg-amber-50 p-3 flex items-start gap-2')}>
                               <AlertCircle className="h-4 w-4 text-amber-600 mt-0.5" />
                               <div className="flex-1">
                                 <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium !text-amber-800')}>
-                                  {selectedModule === 'jappay' 
-                                    ? 'JAPPay é um módulo do JAPFinance. É necessário ter acesso ao app JAPFinance primeiro.'
-                                    : 'Acesso ao módulo ativo, mas acesso ao app JAPFinance está desativado.'
-                                  }
+                                  {selectedModule === 'japdaily'
+                                    ? 'Permissões do módulo JapDaily ativas, mas o usuário não tem o app JapDaily em Acesso aos Aplicativos.'
+                                    : selectedModule === 'jappay'
+                                      ? 'JAPPay é um módulo do JAPFinance. É necessário ter acesso ao app JAPFinance primeiro.'
+                                      : 'Acesso ao módulo ativo, mas acesso ao app JAPFinance está desativado.'}
                                 </p>
                                 <button
                                   type="button"
-                                  onClick={() => handleToggleApp('japfinance')}
+                                  onClick={() =>
+                                    handleToggleApp(selectedModule === 'japdaily' ? 'japdaily' : 'japfinance')
+                                  }
                                   className={clsx(DesignTokens.typography.bodySmall, '!text-amber-700 underline mt-1')}
                                 >
-                                  Ativar acesso ao app JAPFinance
+                                  {selectedModule === 'japdaily'
+                                    ? 'Ativar acesso ao app JapDaily'
+                                    : 'Ativar acesso ao app JAPFinance'}
                                 </button>
                               </div>
                             </div>
