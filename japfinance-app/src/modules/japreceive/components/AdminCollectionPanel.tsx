@@ -335,6 +335,7 @@ export function AdminCollectionPanel() {
 
   const activeTab: AdminTabId = (collectionView as AdminTabId) || 'cobradores';
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [relViewMode, setRelViewMode] = useState<'table' | 'chart'>('table');
   const relatorioRef = useRef<RelatorioRef>(null);
   const collabRef = useRef<CollaboratorsRef>(null);
   const noticeBoardRef = useRef<NoticeBoardRef>(null);
@@ -475,24 +476,24 @@ export function AdminCollectionPanel() {
         <span className="hidden sm:inline">Novo Aviso</span>
       </button>
     </div>
-  ) : activeTab === 'admin-relatorios' && rRef ? (
+  ) : activeTab === 'admin-relatorios' ? (
     <div className="flex items-center gap-1.5">
       <div className="flex items-center rounded-lg border border-japhub-gray-medium/15 overflow-hidden">
-        <button type="button" onClick={() => { rRef.setViewMode('table'); setRelTick(n => n + 1); }} className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', rRef.viewMode === 'table' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Tabela">
+        <button type="button" onClick={() => setRelViewMode('table')} className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', relViewMode === 'table' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Tabela">
           <Table className="w-4 h-4" strokeWidth={2} />
         </button>
-        <button type="button" onClick={() => { rRef.setViewMode('chart'); setRelTick(n => n + 1); }} className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', rRef.viewMode === 'chart' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Gráfico">
+        <button type="button" onClick={() => setRelViewMode('chart')} className={clsx('h-10 w-10 inline-flex items-center justify-center transition-colors', relViewMode === 'chart' ? 'bg-japhub-gray-dark text-white' : 'bg-white text-japhub-gray-medium hover:bg-japhub-gray-light')} title="Gráfico">
           <BarChart3 className="w-4 h-4" strokeWidth={2} />
         </button>
       </div>
-      <button type="button" onClick={() => { rRef.toggleFilters(); setRelTick(n => n + 1); }} className={pillBtn}>
+      <button type="button" onClick={() => { rRef?.toggleFilters(); setRelTick(n => n + 1); }} className={pillBtn}>
         <Filter className={jappayToolbarIconClass} strokeWidth={2} />
         <span className="hidden sm:inline">Filtros</span>
-        {rRef.activeFiltersCount > 0 && (
-          <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-japhub-gray-dark text-white text-[10px] font-bold px-1">{rRef.activeFiltersCount}</span>
+        {(rRef?.activeFiltersCount ?? 0) > 0 && (
+          <span className="ml-0.5 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-japhub-gray-dark text-white text-[10px] font-bold px-1">{rRef!.activeFiltersCount}</span>
         )}
       </button>
-      <button type="button" onClick={() => rRef.handleExport()} className={pillBtn} title="Exportar CSV">
+      <button type="button" onClick={() => rRef?.handleExport()} className={pillBtn} title="Exportar CSV">
         <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
         <span className="hidden sm:inline">Exportar</span>
       </button>
@@ -792,6 +793,7 @@ export function AdminCollectionPanel() {
           hideInlineBack
           embedded
           parentSearch={search}
+          parentViewMode={relViewMode}
         />
       )}
 

@@ -35,10 +35,9 @@ interface RelatorioPanelProps {
   variant?: 'admin' | 'user';
   /** Variante user: oculta seta ao lado do título (voltar pelo link superior). */
   hideInlineBack?: boolean;
-  /** Quando true, não renderiza scaffold próprio (pai fornece toolbar). */
   embedded?: boolean;
-  /** Busca controlada pelo pai (modo embedded). */
   parentSearch?: string;
+  parentViewMode?: 'table' | 'chart';
 }
 
 // ---- Tipos e dados para a variante USER (Relatórios do usuário/cobrador) ----
@@ -135,10 +134,12 @@ export interface RelatorioRef {
 }
 
 export const RelatorioPanel = forwardRef(function RelatorioPanel(
-  { onBack, variant = 'admin', hideInlineBack = false, embedded = false, parentSearch }: RelatorioPanelProps,
+  { onBack, variant = 'admin', hideInlineBack = false, embedded = false, parentSearch, parentViewMode }: RelatorioPanelProps,
   ref: Ref<RelatorioRef>,
 ) {
-  const [viewMode, setViewMode] = useState<'table' | 'chart'>('table');
+  const [internalViewMode, setInternalViewMode] = useState<'table' | 'chart'>('table');
+  const viewMode = embedded && parentViewMode ? parentViewMode : internalViewMode;
+  const setViewMode = setInternalViewMode;
   const [showFilters, setShowFilters] = useState(false);
   const [periodo, setPeriodo] = useState('2024');
   const [cliente, setCliente] = useState('Todos');
