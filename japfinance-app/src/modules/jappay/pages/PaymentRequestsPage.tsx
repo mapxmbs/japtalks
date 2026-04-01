@@ -924,7 +924,7 @@ export const PaymentRequestsPage = () => {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [installmentType, installmentsCount, firstInstallmentDate, totalAmount, downPaymentAmount, installmentPattern]); // generateInstallments removido das dependências para evitar loop
+  }, [installmentType, installmentsCount, firstInstallmentDate, totalAmount, downPaymentAmount, installmentPattern, customParcelDate]); // generateInstallments removido das dependências para evitar loop
 
   // Regenerar parcelas quando os overrides de valor forem limpos (botão "Recalcular valores")
   useEffect(() => {
