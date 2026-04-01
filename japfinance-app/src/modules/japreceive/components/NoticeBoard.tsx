@@ -1,9 +1,26 @@
 import { useState, useEffect, useCallback, useMemo, forwardRef, useImperativeHandle, type Ref } from 'react';
-import { Plus, Pin, Trash2, Bell, Clock, ChevronRight, Pencil } from 'lucide-react';
+import {
+  Plus,
+  Pin,
+  Trash2,
+  Bell,
+  Clock,
+  ChevronRight,
+  Pencil,
+  Megaphone,
+  Sparkles,
+  UserRound,
+} from 'lucide-react';
 import { PageToolbar, DesignTokens } from '@japhub/shared';
 import clsx from 'clsx';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
-import { jappayToolbarIconClass, jappayMetricGrid3 } from '../../jappay/jappayUi';
+import {
+  jappayToolbarIconClass,
+  jappayMetricGrid3,
+  jappaySurfaceCard,
+  jappaySurfaceCardHeader,
+  jappayNestedListRow,
+} from '../../jappay/jappayUi';
 import { LoadingView } from '../../../components/ui/LoadingView';
 import { japreceiveApi, type JapReceiveAvisoItem } from '../../../services/japreceive/japreceiveApi';
 
@@ -48,6 +65,98 @@ const MOCK_AVISOS: JapReceiveAvisoItem[] = [
 
 function isDemoAvisoId(id: string): boolean {
   return id.startsWith('demo-avisos-');
+}
+
+const FIELD =
+  'h-9 w-full rounded-lg border border-japhub-gray-medium/20 bg-white px-3 text-sm text-japhub-black placeholder:text-japhub-gray-medium/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20';
+const FIELD_AREA =
+  'min-h-[88px] w-full resize-y rounded-lg border border-japhub-gray-medium/20 bg-white px-3 py-2 text-sm text-japhub-black placeholder:text-japhub-gray-medium/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20';
+
+type NoticeCardProps = {
+  notice: JapReceiveAvisoItem;
+  variant: 'admin' | 'user';
+  saving: boolean;
+  onEdit?: () => void;
+  onPin?: () => void;
+  onDelete?: () => void;
+};
+
+function NoticeCard({ notice, variant, saving, onEdit, onPin, onDelete }: NoticeCardProps) {
+  const pinned = notice.pinned;
+  return (
+    <article
+      className={clsx(
+        jappayNestedListRow,
+        'group relative p-3 sm:p-3.5',
+        'border-l-[3px]',
+        pinned
+          ? 'border-l-amber-500 bg-gradient-to-br from-amber-50/90 to-white'
+          : 'border-l-violet-400/80 bg-white hover:border-l-violet-500/90'
+      )}
+    >
+      <div className="flex gap-2.5">
+        <div
+          className={clsx(
+            'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+            pinned ? 'bg-amber-100 text-amber-800' : 'bg-violet-100 text-violet-800'
+          )}
+        >
+          {pinned ? <Pin className="h-3.5 w-3.5" strokeWidth={2} /> : <Bell className="h-3.5 w-3.5" strokeWidth={2} />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="text-sm font-semibold leading-snug text-japhub-black line-clamp-2">{notice.title}</h3>
+            {variant === 'admin' && (
+              <div className="flex shrink-0 gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                <button
+                  type="button"
+                  onClick={onEdit}
+                  disabled={saving}
+                  className="rounded-md p-1.5 text-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-black disabled:opacity-40"
+                  title="Editar"
+                >
+                  <Pencil className="h-3.5 w-3.5" strokeWidth={2} />
+                </button>
+                <button
+                  type="button"
+                  onClick={onPin}
+                  disabled={saving}
+                  className={clsx(
+                    'rounded-md p-1.5 disabled:opacity-40',
+                    pinned ? 'bg-amber-100 text-amber-900 hover:bg-amber-200' : 'text-japhub-gray-medium hover:bg-japhub-gray-light'
+                  )}
+                  title={pinned ? 'Desafixar' : 'Fixar'}
+                >
+                  <Pin className="h-3.5 w-3.5" strokeWidth={2} />
+                </button>
+                <button
+                  type="button"
+                  onClick={onDelete}
+                  disabled={saving}
+                  className="rounded-md p-1.5 text-error-600 hover:bg-error-50 disabled:opacity-40"
+                  title="Excluir"
+                >
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
+                </button>
+              </div>
+            )}
+          </div>
+          <p className="mt-1.5 text-xs leading-relaxed text-japhub-gray-medium line-clamp-4 whitespace-pre-wrap">
+            {notice.content}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-japhub-gray-medium">
+            <span className="inline-flex items-center gap-1 rounded-md bg-japhub-gray-light/80 px-1.5 py-0.5 font-medium text-japhub-gray-dark">
+              <UserRound className="h-3 w-3 opacity-70" strokeWidth={2} />
+              {notice.author}
+            </span>
+            <span className="tabular-nums text-japhub-gray-medium/90">
+              {new Date(notice.date).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}
+            </span>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
 }
 
 export interface NoticeBoardRef {
@@ -228,210 +337,185 @@ export const NoticeBoard = forwardRef(function NoticeBoard(
         }
       >
         {!loading && lastUpdateDaysAgo != null && lastUpdateDaysAgo > 2 && (
-          <div className="border border-japhub-gray-light bg-japhub-gray-light px-6 py-4 rounded-lg flex items-start gap-3">
-            <Bell className="w-5 h-5 text-japhub-gray-medium shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-japhub-gray-dark">Atenção!</p>
-              <p className="text-sm text-japhub-gray-medium mt-1">
-                Faz {lastUpdateDaysAgo} dias desde a última atualização. Considere revisar as regras com o admin.
+          <div className="flex gap-3 rounded-xl border border-warning-200 bg-gradient-to-r from-warning-50/90 to-amber-50/50 px-4 py-3">
+            <Bell className="h-5 w-5 shrink-0 text-warning-700 mt-0.5" strokeWidth={2} />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-japhub-black">Mural desatualizado</p>
+              <p className="mt-1 text-xs leading-relaxed text-japhub-gray-dark">
+                Faz {lastUpdateDaysAgo} dias sem novos avisos. Fale com o admin se precisar de orientação atualizada.
               </p>
             </div>
           </div>
         )}
 
-        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden shadow-sm">
-          {loading ? (
-            <div className="p-6">
-              <LoadingView inline />
+        {loading ? (
+          <div className={clsx(jappaySurfaceCard, 'p-8')}>
+            <LoadingView inline />
+          </div>
+        ) : filteredNotices.length === 0 ? (
+          <div className={clsx(jappaySurfaceCard, 'p-10 text-center')}>
+            <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-japhub-gray-light">
+              <Bell className="h-5 w-5 text-japhub-gray-medium" strokeWidth={1.5} />
             </div>
-          ) : filteredNotices.length === 0 ? (
-            <div className="p-8 text-center">
-              <Bell className="w-10 h-10 mx-auto mb-2 text-japhub-gray-medium/30" strokeWidth={1.5} />
-              <p className="text-sm text-japhub-gray-medium">
-                {notices.length === 0 ? 'Nenhum aviso publicado ainda.' : 'Nenhum aviso encontrado para a busca.'}
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-japhub-gray-medium/10">
-              {filteredNotices.map((notice) => (
-                <div key={notice.id} className="px-4 py-4 sm:px-5">
-                  <div className="flex items-center gap-2 mb-1.5">
-                    {notice.pinned && <Pin className="w-4 h-4 text-japhub-gray-dark fill-japhub-gray-dark shrink-0" />}
-                    <h4 className="font-semibold text-base text-japhub-black">{notice.title}</h4>
-                  </div>
-                  <p className="text-sm text-japhub-gray-medium whitespace-pre-wrap">{notice.content}</p>
-                  <p className="text-xs text-japhub-gray-medium mt-2">
-                    {notice.author} • {new Date(notice.date).toLocaleDateString('pt-BR')}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+            <p className="text-sm text-japhub-gray-medium">
+              {notices.length === 0 ? 'Nenhum aviso publicado ainda.' : 'Nenhum aviso encontrado para a busca.'}
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+            {filteredNotices.map((notice) => (
+              <NoticeCard key={notice.id} notice={notice} variant="user" saving={false} />
+            ))}
+          </div>
+        )}
       </JappayPageScaffold>
     );
   }
 
   const adminKpiSection = (
     <section className={jappayMetricGrid3}>
-      <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3 flex items-center gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-50">
-          <Bell className="w-4 h-4 text-violet-700" strokeWidth={1.5} />
+      <div className="flex items-center gap-2.5 rounded-xl border border-japhub-gray-medium/15 bg-white p-2.5 shadow-sm">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-violet-800">
+          <Bell className="h-3.5 w-3.5" strokeWidth={2} />
         </div>
         <div className="min-w-0">
-          <p className="text-lg font-semibold tabular-nums text-japhub-black leading-tight">{avisoStats.total}</p>
-          <p className="text-xs text-japhub-gray-medium truncate">Avisos no mural</p>
+          <p className="text-base font-bold tabular-nums leading-none text-japhub-black">{avisoStats.total}</p>
+          <p className="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-japhub-gray-medium">No mural</p>
         </div>
       </div>
-      <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3 flex items-center gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50">
-          <Pin className="w-4 h-4 text-amber-700" strokeWidth={1.5} />
+      <div className="flex items-center gap-2.5 rounded-xl border border-japhub-gray-medium/15 bg-white p-2.5 shadow-sm">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-900">
+          <Pin className="h-3.5 w-3.5" strokeWidth={2} />
         </div>
         <div className="min-w-0">
-          <p className="text-lg font-semibold tabular-nums text-japhub-black leading-tight">{avisoStats.pinned}</p>
-          <p className="text-xs text-japhub-gray-medium truncate">Fixados no topo</p>
+          <p className="text-base font-bold tabular-nums leading-none text-japhub-black">{avisoStats.pinned}</p>
+          <p className="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-japhub-gray-medium">Fixados</p>
         </div>
       </div>
-      <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3 flex items-center gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-50">
-          <Clock className="w-4 h-4 text-sky-700" strokeWidth={1.5} />
+      <div className="flex items-center gap-2.5 rounded-xl border border-japhub-gray-medium/15 bg-white p-2.5 shadow-sm">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-800">
+          <Clock className="h-3.5 w-3.5" strokeWidth={2} />
         </div>
         <div className="min-w-0">
-          <p className="text-lg font-semibold tabular-nums text-japhub-black leading-tight">{avisoStats.lastLabel}</p>
-          <p className="text-xs text-japhub-gray-medium truncate">Última publicação</p>
+          <p className="text-base font-bold tabular-nums leading-none text-japhub-black">{avisoStats.lastLabel}</p>
+          <p className="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-japhub-gray-medium">Última data</p>
         </div>
       </div>
     </section>
   );
 
   const demoNoticeBanner = hasDemoData ? (
-      <div className="rounded-xl border border-japhub-gray-medium/15 bg-japhub-gray-light/40 px-4 py-3 text-sm text-japhub-gray-dark">
-        <span className="font-medium text-japhub-black">Dados de demonstração.</span>{' '}
-        Sem avisos na API, exibimos exemplos fictícios. Ao publicar na API, a lista passa a refletir o servidor. Nos demos, fixar, editar e excluir vale só nesta sessão.
-      </div>
-    ) : null;
+    <div className="flex gap-3 rounded-xl border border-info-200 bg-gradient-to-r from-info-50 via-sky-50/60 to-white px-4 py-3 shadow-sm">
+      <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-info-600" strokeWidth={2} />
+      <p className="text-xs leading-relaxed text-japhub-gray-dark sm:text-sm">
+        <span className="font-semibold text-info-950">Modo demonstração.</span> Sem avisos na API, mostramos exemplos.
+        Ao publicar de verdade, a lista sincroniza com o servidor. Nos itens demo, ações valem só nesta sessão.
+      </p>
+    </div>
+  ) : null;
 
-  const adminFormBlock =
-    isAddingNotice ? (
-      <div className="border-b border-japhub-gray-medium/15 bg-japhub-gray-light/25 px-4 py-5 sm:px-5">
-        <h3 className="font-semibold text-base text-japhub-black mb-4">{editingId ? 'Editar aviso' : 'Novo aviso'}</h3>
-        <div className="space-y-4 max-w-3xl">
-          <div>
-            <label className="block text-xs font-medium text-japhub-gray-medium uppercase tracking-wider mb-1.5">Título</label>
-            <input
-              type="text"
-              value={newNotice.title}
-              onChange={(e) => setNewNotice({ ...newNotice, title: e.target.value })}
-              className="w-full px-3 py-2 h-10 border border-japhub-gray-medium/20 rounded-lg bg-white text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
-              placeholder="Título do aviso"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-japhub-gray-medium uppercase tracking-wider mb-1.5">Conteúdo</label>
-            <textarea
-              value={newNotice.content}
-              onChange={(e) => setNewNotice({ ...newNotice, content: e.target.value })}
-              rows={4}
-              className="w-full px-3 py-2 border border-japhub-gray-medium/20 rounded-lg bg-white text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
-              placeholder="Mensagem para o time de cobrança"
-            />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={handleAddNotice}
-              disabled={saving || !newNotice.title.trim() || !newNotice.content.trim()}
-              className="px-4 py-2 h-10 text-sm font-medium bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black disabled:opacity-50"
-            >
-              {saving ? 'Salvando...' : editingId ? 'Salvar' : 'Publicar'}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setIsAddingNotice(false);
-                setEditingId(null);
-                setNewNotice({ title: '', content: '' });
-              }}
-              disabled={saving}
-              className="px-4 py-2 h-10 text-sm font-medium border border-japhub-gray-medium/20 text-japhub-gray-dark rounded-lg hover:bg-japhub-gray-light/80 disabled:opacity-50"
-            >
-              Cancelar
-            </button>
-          </div>
+  const adminFormBlock = isAddingNotice ? (
+    <div className={jappaySurfaceCard}>
+      <div className={clsx(jappaySurfaceCardHeader, 'flex items-center gap-3 px-4 py-3')}>
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-dark text-white shadow-sm">
+          <Megaphone className="h-4 w-4" strokeWidth={2} />
+        </div>
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-japhub-gray-medium">
+            {editingId ? 'Editar publicação' : 'Nova publicação'}
+          </p>
+          <p className="text-sm font-semibold text-japhub-black">
+            {editingId ? 'Atualizar aviso do mural' : 'Comunicado para o time de cobrança'}
+          </p>
         </div>
       </div>
-    ) : null;
+      <div className="space-y-3 p-4 sm:p-4">
+        <div>
+          <label htmlFor="aviso-titulo" className="mb-1 block text-xs font-medium text-japhub-gray-medium">
+            Título
+          </label>
+          <input
+            id="aviso-titulo"
+            type="text"
+            value={newNotice.title}
+            onChange={(e) => setNewNotice({ ...newNotice, title: e.target.value })}
+            className={FIELD}
+            placeholder="Ex.: Mudança na régua de envio"
+            maxLength={200}
+          />
+        </div>
+        <div>
+          <label htmlFor="aviso-conteudo" className="mb-1 block text-xs font-medium text-japhub-gray-medium">
+            Mensagem
+          </label>
+          <textarea
+            id="aviso-conteudo"
+            value={newNotice.content}
+            onChange={(e) => setNewNotice({ ...newNotice, content: e.target.value })}
+            rows={3}
+            className={FIELD_AREA}
+            placeholder="Texto que os cobradores verão no mural…"
+          />
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-japhub-gray-medium/10 pt-3">
+          <button
+            type="button"
+            onClick={() => {
+              setIsAddingNotice(false);
+              setEditingId(null);
+              setNewNotice({ title: '', content: '' });
+            }}
+            disabled={saving}
+            className="h-9 rounded-lg border border-japhub-gray-medium/20 bg-white px-4 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light/80 disabled:opacity-50"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={handleAddNotice}
+            disabled={saving || !newNotice.title.trim() || !newNotice.content.trim()}
+            className="h-9 rounded-lg bg-japhub-gray-dark px-4 text-sm font-medium text-white shadow-sm hover:bg-japhub-black disabled:opacity-50"
+          >
+            {saving ? 'Salvando…' : editingId ? 'Salvar alterações' : 'Publicar no mural'}
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
 
   const adminListBlock = loading ? (
-    <div className="p-6">
+    <div className={clsx(jappaySurfaceCard, 'p-8')}>
       <LoadingView inline />
     </div>
   ) : filteredNotices.length === 0 ? (
-    <div className="p-8 text-center">
-      <Bell className="w-10 h-10 mx-auto mb-2 text-japhub-gray-medium/30" strokeWidth={1.5} />
+    <div className={clsx(jappaySurfaceCard, 'p-10 text-center')}>
+      <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-violet-100">
+        <Bell className="h-5 w-5 text-violet-700" strokeWidth={1.5} />
+      </div>
       <p className="text-sm text-japhub-gray-medium">
-        {notices.length === 0 ? 'Nenhum aviso. Use &quot;Novo Aviso&quot; na barra para publicar.' : 'Nenhum aviso corresponde à busca.'}
+        {notices.length === 0
+          ? 'Nenhum aviso ainda. Use "Novo Aviso" na barra para publicar.'
+          : 'Nenhum aviso corresponde à busca.'}
       </p>
     </div>
   ) : (
-    <div className="divide-y divide-japhub-gray-medium/10">
+    <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
       {filteredNotices.map((notice) => (
-        <div key={notice.id} className="px-4 py-4 sm:px-5 hover:bg-japhub-gray-light/30 transition-colors">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-1.5">
-                {notice.pinned && <Pin className="w-4 h-4 text-japhub-gray-dark fill-japhub-gray-dark shrink-0" />}
-                <h3 className="font-semibold text-base text-japhub-black">{notice.title}</h3>
-              </div>
-              <p className="text-sm text-japhub-gray-medium whitespace-pre-wrap mb-2">{notice.content}</p>
-              <div className="flex items-center gap-2 text-xs text-japhub-gray-medium">
-                <span className="font-medium text-japhub-gray-dark">{notice.author}</span>
-                <span>•</span>
-                <span>{new Date(notice.date).toLocaleDateString('pt-BR')}</span>
-              </div>
-            </div>
-            <div className="flex gap-1 shrink-0">
-              <button
-                type="button"
-                onClick={() => startEdit(notice)}
-                disabled={saving}
-                className="p-2 rounded-lg border border-transparent text-japhub-gray-medium hover:bg-japhub-gray-light hover:border-japhub-gray-medium/15 disabled:opacity-50"
-                title="Editar"
-              >
-                <Pencil className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => togglePin(notice.id)}
-                disabled={saving}
-                className={clsx(
-                  'p-2 rounded-lg border disabled:opacity-50',
-                  notice.pinned
-                    ? 'border-japhub-gray-medium/20 bg-japhub-gray-light text-japhub-gray-dark'
-                    : 'border-transparent text-japhub-gray-medium hover:bg-japhub-gray-light'
-                )}
-                title={notice.pinned ? 'Desafixar' : 'Fixar'}
-              >
-                <Pin className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => deleteNotice(notice.id)}
-                disabled={saving}
-                className="p-2 rounded-lg border border-transparent text-error-600 hover:bg-error-50 hover:border-error-100 disabled:opacity-50"
-                title="Excluir"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
+        <NoticeCard
+          key={notice.id}
+          notice={notice}
+          variant="admin"
+          saving={saving}
+          onEdit={() => startEdit(notice)}
+          onPin={() => togglePin(notice.id)}
+          onDelete={() => deleteNotice(notice.id)}
+        />
       ))}
     </div>
   );
 
-  const adminMainPanel = (
-    <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden shadow-sm">
+  const adminBody = (
+    <div className="space-y-3">
       {adminFormBlock}
       {adminListBlock}
     </div>
@@ -439,10 +523,10 @@ export const NoticeBoard = forwardRef(function NoticeBoard(
 
   if (embedded) {
     return (
-      <div className="pb-6 space-y-4">
+      <div className="pb-6 space-y-3">
         {adminKpiSection}
         {demoNoticeBanner}
-        {adminMainPanel}
+        {adminBody}
       </div>
     );
   }
@@ -476,7 +560,7 @@ export const NoticeBoard = forwardRef(function NoticeBoard(
       notice={demoNoticeBanner}
       metrics={adminKpiSection}
     >
-      {adminMainPanel}
+      {adminBody}
     </JappayPageScaffold>
   );
 })
