@@ -215,6 +215,54 @@ export class WellnessService {
   }
 
   /**
+   * Cancela o próprio agendamento (colaborador).
+   * Só permite cancelar se a sessão ainda não ocorreu.
+   */
+  static async cancelOwnBooking(bookingId: string, userId: string) {
+    const booking = await prisma.wellnessBooking.findUnique({
+      where: { id: bookingId },
+      include: { user: { select: { id: true, name: true, email: true } } },
+    });
+
+    if (!booking) {
+      throw new WellnessError('NOT_FOUND', 'Agendamento não encontrado.');
+    }
+
+    if (booking.userId !== userId) {
+      throw new WellnessError('NOT_OWNER', 'Você só pode cancelar seus próprios agendamentos.');
+    }
+
+    if (booking.status === 'cancelled') {
+      throw new WellnessError('ALREADY_CANCELLED', 'Agendamento já foi cancelado.');
+    }
+
+    const now = new Date();
+    const sessionDateTime = new Date(
+      `${this.formatDate(booking.date)}T${booking.startTime}:00`
+    );
+    if (now >= sessionDateTime) {
+      throw new WellnessError('TOO_LATE', 'Não é possível cancelar uma sessão que já iniciou.');
+    }
+
+    const updated = await prisma.wellnessBooking.update({
+      where: { id: bookingId },
+      data: {
+        status: 'cancelled',
+        cancelledAt: new Date(),
+        cancelledBy: userId,
+      },
+      include: { user: { select: { id: true, name: true, email: true } } },
+    });
+
+    logger.info('Wellness booking cancelado pelo próprio colaborador', {
+      bookingId,
+      userId,
+    });
+
+    return updated;
+  }
+
+  /**
    * Cancela um agendamento (somente admin).
    */
   static async cancelBooking(bookingId: string, adminUserId: string) {

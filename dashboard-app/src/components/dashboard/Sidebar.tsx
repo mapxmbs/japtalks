@@ -15,6 +15,7 @@ import {
   LayoutGrid,
   ArrowLeft,
   Table2,
+  Heart,
 } from 'lucide-react'
 import { usePermissions } from '../../contexts/PermissionContext'
 import { Permission } from '../../types/permissions'
@@ -47,6 +48,7 @@ const NAV_ITEMS: NavDef[] = [
   { label: 'Tabelas', to: '/tables', icon: Table2, permission: 'view_responses' },
   { label: 'Inbox', to: '/inbox', icon: Inbox, permission: 'approve_submissions' },
   { label: 'Sistemas de Aprovação', to: '/approvals', icon: CheckCircle, permission: Permission.MANAGE_APPROVALS },
+  { label: 'Espaço Bem Estar', to: '/wellness', icon: Heart, permission: 'view_responses' },
 ]
 
 function NavItemTooltip({

@@ -71,6 +71,34 @@ router.post('/bookings', authenticateToken, async (req: Request, res: Response):
   }
 });
 
+// DELETE /wellness/bookings/:id (auto-cancelamento pelo próprio colaborador)
+router.delete('/bookings/:id', authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const userId = (req as any).user.id;
+    const booking = await WellnessService.cancelOwnBooking(req.params['id']!, userId);
+
+    WellnessCalendarSync.syncBookingCancelled(booking).catch(() => {});
+
+    res.json({ success: true, data: booking });
+  } catch (error: any) {
+    if (error instanceof WellnessError) {
+      const statusMap: Record<string, number> = {
+        NOT_FOUND: 404,
+        NOT_OWNER: 403,
+        ALREADY_CANCELLED: 400,
+        TOO_LATE: 400,
+      };
+      res.status(statusMap[error.code] ?? 400).json({
+        success: false,
+        error: error.code,
+        message: error.message,
+      });
+      return;
+    }
+    res.status(500).json({ success: false, message: 'Erro ao cancelar agendamento.' });
+  }
+});
+
 // GET /wellness/admin/bookings
 router.get(
   '/admin/bookings',
