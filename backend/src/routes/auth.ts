@@ -68,8 +68,22 @@ router.post('/login', async (req: Request, res: Response) => {
       });
     }
 
-    // Atualizar último login (raw para não depender de colunas opcionais como slack_user_id no DB)
-    await prisma.$executeRaw`UPDATE users SET last_login_at = NOW() WHERE id = ${user.id}`;
+    // Atualizar último login — não falhar o login se a coluna/DB estiver divergente do Prisma
+    try {
+      await prisma.$executeRaw`UPDATE users SET last_login_at = NOW() WHERE id = ${user.id}`;
+    } catch (e: unknown) {
+      try {
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { lastLoginAt: new Date() },
+        });
+      } catch {
+        logger.warn('Login: não foi possível atualizar last_login_at', {
+          userId: user.id,
+          err: e instanceof Error ? e.message : String(e),
+        });
+      }
+    }
 
     // Gerar JWT token
     const jwtSecret = process.env['JWT_SECRET'] || 'japhub-jwt-secret-key-2024';

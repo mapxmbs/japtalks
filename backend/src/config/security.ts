@@ -27,7 +27,9 @@ export const securityConfig = {
       'https://auth.japhub.com.br',
       'https://japhub-japfinance.vercel.app',
       'https://japhub-vehicle.vercel.app',
-      'https://vehicle.japhub.com.br'
+      'https://vehicle.japhub.com.br',
+      'https://japstation-app.vercel.app',
+      'https://japhub-authapp.vercel.app',
     ]
   },
   
@@ -49,22 +51,22 @@ export const securityConfig = {
 };
 
 export const getAllowedOrigins = () => {
-  // Se CORS_ORIGINS estiver definido, usar ele (prioridade)
-  // Isso permite configurar via variável de ambiente no Railway/Vercel
-  if (process.env['CORS_ORIGINS']) {
-    const origins = process.env['CORS_ORIGINS']
-      .split(',')
-      .map(origin => origin.trim())
-      .filter(origin => origin.length > 0);
-    
-    if (origins.length > 0) {
-      return origins;
-    }
-  }
-  
   // Localmente o nodemon costuma não definir NODE_ENV → não pode cair em produção (bloqueia localhost no login).
   const isProduction = process.env['NODE_ENV'] === 'production';
-  return isProduction ? securityConfig.cors.production : securityConfig.cors.development;
+  const base = isProduction ? securityConfig.cors.production : securityConfig.cors.development;
+
+  // CORS_ORIGINS acrescenta origens, sem substituir a lista (evita bloquear login/auth ao configurar só o backend).
+  if (process.env['CORS_ORIGINS']) {
+    const extra = process.env['CORS_ORIGINS']
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter((origin) => origin.length > 0);
+    if (extra.length > 0) {
+      return [...new Set([...base, ...extra])];
+    }
+  }
+
+  return base;
 };
 
 /** Verifica se a origin é permitida (lista fixa + CORS_ORIGINS + *.vercel.app em produção) */
@@ -72,7 +74,9 @@ export const isOriginAllowed = (origin: string | undefined): boolean => {
   if (!origin) return true;
   const allowed = getAllowedOrigins();
   if (allowed.includes(origin)) return true;
-  if (process.env['NODE_ENV'] === 'production' && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) return true;
+  if (process.env['NODE_ENV'] === 'production' && /^https:\/\/[a-z0-9-][a-z0-9-]*\.vercel\.app$/i.test(origin)) {
+    return true;
+  }
   return false;
 };
 

@@ -6,7 +6,7 @@ import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
 import { logger } from './utils/logger';
 import { errorHandler } from './middleware/errorHandler';
-import { getAllowedOrigins, securityConfig } from './config/security';
+import { getAllowedOrigins, isOriginAllowed, securityConfig } from './config/security';
 import { authRoutes } from './routes/auth';
 import { formRoutes } from './routes/forms';
 import { submissionRoutes } from './routes/submissions';
@@ -129,24 +129,25 @@ app.use(helmet({
 // Configuração de CORS dinâmica baseada no ambiente
 app.use(cors({
   origin: (origin, callback) => {
-    const allowedOrigins = getAllowedOrigins();
-    
     // Permitir requisições sem origin (mobile apps, Postman, etc.)
     if (!origin) {
       callback(null, true);
       return;
     }
-    
+
     // Permitir Google OAuth sempre
     if (origin.includes('accounts.google.com') || origin.includes('www.googleapis.com')) {
       callback(null, true);
       return;
     }
-    
-    if (allowedOrigins.includes(origin)) {
+
+    // Lista base + CORS_ORIGINS + *.vercel.app em produção (isOriginAllowed)
+    if (isOriginAllowed(origin)) {
       callback(null, true);
     } else {
-      logger.warn(`⚠️ Origem bloqueada pelo CORS: ${origin}`);
+      logger.warn(`⚠️ Origem bloqueada pelo CORS: ${origin}`, {
+        allowedSample: getAllowedOrigins().slice(0, 5),
+      });
       callback(new Error('Origin not allowed by CORS'));
     }
   },
