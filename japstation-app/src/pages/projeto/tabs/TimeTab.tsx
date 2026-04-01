@@ -125,25 +125,16 @@ const ATRIBUICAO_OPCOES = [
 
 
 
-// Função para buscar dados do perfil do membro
-const getMemberProfileData = (member: MemberWithTasks, _projectId: string): MemberProfileData => {
-  const taskStats: MemberTaskStats = {
-    fazendo: 0,
-    feitas: 0,
-    bloqueadas: 0,
-    pausadas: 0,
-    total: 0,
-  };
-
-  return {
-    member,
-    taskStats,
-    notesCount: 0,
-    filesCount: 0,
-    logs: [],
-    lastAccess: undefined,
-  };
-};
+async function fetchMemberProfileData(member: MemberWithTasks, projectId: string): Promise<MemberProfileData> {
+  try {
+    const res = await import('@/services/api').then((m) => m.japApi.get(`/projects/${projectId}/members/${member.userId}/stats`));
+    const d = (res.data as { data?: { taskStats: MemberTaskStats; notesCount: number; filesCount: number; logs: MemberActivityLog[] } })?.data;
+    if (d) {
+      return { member, taskStats: d.taskStats, notesCount: d.notesCount, filesCount: d.filesCount, logs: d.logs };
+    }
+  } catch { /* fallback below */ }
+  return { member, taskStats: { fazendo: 0, feitas: 0, bloqueadas: 0, pausadas: 0, total: 0 }, notesCount: 0, filesCount: 0, logs: [] };
+}
 
 export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
   const navigate = useNavigate();
@@ -154,6 +145,7 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [selectedMemberProfile, setSelectedMemberProfile] = useState<MemberProfileData | null>(null);
   const [filteredView, setFilteredView] = useState<{ type: 'notas' | 'arquivos' | 'tarefas' | null; status?: string }>({ type: null });
+  const [loadingProfile, setLoadingProfile] = useState(false);
   const [memberAvailabilityFilter, setMemberAvailabilityFilter] = useState<
     'todos' | 'disponiveis' | 'ocupados' | 'sobrecarregados'
   >('todos');
@@ -521,9 +513,11 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
             return (
               <div
                 key={m.userId}
-                onClick={() => {
-                  const profileData = getMemberProfileData(m as MemberWithTasks, projectId);
+                onClick={async () => {
+                  setLoadingProfile(true);
+                  const profileData = await fetchMemberProfileData(m as MemberWithTasks, projectId);
                   setSelectedMemberProfile(profileData);
+                  setLoadingProfile(false);
                 }}
                 className={clsx(
                   DesignTokens.border.radiusLarge, 

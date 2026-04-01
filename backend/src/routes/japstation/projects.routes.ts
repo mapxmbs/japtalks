@@ -459,6 +459,53 @@ router.get('/:id/members', async (req: AuthRequest, res: Response) => {
   }
 });
 
+// GET /api/japstation/projects/:id/members/:userId/stats — stats do membro no projeto
+router.get('/:id/members/:userId/stats', async (req: AuthRequest, res: Response) => {
+  try {
+    const projetoId = req.params['id'];
+    const userId = req.params['userId'];
+    if (!projetoId || !userId) return res.status(400).json({ success: false, message: 'id e userId obrigatórios' });
+
+    const tasks = await prisma.japTask.findMany({
+      where: { projetoId, responsavelId: userId },
+      select: { status: true },
+    });
+    const fazendo = tasks.filter((t) => t.status === 'EM_ANDAMENTO').length;
+    const feitas = tasks.filter((t) => t.status === 'CONCLUIDA').length;
+    const bloqueadas = tasks.filter((t) => t.status === 'BLOQUEADA').length;
+    const emRevisao = tasks.filter((t) => t.status === 'EM_REVISAO').length;
+    const total = tasks.length;
+
+    const notesCount = await prisma.japNote.count({ where: { projetoId, autorId: userId } });
+    const filesCount = await prisma.japFile.count({ where: { projetoId, autorId: userId } });
+
+    const logs = await prisma.japActivityLog.findMany({
+      where: { projetoId, autorId: userId },
+      orderBy: { criadoEm: 'desc' },
+      take: 10,
+      select: { id: true, tipoAcao: true, refTipo: true, valorNovo: true, criadoEm: true },
+    });
+
+    return res.json({
+      success: true,
+      data: {
+        taskStats: { fazendo, feitas, bloqueadas, pausadas: emRevisao, total },
+        notesCount,
+        filesCount,
+        logs: logs.map((l) => ({
+          id: l.id,
+          action: l.tipoAcao,
+          resourceType: l.refTipo ?? '',
+          details: l.valorNovo ? JSON.stringify(l.valorNovo).slice(0, 100) : undefined,
+          createdAt: l.criadoEm.toISOString(),
+        })),
+      },
+    });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao buscar stats do membro' });
+  }
+});
+
 // POST /api/japstation/projects/:id/members — adicionar membro
 router.post('/:id/members', async (req: AuthRequest, res: Response) => {
   try {
