@@ -154,13 +154,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen: controlledOpen, onTogg
               {!collapsed && <span className="truncate">Espaço Bem Estar</span>}
             </Link>
 
-            {pinnedForms && pinnedForms.length > 0 && (
+            {pinnedForms && pinnedForms.filter((f) => !/bem[\s\-]*estar/i.test(f.title)).length > 0 && (
               <>
                 {!collapsed && (
                   <p className={clsx(hubSidebarNavSectionLabelClass(false), 'pt-2')}>Canais</p>
                 )}
                 {collapsed && <div className="my-2 mx-3 border-t border-white/10" />}
-                {pinnedForms.map((form) => (
+                {pinnedForms.filter((f) => !/bem[\s\-]*estar/i.test(f.title)).map((form) => (
                   <Link
                     key={form.id}
                     to={`/form/${form.id}`}
