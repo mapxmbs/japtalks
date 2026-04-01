@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Filter, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import clsx from 'clsx';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { DesignTokens } from '@japhub/shared';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { SoluteListPage } from '../../../services/japreceive/types';
 import { LoadingView } from '../../../components/ui/LoadingView';
-import { jappaySurfaceCard, jappaySelect, jappayToolbarIconClass } from '../../jappay/jappayUi';
+import { jappaySurfaceCard, jappaySelect } from '../../jappay/jappayUi';
 
 type SoluteTab = 'titulos' | 'devedores' | 'ocorrencias' | 'devolucoes';
 
@@ -40,18 +40,64 @@ function num(v: unknown): number {
 }
 
 /** Comparação base asc; o caller inverte com sortDir. */
-const INSIGHT_BAR_COLORS = [
-  '#52525b',
-  '#71717a',
-  '#a1a1aa',
-  '#3f3f46',
-  '#8b5cf6',
+/** Barras do gráfico — paleta viva (gradiente claro → saturado no tooltip). */
+const INSIGHT_BAR_TOP = [
+  '#a855f7',
+  '#06b6d4',
+  '#22c55e',
+  '#f59e0b',
+  '#ec4899',
+  '#3b82f6',
+  '#f97316',
+  '#14b8a6',
+  '#e879f9',
   '#6366f1',
-  '#0d9488',
-  '#b45309',
-  '#be185d',
-  '#0369a1',
+  '#84cc16',
+  '#ef4444',
 ];
+
+const TAB_INSIGHT_THEME: Record<
+  SoluteTab,
+  { shell: string; title: string; sub: string; chartRing: string; axis: string }
+> = {
+  titulos: {
+    shell: 'border-violet-300/50 bg-gradient-to-br from-violet-100/90 via-white to-fuchsia-50/70 shadow-sm shadow-violet-200/30',
+    title: 'text-violet-950',
+    sub: 'text-violet-800/75',
+    chartRing: 'ring-violet-200/50 bg-white/80',
+    axis: '#6d28d9',
+  },
+  devedores: {
+    shell: 'border-sky-300/50 bg-gradient-to-br from-sky-100/90 via-white to-cyan-50/70 shadow-sm shadow-sky-200/30',
+    title: 'text-sky-950',
+    sub: 'text-sky-900/75',
+    chartRing: 'ring-sky-200/50 bg-white/80',
+    axis: '#0369a1',
+  },
+  ocorrencias: {
+    shell: 'border-emerald-300/50 bg-gradient-to-br from-emerald-100/90 via-white to-teal-50/70 shadow-sm shadow-emerald-200/30',
+    title: 'text-emerald-950',
+    sub: 'text-emerald-900/75',
+    chartRing: 'ring-emerald-200/50 bg-white/80',
+    axis: '#047857',
+  },
+  devolucoes: {
+    shell: 'border-amber-300/50 bg-gradient-to-br from-amber-100/90 via-white to-orange-50/70 shadow-sm shadow-amber-200/30',
+    title: 'text-amber-950',
+    sub: 'text-amber-900/75',
+    chartRing: 'ring-amber-200/50 bg-white/80',
+    axis: '#b45309',
+  },
+};
+
+const KPI_CARD_STYLES = [
+  'border-violet-300/55 bg-gradient-to-br from-violet-100 to-violet-50/80',
+  'border-cyan-300/55 bg-gradient-to-br from-cyan-100 to-sky-50/80',
+  'border-emerald-300/55 bg-gradient-to-br from-emerald-100 to-teal-50/80',
+  'border-amber-300/55 bg-gradient-to-br from-amber-100 to-orange-50/80',
+  'border-fuchsia-300/55 bg-gradient-to-br from-fuchsia-100 to-pink-50/80',
+  'border-indigo-300/55 bg-gradient-to-br from-indigo-100 to-violet-50/80',
+] as const;
 
 function truncateInsightLabel(s: string, max = 20): string {
   const t = s.trim() || '—';
@@ -234,19 +280,18 @@ export function SoluteCobCloudPanel({
     [toolbarControlled, onToolbarSearchChange]
   );
 
-  const [filtersPanelOpen, setFiltersPanelOpen] = useState(false);
   const [searchExpanded, setSearchExpanded] = useState(false);
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchWrapRef = useRef<HTMLDivElement>(null);
-  const filterPopoverRef = useRef<HTMLDivElement>(null);
 
   const pillInactive = clsx(
     'rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
     'text-japhub-gray-dark hover:bg-white/90'
   );
-  const pillActive = 'rounded-md px-2.5 py-1.5 text-xs font-medium bg-japhub-gray-dark text-white shadow-sm';
+  const pillActive =
+    'rounded-md px-2.5 py-1.5 text-xs font-medium bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-500/25';
 
   useEffect(() => {
     let cancelled = false;
@@ -332,17 +377,6 @@ export function SoluteCobCloudPanel({
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
   }, [searchExpanded, search, toolbarControlled]);
-
-  useEffect(() => {
-    if (toolbarControlled) return;
-    if (!filtersPanelOpen) return;
-    const onDocDown = (e: MouseEvent) => {
-      if (filterPopoverRef.current?.contains(e.target as Node)) return;
-      setFiltersPanelOpen(false);
-    };
-    document.addEventListener('mousedown', onDocDown);
-    return () => document.removeEventListener('mousedown', onDocDown);
-  }, [filtersPanelOpen, toolbarControlled]);
 
   const handleSort = useCallback(
     (key: string) => {
@@ -447,74 +481,16 @@ export function SoluteCobCloudPanel({
                     DesignTokens.spacing.gapSmall
                   )}
                 >
-                  <div className="relative shrink-0" ref={filterPopoverRef}>
-                    <button
-                      type="button"
-                      onClick={() => setFiltersPanelOpen((p) => !p)}
-                      className={clsx(
-                        DesignTokens.projectTab.pill,
-                        filtersPanelOpen || filterTextActive
-                          ? DesignTokens.projectTab.pillActive
-                          : DesignTokens.projectTab.pillInactive,
-                        'h-10 gap-1.5 px-3'
-                      )}
-                      title="Filtros nesta página"
-                      aria-expanded={filtersPanelOpen}
-                      aria-haspopup="dialog"
-                    >
-                      <Filter className={jappayToolbarIconClass} strokeWidth={2} />
-                      <span className="hidden sm:inline">Filtros</span>
-                      {filterTextActive ? (
-                        <span
-                          className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-white/20 px-1 text-[10px] font-bold text-white"
-                          aria-hidden
-                        >
-                          ·
-                        </span>
-                      ) : null}
-                    </button>
-                    {filtersPanelOpen ? (
-                      <div
-                        className="absolute right-0 top-full z-[100] mt-1.5 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-zinc-200/90 bg-white p-3 shadow-lg"
-                        role="dialog"
-                        aria-label="Filtros da lista Solute"
-                        onMouseDown={(e) => e.stopPropagation()}
-                      >
-                        <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-                          Filtrar nesta página
-                        </p>
-                        <input
-                          type="search"
-                          autoFocus
-                          value={search}
-                          onChange={(e) => setSearchValue(e.target.value)}
-                          placeholder="Título, devedor, documento, status…"
-                          className={clsx(
-                            DesignTokens.typography.body,
-                            'mb-2 h-10 w-full rounded-lg border border-japhub-gray-medium/20 bg-japhub-gray-light/40 px-3 text-sm text-japhub-black',
-                            'placeholder:text-japhub-gray-medium/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20'
-                          )}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setSearchValue('')}
-                          className={clsx(
-                            DesignTokens.projectTab.pill,
-                            DesignTokens.projectTab.pillInactive,
-                            'h-9 w-full text-xs font-medium'
-                          )}
-                        >
-                          Limpar filtro
-                        </button>
-                      </div>
-                    ) : null}
-                  </div>
                   <div className="relative flex-shrink-0" ref={searchWrapRef}>
                     {!searchExpanded ? (
                       <button
                         type="button"
                         onClick={() => setSearchExpanded(true)}
-                        className={DesignTokens.projectTab.iconBtn}
+                        className={clsx(
+                          DesignTokens.projectTab.iconBtn,
+                          filterTextActive &&
+                            'ring-2 ring-violet-400/80 bg-violet-50 text-violet-700 hover:bg-violet-100/90'
+                        )}
                         title="Buscar nesta página"
                         aria-label="Buscar nesta página"
                       >
@@ -526,6 +502,7 @@ export function SoluteCobCloudPanel({
                           'flex items-center',
                           DesignTokens.border.radiusSmall,
                           DesignTokens.bg.secondary,
+                          filterTextActive && 'ring-2 ring-violet-300/90',
                           'border-0 pl-3 pr-2',
                           barClass,
                           'min-w-[200px]'
@@ -641,7 +618,7 @@ export function SoluteCobCloudPanel({
                 </>
               )}
             </span>
-            <span className="rounded-md bg-violet-50 px-2 py-0.5 text-[11px] font-medium text-violet-900">
+            <span className="rounded-md bg-gradient-to-r from-violet-600 to-indigo-600 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm shadow-violet-500/25">
               CobCloud / Solute
             </span>
           </div>
@@ -749,61 +726,107 @@ function SoluteInsights({
     return { chartData: chartDataInner, chartTitle: chartTitleInner, kpis: kpisInner };
   }, [tab, filteredRows]);
 
+  const theme = TAB_INSIGHT_THEME[tab];
+  const gradPrefix = `solute-${tab}`;
+
   return (
-    <div className={clsx(jappaySurfaceCard, 'p-4')}>
-      <div className="mb-3">
-        <p className="text-sm font-semibold text-japhub-black">Resumo desta página</p>
-        <p className="text-xs text-japhub-gray-medium">
-          Visão dos registros carregados nesta página na CobCloud
-          {filterActive ? ' · filtro de texto ativo' : ''}
-        </p>
+    <div className={clsx('rounded-xl border p-4', theme.shell)}>
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className={clsx('text-sm font-semibold', theme.title)}>Resumo desta página</p>
+          <p className={clsx('text-xs', theme.sub)}>
+            Visão dos registros carregados nesta página na CobCloud
+            {filterActive ? (
+              <span className="ml-1.5 inline-flex items-center rounded-full bg-amber-400/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-950">
+                Filtro ativo
+              </span>
+            ) : null}
+          </p>
+        </div>
       </div>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {kpis.map((k) => (
+        {kpis.map((k, i) => (
           <div
             key={k.label}
-            className="rounded-lg border border-japhub-gray-medium/12 bg-japhub-gray-light/25 px-3 py-2.5"
+            className={clsx(
+              'rounded-xl border px-3 py-2.5 shadow-sm',
+              KPI_CARD_STYLES[i % KPI_CARD_STYLES.length]
+            )}
           >
-            <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">{k.label}</p>
-            <p className="mt-0.5 text-lg font-semibold tabular-nums text-japhub-black">{k.value}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-700/90">{k.label}</p>
+            <p className="mt-0.5 text-lg font-bold tabular-nums text-zinc-900">{k.value}</p>
           </div>
         ))}
       </div>
       <div>
-        <p className="mb-2 text-xs font-medium text-zinc-600">{chartTitle}</p>
+        <p className={clsx('mb-2 text-xs font-semibold', theme.title)}>{chartTitle}</p>
         {chartData.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-zinc-200 py-8 text-center text-sm text-japhub-gray-medium">
+          <p
+            className={clsx(
+              'rounded-xl border border-dashed py-8 text-center text-sm',
+              theme.sub,
+              'border-current/25 bg-white/40'
+            )}
+          >
             Sem dados para o gráfico nesta página.
           </p>
         ) : (
-          <div className="h-56 min-h-[14rem] w-full">
+          <div className={clsx('h-60 min-h-[15rem] w-full rounded-xl p-2 ring-1', theme.chartRing)}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 48 }}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-zinc-200" />
+              <BarChart data={chartData} margin={{ top: 12, right: 10, left: 4, bottom: 52 }}>
+                <defs>
+                  {chartData.map((_, i) => {
+                    const c = INSIGHT_BAR_TOP[i % INSIGHT_BAR_TOP.length];
+                    return (
+                      <linearGradient key={i} id={`${gradPrefix}-bar-${i}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={c} stopOpacity={1} />
+                        <stop offset="100%" stopColor={c} stopOpacity={0.45} />
+                      </linearGradient>
+                    );
+                  })}
+                </defs>
+                <CartesianGrid strokeDasharray="4 4" stroke={theme.axis} strokeOpacity={0.12} vertical={false} />
                 <XAxis
                   dataKey="name"
-                  tick={{ fontSize: 10, fill: '#52525b' }}
+                  tick={{ fontSize: 10, fill: theme.axis, fontWeight: 600 }}
                   interval={0}
-                  angle={-28}
+                  angle={-26}
                   textAnchor="end"
-                  height={56}
+                  height={58}
+                  axisLine={{ stroke: theme.axis, strokeOpacity: 0.35 }}
+                  tickLine={{ stroke: theme.axis, strokeOpacity: 0.25 }}
                 />
-                <YAxis tick={{ fontSize: 10, fill: '#52525b' }} allowDecimals={false} width={40} />
+                <YAxis
+                  tick={{ fontSize: 10, fill: theme.axis, fontWeight: 500 }}
+                  allowDecimals={false}
+                  width={42}
+                  axisLine={false}
+                  tickLine={false}
+                />
                 <Tooltip
+                  cursor={{ fill: theme.axis, fillOpacity: 0.06 }}
                   content={({ active, payload }) => {
                     if (!active || !payload?.length) return null;
                     const p = payload[0].payload as { fullName: string; name: string; value: number };
+                    const idx = chartData.findIndex((d) => d.fullName === p.fullName);
+                    const dot =
+                      idx >= 0 ? INSIGHT_BAR_TOP[idx % INSIGHT_BAR_TOP.length] : INSIGHT_BAR_TOP[0];
                     return (
-                      <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs shadow-md">
-                        <p className="max-w-xs font-medium text-zinc-900">{p.fullName}</p>
-                        <p className="mt-0.5 text-zinc-600">{p.value} registro(s)</p>
+                      <div
+                        className="rounded-xl border-2 bg-white px-3 py-2 text-xs shadow-lg"
+                        style={{ borderColor: dot }}
+                      >
+                        <p className="max-w-xs font-semibold text-zinc-900">{p.fullName}</p>
+                        <p className="mt-1 font-bold tabular-nums" style={{ color: dot }}>
+                          {p.value} registro{p.value !== 1 ? 's' : ''}
+                        </p>
                       </div>
                     );
                   }}
                 />
-                <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={48}>
+                <Bar dataKey="value" radius={[8, 8, 0, 0]} maxBarSize={56}>
                   {chartData.map((_, i) => (
-                    <Cell key={i} fill={INSIGHT_BAR_COLORS[i % INSIGHT_BAR_COLORS.length]} />
+                    <Cell key={i} fill={`url(#${gradPrefix}-bar-${i})`} stroke={INSIGHT_BAR_TOP[i % INSIGHT_BAR_TOP.length]} strokeWidth={1} strokeOpacity={0.85} />
                   ))}
                 </Bar>
               </BarChart>
