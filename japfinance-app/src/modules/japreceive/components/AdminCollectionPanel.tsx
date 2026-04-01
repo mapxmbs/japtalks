@@ -166,6 +166,8 @@ const MOCK_COLLECTORS: CollectorData[] = [
   },
 ];
 
+const REGUA_SUB_IDS: ReguaSubTab[] = ['cobrancas-semanais', 'ligacoes-reativas', 'regua-automatica', 'historicos', 'revisitas'];
+
 export function AdminCollectionPanel() {
   const [searchParams, setSearchParams] = useSearchParams();
   const collectionView = searchParams.get('collectionView');
@@ -400,6 +402,45 @@ export function AdminCollectionPanel() {
     }
   }, [clearAdminSubview, openAdminSubview]);
 
+  const applyReguaSubTab = useCallback(
+    (id: ReguaSubTab) => {
+      setReguaSubTab(id);
+      reguaRef.current?.setActiveSubTab(id);
+      const next = new URLSearchParams(searchParams);
+      next.set('section', 'collection');
+      next.set('collectionView', 'admin-regua');
+      next.set('reguaSub', id);
+      setSearchParams(next);
+    },
+    [searchParams, setSearchParams]
+  );
+
+  useEffect(() => {
+    if (activeTab === 'admin-regua') return;
+    if (!searchParams.get('reguaSub')) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('reguaSub');
+    setSearchParams(next, { replace: true });
+  }, [activeTab, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (activeTab !== 'admin-regua') return;
+    if (searchParams.get('reguaSub')) return;
+    const next = new URLSearchParams(searchParams);
+    next.set('reguaSub', reguaSubTab);
+    setSearchParams(next, { replace: true });
+  }, [activeTab, reguaSubTab, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (activeTab !== 'admin-regua') return;
+    const sub = searchParams.get('reguaSub');
+    if (!sub || !REGUA_SUB_IDS.includes(sub as ReguaSubTab)) return;
+    if (sub === reguaSubTab) return;
+    setReguaSubTab(sub as ReguaSubTab);
+    const id = sub as ReguaSubTab;
+    queueMicrotask(() => reguaRef.current?.setActiveSubTab(id));
+  }, [activeTab, searchParams, reguaSubTab]);
+
   useEffect(() => {
     if (activeTab === 'admin-relatorios' || activeTab === 'admin-colaboradores' || activeTab === 'avisos' || activeTab === 'admin-regua') {
       const t = setTimeout(() => setRelTick(n => n + 1), 0);
@@ -531,7 +572,7 @@ export function AdminCollectionPanel() {
           <button
             key={id}
             type="button"
-            onClick={() => { setReguaSubTab(id); reguaRef.current?.setActiveSubTab(id); }}
+            onClick={() => applyReguaSubTab(id)}
             className={clsx(pillBtn, isActive && '!bg-japhub-gray-dark !text-white !border-japhub-gray-dark', iconOnly && '!px-2.5')}
             title={label}
             aria-current={isActive ? 'page' : undefined}
