@@ -18,11 +18,11 @@ const TABS = [
 ] as const;
 
 const STATUS_SEGMENTS = [
-  { key: 'NAO_INICIADA', label: 'Não iniciadas', color: '#a1a1aa' },
+  { key: 'NAO_INICIADA', label: 'Não iniciadas', color: '#94a3b8' },
   { key: 'EM_ANDAMENTO', label: 'Em andamento', color: '#3b82f6' },
-  { key: 'EM_REVISAO', label: 'Em revisão', color: '#a855f7' },
+  { key: 'EM_REVISAO', label: 'Em revisão', color: '#f59e0b' },
   { key: 'BLOQUEADA', label: 'Bloqueadas', color: '#ef4444' },
-  { key: 'CONCLUIDA', label: 'Concluídas', color: '#22c55e' },
+  { key: 'CONCLUIDA', label: 'Concluídas', color: '#10b981' },
 ] as const;
 
 const ESPECIALIDADE_COLOR: Record<string, string> = {
