@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Filter, Search } from 'lucide-react';
 import clsx from 'clsx';
 import { DesignTokens } from '@japhub/shared';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { SoluteListPage } from '../../../services/japreceive/types';
 import { LoadingView } from '../../../components/ui/LoadingView';
-import { jappaySurfaceCard, jappaySelect } from '../../jappay/jappayUi';
+import { jappaySurfaceCard, jappaySelect, jappayToolbarIconClass } from '../../jappay/jappayUi';
 
 type SoluteTab = 'titulos' | 'devedores' | 'ocorrencias' | 'devolucoes';
 
@@ -32,6 +32,132 @@ function asRec(v: unknown): Record<string, unknown> {
   return v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
 }
 
+function num(v: unknown): number {
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  const n = parseFloat(String(v ?? ''));
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** Comparação base asc; o caller inverte com sortDir. */
+function compareSoluteRow(tab: SoluteTab, a: unknown, b: unknown, key: string): number {
+  const ra = asRec(a);
+  const rb = asRec(b);
+  const da = asRec(ra.devedor);
+  const db = asRec(rb.devedor);
+  switch (tab) {
+    case 'titulos':
+      switch (key) {
+        case 'numero_titulo':
+          return String(ra.numero_titulo ?? '').localeCompare(String(rb.numero_titulo ?? ''), 'pt-BR');
+        case 'devedor':
+          return String(da.razao_social ?? '').localeCompare(String(db.razao_social ?? ''), 'pt-BR');
+        case 'vencimento':
+          return String(ra.vencimento ?? '').localeCompare(String(rb.vencimento ?? ''));
+        case 'valor':
+          return num(ra.valor) - num(rb.valor);
+        case 'status':
+          return String(ra.status ?? '').localeCompare(String(rb.status ?? ''), 'pt-BR');
+        default:
+          return 0;
+      }
+    case 'devedores':
+      switch (key) {
+        case 'razao_social':
+          return String(ra.razao_social ?? '').localeCompare(String(rb.razao_social ?? ''), 'pt-BR');
+        case 'documento':
+          return String(ra.documento ?? '').localeCompare(String(rb.documento ?? ''), 'pt-BR');
+        case 'processo':
+          return String(ra.processo ?? '').localeCompare(String(rb.processo ?? ''), 'pt-BR');
+        case 'status_processo':
+          return String(ra.status_processo ?? '').localeCompare(String(rb.status_processo ?? ''), 'pt-BR');
+        default:
+          return 0;
+      }
+    case 'ocorrencias':
+      switch (key) {
+        case 'data_ocorrencia': {
+          const sa = `${ra.data_ocorrencia ?? ''} ${ra.hora_ocorrencia ?? ''}`.trim();
+          const sb = `${rb.data_ocorrencia ?? ''} ${rb.hora_ocorrencia ?? ''}`.trim();
+          return sa.localeCompare(sb);
+        }
+        case 'tabulacao':
+          return String(ra.tabulacao ?? '').localeCompare(String(rb.tabulacao ?? ''), 'pt-BR');
+        case 'devedor':
+          return String(da.razao_social ?? '').localeCompare(String(db.razao_social ?? ''), 'pt-BR');
+        case 'historico':
+          return String(ra.historico ?? '').localeCompare(String(rb.historico ?? ''), 'pt-BR');
+        default:
+          return 0;
+      }
+    case 'devolucoes':
+      switch (key) {
+        case 'data_devolucao':
+          return String(ra.data_devolucao ?? '').localeCompare(String(rb.data_devolucao ?? ''));
+        case 'motivo':
+          return String(ra.motivo ?? '').localeCompare(String(rb.motivo ?? ''), 'pt-BR');
+        case 'devedor':
+          return String(da.razao_social ?? '').localeCompare(String(db.razao_social ?? ''), 'pt-BR');
+        case 'qtd_titulos': {
+          const na = Array.isArray(ra.titulos) ? ra.titulos.length : 0;
+          const nb = Array.isArray(rb.titulos) ? rb.titulos.length : 0;
+          return na - nb;
+        }
+        default:
+          return 0;
+      }
+    default:
+      return 0;
+  }
+}
+
+function SortTh({
+  label,
+  sk,
+  currentKey,
+  dir,
+  onSort,
+  align,
+}: {
+  label: string;
+  sk: string;
+  currentKey: string | null;
+  dir: 'asc' | 'desc';
+  onSort: (k: string) => void;
+  align?: 'left' | 'right' | 'center';
+}) {
+  const active = currentKey === sk;
+  return (
+    <th
+      className={clsx(
+        TH,
+        align === 'right' && 'text-right',
+        align === 'center' && 'text-center',
+        'cursor-pointer select-none hover:text-zinc-900 transition-colors'
+      )}
+      onClick={() => onSort(sk)}
+    >
+      <span
+        className={clsx(
+          'inline-flex items-center gap-1',
+          align === 'right' && 'justify-end w-full',
+          align === 'center' && 'justify-center w-full'
+        )}
+      >
+        {label}
+        {active ? (
+          dir === 'asc' ? (
+            <ArrowUp className="w-3 h-3 shrink-0" />
+          ) : (
+            <ArrowDown className="w-3 h-3 shrink-0" />
+          )
+        ) : (
+          <ArrowUpDown className="w-3 h-3 shrink-0 opacity-30" />
+        )}
+      </span>
+    </th>
+  );
+}
+
 interface SoluteCobCloudPanelProps {
   onBack: () => void;
   hideInlineBack?: boolean;
@@ -48,6 +174,12 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [filtersPanelOpen, setFiltersPanelOpen] = useState(false);
+  const [searchExpanded, setSearchExpanded] = useState(false);
+  const [sortKey, setSortKey] = useState<string | null>(null);
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchWrapRef = useRef<HTMLDivElement>(null);
 
   const pillInactive = clsx(
     'rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
@@ -112,6 +244,46 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
     loadPage();
   }, [clients.length, loadPage]);
 
+  useEffect(() => {
+    setSortKey(null);
+    setSortDir('asc');
+  }, [tab]);
+
+  useEffect(() => {
+    if (search.trim()) setSearchExpanded(true);
+  }, [search]);
+
+  useEffect(() => {
+    if (!searchExpanded) return;
+    const t = setTimeout(() => searchInputRef.current?.focus(), 0);
+    return () => clearTimeout(t);
+  }, [searchExpanded]);
+
+  useEffect(() => {
+    if (!searchExpanded) return;
+    const onDoc = (event: MouseEvent) => {
+      if (searchWrapRef.current?.contains(event.target as Node)) return;
+      if (!search.trim()) setSearchExpanded(false);
+    };
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, [searchExpanded, search]);
+
+  const handleSort = useCallback(
+    (key: string) => {
+      if (sortKey !== key) {
+        setSortKey(key);
+        setSortDir('asc');
+      } else if (sortDir === 'asc') {
+        setSortDir('desc');
+      } else {
+        setSortKey(null);
+        setSortDir('asc');
+      }
+    },
+    [sortKey, sortDir]
+  );
+
   const filteredRows = useMemo(() => {
     const rows = data?.query ?? [];
     if (!search.trim()) return rows;
@@ -132,8 +304,20 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
     });
   }, [data?.query, search]);
 
+  const sortedRows = useMemo(() => {
+    if (!sortKey) return filteredRows;
+    const copy = [...filteredRows];
+    copy.sort((a, b) => {
+      const c = compareSoluteRow(tab, a, b, sortKey);
+      return sortDir === 'desc' ? -c : c;
+    });
+    return copy;
+  }, [filteredRows, sortKey, sortDir, tab]);
+
   const canNext = (data?.query.length ?? 0) >= PAGE_SIZE;
   const canPrev = page > 0;
+  const filterTextActive = Boolean(search.trim());
+  const barClass = 'h-10 flex items-center';
 
   const emptyClientsBanner =
     clients.length === 0 ? (
@@ -177,8 +361,9 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
               </button>
             ))}
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <div className="flex min-w-0 flex-1 flex-col gap-2 sm:max-w-xs sm:flex-row sm:items-center sm:gap-2">
+          {/* Barra padrão: carteira + paginação + Filtros + lupa (como PageToolbar) */}
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               <label className="sr-only" htmlFor="solute-client">
                 Carteira
               </label>
@@ -197,25 +382,8 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
                   </option>
                 ))}
               </select>
-              <div className="relative min-w-0 flex-1">
-                <Search
-                  className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-japhub-gray-medium"
-                  strokeWidth={2}
-                />
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Filtrar nesta página…"
-                  className={clsx(
-                    DesignTokens.typography.body,
-                    'h-9 w-full rounded-lg border border-japhub-gray-medium/20 bg-white py-2 pl-8 pr-3 text-sm text-japhub-black',
-                    'placeholder:text-japhub-gray-medium/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20'
-                  )}
-                />
-              </div>
             </div>
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 disabled={!canPrev || loading}
@@ -223,7 +391,7 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
                 className={clsx(
                   DesignTokens.projectTab.pill,
                   DesignTokens.projectTab.pillInactive,
-                  'h-9 gap-1 px-3 disabled:pointer-events-none disabled:opacity-40'
+                  'h-10 gap-1 px-3 disabled:pointer-events-none disabled:opacity-40'
                 )}
               >
                 <ChevronLeft className="h-4 w-4 shrink-0" strokeWidth={2} />
@@ -236,14 +404,118 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
                 className={clsx(
                   DesignTokens.projectTab.pill,
                   DesignTokens.projectTab.pillInactive,
-                  'h-9 gap-1 px-3 disabled:pointer-events-none disabled:opacity-40'
+                  'h-10 gap-1 px-3 disabled:pointer-events-none disabled:opacity-40'
                 )}
               >
                 <span className="hidden sm:inline">Próxima</span>
                 <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2} />
               </button>
             </div>
+            <div
+              className={clsx(
+                'flex min-h-10 shrink-0 items-center gap-1.5',
+                'border-t border-zinc-200/90 pt-2 sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0'
+              )}
+            >
+              <button
+                type="button"
+                onClick={() => setFiltersPanelOpen((p) => !p)}
+                className={clsx(
+                  DesignTokens.projectTab.pill,
+                  filtersPanelOpen || filterTextActive
+                    ? DesignTokens.projectTab.pillActive
+                    : DesignTokens.projectTab.pillInactive,
+                  'h-10 gap-1.5 px-3'
+                )}
+                title="Filtros nesta página"
+                aria-expanded={filtersPanelOpen}
+              >
+                <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+                <span className="hidden sm:inline">Filtros</span>
+                {filterTextActive ? (
+                  <span
+                    className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white bg-white/20"
+                    aria-hidden
+                  >
+                    ·
+                  </span>
+                ) : null}
+              </button>
+              <div className="relative flex-shrink-0" ref={searchWrapRef}>
+                {!searchExpanded ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearchExpanded(true)}
+                    className={DesignTokens.projectTab.iconBtn}
+                    title="Buscar nesta página"
+                    aria-label="Buscar nesta página"
+                  >
+                    <Search className="h-4 w-4 shrink-0" strokeWidth={2} />
+                  </button>
+                ) : (
+                  <div
+                    className={clsx(
+                      'flex items-center',
+                      DesignTokens.border.radiusSmall,
+                      DesignTokens.bg.secondary,
+                      'border-0 pl-3 pr-2',
+                      barClass,
+                      'min-w-[200px]'
+                    )}
+                  >
+                    <Search className={clsx('mr-2 h-4 w-4 shrink-0', DesignTokens.text.tertiary)} strokeWidth={2} />
+                    <input
+                      ref={searchInputRef}
+                      type="text"
+                      placeholder="Buscar nesta página…"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      onBlur={() => {
+                        if (!search.trim()) setSearchExpanded(false);
+                      }}
+                      className={clsx(
+                        'h-full min-h-0 min-w-0 w-full flex-1 bg-transparent py-0 outline-none',
+                        DesignTokens.typography.bodySmall,
+                        DesignTokens.text.primary,
+                        'placeholder:text-zinc-400'
+                      )}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
+          {filtersPanelOpen ? (
+            <div className="rounded-lg border border-japhub-gray-medium/15 bg-white px-3 py-3 sm:px-4">
+              <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Filtrar linhas desta página</p>
+              <div className="flex flex-wrap items-end gap-2">
+                <div className="min-w-[min(100%,240px)] flex-1">
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Texto em título, devedor, documento, status…"
+                    className={clsx(
+                      DesignTokens.typography.body,
+                      'h-10 w-full rounded-lg border border-japhub-gray-medium/20 bg-japhub-gray-light/40 px-3 text-sm text-japhub-black',
+                      'placeholder:text-japhub-gray-medium/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20'
+                    )}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className={clsx(
+                    DesignTokens.projectTab.pill,
+                    DesignTokens.projectTab.pillInactive,
+                    'h-10 px-3 text-xs font-medium'
+                  )}
+                >
+                  Limpar
+                </button>
+              </div>
+            </div>
+          ) : null}
         </div>
         {data ? (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-japhub-gray-medium/8 bg-white px-3 py-2 text-xs text-japhub-gray-medium sm:px-4">
@@ -277,7 +549,7 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
       </div>
     ) : (
       <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15 bg-white shadow-sm">
-        <SoluteTable tab={tab} rows={filteredRows} />
+        <SoluteTable tab={tab} rows={sortedRows} sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
       </div>
     );
 
@@ -297,7 +569,19 @@ export function SoluteCobCloudPanel({ onBack: _onBack, hideInlineBack: _hideInli
   return inner;
 }
 
-function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
+function SoluteTable({
+  tab,
+  rows,
+  sortKey,
+  sortDir,
+  onSort,
+}: {
+  tab: SoluteTab;
+  rows: unknown[];
+  sortKey: string | null;
+  sortDir: 'asc' | 'desc';
+  onSort: (k: string) => void;
+}) {
   if (rows.length === 0) {
     return (
       <div className="p-8 text-center">
@@ -311,35 +595,35 @@ function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
       <tr className="border-b border-zinc-300 bg-zinc-200/80">
         {tab === 'titulos' && (
           <>
-            <th className={TH}>Título</th>
-            <th className={TH}>Devedor</th>
-            <th className={TH}>Vencimento</th>
-            <th className={clsx(TH, 'text-right')}>Valor</th>
-            <th className={TH}>Status</th>
+            <SortTh label="Título" sk="numero_titulo" currentKey={sortKey} dir={sortDir} onSort={onSort} />
+            <SortTh label="Devedor" sk="devedor" currentKey={sortKey} dir={sortDir} onSort={onSort} />
+            <SortTh label="Vencimento" sk="vencimento" currentKey={sortKey} dir={sortDir} onSort={onSort} />
+            <SortTh label="Valor" sk="valor" currentKey={sortKey} dir={sortDir} onSort={onSort} align="right" />
+            <SortTh label="Status" sk="status" currentKey={sortKey} dir={sortDir} onSort={onSort} />
           </>
         )}
         {tab === 'devedores' && (
           <>
-            <th className={TH}>Razão social</th>
-            <th className={TH}>Documento</th>
-            <th className={TH}>Processo</th>
-            <th className={TH}>Status</th>
+            <SortTh label="Razão social" sk="razao_social" currentKey={sortKey} dir={sortDir} onSort={onSort} />
+            <SortTh label="Documento" sk="documento" currentKey={sortKey} dir={sortDir} onSort={onSort} />
+            <SortTh label="Processo" sk="processo" currentKey={sortKey} dir={sortDir} onSort={onSort} />
+            <SortTh label="Status" sk="status_processo" currentKey={sortKey} dir={sortDir} onSort={onSort} />
           </>
         )}
         {tab === 'ocorrencias' && (
           <>
-            <th className={TH}>Data</th>
-            <th className={TH}>Tabulação</th>
-            <th className={TH}>Devedor</th>
-            <th className={TH}>Histórico</th>
+            <SortTh label="Data" sk="data_ocorrencia" currentKey={sortKey} dir={sortDir} onSort={onSort} />
+            <SortTh label="Tabulação" sk="tabulacao" currentKey={sortKey} dir={sortDir} onSort={onSort} />
+            <SortTh label="Devedor" sk="devedor" currentKey={sortKey} dir={sortDir} onSort={onSort} />
+            <SortTh label="Histórico" sk="historico" currentKey={sortKey} dir={sortDir} onSort={onSort} />
           </>
         )}
         {tab === 'devolucoes' && (
           <>
-            <th className={TH}>Data</th>
-            <th className={TH}>Motivo</th>
-            <th className={TH}>Devedor</th>
-            <th className={clsx(TH, 'text-center')}>Títulos</th>
+            <SortTh label="Data" sk="data_devolucao" currentKey={sortKey} dir={sortDir} onSort={onSort} />
+            <SortTh label="Motivo" sk="motivo" currentKey={sortKey} dir={sortDir} onSort={onSort} />
+            <SortTh label="Devedor" sk="devedor" currentKey={sortKey} dir={sortDir} onSort={onSort} />
+            <SortTh label="Títulos" sk="qtd_titulos" currentKey={sortKey} dir={sortDir} onSort={onSort} align="center" />
           </>
         )}
       </tr>
