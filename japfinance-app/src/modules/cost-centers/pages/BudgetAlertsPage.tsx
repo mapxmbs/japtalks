@@ -7,6 +7,7 @@ import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { jappayCardStack } from '../../jappay/jappayUi';
+import { LoadingView } from '../../../components/ui/LoadingView';
 
 const TIPO_LABEL: Record<string, string> = {
   estouro: 'Estouro de orçamento',
@@ -85,7 +86,7 @@ export const BudgetAlertsPage = () => {
       }
     >
       {isLoading ? (
-        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white animate-pulse h-48" />
+        <LoadingView inline />
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={AlertTriangle}

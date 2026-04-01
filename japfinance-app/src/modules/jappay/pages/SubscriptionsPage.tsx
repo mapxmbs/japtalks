@@ -25,7 +25,7 @@ import { playNotificationSound } from '../../../utils/notificationSound';
 import { Button } from '../../../components/ui/Button';
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { EmptyState } from '../../../components/ui/EmptyState';
-import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
+import { LoadingView } from '../../../components/ui/LoadingView';
 import { SubscriptionFormModal } from '../../../components/subscriptions/SubscriptionFormModal';
 import { CardFormModal } from '../../../components/subscriptions/CardFormModal';
 import { SubscriptionDetailsModal } from '../../../components/subscriptions/SubscriptionDetailsModal';
@@ -359,7 +359,7 @@ export const SubscriptionsPage = () => {
   if (isLoading) {
     return (
       <JappayPageScaffold toolbar={<PageToolbar filters={[]} activeFilter="" onFilterChange={() => {}} />}>
-        <PaymentRequestCardSkeleton count={4} />
+        <LoadingView inline />
       </JappayPageScaffold>
     );
   }

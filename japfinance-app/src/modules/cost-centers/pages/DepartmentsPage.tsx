@@ -9,6 +9,7 @@ import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { jappayMetricGrid3, jappayMetricCardClass } from '../../jappay/jappayUi';
+import { LoadingView } from '../../../components/ui/LoadingView';
 
 interface Department {
   id: string;
@@ -79,16 +80,7 @@ export const DepartmentsPage = () => {
   }, [departments, searchTerm]);
 
   if (isLoading) {
-    return (
-      <div className="min-w-0 space-y-4 animate-fade-in">
-        <div className="h-10" />
-        <section className={jappayMetricGrid3}>
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="rounded-xl border border-japhub-gray-medium/15 bg-white animate-pulse p-4 h-28" />
-          ))}
-        </section>
-      </div>
-    );
+    return <LoadingView inline />;
   }
 
   return (

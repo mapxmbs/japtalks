@@ -25,7 +25,7 @@ import {
   PaymentRequestStatus,
 } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
-import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
+import { LoadingView } from '../../../components/ui/LoadingView';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -721,7 +721,7 @@ export const CardExpensesPage = () => {
         }
       >
         {isLoading && requests.length === 0 ? (
-          <PaymentRequestCardSkeleton count={5} />
+          <LoadingView inline />
         ) : requests.length === 0 ? (
           <EmptyState
             icon={CreditCard}

@@ -8,6 +8,7 @@ import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { jappayToolbarIconClass } from '../../jappay/jappayUi';
+import { LoadingView } from '../../../components/ui/LoadingView';
 
 export const BudgetLinesPage = () => {
   const [lines, setLines] = useState<BudgetLineItem[]>([]);
@@ -105,9 +106,7 @@ export const BudgetLinesPage = () => {
       }
     >
       {isLoading ? (
-        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden">
-          <div className="animate-pulse h-64 bg-japhub-gray-light/40" />
-        </div>
+        <LoadingView inline />
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={Table2}

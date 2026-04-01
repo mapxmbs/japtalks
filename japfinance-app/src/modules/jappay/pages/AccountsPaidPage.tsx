@@ -7,7 +7,7 @@ import { PageToolbar, DesignTokens } from '@japhub/shared';
 import { japFinanceApi, filesApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ListPaymentRequestsQuery } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
-import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
+import { LoadingView } from '../../../components/ui/LoadingView';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -703,7 +703,7 @@ export const AccountsPaidPage = () => {
         }
       >
         {isLoading && displayRequests.length === 0 ? (
-          <PaymentRequestCardSkeleton count={5} />
+          <LoadingView inline />
         ) : displayRequests.length === 0 ? (
           <EmptyState
             icon={CheckCircle2}

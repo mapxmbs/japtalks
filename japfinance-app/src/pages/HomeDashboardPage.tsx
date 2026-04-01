@@ -172,12 +172,12 @@ export const HomeDashboardPage: React.FC = () => {
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [timelineData, setTimelineData] = useState<TimelineData | null>(null);
   const [recentRequests, setRecentRequests] = useState<PaymentRequest[]>([]);
-  const [loadingMetrics, setLoadingMetrics] = useState(false);
-  const [loadingTimeline, setLoadingTimeline] = useState(false);
+  const [loadingMetrics, setLoadingMetrics] = useState(true);
+  const [loadingTimeline, setLoadingTimeline] = useState(true);
   const [loadingActivity, setLoadingActivity] = useState(false);
   const [activeView, setActiveView] = useState<AnalyticsView>('timeline');
   const [receiveStats, setReceiveStats] = useState<JapReceiveDashboardStats | null>(null);
-  const [loadingReceive, setLoadingReceive] = useState(false);
+  const [loadingReceive, setLoadingReceive] = useState(true);
 
   const hasJappayAccess = useMemo(
     () => filteredModules.some((m) => m.id === 'jappay'),
@@ -201,7 +201,12 @@ export const HomeDashboardPage: React.FC = () => {
 
   useEffect(() => {
     const hasAnyAccess = hasJappayAccess || hasJAPBudgetAccess || hasJapReceiveAccess;
-    if (!hasAnyAccess) return;
+    if (!hasAnyAccess) {
+      setLoadingMetrics(false);
+      setLoadingTimeline(false);
+      setLoadingReceive(false);
+      return;
+    }
     let cancelled = false;
     const fetchData = async () => {
       setLoadingMetrics(true);
@@ -809,136 +814,160 @@ export const HomeDashboardPage: React.FC = () => {
       </div>
 
       {/* === Gráficos visuais === */}
-      {hasAnyAccess && !loadingMetrics && (
+      {hasAnyAccess && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {/* Status - Pie */}
-          {hasJappayAccess && homeStatusPieData.length > 0 && (
+          {hasJappayAccess && (
             <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
               <h3 className="text-base font-semibold text-japhub-black">Solicitações por Status</h3>
               <p className="text-sm text-japhub-gray-medium mb-3">Visão geral de pagamentos</p>
-              <div className="flex items-center gap-6">
-                <ResponsiveContainer width="55%" height={200}>
-                  <PieChart>
-                    <Pie data={homeStatusPieData} cx="50%" cy="50%" outerRadius={80} innerRadius={40} dataKey="value" nameKey="name" stroke="none">
-                      {homeStatusPieData.map((entry, i) => (
-                        <Cell key={`hs-${i}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip contentStyle={HOME_TOOLTIP_STYLE} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="flex-1 min-w-0 space-y-2">
-                  {homeStatusPieData.map((item) => (
-                    <div key={item.name} className="flex items-center justify-between text-sm">
-                      <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                        <span className="text-japhub-gray-medium">{item.name}</span>
+              {loadingMetrics ? (
+                <div className="flex items-center justify-center h-[200px]"><LoadingView inline /></div>
+              ) : homeStatusPieData.length > 0 ? (
+                <div className="flex items-center gap-6">
+                  <ResponsiveContainer width="55%" height={200}>
+                    <PieChart>
+                      <Pie data={homeStatusPieData} cx="50%" cy="50%" outerRadius={80} innerRadius={40} dataKey="value" nameKey="name" stroke="none">
+                        {homeStatusPieData.map((entry, i) => (
+                          <Cell key={`hs-${i}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip contentStyle={HOME_TOOLTIP_STYLE} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="flex-1 min-w-0 space-y-2">
+                    {homeStatusPieData.map((item) => (
+                      <div key={item.name} className="flex items-center justify-between text-sm">
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                          <span className="text-japhub-gray-medium">{item.name}</span>
+                        </div>
+                        <span className="font-semibold text-japhub-gray-dark tabular-nums">{item.value}</span>
                       </div>
-                      <span className="font-semibold text-japhub-gray-dark tabular-nums">{item.value}</span>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="flex items-center justify-center h-[200px] text-sm text-japhub-gray-medium">Nenhuma solicitação no período</div>
+              )}
             </div>
           )}
 
           {/* Método de pagamento - Bar */}
-          {hasJappayAccess && homeMethodBarData.length > 0 && (
+          {hasJappayAccess && (
             <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
               <h3 className="text-base font-semibold text-japhub-black">Pagamentos por Método</h3>
               <p className="text-sm text-japhub-gray-medium mb-3">Valor total por forma de pagamento</p>
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={homeMethodBarData} barGap={2}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={HOME_CHART_COLORS.grid} vertical={false} />
-                  <XAxis dataKey="name" stroke={HOME_CHART_COLORS.axis} style={{ fontSize: '12px' }} tickLine={false} axisLine={false} />
-                  <YAxis stroke={HOME_CHART_COLORS.axis} style={{ fontSize: '11px' }} tickLine={false} axisLine={false} tickFormatter={formatCompactHome} />
-                  <Tooltip formatter={(v: number) => formatCurrencyBRL(v)} contentStyle={HOME_TOOLTIP_STYLE} />
-                  <Bar dataKey="valor" name="Valor" radius={[4, 4, 0, 0]}>
-                    {homeMethodBarData.map((entry, i) => (
-                      <Cell key={`hm-${i}`} fill={entry.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+              {loadingMetrics ? (
+                <div className="flex items-center justify-center h-[220px]"><LoadingView inline /></div>
+              ) : homeMethodBarData.length > 0 ? (
+                <ResponsiveContainer width="100%" height={220}>
+                  <BarChart data={homeMethodBarData} barGap={2}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={HOME_CHART_COLORS.grid} vertical={false} />
+                    <XAxis dataKey="name" stroke={HOME_CHART_COLORS.axis} style={{ fontSize: '12px' }} tickLine={false} axisLine={false} />
+                    <YAxis stroke={HOME_CHART_COLORS.axis} style={{ fontSize: '11px' }} tickLine={false} axisLine={false} tickFormatter={formatCompactHome} />
+                    <Tooltip formatter={(v: number) => formatCurrencyBRL(v)} contentStyle={HOME_TOOLTIP_STYLE} />
+                    <Bar dataKey="valor" name="Valor" radius={[4, 4, 0, 0]}>
+                      {homeMethodBarData.map((entry, i) => (
+                        <Cell key={`hm-${i}`} fill={entry.color} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex items-center justify-center h-[220px] text-sm text-japhub-gray-medium">Nenhum pagamento no período</div>
+              )}
             </div>
           )}
 
           {/* Fornecedores - Pie */}
-          {hasJappayAccess && homeSupplierPieData.length > 0 && (
+          {hasJappayAccess && (
             <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
               <h3 className="text-base font-semibold text-japhub-black">Top Fornecedores</h3>
               <p className="text-sm text-japhub-gray-medium mb-3">Distribuição por fornecedor</p>
-              <div className="flex items-center gap-6">
-                <div className="relative">
-                  <ResponsiveContainer width={170} height={170}>
-                    <PieChart>
-                      <Pie data={homeSupplierPieData} cx="50%" cy="50%" outerRadius={75} innerRadius={50} dataKey="value" nameKey="name" stroke="none">
-                        {homeSupplierPieData.map((entry, i) => (
-                          <Cell key={`hsp-${i}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip formatter={(v: number) => formatCurrencyBRL(v)} contentStyle={HOME_TOOLTIP_STYLE} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <span className="text-2xl font-bold text-japhub-gray-dark">{homeSupplierPieData.length}</span>
-                    <span className="text-sm text-japhub-gray-medium">fornec.</span>
+              {loadingMetrics ? (
+                <div className="flex items-center justify-center h-[170px]"><LoadingView inline /></div>
+              ) : homeSupplierPieData.length > 0 ? (
+                <div className="flex items-center gap-6">
+                  <div className="relative">
+                    <ResponsiveContainer width={170} height={170}>
+                      <PieChart>
+                        <Pie data={homeSupplierPieData} cx="50%" cy="50%" outerRadius={75} innerRadius={50} dataKey="value" nameKey="name" stroke="none">
+                          {homeSupplierPieData.map((entry, i) => (
+                            <Cell key={`hsp-${i}`} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        <Tooltip formatter={(v: number) => formatCurrencyBRL(v)} contentStyle={HOME_TOOLTIP_STYLE} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                      <span className="text-2xl font-bold text-japhub-gray-dark">{homeSupplierPieData.length}</span>
+                      <span className="text-sm text-japhub-gray-medium">fornec.</span>
+                    </div>
+                  </div>
+                  <div className="flex-1 min-w-0 space-y-2">
+                    {homeSupplierPieData.map((item) => (
+                      <div key={item.name} className="flex items-center justify-between text-sm gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                          <span className="text-japhub-gray-medium truncate">{item.name}</span>
+                        </div>
+                        <span className="font-semibold text-japhub-gray-dark tabular-nums shrink-0">{formatCurrencyBRL(item.value)}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
-                <div className="flex-1 min-w-0 space-y-2">
-                  {homeSupplierPieData.map((item) => (
-                    <div key={item.name} className="flex items-center justify-between text-sm gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                        <span className="text-japhub-gray-medium truncate">{item.name}</span>
-                      </div>
-                      <span className="font-semibold text-japhub-gray-dark tabular-nums shrink-0">{formatCurrencyBRL(item.value)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              ) : (
+                <div className="flex items-center justify-center h-[170px] text-sm text-japhub-gray-medium">Nenhum fornecedor no período</div>
+              )}
             </div>
           )}
 
           {/* Orçamento - Donut */}
-          {hasJAPBudgetAccess && homeBudgetPieData.length > 0 && (
+          {hasJAPBudgetAccess && (
             <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
               <h3 className="text-base font-semibold text-japhub-black">Consumo do Orçamento</h3>
               <p className="text-sm text-japhub-gray-medium mb-3">Utilização geral do orçamento</p>
-              <div className="flex items-center gap-6">
-                <div className="relative">
-                  <ResponsiveContainer width={170} height={170}>
-                    <PieChart>
-                      <Pie data={homeBudgetPieData} cx="50%" cy="50%" outerRadius={75} innerRadius={50} dataKey="value" nameKey="name" stroke="none">
-                        {homeBudgetPieData.map((entry, i) => (
-                          <Cell key={`hb-${i}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip formatter={(v: number) => formatCurrencyBRL(v)} contentStyle={HOME_TOOLTIP_STYLE} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <span className="text-2xl font-bold text-japhub-gray-dark">{formatPercent(metrics?.budgetMetrics?.utilizationRate ?? 0)}</span>
-                    <span className="text-sm text-japhub-gray-medium">usado</span>
-                  </div>
-                </div>
-                <div className="flex-1 min-w-0 space-y-3">
-                  {homeBudgetPieData.map((item) => (
-                    <div key={item.name} className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                        <span className="text-sm text-japhub-gray-medium">{item.name}</span>
-                      </div>
-                      <span className="text-sm font-semibold text-japhub-gray-dark tabular-nums">{formatCurrencyBRL(item.value)}</span>
+              {loadingMetrics ? (
+                <div className="flex items-center justify-center h-[170px]"><LoadingView inline /></div>
+              ) : homeBudgetPieData.length > 0 ? (
+                <div className="flex items-center gap-6">
+                  <div className="relative">
+                    <ResponsiveContainer width={170} height={170}>
+                      <PieChart>
+                        <Pie data={homeBudgetPieData} cx="50%" cy="50%" outerRadius={75} innerRadius={50} dataKey="value" nameKey="name" stroke="none">
+                          {homeBudgetPieData.map((entry, i) => (
+                            <Cell key={`hb-${i}`} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        <Tooltip formatter={(v: number) => formatCurrencyBRL(v)} contentStyle={HOME_TOOLTIP_STYLE} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                      <span className="text-2xl font-bold text-japhub-gray-dark">{formatPercent(metrics?.budgetMetrics?.utilizationRate ?? 0)}</span>
+                      <span className="text-sm text-japhub-gray-medium">usado</span>
                     </div>
-                  ))}
-                  <div className="border-t border-japhub-gray-light pt-2">
-                    <p className="text-sm text-japhub-gray-medium">
-                      Total: <span className="font-semibold text-japhub-gray-dark">{formatCurrencyBRL(metrics?.budgetMetrics?.totalBudget ?? 0)}</span>
-                    </p>
+                  </div>
+                  <div className="flex-1 min-w-0 space-y-3">
+                    {homeBudgetPieData.map((item) => (
+                      <div key={item.name} className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                          <span className="text-sm text-japhub-gray-medium">{item.name}</span>
+                        </div>
+                        <span className="text-sm font-semibold text-japhub-gray-dark tabular-nums">{formatCurrencyBRL(item.value)}</span>
+                      </div>
+                    ))}
+                    <div className="border-t border-japhub-gray-light pt-2">
+                      <p className="text-sm text-japhub-gray-medium">
+                        Total: <span className="font-semibold text-japhub-gray-dark">{formatCurrencyBRL(metrics?.budgetMetrics?.totalBudget ?? 0)}</span>
+                      </p>
+                    </div>
                   </div>
                 </div>
-              </div>
+              ) : (
+                <div className="flex items-center justify-center h-[170px] text-sm text-japhub-gray-medium">Nenhum dado orçamentário</div>
+              )}
             </div>
           )}
         </div>

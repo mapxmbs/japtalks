@@ -26,6 +26,7 @@ import { CostCenterExpenses } from '../components/CostCenterExpenses';
 import { BudgetVsActualTable } from '../components/BudgetVsActualTable';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { jappayMetricGrid4, jappayMetricCardClass, jappaySelect } from '../../jappay/jappayUi';
+import { LoadingView } from '../../../components/ui/LoadingView';
 
 interface CostCenter {
   id: string;
@@ -123,16 +124,7 @@ export const DepartmentDetailPage = () => {
   }, [department?.costCenters, selectedYear]);
 
   if (isLoading) {
-    return (
-      <div className="min-w-0 space-y-4 animate-fade-in">
-        <div className="h-10" />
-        <section className={jappayMetricGrid4}>
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="rounded-xl border border-japhub-gray-medium/15 bg-white animate-pulse p-4 h-28" />
-          ))}
-        </section>
-      </div>
-    );
+    return <LoadingView inline />;
   }
 
   if (!department) {

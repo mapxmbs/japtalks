@@ -8,6 +8,7 @@ import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { jappayToolbarIconClass } from '../../jappay/jappayUi';
+import { LoadingView } from '../../../components/ui/LoadingView';
 
 export const BudgetTopSuppliersPage = () => {
   const [suppliers, setSuppliers] = useState<BudgetTopSupplier[]>([]);
@@ -98,7 +99,7 @@ export const BudgetTopSuppliersPage = () => {
       }
     >
       {isLoading ? (
-        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden animate-pulse h-64" />
+        <LoadingView inline />
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={Users}

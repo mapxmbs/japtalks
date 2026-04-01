@@ -6,6 +6,7 @@ import { japBudgetApi, type BudgetPaymentItem } from '../../../services/japBudge
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { LoadingView } from '../../../components/ui/LoadingView';
 
 export const BudgetPaymentsPage = () => {
   const [payments, setPayments] = useState<BudgetPaymentItem[]>([]);
@@ -53,7 +54,7 @@ export const BudgetPaymentsPage = () => {
       }
     >
       {isLoading ? (
-        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden animate-pulse h-64" />
+        <LoadingView inline />
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={CreditCard}

@@ -13,6 +13,7 @@ import {
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { CobradorDetalhe } from '../../../services/japreceive/types';
 import { UserPerformanceChart } from './UserPerformanceChart';
+import { LoadingView } from '../../../components/ui/LoadingView';
 
 function formatTimeAgo(date: Date): string {
   const now = new Date();
@@ -67,11 +68,7 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
   }, [viewingUserId]);
 
   if (loading) {
-    return (
-      <div className="bg-japhub-gray-light flex items-center justify-center">
-        <p className="text-japhub-gray-medium">Carregando...</p>
-      </div>
-    );
+    return <LoadingView inline />;
   }
 
   if (error || !detalhe) {

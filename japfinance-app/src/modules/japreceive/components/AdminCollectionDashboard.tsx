@@ -3,6 +3,7 @@ import { Calendar, CheckCircle, Clock, DollarSign, Mail, PhoneCall, Target, User
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { CobradorResumoItem, JapReceiveDashboardStats, JapReceiveHistoricoItem } from '../../../services/japreceive/types';
+import { LoadingView } from '../../../components/ui/LoadingView';
 
 /**
  * Dashboard de Cobrança (admin).
@@ -127,14 +128,7 @@ export function AdminCollectionDashboard() {
       .slice(0, 5);
   }, [historicos]);
 
-  // Skeleton para cards que ainda estão carregando
-  const CardSkeleton = () => (
-    <div className="bg-white rounded-xl border border-japhub-gray-light p-6 animate-pulse">
-      <div className="w-10 h-10 rounded-lg bg-japhub-gray-light mb-3" />
-      <div className="h-3.5 bg-japhub-gray-light rounded w-28 mb-2" />
-      <div className="h-7 bg-japhub-gray-light rounded w-20" />
-    </div>
-  );
+  const CardSkeleton = () => <LoadingView inline />;
 
   // Cards da primeira linha: Cobrado Hoje e Ligações dependem de historicos; Acordos e Conversão também
   const cards1 = [

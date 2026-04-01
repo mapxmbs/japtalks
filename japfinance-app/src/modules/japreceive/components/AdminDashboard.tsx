@@ -16,6 +16,7 @@ import { PageToolbar } from '@japhub/shared';
 import { jappayMetricCardClass } from '../../jappay/jappayUi';
 import { CHART_COLORS } from '../utils/statusColors';
 import type { CobradorResumoItem, JapReceiveDashboardCharts, JapReceiveDashboardStats } from '../../../services/japreceive/types';
+import { LoadingView } from '../../../components/ui/LoadingView';
 
 const AGING_PALETTE = ['#16a34a', '#d97706', '#dc2626', '#7c3aed'];
 
@@ -87,13 +88,7 @@ const MOCK_COBRADORES: CobradorResumoItem[] = [
 ];
 
 function ChartSkeleton() {
-  return (
-    <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-all duration-200 animate-pulse">
-      <div className="h-4 bg-japhub-gray-light rounded w-1/3 mb-2" />
-      <div className="h-3 bg-japhub-gray-light rounded w-1/2 mb-4" />
-      <div className="h-[220px] bg-japhub-gray-light rounded" />
-    </div>
-  );
+  return <LoadingView inline />;
 }
 
 export function AdminDashboard() {
