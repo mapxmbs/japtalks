@@ -13,7 +13,15 @@ router.use(requireJapStationAccess);
 router.get('/', async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.id;
-    const isAdmin = isJapStationElevatedRole(req.user!.role);
+    let isAdmin = isJapStationElevatedRole(req.user!.role);
+    if (!isAdmin) {
+      const access = await prisma.appAccess.findUnique({
+        where: { userId_appName: { userId, appName: 'japstation' } },
+        select: { japRole: true },
+      });
+      const jr = (access?.japRole ?? '').toUpperCase();
+      isAdmin = jr === 'HEAD' || jr === 'DIRETORA';
+    }
     const projectIds = isAdmin
       ? (await prisma.japProject.findMany({ select: { id: true } })).map((p) => p.id)
       : (
@@ -105,8 +113,18 @@ router.get('/workload', async (req: AuthRequest, res: Response) => {
   try {
     const period = (req.query['period'] as string) || 'week';
     const currentUserId = req.user!.id;
-    const isAdmin = isJapStationElevatedRole(req.user!.role);
-    const projectIds = isAdmin
+
+    let isElevated = isJapStationElevatedRole(req.user!.role);
+    if (!isElevated) {
+      const access = await prisma.appAccess.findUnique({
+        where: { userId_appName: { userId: currentUserId, appName: 'japstation' } },
+        select: { japRole: true },
+      });
+      const jr = (access?.japRole ?? '').toUpperCase();
+      isElevated = jr === 'HEAD' || jr === 'DIRETORA';
+    }
+
+    const projectIds = isElevated
       ? (await prisma.japProject.findMany({ select: { id: true } })).map((p) => p.id)
       : (
           await prisma.japProjectMember.findMany({
@@ -114,6 +132,7 @@ router.get('/workload', async (req: AuthRequest, res: Response) => {
             select: { projetoId: true },
           })
         ).map((m) => m.projetoId);
+
     const members = await prisma.japProjectMember.findMany({
       where: { projetoId: { in: projectIds } },
       include: { user: { select: { id: true, name: true } } },
@@ -124,13 +143,41 @@ router.get('/workload', async (req: AuthRequest, res: Response) => {
         uniqueUsers.set(m.userId, { userId: m.userId, name: m.user.name ?? 'Membro' });
       }
     }
+
+    const now = new Date();
+    let prazoFilter: { gte?: Date; lte?: Date } | undefined;
+    if (period === 'week') {
+      const dayOfWeek = now.getDay();
+      const startOfWeek = new Date(now); startOfWeek.setDate(now.getDate() - dayOfWeek); startOfWeek.setHours(0, 0, 0, 0);
+      const endOfWeek = new Date(startOfWeek); endOfWeek.setDate(startOfWeek.getDate() + 6); endOfWeek.setHours(23, 59, 59, 999);
+      prazoFilter = { gte: startOfWeek, lte: endOfWeek };
+    } else if (period === '2weeks') {
+      const start = new Date(now); start.setHours(0, 0, 0, 0);
+      const end = new Date(now); end.setDate(now.getDate() + 14); end.setHours(23, 59, 59, 999);
+      prazoFilter = { gte: start, lte: end };
+    } else if (period === 'month') {
+      const start = new Date(now.getFullYear(), now.getMonth(), 1);
+      const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+      prazoFilter = { gte: start, lte: end };
+    } else if (period === 'currentYear') {
+      prazoFilter = { gte: new Date(now.getFullYear(), 0, 1), lte: new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999) };
+    } else if (period === '2027') {
+      prazoFilter = { gte: new Date(2027, 0, 1), lte: new Date(2027, 11, 31, 23, 59, 59, 999) };
+    } else if (period === '2028') {
+      prazoFilter = { gte: new Date(2028, 0, 1), lte: new Date(2028, 11, 31, 23, 59, 59, 999) };
+    }
+
     const openStatuses = ['NAO_INICIADA', 'EM_ANDAMENTO', 'EM_REVISAO', 'BLOQUEADA'] as const;
+    const taskWhere: Record<string, unknown> = {
+      projetoId: { in: projectIds },
+      responsavelId: { in: Array.from(uniqueUsers.keys()) },
+      status: { in: [...openStatuses] },
+    };
+    if (prazoFilter) {
+      taskWhere['OR'] = [{ prazo: prazoFilter }, { prazo: null }];
+    }
     const tasks = await prisma.japTask.findMany({
-      where: {
-        projetoId: { in: projectIds },
-        responsavelId: { in: Array.from(uniqueUsers.keys()) },
-        status: { in: [...openStatuses] },
-      },
+      where: taskWhere,
       select: { responsavelId: true, prioridade: true, projetoId: true },
     });
 
@@ -148,6 +195,7 @@ router.get('/workload', async (req: AuthRequest, res: Response) => {
       if (t.prioridade === 'BAIXA') complexity = 1;
       else if (t.prioridade === 'MEDIA') complexity = 3;
       else if (t.prioridade === 'ALTA') complexity = 5;
+      else if (t.prioridade === 'CRITICA') complexity = 7;
       if (!complexityByUser.has(uid)) complexityByUser.set(uid, []);
       complexityByUser.get(uid)!.push(complexity);
     }
@@ -161,7 +209,7 @@ router.get('/workload', async (req: AuthRequest, res: Response) => {
         : 0;
       const tarefasScore = Math.min(100, (totalTarefas / 10) * 100);
       const projetosScore = Math.min(100, (totalProjetos / 5) * 100);
-      const complexidadeScore = (complexidadeMedia / 5) * 100;
+      const complexidadeScore = (complexidadeMedia / 7) * 100;
       const pct = Math.round((tarefasScore * 0.4) + (projetosScore * 0.3) + (complexidadeScore * 0.3));
       let status = 'DISPONIVEL';
       if (pct > 100) status = 'SOBRECARREGADO';
