@@ -20,13 +20,13 @@ import {
   Layers,
   CircleCheck,
   Flame,
-  ChevronDown,
+  Search,
 } from 'lucide-react';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
 import { useNavigate, useParams } from 'react-router-dom';
 import { projetosService } from '@/services/projetos.service';
-import { teamService } from '@/services/team.service';
+import { fetchTeamForProjectForm, type TeamMember } from '@/services/team.service';
 import { Avatar } from '@/components/ui/Avatar';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
@@ -49,22 +49,13 @@ const STYLES = {
 
 interface MemberWithTasks extends JapProjectMember {
   activeTasks?: number;
+  atribuicao?: string;
 }
 
 interface TimeTabProps {
   projectId: string;
   members: JapProjectMember[];
-  /** Atualiza o projeto no pai (ex.: avatares no header) após mudar membros */
-  onMembersChange?: () => void;
   onShowHistory?: () => void;
-}
-
-function parseAtribuicoes(raw: string | null | undefined): string[] {
-  if (!raw?.trim()) return [];
-  return raw
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
 }
 
 interface MemberTaskStats {
@@ -114,10 +105,6 @@ const ROLE_LABELS: Record<JapMemberRole, string> = {
 const ROLES: JapMemberRole[] = ['ADMIN', 'GERENTE', 'MEMBRO', 'VISUALIZADOR'];
 
 const ATRIBUICAO_OPCOES = [
-  'UI/UX',
-  'Frontend',
-  'Backend',
-  'Mobile',
   'Estratégia e Descoberta',
   'Produto',
   'UX e Design',
@@ -158,7 +145,7 @@ const getMemberProfileData = (member: MemberWithTasks, _projectId: string): Memb
   };
 };
 
-export function TimeTab({ projectId, members, onMembersChange, onShowHistory }: TimeTabProps) {
+export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [membersWithTasks, setMembersWithTasks] = useState<MemberWithTasks[]>([]);
@@ -175,67 +162,41 @@ export function TimeTab({ projectId, members, onMembersChange, onShowHistory }: 
   const [selectedUserId, setSelectedUserId] = useState('');
   const [selectedRole, setSelectedRole] = useState<JapMemberRole>('MEMBRO');
   const [atribuicoes, setAtribuicoes] = useState<string[]>([]);
-  const [directoryUsers, setDirectoryUsers] = useState<{ id: string; name: string | null; email: string | null }[]>([]);
-  const [loadingDirectory, setLoadingDirectory] = useState(false);
-  const [savingMember, setSavingMember] = useState(false);
-  const [editingMember, setEditingMember] = useState<MemberWithTasks | null>(null);
+  const [addingMember, setAddingMember] = useState(false);
+  const [teamDirectory, setTeamDirectory] = useState<TeamMember[]>([]);
+  const [teamSearch, setTeamSearch] = useState('');
+
+  // Form para editar membro
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editTarget, setEditTarget] = useState<MemberWithTasks | null>(null);
   const [editRole, setEditRole] = useState<JapMemberRole>('MEMBRO');
   const [editAtribuicoes, setEditAtribuicoes] = useState<string[]>([]);
+  const [savingEdit, setSavingEdit] = useState(false);
 
-  const refreshMembersFromApi = useCallback(() => {
-    return projetosService.getMembers(projectId).then((res) => {
-      const raw = res.data?.data;
-      const data = Array.isArray(raw)
-        ? raw.map(
-            (r: {
-              userId: string;
-              role: string;
-              atribuicao?: string | null;
-              user: { id: string; name: string | null; email: string | null };
-              activeTasks: number;
-            }) => ({
-              projetoId: projectId,
-              userId: r.userId,
-              role: r.role as JapMemberRole,
-              atribuicao: r.atribuicao == null ? undefined : r.atribuicao,
-              user: r.user,
-              activeTasks: r.activeTasks ?? 0,
-            })
-          )
-        : members.map((m) => ({ ...m, activeTasks: 0 }));
+  const fetchMembers = useCallback(() => {
+    projetosService.getMembers(projectId).then((res) => {
+      const raw = (res.data as { data?: unknown })?.data;
+      const data = Array.isArray(raw) ? raw.map((r: { userId: string; role: string; atribuicao?: string; user: { id: string; name: string | null; email: string | null }; activeTasks: number }) => ({
+        projetoId: projectId,
+        userId: r.userId,
+        role: r.role,
+        atribuicao: r.atribuicao,
+        user: r.user,
+        activeTasks: r.activeTasks ?? 0,
+      })) : members.map((m) => ({ ...m, activeTasks: 0 }));
       setMembersWithTasks(data as MemberWithTasks[]);
-      return data as MemberWithTasks[];
-    });
+    }).catch(() => setMembersWithTasks(members.map((m) => ({ ...m, activeTasks: 0 }))));
   }, [projectId, members]);
 
   useEffect(() => {
-    refreshMembersFromApi().catch(() => setMembersWithTasks(members.map((m) => ({ ...m, activeTasks: 0 }))));
-  }, [projectId, members, refreshMembersFromApi]);
+    fetchMembers();
+  }, [fetchMembers]);
 
   useEffect(() => {
     if (!showAddModal) return;
-    setLoadingDirectory(true);
-    teamService
-      .listDirectory()
-      .then((res) => {
-        const rows = res.data?.data;
-        if (Array.isArray(rows)) {
-          setDirectoryUsers(
-            rows.map((u: { id: string; name: string | null; email: string | null }) => ({
-              id: u.id,
-              name: u.name,
-              email: u.email,
-            }))
-          );
-        } else {
-          setDirectoryUsers([]);
-        }
-      })
-      .catch(() => {
-        toast.error('Não foi possível carregar o diretório de usuários.');
-        setDirectoryUsers([]);
-      })
-      .finally(() => setLoadingDirectory(false));
+    fetchTeamForProjectForm()
+      .then(setTeamDirectory)
+      .catch(() => setTeamDirectory([]));
   }, [showAddModal]);
 
   const list = membersWithTasks.length ? membersWithTasks : members.map((m) => ({ ...m, activeTasks: 0 }));
@@ -274,41 +235,30 @@ export function TimeTab({ projectId, members, onMembersChange, onShowHistory }: 
   }).length;
   const sobrecarregados = list.filter((m) => ((m as MemberWithTasks).activeTasks ?? 0) > 3).length;
 
-  const memberUserIds = useMemo(() => new Set(list.map((m) => m.userId)), [list]);
-
-  const addableDirectory = useMemo(
-    () => directoryUsers.filter((u) => !memberUserIds.has(u.id)),
-    [directoryUsers, memberUserIds]
-  );
-
   const handleAddMember = async () => {
-    if (!selectedUserId || savingMember) return;
-    setSavingMember(true);
+    if (!selectedUserId) {
+      toast.error('Selecione um usuário.');
+      return;
+    }
+    setAddingMember(true);
     try {
-      const atribuicaoStr = atribuicoes.length > 0 ? atribuicoes.join(', ') : null;
-      const res = await projetosService.addMember(projectId, {
+      await projetosService.addMember(projectId, {
         userId: selectedUserId,
         role: selectedRole,
-        atribuicao: atribuicaoStr,
+        atribuicao: atribuicoes.length > 0 ? atribuicoes.join(', ') : undefined,
       });
-      if (res.data?.success === false) {
-        toast.error((res.data as { message?: string }).message ?? 'Erro ao adicionar membro');
-        return;
-      }
-      toast.success('Membro adicionado ao projeto.');
+      toast.success('Membro adicionado com sucesso.');
       setShowAddModal(false);
       setSelectedUserId('');
       setSelectedRole('MEMBRO');
       setAtribuicoes([]);
-      await refreshMembersFromApi();
-      onMembersChange?.();
-    } catch (e: unknown) {
-      const msg = e && typeof e === 'object' && 'response' in e
-        ? (e as { response?: { data?: { message?: string } } }).response?.data?.message
-        : undefined;
-      toast.error(msg ?? 'Erro ao adicionar membro.');
+      setTeamSearch('');
+      fetchMembers();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Erro ao adicionar membro.';
+      toast.error(msg);
     } finally {
-      setSavingMember(false);
+      setAddingMember(false);
     }
   };
 
@@ -324,53 +274,49 @@ export function TimeTab({ projectId, members, onMembersChange, onShowHistory }: 
     if (!confirm('Tem certeza que deseja remover este membro do projeto?')) return;
     try {
       await projetosService.removeMember(projectId, userId);
-      toast.success('Membro removido do projeto.');
+      toast.success('Membro removido.');
       setOpenMenuId(null);
-      setSelectedMemberProfile(null);
-      await refreshMembersFromApi();
-      onMembersChange?.();
-    } catch (e: unknown) {
-      const msg = e && typeof e === 'object' && 'response' in e
-        ? (e as { response?: { data?: { message?: string } } }).response?.data?.message
-        : undefined;
-      toast.error(msg ?? 'Erro ao remover membro.');
+      fetchMembers();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Erro ao remover membro.';
+      toast.error(msg);
     }
   };
 
-  const openEditMember = (m: MemberWithTasks) => {
+  const openEditModal = (m: MemberWithTasks) => {
+    setEditTarget(m);
+    setEditRole(m.role);
+    setEditAtribuicoes(m.atribuicao ? m.atribuicao.split(', ').filter(Boolean) : []);
+    setShowEditModal(true);
     setOpenMenuId(null);
-    setEditingMember(m);
-    setEditRole((m.role as JapMemberRole) ?? 'MEMBRO');
-    setEditAtribuicoes(parseAtribuicoes(m.atribuicao));
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editTarget) return;
+    setSavingEdit(true);
+    try {
+      await projetosService.updateMember(projectId, editTarget.userId, {
+        role: editRole,
+        atribuicao: editAtribuicoes.length > 0 ? editAtribuicoes.join(', ') : '',
+      });
+      toast.success('Membro atualizado.');
+      setShowEditModal(false);
+      setEditTarget(null);
+      fetchMembers();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Erro ao atualizar membro.';
+      toast.error(msg);
+    } finally {
+      setSavingEdit(false);
+    }
   };
 
   const toggleEditAtribuicao = (opt: string) => {
-    setEditAtribuicoes((prev) =>
-      prev.includes(opt) ? prev.filter((a) => a !== opt) : [...prev, opt]
+    setEditAtribuicoes(prev =>
+      prev.includes(opt)
+        ? prev.filter(a => a !== opt)
+        : [...prev, opt]
     );
-  };
-
-  const handleSaveEditMember = async () => {
-    if (!editingMember || savingMember) return;
-    setSavingMember(true);
-    try {
-      const atribuicaoStr = editAtribuicoes.length > 0 ? editAtribuicoes.join(', ') : null;
-      await projetosService.updateMember(projectId, editingMember.userId, {
-        role: editRole,
-        atribuicao: atribuicaoStr,
-      });
-      toast.success('Membro atualizado.');
-      setEditingMember(null);
-      await refreshMembersFromApi();
-      onMembersChange?.();
-    } catch (e: unknown) {
-      const msg = e && typeof e === 'object' && 'response' in e
-        ? (e as { response?: { data?: { message?: string } } }).response?.data?.message
-        : undefined;
-      toast.error(msg ?? 'Erro ao atualizar membro.');
-    } finally {
-      setSavingMember(false);
-    }
   };
 
   const handleNavigateToNotas = (userId: string) => {
@@ -619,15 +565,14 @@ export function TimeTab({ projectId, members, onMembersChange, onShowHistory }: 
                               setOpenMenuId(null);
                             }} />
                             <div className="absolute right-0 top-8 bg-white rounded-xl border border-zinc-200 shadow-xl py-1 z-20 min-w-[140px]">
-                              <button
-                                type="button"
+                              <button 
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  openEditMember(m as MemberWithTasks);
+                                  openEditModal(m as MemberWithTasks);
                                 }}
                                 className="w-full px-3 py-2 text-left text-sm text-zinc-700 hover:bg-zinc-50 flex items-center gap-2 transition-colors"
                               >
-                                <Edit className="h-4 w-4" /> Editar papel e funções
+                                <Edit className="h-4 w-4" /> Editar
                               </button>
                               <button 
                                 onClick={(e) => {
@@ -677,12 +622,11 @@ export function TimeTab({ projectId, members, onMembersChange, onShowHistory }: 
       {showAddModal && createPortal(
         <div className="fixed bg-black/50 overflow-y-auto" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: 9999, margin: 0 }}>
           <div className="min-h-full flex items-center justify-center p-4">
-          <div className={clsx(DesignTokens.bg.primary, DesignTokens.border.radiusLarge, 'shadow-2xl w-full max-w-lg')}>
+          <div className={clsx(DesignTokens.bg.primary, DesignTokens.border.radiusLarge, 'shadow-2xl w-full max-w-md')}>
             <div className={clsx('flex items-center justify-between p-6 bg-zinc-50/80')}>
               <h2 className={clsx(DesignTokens.typography.modalTitle, DesignTokens.text.primary)}>Adicionar Membro</h2>
               <button
-                type="button"
-                onClick={() => !savingMember && setShowAddModal(false)}
+                onClick={() => { setShowAddModal(false); setTeamSearch(''); setSelectedUserId(''); }}
                 className={clsx('p-2', DesignTokens.border.radius, 'hover:bg-zinc-100', DesignTokens.text.tertiary, DesignTokens.animation.transition)}
               >
                 <X className="h-5 w-5" />
@@ -690,60 +634,63 @@ export function TimeTab({ projectId, members, onMembersChange, onShowHistory }: 
             </div>
             <div className={clsx('p-6', DesignTokens.spacing.section)}>
               <div>
-                <label className={STYLES.label} htmlFor="time-add-member-user">
-                  Pessoa *
-                </label>
-                <div className="relative mt-1">
-                  <select
-                    id="time-add-member-user"
-                    value={selectedUserId}
-                    onChange={(e) => setSelectedUserId(e.target.value)}
-                    disabled={loadingDirectory || savingMember}
-                    className={clsx(STYLES.input, 'w-full bg-white appearance-none pr-9')}
-                  >
-                    <option value="">{loadingDirectory ? 'Carregando…' : 'Selecione quem entra no projeto'}</option>
-                    {addableDirectory.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name ?? u.email ?? u.id}
-                        {u.email && u.name ? ` · ${u.email}` : ''}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                <label className={STYLES.label}>Selecionar usuário *</label>
+                <div className="relative mt-1 mb-2">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                  <input
+                    type="text"
+                    value={teamSearch}
+                    onChange={(e) => setTeamSearch(e.target.value)}
+                    placeholder="Buscar por nome..."
+                    className={clsx(STYLES.input, 'pl-9 bg-white')}
+                  />
                 </div>
-                {!loadingDirectory && addableDirectory.length === 0 && (
-                  <p className="text-xs text-amber-700 mt-2">
-                    Não há mais pessoas disponíveis no diretório do JapStation para este projeto, ou todas já fazem parte do time.
-                  </p>
-                )}
-                <p className="text-xs text-zinc-500 mt-2">
-                  Lista: quem tem acesso ao módulo JapStation (e administradores). Para incluir alguém novo, conceda acesso em Configurações → Membros.
-                </p>
+                <div className="max-h-48 overflow-y-auto border-0 bg-zinc-100/80 rounded-xl divide-y divide-zinc-200/80">
+                  {teamDirectory
+                    .filter((u) => !list.some((m) => m.userId === u.id))
+                    .filter((u) => !teamSearch.trim() || u.name.toLowerCase().includes(teamSearch.toLowerCase()))
+                    .map((u) => (
+                      <label
+                        key={u.id}
+                        className={clsx(
+                          'flex items-center gap-3 px-3 py-2.5 cursor-pointer transition-colors',
+                          selectedUserId === u.id ? 'bg-zinc-200/80' : 'hover:bg-zinc-50'
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="addMemberUser"
+                          checked={selectedUserId === u.id}
+                          onChange={() => setSelectedUserId(u.id)}
+                          className="w-4 h-4 text-zinc-900 focus:ring-zinc-500"
+                        />
+                        <Avatar initials={u.name.slice(0, 2).toUpperCase()} size="sm" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-zinc-900 truncate">{u.name}</p>
+                          {u.email && <p className="text-xs text-zinc-500 truncate">{u.email}</p>}
+                        </div>
+                      </label>
+                    ))}
+                  {teamDirectory.filter((u) => !list.some((m) => m.userId === u.id)).length === 0 && (
+                    <p className="px-3 py-4 text-sm text-zinc-500 text-center">Todos os usuários já são membros.</p>
+                  )}
+                </div>
               </div>
               <div>
-                <label className={STYLES.label} htmlFor="time-add-member-role">
-                  Papel no projeto *
-                </label>
+                <label className={STYLES.label}>Papel no projeto *</label>
                 <select
-                  id="time-add-member-role"
                   value={selectedRole}
                   onChange={(e) => setSelectedRole(e.target.value as JapMemberRole)}
-                  disabled={savingMember}
                   className={clsx(STYLES.input, 'mt-1 bg-white')}
                 >
                   {ROLES.map((role) => (
                     <option key={role} value={role}>{ROLE_LABELS[role]}</option>
                   ))}
                 </select>
-                {selectedRole === 'GERENTE' && (
-                  <p className="text-xs text-zinc-500 mt-1.5">
-                    Gestor do projeto (PM). Marque também em &quot;Funções&quot; o que a pessoa exerce além da gestão — ex.: UI/UX, Frontend, Backend.
-                  </p>
-                )}
               </div>
               <div>
-                <label className={STYLES.label}>Funções no projeto</label>
-                <p className="text-xs text-zinc-500 mb-2">Opcional: o que a pessoa faz no dia a dia (além do papel acima)</p>
+                <label className={STYLES.label}>Atribuições / Funções</label>
+                <p className="text-xs text-zinc-500 mb-2">Selecione uma ou mais atribuições</p>
                 <div className="max-h-48 overflow-y-auto border-0 bg-zinc-100/80 rounded-xl p-3 space-y-2">
                   {ATRIBUICAO_OPCOES.map((opt) => (
                     <label 
@@ -785,20 +732,17 @@ export function TimeTab({ projectId, members, onMembersChange, onShowHistory }: 
             </div>
             <div className={clsx('flex items-center justify-end p-6 bg-zinc-50/60', DesignTokens.spacing.gapSmall)}>
               <button
-                type="button"
-                disabled={savingMember}
-                onClick={() => setShowAddModal(false)}
+                onClick={() => { setShowAddModal(false); setTeamSearch(''); setSelectedUserId(''); }}
                 className={clsx(DesignTokens.button.secondary, DesignTokens.typography.bodySmall, 'font-medium')}
               >
                 Cancelar
               </button>
               <button
-                type="button"
-                onClick={() => void handleAddMember()}
-                disabled={!selectedUserId || savingMember}
+                onClick={handleAddMember}
+                disabled={!selectedUserId || addingMember}
                 className={clsx('px-4 py-2', DesignTokens.border.radius, DesignTokens.bg.dark, DesignTokens.typography.onDarkSurface, 'hover:bg-zinc-800', DesignTokens.animation.transition, 'disabled:opacity-50 disabled:cursor-not-allowed')}
               >
-                {savingMember ? 'Adicionando…' : 'Adicionar'}
+                {addingMember ? 'Adicionando...' : 'Adicionar'}
               </button>
             </div>
           </div>
@@ -807,108 +751,96 @@ export function TimeTab({ projectId, members, onMembersChange, onShowHistory }: 
         , document.body
       )}
 
-      {editingMember &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[10000] flex items-center justify-center overflow-y-auto bg-black/50 p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="time-edit-member-title"
-          >
-            <div className={clsx(DesignTokens.bg.primary, DesignTokens.border.radiusLarge, 'shadow-2xl w-full max-w-lg')}>
-              <div className={clsx('flex items-center justify-between p-6 bg-zinc-50/80')}>
-                <h2 id="time-edit-member-title" className={clsx(DesignTokens.typography.modalTitle, DesignTokens.text.primary)}>
-                  Papel e funções
-                </h2>
-                <button
-                  type="button"
-                  disabled={savingMember}
-                  onClick={() => setEditingMember(null)}
-                  className={clsx('p-2', DesignTokens.border.radius, 'hover:bg-zinc-100', DesignTokens.text.tertiary)}
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              <div className={clsx('p-6', DesignTokens.spacing.section)}>
-                <p className={clsx(STYLES.body, 'mb-4')}>
-                  <span className="font-medium text-zinc-800">{editingMember.user?.name ?? editingMember.user?.email}</span>
-                </p>
+      {/* Modal Editar Membro */}
+      {showEditModal && editTarget && createPortal(
+        <div className="fixed bg-black/50 overflow-y-auto" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: 9999, margin: 0 }}>
+          <div className="min-h-full flex items-center justify-center p-4">
+          <div className={clsx(DesignTokens.bg.primary, DesignTokens.border.radiusLarge, 'shadow-2xl w-full max-w-md')}>
+            <div className={clsx('flex items-center justify-between p-6 bg-zinc-50/80')}>
+              <div className="flex items-center gap-3">
+                <Avatar initials={editTarget.user?.name?.slice(0, 2).toUpperCase() ?? '?'} size="sm" />
                 <div>
-                  <label className={STYLES.label} htmlFor="time-edit-member-role">
-                    Papel no projeto *
-                  </label>
-                  <select
-                    id="time-edit-member-role"
-                    value={editRole}
-                    onChange={(e) => setEditRole(e.target.value as JapMemberRole)}
-                    disabled={savingMember}
-                    className={clsx(STYLES.input, 'mt-1 bg-white')}
-                  >
-                    {ROLES.map((role) => (
-                      <option key={role} value={role}>
-                        {ROLE_LABELS[role]}
-                      </option>
-                    ))}
-                  </select>
-                  {editRole === 'GERENTE' && (
-                    <p className="text-xs text-zinc-500 mt-1.5">
-                      Como gestor, você pode marcar também as funções técnicas ou de produto que a pessoa desempenha.
-                    </p>
-                  )}
+                  <h2 className={clsx(DesignTokens.typography.modalTitle, DesignTokens.text.primary)}>Editar Membro</h2>
+                  <p className="text-xs text-zinc-500 mt-0.5">{editTarget.user?.name ?? 'Membro'}</p>
                 </div>
-                <div>
-                  <label className={STYLES.label}>Funções no projeto</label>
-                  <p className="text-xs text-zinc-500 mb-2">UI/UX, Frontend, Backend, etc.</p>
-                  <div className="max-h-48 overflow-y-auto rounded-xl bg-zinc-100/80 p-3 space-y-2">
-                    {ATRIBUICAO_OPCOES.map((opt) => (
-                      <label
-                        key={opt}
-                        className={clsx(
-                          'flex cursor-pointer items-center gap-3 rounded-lg p-2 transition-colors',
-                          editAtribuicoes.includes(opt) ? 'bg-zinc-100' : 'hover:bg-zinc-50'
-                        )}
+              </div>
+              <button
+                onClick={() => { setShowEditModal(false); setEditTarget(null); }}
+                className={clsx('p-2', DesignTokens.border.radius, 'hover:bg-zinc-100', DesignTokens.text.tertiary, DesignTokens.animation.transition)}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className={clsx('p-6', DesignTokens.spacing.section)}>
+              <div>
+                <label className={STYLES.label}>Papel no projeto *</label>
+                <select
+                  value={editRole}
+                  onChange={(e) => setEditRole(e.target.value as JapMemberRole)}
+                  className={clsx(STYLES.input, 'mt-1 bg-white')}
+                >
+                  {ROLES.map((role) => (
+                    <option key={role} value={role}>{ROLE_LABELS[role]}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={STYLES.label}>Atribuições / Funções</label>
+                <p className="text-xs text-zinc-500 mb-2">Selecione uma ou mais atribuições</p>
+                <div className="max-h-48 overflow-y-auto border-0 bg-zinc-100/80 rounded-xl p-3 space-y-2">
+                  {ATRIBUICAO_OPCOES.map((opt) => (
+                    <label
+                      key={opt}
+                      className={clsx(
+                        'flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-colors',
+                        editAtribuicoes.includes(opt) ? 'bg-zinc-100' : 'hover:bg-zinc-50'
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={editAtribuicoes.includes(opt)}
+                        onChange={() => toggleEditAtribuicao(opt)}
+                        className="w-4 h-4 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-500"
+                      />
+                      <span className="text-sm text-zinc-700">{opt}</span>
+                    </label>
+                  ))}
+                </div>
+                {editAtribuicoes.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {editAtribuicoes.map((a) => (
+                      <span
+                        key={a}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-zinc-100 text-zinc-700 rounded-lg text-xs font-medium"
                       >
-                        <input
-                          type="checkbox"
-                          checked={editAtribuicoes.includes(opt)}
-                          onChange={() => toggleEditAtribuicao(opt)}
-                          disabled={savingMember}
-                          className="h-4 w-4 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-500"
-                        />
-                        <span className="text-sm text-zinc-700">{opt}</span>
-                      </label>
+                        {a}
+                        <button onClick={() => toggleEditAtribuicao(a)} className="hover:text-red-600 transition-colors">×</button>
+                      </span>
                     ))}
                   </div>
-                </div>
-              </div>
-              <div className={clsx('flex items-center justify-end gap-2 p-6 bg-zinc-50/60')}>
-                <button
-                  type="button"
-                  disabled={savingMember}
-                  onClick={() => setEditingMember(null)}
-                  className={clsx(DesignTokens.button.secondary, DesignTokens.typography.bodySmall, 'font-medium')}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleSaveEditMember()}
-                  disabled={savingMember}
-                  className={clsx(
-                    'px-4 py-2',
-                    DesignTokens.border.radius,
-                    DesignTokens.bg.dark,
-                    DesignTokens.typography.onDarkSurface,
-                    'hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed'
-                  )}
-                >
-                  {savingMember ? 'Salvando…' : 'Salvar'}
-                </button>
+                )}
               </div>
             </div>
-          </div>,
-          document.body
-        )}
+            <div className={clsx('flex items-center justify-end p-6 bg-zinc-50/60', DesignTokens.spacing.gapSmall)}>
+              <button
+                onClick={() => { setShowEditModal(false); setEditTarget(null); }}
+                className={clsx(DesignTokens.button.secondary, DesignTokens.typography.bodySmall, 'font-medium')}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleSaveEdit}
+                disabled={savingEdit}
+                className={clsx('px-4 py-2', DesignTokens.border.radius, DesignTokens.bg.dark, DesignTokens.typography.onDarkSurface, 'hover:bg-zinc-800', DesignTokens.animation.transition, 'disabled:opacity-50 disabled:cursor-not-allowed')}
+              >
+                {savingEdit ? 'Salvando...' : 'Salvar'}
+              </button>
+            </div>
+          </div>
+          </div>
+        </div>
+        , document.body
+      )}
 
       {/* Modal Perfil do Membro */}
       {selectedMemberProfile && createPortal(
@@ -1000,14 +932,14 @@ export function TimeTab({ projectId, members, onMembersChange, onShowHistory }: 
               </div>
 
               {/* Áreas de Trabalho */}
-              {parseAtribuicoes(selectedMemberProfile.member.atribuicao).length > 0 && (
+              {selectedMemberProfile.member.atribuicao && (
                 <div className="rounded-xl border border-zinc-300 bg-zinc-50 p-3 shadow-sm hover:shadow-md transition-all duration-200">
                   <div className="flex items-center gap-1.5 mb-2">
                     <Users className="h-3.5 w-3.5 text-zinc-600" />
                     <span className="text-xs font-medium text-zinc-700">Áreas de Trabalho</span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {parseAtribuicoes(selectedMemberProfile.member.atribuicao).map((area, idx) => (
+                    {selectedMemberProfile.member.atribuicao.split(', ').map((area, idx) => (
                       <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded-lg bg-zinc-200 text-zinc-800 text-xs font-medium shadow-sm hover:shadow transition-all duration-200">
                         {area}
                       </span>

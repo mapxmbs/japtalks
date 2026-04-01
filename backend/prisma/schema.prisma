@@ -92,6 +92,10 @@ model User {
   japNotifications           JapNotification[]
   japTasksResponsavel        JapTask[]                 @relation("JapTaskResponsavel")
   japTasksRevisadoPor        JapTask[]                 @relation("JapTaskRevisadoPor")
+  japKnowledgeMaterials      JapKnowledgeMaterial[]    @relation("JapKnowledgeMaterialCreator")
+  japFiles                   JapFile[]                 @relation("JapFileAuthor")
+  japTrainingBlocksCreated   JapTrainingBlock[]        @relation("JapTrainingBlockCreator")
+  japTrainingParticipations  JapTrainingParticipant[]
   wellnessBookings           WellnessBooking[]         @relation("WellnessBookingUser")
   sectorMemberships          SectorMember[]            @relation("SectorMemberUser")
 
@@ -2016,6 +2020,7 @@ enum JapProjectStatus {
   TESTES
   DEPLOY
   MONITORAMENTO_MELHORIAS
+  CONCLUIDO
   PAUSADO
   CANCELADO
 }
@@ -2099,11 +2104,15 @@ model JapProject {
   templateOrigemId     String?   @map("template_origem_id")
   corCard              String?   @map("cor_card")
   pmId                 String    @map("pm_id")
+  ehProjetoMacro       Boolean   @default(false) @map("eh_projeto_macro")
+  projetoMacroId       String?   @map("projeto_macro_id")
   projetoPaiId         String?   @map("projeto_pai_id")
   repositoriosGithub   Json?     @map("repositorios_github")
   criadoEm             DateTime  @default(now()) @map("criado_em")
   atualizadoEm         DateTime  @updatedAt @map("atualizado_em")
   pm                   User      @relation("JapProjectPM", fields: [pmId], references: [id])
+  projetoMacro         JapProject?  @relation("MacroProjects", fields: [projetoMacroId], references: [id], onDelete: SetNull)
+  projetosVinculados   JapProject[] @relation("MacroProjects")
   projetoPai           JapProject?  @relation("ProjectModules", fields: [projetoPaiId], references: [id], onDelete: SetNull)
   modulos              JapProject[]   @relation("ProjectModules")
   milestones           JapMilestone[]
@@ -2112,6 +2121,7 @@ model JapProject {
   tarefas              JapTask[]
   comentarios          JapComment[]
   notas                JapNote[]
+  arquivos             JapFile[]
   logs                 JapActivityLog[]
   notificacoes         JapNotification[]
 
@@ -2158,7 +2168,7 @@ model JapTask {
   criadoEm              DateTime  @default(now()) @map("criado_em")
   atualizadoEm          DateTime  @updatedAt @map("atualizado_em")
   projeto               JapProject    @relation(fields: [projetoId], references: [id], onDelete: Cascade)
-  milestone             JapMilestone? @relation(fields: [milestoneId], references: [id])
+  milestone             JapMilestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
   responsavel           User?         @relation("JapTaskResponsavel", fields: [responsavelId], references: [id])
   revisadoPor           User?         @relation("JapTaskRevisadoPor", fields: [revisadoPorId], references: [id])
   taskPai               JapTask?      @relation("Subtarefas", fields: [taskPaiId], references: [id])
@@ -2275,7 +2285,7 @@ model JapActivityLog {
   valorNovo     Json?    @map("valor_novo")
   projetoId     String?  @map("projeto_id")
   criadoEm      DateTime @default(now()) @map("criado_em")
-  projeto       JapProject? @relation(fields: [projetoId], references: [id])
+  projeto       JapProject? @relation(fields: [projetoId], references: [id], onDelete: Cascade)
   autor         User       @relation(fields: [autorId], references: [id], onDelete: Cascade)
 
   @@map("jap_activity_logs")
@@ -2291,7 +2301,7 @@ model JapNotification {
   lida           Boolean  @default(false)
   projetoId      String?  @map("projeto_id")
   criadoEm       DateTime @default(now()) @map("criado_em")
-  projeto        JapProject? @relation(fields: [projetoId], references: [id])
+  projeto        JapProject? @relation(fields: [projetoId], references: [id], onDelete: Cascade)
   user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("jap_notifications")
@@ -2307,8 +2317,6 @@ model JapShareLink {
 
   @@map("jap_share_links")
 }
-
-
 
 // ========== JAPReceive — Régua de Cobrança (SISPRO, Marketing Cloud, GoTo) ==========
 
@@ -2654,6 +2662,90 @@ model JapReceiveCarteiraCliente {
   @@index([carteira])
   @@map("jap_receive_carteira_cliente")
 }
+
+// ===== BASE DE CONHECIMENTO (JapStation) =====
+
+model JapKnowledgeMaterial {
+  id           String   @id @default(uuid())
+  categoria    String
+  titulo       String
+  resumo       String   @default("")
+  url          String   @default("")
+  tags         String[] @default([])
+  criadoPorId  String   @map("criado_por_id")
+  criadoEm     DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+
+  criadoPor User @relation("JapKnowledgeMaterialCreator", fields: [criadoPorId], references: [id], onDelete: Restrict)
+
+  @@map("jap_knowledge_materials")
+}
+
+// ===== ARQUIVOS E PASTAS (JapStation) =====
+
+model JapFile {
+  id         String    @id @default(uuid())
+  nome       String
+  tipo       String
+  tamanho    String?
+  url        String?
+  projetoId  String    @map("projeto_id")
+  pastaId    String?   @map("pasta_id")
+  autorId    String    @map("autor_id")
+  criadoEm   DateTime  @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+
+  projeto  JapProject @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  autor    User       @relation("JapFileAuthor", fields: [autorId], references: [id], onDelete: Cascade)
+  pasta    JapFile?   @relation("JapFileFolderChildren", fields: [pastaId], references: [id], onDelete: SetNull)
+  children JapFile[]  @relation("JapFileFolderChildren")
+
+  @@map("jap_files")
+}
+
+// ===== TREINAMENTOS (JapStation) =====
+
+enum JapTrainingBlockStatus {
+  AGENDADO
+  REALIZADO
+  CANCELADO
+}
+
+model JapTrainingBlock {
+  id              String                 @id @default(uuid())
+  titulo          String
+  descricao       String                 @default("")
+  ministranteNome String                 @default("") @map("ministrante_nome")
+  dataInicio      DateTime               @map("data_inicio")
+  dataFim         DateTime?              @map("data_fim")
+  linkGravacao    String                 @default("") @map("link_gravacao")
+  gruposConvidados Json                  @default("[]") @map("grupos_convidados")
+  lojas           Json                   @default("[]")
+  status          JapTrainingBlockStatus @default(AGENDADO)
+  criadoPorId     String                 @map("criado_por_id")
+  criadoEm        DateTime               @default(now()) @map("criado_em")
+  atualizadoEm    DateTime               @updatedAt @map("atualizado_em")
+
+  criadoPor       User                   @relation("JapTrainingBlockCreator", fields: [criadoPorId], references: [id], onDelete: Restrict)
+  participantes   JapTrainingParticipant[]
+
+  @@map("jap_training_blocks")
+}
+
+model JapTrainingParticipant {
+  blocoId     String   @map("bloco_id")
+  userId      String   @map("user_id")
+  presente    Boolean?
+  convidadoEm DateTime @default(now()) @map("convidado_em")
+
+  bloco JapTrainingBlock @relation(fields: [blocoId], references: [id], onDelete: Cascade)
+  user  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([blocoId, userId])
+  @@map("jap_training_participants")
+}
+
+// ===== WELLNESS - Espaço Bem Estar =====
 
 model WellnessBooking {
   id                          String    @id @default(uuid())

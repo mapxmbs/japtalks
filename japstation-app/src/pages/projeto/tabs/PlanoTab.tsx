@@ -13,6 +13,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { Lock, ChevronDown, ChevronRight, Plus, Link2 } from 'lucide-react';
 import clsx from 'clsx';
 import type { JapProject, JapMilestone, JapTask } from '@/types/japstation';
+import { formatDateBR } from '@/utils/formatDate';
 import { milestonesService } from '@/services/milestones.service';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
@@ -107,7 +108,7 @@ index: number;
                 <ProgressBar value={pct} max={100} className="text-xs" />
               </div>
               <span className="text-xs text-zinc-500">
-                {milestone.dataInicio ? new Date(milestone.dataInicio).toLocaleDateString('pt-BR') : '—'} – {milestone.dataFim ? new Date(milestone.dataFim).toLocaleDateString('pt-BR') : '—'}
+                {formatDateBR(milestone.dataInicio)} – {formatDateBR(milestone.dataFim)}
               </span>
               <Badge variant="neutral">{MILESTONE_STATUS_LABELS[milestone.status] ?? milestone.status}</Badge>
             </div>
@@ -141,7 +142,7 @@ index: number;
                       <Badge variant={TASK_STATUS_VARIANT[t.status] ?? 'neutral'}>{t.status}</Badge>
                     </td>
                     <td className={clsx('py-2', PRIORITY_COLOR[t.prioridade] ?? 'text-zinc-600')}>{t.prioridade}</td>
-                    <td className="py-2 text-zinc-600">{t.prazo ? new Date(t.prazo).toLocaleDateString('pt-BR') : '—'}</td>
+                    <td className="py-2 text-zinc-600">{formatDateBR(t.prazo)}</td>
                     <td className="py-2">{(t as JapTask & { dependencias?: unknown[] }).dependencias?.length ? <Link2 className="h-4 w-4 text-zinc-400" /> : null}</td>
                   </tr>
                 ))}

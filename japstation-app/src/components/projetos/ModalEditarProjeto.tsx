@@ -18,7 +18,7 @@ import { DesignTokens } from '@/constants/designTokens';
 const STATUS_OPTIONS: JapProjectStatus[] = [
   'BACKLOG_IDEIAS', 'ANALISE_MAPEAMENTO_DOR', 'ARQUITETURA_SOLUCAO', 'DESIGN_UX_PROTOTIPACAO',
   'PLANEJAMENTO_TECNICO', 'DESENVOLVIMENTO', 'AUTOMACOES_INTEGRACOES', 'CODE_REVIEW', 'TESTES',
-  'DEPLOY', 'MONITORAMENTO_MELHORIAS', 'PAUSADO', 'CANCELADO',
+  'DEPLOY', 'MONITORAMENTO_MELHORIAS', 'CONCLUIDO', 'PAUSADO', 'CANCELADO',
 ];
 
 const STATUS_LABELS: Record<JapProjectStatus, string> = {
@@ -33,6 +33,7 @@ const STATUS_LABELS: Record<JapProjectStatus, string> = {
   TESTES: 'Testes',
   DEPLOY: 'Deploy',
   MONITORAMENTO_MELHORIAS: 'Monitoramento/Melhorias',
+  CONCLUIDO: 'Concluído',
   PAUSADO: 'Pausado',
   CANCELADO: 'Cancelado',
 };

@@ -3,7 +3,7 @@ export type TreinamentoStatus = 'AGENDADO' | 'REALIZADO' | 'CANCELADO';
 export interface TreinamentoParticipante {
   userId: string;
   name: string;
-  email?: string;
+  email?: string | null;
   /** null = presença ainda não lançada */
   presente: boolean | null;
 }

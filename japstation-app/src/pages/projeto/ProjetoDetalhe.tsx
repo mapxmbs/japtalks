@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useParams, useNavigate, useLocation, Routes, Route, NavLink, Navigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, Routes, Route, NavLink, Navigate } from 'react-router-dom';
 import {
   Pencil,
   Trash2,
@@ -36,6 +36,7 @@ import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { useJapPermissions } from '@/hooks/useJapPermissions';
 import { usePageMeta } from '@/context/PageMetaContext';
 import { DesignTokens } from '@/constants/designTokens';
+import { formatDateBR, parseDateSafe } from '@/utils/formatDate';
 import { ProjetoEscopoSection } from '@/components/projeto/ProjetoEscopoSection';
 import {
   getOverviewTaskSlices,
@@ -55,6 +56,7 @@ const STATUS_OPTIONS: JapProjectStatus[] = [
   'TESTES',
   'DEPLOY',
   'MONITORAMENTO_MELHORIAS',
+  'CONCLUIDO',
   'PAUSADO',
   'CANCELADO',
 ];
@@ -71,6 +73,7 @@ const STATUS_LABELS: Record<JapProjectStatus, string> = {
   TESTES: 'Testes',
   DEPLOY: 'Deploy',
   MONITORAMENTO_MELHORIAS: 'Monitoramento/Melhorias',
+  CONCLUIDO: 'Concluído',
   PAUSADO: 'Pausado',
   CANCELADO: 'Cancelado',
 };
@@ -115,18 +118,14 @@ export default function ProjetoDetalhe() {
   const pageMeta = usePageMeta();
   const japPerms = useJapPermissions();
 
-  const isPM = Boolean(user?.id && project?.pmId === user.id);
-  const isMembro = Boolean(user?.id && (project?.membros ?? []).some((m) => m.userId === user.id));
-  /** PM ou membro deste nó, ou membro/PM do projeto pai (módulo) conforme API. */
-  const isNoTimeDoProjeto = isPM || isMembro || Boolean(project?.accessViaParentTeam);
+  const isMembro = user?.id && (project?.membros ?? []).some((m) => m.userId === user.id);
+  const isPM = user?.id && project?.pmId === user.id;
   const isModulo = Boolean(project?.projetoPaiId ?? project?.projetoPai);
 
   // Permissões baseadas no papel JapStation do usuário
   const canEdit = japPerms.canManagePlatform || japPerms.canEditDesignated ||
-    (isModulo ? isNoTimeDoProjeto : japPerms.canCreateProjects);
-  const canCreateModulo = Boolean(
-    project && (japPerms.canCreateProjects || japPerms.canEditDesignated || isNoTimeDoProjeto)
-  );
+    (isModulo ? Boolean(isMembro) : japPerms.canCreateProjects);
+  const canCreateModulo = Boolean(project && (japPerms.canCreateProjects || japPerms.canEditDesignated || isMembro));
   const canChangeSaude = isPM || japPerms.canManagePlatform || japPerms.canEditDesignated;
   const canDelete = japPerms.canDeleteItems || japPerms.canManagePlatform;
 
@@ -169,7 +168,7 @@ export default function ProjetoDetalhe() {
     
     // Verificar se o prazo do projeto passou
     const prazoProjetoPassou = project.prazoHard 
-      ? new Date(project.prazoHard) < hoje 
+      ? (parseDateSafe(project.prazoHard) ?? new Date()) < hoje 
       : false;
     
     // Lógica de classificação:
@@ -597,13 +596,6 @@ export default function ProjetoDetalhe() {
               </div>
             );
           })()}
-        </div>
-
-        <div
-          className={clsx(
-            'flex shrink-0 items-center gap-2 border-l border-zinc-200/90 pl-2 sm:pl-3'
-          )}
-        >
           <div className="flex max-w-[11rem] flex-shrink-0 items-center gap-1.5 sm:max-w-none" title="Membros do projeto">
             {membros.slice(0, 5).map((m) => (
               <Avatar
@@ -673,7 +665,7 @@ export default function ProjetoDetalhe() {
             setShowNovoModuloModal(false);
             fetchProject();
             navigate(`/projetos/${newId}`);
-          }}
+          }          }
         />
       )}
 
@@ -757,29 +749,19 @@ export default function ProjetoDetalhe() {
                       const mDone = mTarefas.filter((t) => t.status === 'CONCLUIDA').length;
                       const mPct = mTotal ? Math.round((mDone / mTotal) * 100) : 0;
                       return (
-                        <Link
-                          key={m.id}
-                          to={`/projetos/${m.id}`}
-                          className={clsx(
-                            'flex flex-col gap-2 sm:flex-row sm:items-center',
-                            DesignTokens.spacing.gap,
-                            '-mx-2 rounded-lg px-2 py-2 no-underline transition-colors',
-                            'hover:bg-zinc-100/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400'
-                          )}
-                        >
+                        <div key={m.id} className={clsx('flex flex-col gap-2 sm:flex-row sm:items-center', DesignTokens.spacing.gap)}>
                           <span
                             className={clsx(
                               DesignTokens.typography.bodySmall,
                               DesignTokens.text.secondary,
-                              'w-full shrink-0 font-medium sm:w-40',
-                              'truncate text-zinc-800 underline-offset-2 hover:underline'
+                              'w-full shrink-0 sm:w-40 truncate font-medium'
                             )}
                             title={m.nome}
                           >
                             {m.nome}
                           </span>
                           <div className="flex min-w-0 flex-1 items-center gap-3">
-                            <div className="pointer-events-none min-w-0 flex-1">
+                            <div className="min-w-0 flex-1">
                               <ProgressBar value={mPct} max={100} showLabel={false} />
                             </div>
                             <span
@@ -792,7 +774,7 @@ export default function ProjetoDetalhe() {
                               {mPct}%
                             </span>
                           </div>
-                        </Link>
+                        </div>
                       );
                     })}
                   </div>
@@ -802,15 +784,13 @@ export default function ProjetoDetalhe() {
                   <div className={DesignTokens.projectOverview.dateCell}>
                     <p className={DesignTokens.projectOverview.dateLabel}>Início</p>
                     <p className={DesignTokens.projectOverview.dateValue}>
-                      {project.dataInicio ? new Date(project.dataInicio).toLocaleDateString('pt-BR') : '—'}
+                      {formatDateBR(project.dataInicio)}
                     </p>
                   </div>
                   <div className={DesignTokens.projectOverview.dateCell}>
                     <p className={DesignTokens.projectOverview.dateLabel}>Término planejado</p>
                     <p className={DesignTokens.projectOverview.dateValue}>
-                      {project.dataTerminoPlanejada
-                        ? new Date(project.dataTerminoPlanejada).toLocaleDateString('pt-BR')
-                        : '—'}
+                      {formatDateBR(project.dataTerminoPlanejada)}
                     </p>
                   </div>
                   <div
@@ -833,7 +813,7 @@ export default function ProjetoDetalhe() {
                         prazoHardPassou && clsx(DesignTokens.text.error, 'font-semibold')
                       )}
                     >
-                      {project.prazoHard ? new Date(project.prazoHard).toLocaleDateString('pt-BR') : '—'}
+                      {formatDateBR(project.prazoHard)}
                     </p>
                   </div>
                 </div>
@@ -895,13 +875,7 @@ export default function ProjetoDetalhe() {
               </div>
             </div>
           )}
-          <div
-            className={clsx(
-              DesignTokens.card.base,
-              'relative z-0 overflow-visible',
-              DesignTokens.animation.transition
-            )}
-          >
+          <div className={clsx(DesignTokens.card.base, 'overflow-hidden', DesignTokens.animation.transition)}>
             <Routes>
               <Route
                 index
@@ -910,21 +884,12 @@ export default function ProjetoDetalhe() {
                     project={project}
                     canCreateModulo={canCreateModulo && !isModulo}
                     onCriarModulo={() => setShowNovoModuloModal(true)}
+                    onNavigateModulo={(moduleId) => navigate(`/projetos/${moduleId}`)}
                     onShowHistory={() => handleShowHistory('visao-geral')}
                   />
                 }
               />
-              <Route
-                path="time"
-                element={
-                  <TimeTab
-                    projectId={id!}
-                    members={membros}
-                    onMembersChange={fetchProject}
-                    onShowHistory={() => handleShowHistory('time')}
-                  />
-                }
-              />
+              <Route path="time" element={<TimeTab projectId={id} members={membros} onShowHistory={() => handleShowHistory('time')} />} />
               <Route path="papeis" element={<PapeisTab onShowHistory={() => handleShowHistory('papeis')} />} />
               <Route path="notas" element={<NotasTab projectId={id} onShowHistory={() => handleShowHistory('notas')} />} />
               <Route path="arquivos" element={<ArquivosTab projectId={id} onShowHistory={() => handleShowHistory('arquivos')} />} />

@@ -6,6 +6,7 @@ import { tasksService } from '@/services/tasks.service';
 import type { JapTask } from '@/types/japstation';
 import type { JapProjectMember } from '@/types/japstation';
 import { Badge } from '@/components/ui/Badge';
+import { formatDateBR } from '@/utils/formatDate';
 
 interface ModalTarefaProps {
   task: JapTask | Partial<JapTask> & { projetoId: string };
@@ -68,7 +69,7 @@ export function ModalTarefa({ task, projectId, members, onClose, onSaved }: Moda
       {!isNew && (
         <div className="flex flex-wrap gap-2 mb-4">
           <Badge variant="neutral">{STATUS_LABELS[task.status ?? ''] ?? task.status}</Badge>
-          {task.prazo && <span className="text-sm text-zinc-500">Prazo: {new Date(task.prazo).toLocaleDateString('pt-BR')}</span>}
+          {task.prazo && <span className="text-sm text-zinc-500">Prazo: {formatDateBR(task.prazo)}</span>}
         </div>
       )}
       <form onSubmit={handleSubmit}>

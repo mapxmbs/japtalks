@@ -313,9 +313,15 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
 
       case 'signature':
         return (
-          <div className="border border-dashed border-gray-200 rounded-lg p-4 text-center bg-japhub-gray-light/50">
-            <PenTool className="h-6 w-6 text-gray-400 mx-auto mb-1.5" />
-            <p className="text-sm text-japhub-gray-medium font-medium">Campo de Assinatura</p>
+          <div className="border-2 border-dashed border-gray-200 rounded-lg p-5 bg-japhub-gray-light/30">
+            <div className="flex items-center gap-2 mb-3">
+              <PenTool className="h-4 w-4 text-gray-400" />
+              <p className="text-xs text-japhub-gray-medium font-medium uppercase tracking-wide">Assinatura Digital</p>
+            </div>
+            <div className="bg-white rounded-md border border-gray-200 h-20 relative">
+              <div className="absolute bottom-3 left-4 right-4 border-b border-dashed border-gray-300" />
+              <div className="absolute bottom-4 left-6 text-gray-300 text-xs italic select-none">Assine aqui</div>
+            </div>
           </div>
         );
 

@@ -3,6 +3,7 @@ import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess } from './japstationAuth';
 import { logger } from '../../utils/logger';
+import { JapProjectStatus } from '@prisma/client';
 
 const router = Router();
 
@@ -71,13 +72,13 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       prisma.japProject.count({
         where: {
           id: { in: projectIds },
-          status: { notIn: ['CANCELADO', 'MONITORAMENTO_MELHORIAS'] },
+          status: { notIn: [JapProjectStatus.CANCELADO, JapProjectStatus.CONCLUIDO, JapProjectStatus.MONITORAMENTO_MELHORIAS] },
         },
       }),
       prisma.japProject.count({
         where: {
           id: { in: projectIds },
-          status: { notIn: ['CANCELADO', 'MONITORAMENTO_MELHORIAS'] },
+          status: { notIn: [JapProjectStatus.CANCELADO, JapProjectStatus.CONCLUIDO, JapProjectStatus.MONITORAMENTO_MELHORIAS] },
           OR: [
             { prazoHard: { lt: now } },
             { dataTerminoPlanejada: { lt: todayStart } },
@@ -121,7 +122,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       prisma.japProject.findMany({
         where: {
           id: { in: projectIds },
-          status: { notIn: ['CANCELADO', 'MONITORAMENTO_MELHORIAS'] },
+          status: { notIn: [JapProjectStatus.CANCELADO, JapProjectStatus.CONCLUIDO, JapProjectStatus.MONITORAMENTO_MELHORIAS] },
           OR: [
             { saude: 'EM_RISCO' },
             { AND: [{ dataTerminoPlanejada: { lt: todayStart } }] },

@@ -39,6 +39,13 @@ router.get('/', async (req: AuthRequest, res: Response) => {
         },
       },
     });
+    const userIds = [...new Set(members.map((m) => m.user.id))];
+    const accesses = await prisma.appAccess.findMany({
+      where: { appName: 'japstation', userId: { in: userIds } },
+      select: { userId: true, japRole: true },
+    });
+    const japRoleMap = new Map(accesses.map((a) => [a.userId, a.japRole ?? 'MEMBRO']));
+
     const uniqueUsers = new Map<string, {
       id: string;
       name: string;
@@ -60,7 +67,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
           email: u.email,
           activeTasks: 0,
           projectCount: 0,
-          role: m.role,
+          role: japRoleMap.get(u.id) ?? 'MEMBRO',
           apelido: u.apelido,
           dataAniversario: u.dataAniversario,
           dataInicioEmpresa: u.dataInicioEmpresa,

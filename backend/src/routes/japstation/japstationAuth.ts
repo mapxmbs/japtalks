@@ -47,7 +47,7 @@ export async function requireJapStationAccess(
 
 /**
  * Admin ou Head (plataforma OU JapStation japRole) — exclusão e ações destrutivas.
- * Aceita: User.role admin/head OU appAccess.japRole HEAD/DIRETORA com gerencia_plataforma.
+ * Aceita: User.role admin/head OU appAccess.japRole HEAD/DIRETORA.
  */
 export async function requireJapStationElevated(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   if (!req.user?.id) {

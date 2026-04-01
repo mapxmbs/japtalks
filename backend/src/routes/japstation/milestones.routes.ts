@@ -4,6 +4,7 @@ import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess } from './japstationAuth';
 import { validateMilestoneProgression, JapStationRulesError } from '../../services/japstation/rules.service';
 import type { JapMilestoneStatus } from '@prisma/client';
+import { logActivity } from '../../services/japstation/activityLog.service';
 
 const router = Router();
 
@@ -30,7 +31,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
       const v = body[k];
       if (v !== undefined) {
         if (k === 'dataInicio' || k === 'dataFim') {
-          data[k] = v ? new Date(v as string) : null;
+          data[k] = v ? new Date((v as string).length === 10 ? (v as string) + 'T12:00:00' : (v as string)) : null;
         } else {
           data[k] = v;
         }
@@ -39,6 +40,16 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
     const updated = await prisma.japMilestone.update({
       where: { id },
       data: data as { nome?: string; ordem?: number; paraleloComId?: string | null; dataInicio?: Date | null; dataFim?: Date | null; status?: JapMilestoneStatus },
+    });
+    const userId = req.user!.id;
+    logActivity({
+      autorId: userId,
+      tipoAcao: newStatus && newStatus !== milestone.status ? 'mudou status' : 'atualizou',
+      refTipo: 'milestone',
+      refId: id,
+      projetoId: milestone.projetoId,
+      valorAnterior: { nome: milestone.nome, status: milestone.status, dataFim: milestone.dataFim },
+      valorNovo: { ...data },
     });
     return res.json({ success: true, data: updated });
   } catch (e: any) {
@@ -89,9 +100,20 @@ router.post('/:id/reopen', async (req: AuthRequest, res: Response) => {
     if (!justificativa || typeof justificativa !== 'string' || !justificativa.trim()) {
       return res.status(400).json({ success: false, message: 'justificativa é obrigatória' });
     }
+    const milestone = await prisma.japMilestone.findUnique({ where: { id }, select: { status: true, projetoId: true, nome: true } });
     const updated = await prisma.japMilestone.update({
       where: { id },
       data: { status: 'EM_ANDAMENTO' as JapMilestoneStatus },
+    });
+    const userId = req.user!.id;
+    logActivity({
+      autorId: userId,
+      tipoAcao: 'reabriu',
+      refTipo: 'milestone',
+      refId: id,
+      projetoId: milestone?.projetoId ?? null,
+      valorAnterior: milestone ? { status: milestone.status } : null,
+      valorNovo: { status: 'EM_ANDAMENTO', nome: milestone?.nome },
     });
     return res.json({ success: true, data: updated });
   } catch (e: any) {

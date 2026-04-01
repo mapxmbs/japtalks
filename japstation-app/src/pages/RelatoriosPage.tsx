@@ -20,6 +20,7 @@ import { Badge } from '@/components/ui/Badge';
 import { LoadingView } from '@/components/ui/LoadingView';
 import { projetosService } from '@/services/projetos.service';
 import { DesignTokens } from '@/constants/designTokens';
+import { formatDateBR } from '@/utils/formatDate';
 import { PageToolbar } from '@/components/layout/PageToolbar';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ArcElement);
@@ -48,6 +49,7 @@ const STATUS_LABEL: Record<string, string> = {
   TESTES: 'Testes',
   DEPLOY: 'Deploy',
   MONITORAMENTO_MELHORIAS: 'Monitoramento/Melhorias',
+  CONCLUIDO: 'Concluído',
   PAUSADO: 'Pausado',
   CANCELADO: 'Cancelado',
 };
@@ -292,9 +294,7 @@ export const RelatoriosPage = () => {
                             </div>
                           </td>
                           <td className={clsx('py-3 px-4', DesignTokens.text.secondary)}>
-                            {p.dataTerminoPlanejada
-                              ? new Date(p.dataTerminoPlanejada).toLocaleDateString('pt-BR')
-                              : '—'}
+                            {formatDateBR(p.dataTerminoPlanejada)}
                           </td>
                           <td className={clsx('py-3 px-4 text-right font-medium', (p.diasRestantes ?? 0) < 0 ? DesignTokens.text.error : DesignTokens.text.secondary)}>
                             {p.diasRestantes != null ? p.diasRestantes : '—'}

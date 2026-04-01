@@ -107,25 +107,22 @@ export const TarefasPage = () => {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    Promise.allSettled([
+    Promise.all([
       tasksService.listar(),
       projetosService.listar({ filter: 'todos' }),
       teamService.listar(),
     ])
       .then(([tasksRes, projRes, teamRes]) => {
         if (cancelled) return;
-        if (tasksRes.status === 'fulfilled') {
-          setTasks(tasksRes.value.data?.data ?? []);
-        } else {
+        setTasks(tasksRes.data?.data ?? []);
+        const data = (projRes.data as { data?: any[] })?.data ?? [];
+        setProjects(data.map((p: any) => ({ id: p.id, nome: p.nome, codigoInterno: p.codigoInterno })));
+        setTeamMembers((teamRes.data as { data?: { id: string; name: string | null }[] })?.data ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) {
           toast.error('Erro ao carregar tarefas');
           setTasks([]);
-        }
-        if (projRes.status === 'fulfilled') {
-          const data = (projRes.value.data as { data?: any[] })?.data ?? [];
-          setProjects(data.map((p: any) => ({ id: p.id, nome: p.nome, codigoInterno: p.codigoInterno })));
-        }
-        if (teamRes.status === 'fulfilled') {
-          setTeamMembers((teamRes.value.data as { data?: { id: string; name: string | null }[] })?.data ?? []);
         }
       })
       .finally(() => {
@@ -760,7 +757,7 @@ export const TarefasPage = () => {
                       <select
                         value={editForm.status || ''}
                         onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
-              className={DesignTokens.form.control}
+                        className={DesignTokens.form.control}
                       >
                         {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
                           <option key={key} value={key}>{cfg.label}</option>
@@ -772,7 +769,7 @@ export const TarefasPage = () => {
                       <select
                         value={editForm.prioridade || ''}
                         onChange={(e) => setEditForm({ ...editForm, prioridade: e.target.value as 'BAIXA' | 'MEDIA' | 'ALTA' })}
-              className={DesignTokens.form.control}
+                        className={DesignTokens.form.control}
                       >
                         {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (
                           <option key={key} value={key}>{cfg.label}</option>
@@ -787,7 +784,7 @@ export const TarefasPage = () => {
                         type="date"
                         value={editForm.dataInicio || ''}
                         onChange={(e) => setEditForm({ ...editForm, dataInicio: e.target.value })}
-              className={DesignTokens.form.control}
+                        className={DesignTokens.form.control}
                       />
                     </div>
                     <div>
@@ -796,7 +793,7 @@ export const TarefasPage = () => {
                         type="date"
                         value={editForm.prazo || ''}
                         onChange={(e) => setEditForm({ ...editForm, prazo: e.target.value })}
-              className={DesignTokens.form.control}
+                        className={DesignTokens.form.control}
                       />
                     </div>
                   </div>
@@ -1043,7 +1040,7 @@ export const TarefasPage = () => {
                 <select
                   value={filters.status || ''}
                   onChange={(e) => setFilters({ ...filters, status: e.target.value || undefined })}
-              className={DesignTokens.form.control}
+                  className={DesignTokens.form.control}
                 >
                   <option value="">Todos</option>
                   {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
@@ -1056,7 +1053,7 @@ export const TarefasPage = () => {
                 <select
                   value={filters.prioridade || ''}
                   onChange={(e) => setFilters({ ...filters, prioridade: e.target.value || undefined })}
-              className={DesignTokens.form.control}
+                  className={DesignTokens.form.control}
                 >
                   <option value="">Todas</option>
                   {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (
@@ -1069,7 +1066,7 @@ export const TarefasPage = () => {
                 <select
                   value={filters.projetoId || ''}
                   onChange={(e) => setFilters({ ...filters, projetoId: e.target.value || undefined })}
-              className={DesignTokens.form.control}
+                  className={DesignTokens.form.control}
                 >
                   <option value="">Todos</option>
                   {projects.map((projeto) => (
@@ -1207,9 +1204,10 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
         className={clsx(
-          DesignTokens.form.control, 'text-left flex items-center justify-between',
-          disabled && 'opacity-60 cursor-not-allowed',
-          required && !value && '!bg-red-50 ring-2 ring-red-200'
+          'w-full', DesignTokens.border.radius, DesignTokens.border.default, 'px-3 py-2', DesignTokens.typography.body, 'text-left flex items-center justify-between',
+          'focus:outline-none focus:ring-2 focus:ring-zinc-400',
+          disabled ? clsx(DesignTokens.bg.tertiary, 'cursor-not-allowed') : clsx(DesignTokens.bg.primary, 'hover:border-zinc-400'),
+          required && !value && 'border-red-300 bg-red-50'
         )}
       >
         <span className={clsx('truncate', !selectedOption && DesignTokens.text.muted)}>
@@ -1233,8 +1231,8 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
       </button>
 
       {isOpen && (
-        <div className={clsx("absolute z-50 w-full mt-1 bg-white rounded-xl shadow-xl ring-1 ring-zinc-200 max-h-60 overflow-hidden")}>
-          <div className="p-2">
+        <div className={clsx("absolute z-50 w-full mt-1", DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.border.radius, "shadow-lg max-h-60 overflow-hidden")}>
+          <div className={clsx("p-2", DesignTokens.border.default)}>
             <div className="relative">
               <Search className={clsx("absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4", DesignTokens.text.muted)} />
               <input
@@ -1242,7 +1240,7 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Pesquisar..."
-                className={clsx(DesignTokens.form.controlSm, "!pl-8")}
+                className={clsx("w-full pl-8 pr-3 py-1.5", DesignTokens.typography.body, DesignTokens.border.default, DesignTokens.border.radiusSmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                 autoFocus
               />
             </div>
@@ -1346,7 +1344,7 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
               <select
                 value={form.status || 'NAO_INICIADA'}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
-              className={DesignTokens.form.control}
+                className={DesignTokens.form.control}
               >
                 {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
                   <option key={key} value={key}>{cfg.label}</option>
@@ -1358,7 +1356,7 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
               <select
                 value={form.prioridade || 'MEDIA'}
                 onChange={(e) => setForm({ ...form, prioridade: e.target.value as 'BAIXA' | 'MEDIA' | 'ALTA' })}
-              className={DesignTokens.form.control}
+                className={DesignTokens.form.control}
               >
                 {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (
                   <option key={key} value={key}>{cfg.label}</option>
@@ -1373,7 +1371,7 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
                 type="date"
                 value={form.dataInicio || ''}
                 onChange={(e) => setForm({ ...form, dataInicio: e.target.value || null })}
-              className={DesignTokens.form.control}
+                className={DesignTokens.form.control}
               />
             </div>
             <div>
@@ -1382,7 +1380,7 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
                 type="date"
                 value={form.prazo || ''}
                 onChange={(e) => setForm({ ...form, prazo: e.target.value || null })}
-              className={DesignTokens.form.control}
+                className={DesignTokens.form.control}
               />
             </div>
           </div>

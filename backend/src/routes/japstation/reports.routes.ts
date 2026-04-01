@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess } from './japstationAuth';
+import { JapProjectStatus } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { logger } from '../../utils/logger';
 
@@ -121,7 +122,7 @@ router.get('/executive', async (req: AuthRequest, res: Response) => {
         if (prazo) {
           const diff = Math.ceil((prazo.getTime() - now.getTime()) / (24 * 60 * 60 * 1000));
           diasRestantes = diff;
-          if (p.status === 'MONITORAMENTO_MELHORIAS') {
+          if (p.status === JapProjectStatus.MONITORAMENTO_MELHORIAS || p.status === JapProjectStatus.CONCLUIDO) {
             // no-op
           } else if (diasRestantes < 0) projetosAtrasados++;
           else projetosNoPrazo++;
@@ -132,7 +133,7 @@ router.get('/executive', async (req: AuthRequest, res: Response) => {
     return res.json({
       success: true,
       data: {
-        projetosAtivos: projectsWithMeta.filter((p) => p.status !== 'CANCELADO' && p.status !== 'MONITORAMENTO_MELHORIAS').length,
+        projetosAtivos: projectsWithMeta.filter((p) => p.status !== JapProjectStatus.CANCELADO && p.status !== JapProjectStatus.CONCLUIDO && p.status !== JapProjectStatus.MONITORAMENTO_MELHORIAS).length,
         progressPercent,
         projetosNoPrazo,
         projetosAtrasados,

@@ -226,7 +226,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
     const data: MappedField[] = []
     const files: MappedField[] = []
     for (const f of all) {
-      if (f.fieldType === 'file') files.push(f)
+      if (f.fieldType === 'file' || (f.fieldType === 'signature' && typeof f.value === 'object' && f.value?.id)) files.push(f)
       else data.push(f)
     }
     return { dataFields: data, fileFields: files }

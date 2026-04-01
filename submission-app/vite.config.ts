@@ -15,13 +15,13 @@ function handleConnReset(): Plugin {
   };
 }
 
+
 // https://vitejs.dev/config/
 export default defineConfig(({ command }) => ({
   base: process.env.VERCEL ? '/' : '/submission/',
   plugins: [
     react(),
     handleConnReset(),
-    // Servir ícones da pasta public em /submission/icons/ para que funcionem quando a URL está em /submission/
     {
       name: 'serve-icons-under-base',
       apply: 'serve',

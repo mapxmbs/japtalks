@@ -113,6 +113,16 @@ export const WellnessBooking: React.FC = () => {
     }
   }
 
+  const handleCancelBooking = async (bookingId: string) => {
+    try {
+      await wellnessApi.cancelBooking(bookingId)
+      toast.success('Agendamento cancelado com sucesso.')
+      fetchData()
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao cancelar agendamento.')
+    }
+  }
+
   const isPastWeek = selectedWeek < currentWeek && selectedWeek < MIN_BOOKING_WEEK
 
   const currentWeekBooking = myBookings.find((b) => {
@@ -160,7 +170,7 @@ export const WellnessBooking: React.FC = () => {
         )}
 
         {/* Booking ativo */}
-        {currentWeekBooking && <MyBookingCard booking={currentWeekBooking} />}
+        {currentWeekBooking && <MyBookingCard booking={currentWeekBooking} onCancel={handleCancelBooking} />}
 
         {/* Navegação de semana */}
         <div className="flex items-center justify-between bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3">

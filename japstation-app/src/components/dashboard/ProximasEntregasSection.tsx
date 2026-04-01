@@ -1,5 +1,6 @@
 import React from 'react';
 import clsx from 'clsx';
+import { formatDateBR } from '@/utils/formatDate';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Skeleton } from '@/components/ui/Skeleton';
 import type { DashboardMarco } from '@/services/inicio.service';
@@ -69,7 +70,7 @@ export function ProximasEntregasSection({ marcos, loading }: ProximasEntregasSec
                   <ProgressBar value={m.progress} max={100} />
                 </div>
                 <span className="text-xs text-zinc-500 flex-shrink-0">
-                  {m.dataFim ? new Date(m.dataFim).toLocaleDateString('pt-BR') : '—'}
+                  {formatDateBR(m.dataFim)}
                 </span>
                 {urgencia && (
                   <span className={clsx('text-xs font-medium flex-shrink-0', isHoje ? 'text-red-600' : 'text-amber-600')}>

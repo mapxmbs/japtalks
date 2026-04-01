@@ -15,6 +15,7 @@ export type JapProjectStatus =
   | 'TESTES'
   | 'DEPLOY'
   | 'MONITORAMENTO_MELHORIAS'
+  | 'CONCLUIDO'
   | 'PAUSADO'
   | 'CANCELADO';
 

@@ -11,12 +11,19 @@ if (process.platform === 'win32') {
   process.exit(0);
 }
 
-for (const p of ports) {
+for (const port of ports) {
   try {
-    execSync(`lsof -tiTCP:${p} -sTCP:LISTEN 2>/dev/null | xargs kill -9 2>/dev/null`, {
-      stdio: 'ignore',
-    });
+    const pids = execSync(`lsof -ti :${port} 2>/dev/null`, { encoding: 'utf-8' }).trim();
+    if (pids) {
+      pids.split('\n').forEach((pid) => {
+        try {
+          process.kill(Number(pid), 'SIGKILL');
+        } catch (_) {}
+      });
+    }
   } catch (_) {
     /* sem processo na porta */
   }
 }
+
+console.log('Portas de dev limpas.');

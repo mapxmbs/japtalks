@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import clsx from 'clsx';
 import {
   JAPSTATION_GRANT_ROLE_OPTIONS,
-  JAPSTATION_PLATFORM_ROLE_LABELS,
+  JAPSTATION_JAP_ROLE_LABELS,
 } from '@/data/mockConfiguracoes';
 
 const MEMBER_FILTERS = [
@@ -23,9 +23,9 @@ const MEMBER_FILTERS = [
 
 const DEFAULT_GRANT_ROLE_SLUG = 'desenvolvedor';
 
-function formatPlatformRole(role: string): string {
-  const k = (role || '').toLowerCase();
-  return JAPSTATION_PLATFORM_ROLE_LABELS[k] ?? role;
+function formatJapRole(japRole: string): string {
+  const upper = (japRole || '').toUpperCase();
+  return JAPSTATION_JAP_ROLE_LABELS[upper] ?? (japRole || 'Membro');
 }
 
 export function ConfigMembrosPage() {
@@ -149,7 +149,7 @@ export function ConfigMembrosPage() {
     if (activeFilter === 'az') {
       list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
     } else if (activeFilter === 'permissao') {
-      list.sort((a, b) => a.role.localeCompare(b.role, 'pt-BR'));
+      list.sort((a, b) => (a.japRole || '').localeCompare(b.japRole || '', 'pt-BR'));
     }
     return list;
   }, [members, search, activeFilter]);
@@ -222,7 +222,7 @@ export function ConfigMembrosPage() {
                             DesignTokens.typography.onDarkSurface
                           )}
                         >
-                          {formatPlatformRole(m.role)}
+                          {formatJapRole(m.japRole)}
                         </span>
                       </td>
                       <td className="py-3 px-4">
@@ -392,7 +392,7 @@ export function ConfigMembrosPage() {
                     DesignTokens.typography.onDarkSurface
                   )}
                 >
-                  {formatPlatformRole(viewMember.role)}
+                  {formatJapRole(viewMember.japRole)}
                 </span>
               </p>
             </div>

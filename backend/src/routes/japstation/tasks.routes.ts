@@ -10,6 +10,7 @@ import {
 import type { JapTaskStatus, JapPrioridade } from '@prisma/client';
 import { logger } from '../../utils/logger';
 import { isJapStationTableMissingError, warnJapStationSchemaMissing } from '../../utils/japstationDb';
+import { logActivity } from '../../services/japstation/activityLog.service';
 
 const router = Router();
 
@@ -149,8 +150,8 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         especialidadeRequerida: (body['especialidadeRequerida'] as string) ?? null,
         status: ((body['status'] as JapTaskStatus) ?? 'NAO_INICIADA') as JapTaskStatus,
         prioridade: ((body['prioridade'] as JapPrioridade) ?? 'MEDIA') as JapPrioridade,
-        dataInicio: body['dataInicio'] ? new Date(body['dataInicio'] as string) : null,
-        prazo: body['prazo'] ? new Date(body['prazo'] as string) : null,
+        dataInicio: body['dataInicio'] ? new Date((body['dataInicio'] as string) + 'T12:00:00') : null,
+        prazo: body['prazo'] ? new Date((body['prazo'] as string) + 'T12:00:00') : null,
         estimativaHoras: (body['estimativaHoras'] as number) ?? null,
         horasRealizadas: (body['horasRealizadas'] as number) ?? null,
         checklist: (body['checklist'] as object) ?? null,
@@ -162,6 +163,15 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         responsavel: { select: { id: true, name: true, email: true } },
         milestone: { select: { id: true, nome: true, ordem: true } },
       },
+    });
+    const userId = req.user!.id;
+    logActivity({
+      autorId: userId,
+      tipoAcao: 'criou',
+      refTipo: 'task',
+      refId: task.id,
+      projetoId,
+      valorNovo: { titulo: task.titulo, status: task.status, prioridade: task.prioridade },
     });
     return res.status(201).json({ success: true, data: task });
   } catch (e: any) {
@@ -221,12 +231,13 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
       const v = body[k];
       if (v !== undefined) {
         if (k === 'dataInicio' || k === 'prazo') {
-          data[k] = v ? new Date(v as string) : null;
+          data[k] = v ? new Date((v as string).length === 10 ? (v as string) + 'T12:00:00' : (v as string)) : null;
         } else {
           data[k] = v;
         }
       }
     }
+    const previous = await prisma.japTask.findUnique({ where: { id }, select: { titulo: true, status: true, prioridade: true, responsavelId: true, projetoId: true } });
     const task = await prisma.japTask.update({
       where: { id },
       data,
@@ -234,6 +245,16 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
         responsavel: { select: { id: true, name: true } },
         milestone: { select: { id: true, nome: true } },
       },
+    });
+    const userId = req.user!.id;
+    logActivity({
+      autorId: userId,
+      tipoAcao: 'atualizou',
+      refTipo: 'task',
+      refId: id,
+      projetoId: previous?.projetoId ?? task.projetoId,
+      valorAnterior: previous ? { titulo: previous.titulo, status: previous.status, prioridade: previous.prioridade } : null,
+      valorNovo: { ...data },
     });
     return res.json({ success: true, data: task });
   } catch (e: any) {
@@ -255,6 +276,7 @@ router.patch('/:id/status', async (req: AuthRequest, res: Response) => {
     if (!status) {
       return res.status(400).json({ success: false, message: 'status é obrigatório' });
     }
+    const previousTask = await prisma.japTask.findUnique({ where: { id }, select: { status: true, titulo: true, projetoId: true } });
     await validateStatusTransition(id, status, userId);
     const task = await prisma.japTask.update({
       where: { id },
@@ -263,6 +285,15 @@ router.patch('/:id/status', async (req: AuthRequest, res: Response) => {
         responsavel: { select: { id: true, name: true } },
         projeto: { select: { id: true } },
       },
+    });
+    logActivity({
+      autorId: userId,
+      tipoAcao: 'mudou status',
+      refTipo: 'task',
+      refId: id,
+      projetoId: previousTask?.projetoId ?? task.projeto?.id ?? null,
+      valorAnterior: previousTask ? { status: previousTask.status } : null,
+      valorNovo: { status, titulo: previousTask?.titulo },
     });
     if (status === 'CONCLUIDA') {
       const dependents = await prisma.japTaskDependency.findMany({
@@ -324,6 +355,13 @@ router.post('/:id/comments', async (req: AuthRequest, res: Response) => {
       include: {
         autor: { select: { id: true, name: true } },
       },
+    });
+    logActivity({
+      autorId,
+      tipoAcao: 'comentou',
+      refTipo: 'task',
+      refId: id,
+      projetoId: task.projetoId,
     });
     return res.status(201).json({ success: true, data: comment });
   } catch (e: any) {
@@ -483,6 +521,15 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
     if (!(await ensureTaskProjectAccess(req, res, id))) return;
     await prisma.japTask.delete({ where: { id } });
+    const userId = req.user!.id;
+    logActivity({
+      autorId: userId,
+      tipoAcao: 'removeu',
+      refTipo: 'task',
+      refId: id,
+      projetoId: task.projetoId,
+      valorAnterior: { titulo: task.titulo, status: task.status },
+    });
     return res.json({ success: true, message: 'Tarefa removida' });
   } catch (e: any) {
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao excluir tarefa' });

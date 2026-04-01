@@ -88,4 +88,12 @@ export const wellnessApi = {
     })
     return handleResponse(res)
   },
+
+  async cancelBooking(bookingId: string): Promise<BookingData> {
+    const res = await fetch(`${API_BASE_URL}/wellness/bookings/${bookingId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    })
+    return handleResponse(res)
+  },
 }

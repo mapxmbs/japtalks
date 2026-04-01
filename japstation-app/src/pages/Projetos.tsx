@@ -26,6 +26,7 @@ import { ModalNovoProjeto } from '@/components/projetos/ModalNovoProjeto';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { useJapPermissions } from '@/hooks/useJapPermissions';
 import { DesignTokens } from '@/constants/designTokens';
+import { formatDateBR, parseDateSafe } from '@/utils/formatDate';
 import { PageToolbar } from '@/components/layout/PageToolbar';
 
 type ViewMode = 'grid' | 'lista';
@@ -54,21 +55,21 @@ type ProjectWithCount = JapProject & {
   arquivado?: boolean;
 };
 
-/** Cores de card permitidas (tag/setor/prioridade) — tons claros. */
-const CARD_COLOR_CLASSES: Record<string, { bg: string; border: string }> = {
-  blue: { bg: 'bg-blue-100/95', border: 'border-blue-200' },
-  violet: { bg: 'bg-violet-100/95', border: 'border-violet-200' },
-  emerald: { bg: 'bg-emerald-100/95', border: 'border-emerald-200' },
-  amber: { bg: 'bg-amber-100/95', border: 'border-amber-200' },
-  red: { bg: 'bg-red-100/95', border: 'border-red-200' },
-  orange: { bg: 'bg-orange-100/95', border: 'border-orange-200' },
-  slate: { bg: 'bg-slate-100/95', border: 'border-slate-200' },
-  zinc: { bg: 'bg-zinc-100/95', border: 'border-zinc-200' },
+/** Cores de card permitidas — tons claros para fundo, médios para borda-esquerda. */
+const CARD_COLOR_CLASSES: Record<string, { bg: string; border: string; borderLeft: string; hoverBg: string }> = {
+  blue:    { bg: '!bg-blue-100/95',    border: 'border-blue-200',    borderLeft: 'border-l-blue-400',    hoverBg: 'hover:!bg-blue-200/80' },
+  violet:  { bg: '!bg-violet-100/95',  border: 'border-violet-200',  borderLeft: 'border-l-violet-400',  hoverBg: 'hover:!bg-violet-200/80' },
+  emerald: { bg: '!bg-emerald-100/95', border: 'border-emerald-200', borderLeft: 'border-l-emerald-400', hoverBg: 'hover:!bg-emerald-200/80' },
+  amber:   { bg: '!bg-amber-100/95',   border: 'border-amber-200',   borderLeft: 'border-l-amber-400',   hoverBg: 'hover:!bg-amber-200/80' },
+  red:     { bg: '!bg-red-100/95',     border: 'border-red-200',     borderLeft: 'border-l-red-400',     hoverBg: 'hover:!bg-red-200/80' },
+  orange:  { bg: '!bg-orange-100/95',  border: 'border-orange-200',  borderLeft: 'border-l-orange-400',  hoverBg: 'hover:!bg-orange-200/80' },
+  slate:   { bg: '!bg-slate-100/95',   border: 'border-slate-200',   borderLeft: 'border-l-slate-400',   hoverBg: 'hover:!bg-slate-200/80' },
+  zinc:    { bg: '!bg-zinc-100/95',    border: 'border-zinc-200',    borderLeft: 'border-l-zinc-400',    hoverBg: 'hover:!bg-zinc-200/80' },
 };
 
 function getCardBgClass(corCard?: string | null): string {
-  if (!corCard) return 'bg-white';
-  return CARD_COLOR_CLASSES[corCard]?.bg ?? 'bg-white';
+  if (!corCard) return '';
+  return CARD_COLOR_CLASSES[corCard]?.bg ?? '';
 }
 
 function getCardBorderClass(corCard?: string | null): string {
@@ -76,21 +77,51 @@ function getCardBorderClass(corCard?: string | null): string {
   return CARD_COLOR_CLASSES[corCard]?.border ?? 'border-zinc-200';
 }
 
-/** Borda esquerda para lista (barra vertical na cor do projeto). */
-function getCardListRowClass(corCard?: string | null): string {
-  if (!corCard) return 'border-l-4 border-l-zinc-200';
-  const border = CARD_COLOR_CLASSES[corCard]?.border ?? 'border-zinc-200';
-  const left = border.replace('border-', 'border-l-');
-  return `border-l-4 ${left}`;
+function getCardBorderLeftClass(corCard?: string | null, status?: JapProjectStatus): string {
+  if (corCard && CARD_COLOR_CLASSES[corCard]) {
+    return CARD_COLOR_CLASSES[corCard].borderLeft;
+  }
+  return statusBorderLeftColor(status);
 }
 
+function getCardHoverClass(corCard?: string | null): string {
+  if (corCard && CARD_COLOR_CLASSES[corCard]) {
+    return `hover:shadow-card-hover ${CARD_COLOR_CLASSES[corCard].hoverBg}`;
+  }
+  return DesignTokens.card.hover;
+}
 
-function statusBorderColor(_status: JapProjectStatus): string {
-  return 'border-l-zinc-400';
+/** Borda esquerda para lista (barra vertical na cor do projeto). */
+function getCardListRowClass(corCard?: string | null, status?: JapProjectStatus): string {
+  if (corCard && CARD_COLOR_CLASSES[corCard]) {
+    return `border-l-4 ${CARD_COLOR_CLASSES[corCard].borderLeft}`;
+  }
+  return `border-l-4 ${statusBorderLeftColor(status)}`;
+}
+
+function statusBorderLeftColor(status?: JapProjectStatus): string {
+  switch (status) {
+    case 'CONCLUIDO':
+    case 'MONITORAMENTO_MELHORIAS':
+      return 'border-l-emerald-400';
+    case 'CANCELADO':
+      return 'border-l-red-400';
+    case 'PAUSADO':
+      return 'border-l-amber-400';
+    case 'DESENVOLVIMENTO':
+    case 'CODE_REVIEW':
+    case 'TESTES':
+      return 'border-l-blue-400';
+    case 'DEPLOY':
+      return 'border-l-violet-400';
+    default:
+      return 'border-l-zinc-300';
+  }
 }
 
 function statusBadgeVariant(status: JapProjectStatus): 'default' | 'success' | 'warning' | 'danger' | 'neutral' {
   switch (status) {
+    case 'CONCLUIDO':
     case 'MONITORAMENTO_MELHORIAS':
       return 'success';
     case 'CANCELADO':
@@ -103,8 +134,17 @@ function statusBadgeVariant(status: JapProjectStatus): 'default' | 'success' | '
   }
 }
 
-function saudeColor(_saude: JapProjectSaude): string {
-  return 'bg-zinc-400';
+function saudeColor(saude: JapProjectSaude): string {
+  switch (saude) {
+    case 'NO_TRILHO':
+      return 'bg-emerald-500';
+    case 'ATENCAO':
+      return 'bg-amber-500';
+    case 'EM_RISCO':
+      return 'bg-red-500';
+    default:
+      return 'bg-zinc-400';
+  }
 }
 
 function statusLabel(s: JapProjectStatus): string {
@@ -120,6 +160,7 @@ function statusLabel(s: JapProjectStatus): string {
     TESTES: 'Testes',
     DEPLOY: 'Deploy',
     MONITORAMENTO_MELHORIAS: 'Monitoramento/Melhorias',
+    CONCLUIDO: 'Concluído',
     PAUSADO: 'Pausado',
     CANCELADO: 'Cancelado',
   };
@@ -218,7 +259,7 @@ export function Projetos() {
     if (filterFromUrl === 'atrasados') {
       const now = new Date();
       return semProjetoMacro.filter(
-        (p) => p.atrasado === true || (p.prazoHard && new Date(p.prazoHard) < now)
+        (p) => p.atrasado === true || (p.prazoHard && (parseDateSafe(p.prazoHard) ?? new Date()) < now)
       );
     }
     if (filterFromUrl === 'arquivo') return semProjetoMacro.filter((p) => p.arquivado);
@@ -267,7 +308,8 @@ export function Projetos() {
     }).catch(() => toast.error('Erro ao fixar projeto'));
   };
 
-  const progressPct = (p: ProjectWithCount): number => {
+  const progressPct = (p: ProjectWithCount & { progressoPct?: number }): number => {
+    if (typeof p.progressoPct === 'number') return p.progressoPct;
     const total = p._count?.tarefas ?? 0;
     if (total === 0) return 0;
     const tarefas = (p as JapProject).tarefas;
@@ -426,8 +468,8 @@ export function Projetos() {
                 'border-l-4 cursor-pointer text-left relative group',
                 getCardBgClass(p.corCard),
                 getCardBorderClass(p.corCard),
-                statusBorderColor(p.status),
-                DesignTokens.card.hover
+                getCardBorderLeftClass(p.corCard, p.status),
+                getCardHoverClass(p.corCard)
               )}
             >
               <div
@@ -528,7 +570,7 @@ export function Projetos() {
                       'border-0 cursor-pointer',
                       DesignTokens.animation.transition,
                       getCardBgClass(p.corCard),
-                      getCardListRowClass(p.corCard),
+                      getCardListRowClass(p.corCard, p.status),
                       p.corCard ? 'hover:brightness-95' : 'hover:bg-zinc-50/50'
                     )}
                   >
@@ -556,7 +598,7 @@ export function Projetos() {
                       <ProgressBar value={progressPct(p)} max={100} className="max-w-[80px]" />
                     </td>
                     <td className={clsx('py-3 px-4', DesignTokens.text.secondary)}>
-                      {p.prazoHard ? new Date(p.prazoHard).toLocaleDateString('pt-BR') : '—'}
+                      {formatDateBR(p.prazoHard)}
                     </td>
                     <td className="py-3 px-4 text-right">
                       <div className={clsx('flex items-center justify-end', DesignTokens.spacing.gapSmall, 'gap-1')}>

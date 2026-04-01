@@ -1292,7 +1292,7 @@ const VirtualRow = React.memo<VirtualRowProps>(({
                   onCancel={cancelEdit}
                   onDirectChange={onCellChange}
                 />
-              ) : (col.type === 'file' || col.type === 'image') ? (
+              ) : (col.type === 'file' || col.type === 'image' || (col.type === 'signature' && typeof row[col.key] === 'object' && row[col.key]?.id)) ? (
                 <FileCellDisplay
                   value={row[col.key]}
                   rowId={row.id}
@@ -1300,6 +1300,11 @@ const VirtualRow = React.memo<VirtualRowProps>(({
                   onCellChange={onCellChange}
                   canEdit={canEdit}
                 />
+              ) : (col.type === 'signature' && row[col.key]) ? (
+                <span className="inline-flex items-center gap-1 text-sm text-green-700">
+                  <Pen className="w-3 h-3" />
+                  Assinado
+                </span>
               ) : (
                 <>
                   <CellDisplay value={row[col.key]} col={col} />
