@@ -17,6 +17,7 @@ import { ProximasEntregasSection } from '@/components/dashboard/ProximasEntregas
 import { LogPreviewSection } from '@/components/dashboard/LogPreviewSection';
 import { ModalProximasEntregas } from '@/components/dashboard/ModalProximasEntregas';
 import { DesignTokens } from '@/constants/designTokens';
+import { formatDateBR } from '@/utils/formatDate';
 import { projetosService } from '@/services/projetos.service';
 import { teamService } from '@/services/team.service';
 import type { JapProjectStatus } from '@/types/japstation';
@@ -120,7 +121,7 @@ export default function Inicio() {
       (data?.proximosMarcos ?? []).map((m) => ({
         nome: m.nome,
         projeto: m.projeto?.nome ?? m.projetoId,
-        data: m.dataFim ? new Date(m.dataFim).toLocaleDateString('pt-BR') : '',
+        data: formatDateBR(m.dataFim),
       })),
     [data?.proximosMarcos]
   );

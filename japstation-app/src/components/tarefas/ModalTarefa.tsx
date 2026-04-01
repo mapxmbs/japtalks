@@ -12,6 +12,7 @@ import { tasksService, type TaskFull, type JapComment } from '@/services/tasks.s
 import type { JapProjectMember, JapMilestone, JapTask } from '@/types/japstation';
 import type { JapTaskChecklistItem } from '@/types/japstation';
 import { DesignTokens } from '@/constants/designTokens';
+import { parseDateSafe } from '@/utils/formatDate';
 
 const STATUS_STEPS = [
   { key: 'NAO_INICIADA', label: 'Não Iniciada' },
@@ -512,7 +513,7 @@ export function ModalTarefa({
               />
             </div>
             <div>
-              <label className={clsx('block text-sm font-medium mb-1', task.prazo && task.status !== 'CONCLUIDA' && new Date(task.prazo) < new Date() && 'text-red-600')}>
+              <label className={clsx('block text-sm font-medium mb-1', task.prazo && task.status !== 'CONCLUIDA' && (parseDateSafe(task.prazo) ?? new Date()) < new Date() && 'text-red-600')}>
                 Prazo
               </label>
               <input
@@ -522,7 +523,7 @@ export function ModalTarefa({
                 className={clsx(
                   DesignTokens.form.controlSm,
                   'text-sm',
-                  task.prazo && task.status !== 'CONCLUIDA' && new Date(task.prazo) < new Date() && 'bg-red-50 focus:ring-red-200/80'
+                  task.prazo && task.status !== 'CONCLUIDA' && (parseDateSafe(task.prazo) ?? new Date()) < new Date() && 'bg-red-50 focus:ring-red-200/80'
                 )}
               />
             </div>

@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Avatar } from '@/components/ui/Avatar';
 import { DesignTokens } from '@/constants/designTokens';
 import type { JapTask, JapProjectMember } from '@/types/japstation';
+import { formatDateBR, parseDateSafe } from '@/utils/formatDate';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { tasksService } from '@/services/tasks.service';
 import {
@@ -148,7 +149,8 @@ function compareTasksForListSort(
 
 function isPrazoVencido(t: Task): boolean {
   if (!t.prazo || t.status === 'CONCLUIDA') return false;
-  const taskDate = new Date(t.prazo);
+  const taskDate = parseDateSafe(t.prazo);
+  if (!taskDate) return false;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   taskDate.setHours(0, 0, 0, 0);
@@ -375,7 +377,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
 
       let matchData = true;
       if (filterData !== 'TODAS' && t.prazo) {
-        const taskDate = new Date(t.prazo);
+        const taskDate = parseDateSafe(t.prazo) ?? new Date(t.prazo);
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
@@ -1106,7 +1108,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
   const renderTaskRow = (task: Task) => {
     const config = STATUS_CONFIG[task.status];
     const StatusIcon = config.icon;
-    const isOverdue = task.prazo && new Date(task.prazo) < new Date() && task.status !== 'CONCLUIDA';
+    const isOverdue = task.prazo && (parseDateSafe(task.prazo) ?? new Date()) < new Date() && task.status !== 'CONCLUIDA';
 
     return (
       <tr 
@@ -1176,7 +1178,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
         <td className="py-3.5 px-4">
           {task.prazo ? (
             <span className={clsx('text-sm font-medium', isOverdue ? 'text-red-600' : 'text-zinc-700')}>
-              {new Date(task.prazo).toLocaleDateString('pt-BR')}
+              {formatDateBR(task.prazo)}
             </span>
           ) : (
             <span className="text-sm text-zinc-400">—</span>
@@ -1219,7 +1221,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
 
   const renderKanbanCard = (task: Task) => {
     const priorityConfig = PRIORITY_CONFIG[task.prioridade];
-    const isOverdue = task.prazo && new Date(task.prazo) < new Date() && task.status !== 'CONCLUIDA';
+    const isOverdue = task.prazo && (parseDateSafe(task.prazo) ?? new Date()) < new Date() && task.status !== 'CONCLUIDA';
 
     return (
       <div
@@ -1269,7 +1271,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
         {task.prazo && (
           <div className={clsx('flex items-center gap-1.5 text-xs font-medium', isOverdue ? 'text-red-600' : 'text-zinc-600')}>
             <Calendar className="h-3.5 w-3.5" />
-            {new Date(task.prazo).toLocaleDateString('pt-BR')}
+            {formatDateBR(task.prazo)}
           </div>
         )}
         {task.tags && task.tags.length > 0 && (
@@ -1490,7 +1492,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                           <div>
                             <p className={STYLES.label}>Prazo</p>
                             <p className="font-medium text-zinc-900">
-                              {selectedTask.prazo ? new Date(selectedTask.prazo).toLocaleDateString('pt-BR') : '—'}
+                              {formatDateBR(selectedTask.prazo)}
                             </p>
                           </div>
                         </div>

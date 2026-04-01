@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { X, CheckSquare, FolderKanban, Layers, Calendar } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { DesignTokens } from '@/constants/designTokens';
+import { formatDateBR } from '@/utils/formatDate';
 import clsx from 'clsx';
 import type { DashboardMarco } from '@/services/inicio.service';
 
@@ -152,7 +153,7 @@ export function ModalProximasEntregas({ open, onClose, marcos = [] }: ModalProxi
                         Prazo
                       </p>
                       <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary)}>
-                        {new Date(entrega.prazo).toLocaleDateString('pt-BR')}
+                        {formatDateBR(entrega.prazo)}
                       </p>
                     </div>
                   </div>

@@ -26,6 +26,7 @@ import { ModalNovoProjeto } from '@/components/projetos/ModalNovoProjeto';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { useJapPermissions } from '@/hooks/useJapPermissions';
 import { DesignTokens } from '@/constants/designTokens';
+import { formatDateBR, parseDateSafe } from '@/utils/formatDate';
 import { PageToolbar } from '@/components/layout/PageToolbar';
 
 type ViewMode = 'grid' | 'lista';
@@ -258,7 +259,7 @@ export function Projetos() {
     if (filterFromUrl === 'atrasados') {
       const now = new Date();
       return semProjetoMacro.filter(
-        (p) => p.atrasado === true || (p.prazoHard && new Date(p.prazoHard) < now)
+        (p) => p.atrasado === true || (p.prazoHard && (parseDateSafe(p.prazoHard) ?? new Date()) < now)
       );
     }
     if (filterFromUrl === 'arquivo') return semProjetoMacro.filter((p) => p.arquivado);
@@ -597,7 +598,7 @@ export function Projetos() {
                       <ProgressBar value={progressPct(p)} max={100} className="max-w-[80px]" />
                     </td>
                     <td className={clsx('py-3 px-4', DesignTokens.text.secondary)}>
-                      {p.prazoHard ? new Date(p.prazoHard).toLocaleDateString('pt-BR') : '—'}
+                      {formatDateBR(p.prazoHard)}
                     </td>
                     <td className="py-3 px-4 text-right">
                       <div className={clsx('flex items-center justify-end', DesignTokens.spacing.gapSmall, 'gap-1')}>

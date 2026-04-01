@@ -36,6 +36,7 @@ import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { useJapPermissions } from '@/hooks/useJapPermissions';
 import { usePageMeta } from '@/context/PageMetaContext';
 import { DesignTokens } from '@/constants/designTokens';
+import { formatDateBR, parseDateSafe } from '@/utils/formatDate';
 import { ProjetoEscopoSection } from '@/components/projeto/ProjetoEscopoSection';
 import {
   getOverviewTaskSlices,
@@ -167,7 +168,7 @@ export default function ProjetoDetalhe() {
     
     // Verificar se o prazo do projeto passou
     const prazoProjetoPassou = project.prazoHard 
-      ? new Date(project.prazoHard) < hoje 
+      ? (parseDateSafe(project.prazoHard) ?? new Date()) < hoje 
       : false;
     
     // Lógica de classificação:
@@ -783,15 +784,13 @@ export default function ProjetoDetalhe() {
                   <div className={DesignTokens.projectOverview.dateCell}>
                     <p className={DesignTokens.projectOverview.dateLabel}>Início</p>
                     <p className={DesignTokens.projectOverview.dateValue}>
-                      {project.dataInicio ? new Date(project.dataInicio).toLocaleDateString('pt-BR') : '—'}
+                      {formatDateBR(project.dataInicio)}
                     </p>
                   </div>
                   <div className={DesignTokens.projectOverview.dateCell}>
                     <p className={DesignTokens.projectOverview.dateLabel}>Término planejado</p>
                     <p className={DesignTokens.projectOverview.dateValue}>
-                      {project.dataTerminoPlanejada
-                        ? new Date(project.dataTerminoPlanejada).toLocaleDateString('pt-BR')
-                        : '—'}
+                      {formatDateBR(project.dataTerminoPlanejada)}
                     </p>
                   </div>
                   <div
@@ -814,7 +813,7 @@ export default function ProjetoDetalhe() {
                         prazoHardPassou && clsx(DesignTokens.text.error, 'font-semibold')
                       )}
                     >
-                      {project.prazoHard ? new Date(project.prazoHard).toLocaleDateString('pt-BR') : '—'}
+                      {formatDateBR(project.prazoHard)}
                     </p>
                   </div>
                 </div>

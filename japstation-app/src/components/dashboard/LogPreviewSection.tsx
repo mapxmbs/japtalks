@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Activity } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { formatDateBR } from '@/utils/formatDate';
 import type { DashboardActivityItem } from '@/services/inicio.service';
 
 const REF_LABELS: Record<string, string> = {
@@ -24,7 +25,7 @@ const STATUS_LABELS: Record<string, string> = {
 function friendlyValue(key: string, val: unknown): string {
   if (typeof val === 'string' && STATUS_LABELS[val]) return STATUS_LABELS[val];
   if (val instanceof Date || (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val))) {
-    return new Date(val as string).toLocaleDateString('pt-BR');
+    return formatDateBR(val as string);
   }
   return String(val ?? '');
 }

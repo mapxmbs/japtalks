@@ -3,6 +3,7 @@
  * para a Visão Geral e métricas usarem a mesma fonte que o usuário vê.
  */
 import type { JapTask, JapTaskStatus } from '@/types/japstation';
+import { parseDateSafe } from '@/utils/formatDate';
 
 export const JAPSTATION_TASKS_STORAGE_KEY = 'japstation_tasks_by_project_v1';
 
@@ -104,7 +105,8 @@ export function getOverviewTaskSlices(
 
 export function isTaskPrazoAtrasado(prazo: string | null | undefined, status: string): boolean {
   if (!prazo || status === 'CONCLUIDA' || status === 'CANCELADA') return false;
-  const taskDate = new Date(prazo);
+  const taskDate = parseDateSafe(prazo);
+  if (!taskDate) return false;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   taskDate.setHours(0, 0, 0, 0);
