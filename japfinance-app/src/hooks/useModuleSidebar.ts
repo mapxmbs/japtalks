@@ -124,7 +124,7 @@ const MODULES: Module[] = [
     routes: [
       { to: '/japreceive?section=dashboard', label: 'Dashboard', description: 'Visão geral de cobrança e desempenho.', requiredPermission: 'canAccessJapReceiveDashboard' },
       { to: '/japreceive?section=titulos', label: 'Títulos', description: 'Gestão dos títulos e status atuais.', requiredPermission: 'canAccessJapReceiveTitulos' },
-      { to: '/japreceive?section=collection', label: 'Cobrança', description: 'Painel operacional de cobrança.', requiredPermission: 'canAccessJapReceive' },
+      { to: '/japreceive?section=collection', label: 'Cobrança Admin', description: 'Painel administrativo de cobrança.', requiredPermission: 'canAccessJapReceive' },
       { to: '/japreceive?section=recebiveis', label: 'Recebíveis', description: 'Acompanhamento de recebíveis.', requiredPermission: 'canAccessJapReceiveRecebiveis' },
       { to: '/japreceive?section=conciliacao', label: 'Conciliação', description: 'Conciliação financeira e bancária.', requiredPermission: 'canAccessJapReceiveConciliacao' },
       { to: '/japreceive?section=baixas', label: 'Baixas', description: 'Baixas manuais e automáticas.', requiredPermission: 'canAccessJapReceiveBaixas' },
