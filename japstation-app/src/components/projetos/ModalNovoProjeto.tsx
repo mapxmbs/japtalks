@@ -79,6 +79,7 @@ export function ModalNovoProjeto({
   const [pmId, setPmId] = useState('');
   const [membrosIds, setMembrosIds] = useState<Set<string>>(new Set());
   const [membrosAtribuicoes, setMembrosAtribuicoes] = useState<Record<string, string[]>>({});
+  const [pmAtribuicoes, setPmAtribuicoes] = useState<string[]>([]);
   const [ferramentas, setFerramentas] = useState<string[]>([]);
   const [ferramentaInput, setFerramentaInput] = useState('');
   const [repositoriosGithub, setRepositoriosGithub] = useState<{ url: string; descricao?: string }[]>([]);
@@ -264,6 +265,11 @@ export function ModalNovoProjeto({
       const res = await projetosService.criar(payload);
       const projectId = (res.data as { data?: { id: string } })?.data?.id ?? '';
       if (!projectId) throw new Error('Projeto criado sem ID');
+      if (pmAtribuicoes.length > 0) {
+        await japApi.patch(`/projects/${projectId}/members/${pmId}`, {
+          atribuicao: pmAtribuicoes.join(', '),
+        });
+      }
       const toAdd = [...membrosIds].filter((id) => id !== pmId);
       for (const userId of toAdd) {
         await japApi.post(`/projects/${projectId}/members`, {
@@ -561,7 +567,7 @@ export function ModalNovoProjeto({
             <label className={clsx('block mb-1', DesignTokens.typography.label)}>Gestor do projeto *</label>
             <select
               value={pmId}
-              onChange={(e) => setPmId(e.target.value)}
+              onChange={(e) => { setPmId(e.target.value); setPmAtribuicoes([]); }}
               className={clsx(DesignTokens.form.controlSm)}
             >
               <option value="">Selecione</option>
@@ -569,6 +575,31 @@ export function ModalNovoProjeto({
                 <option key={u.id} value={u.id}>{u.name}</option>
               ))}
             </select>
+            {pmId && (
+              <div className="mt-3 ml-1">
+                <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'block mb-1.5 font-medium')}>Responsabilidades do gestor (opcional)</span>
+                <div className={clsx('flex flex-col', DesignTokens.spacing.gapSmall)}>
+                  {RESPONSABILIDADE_OPCOES.map((op) => {
+                    const selected = pmAtribuicoes.includes(op);
+                    return (
+                      <label key={op} className={clsx('flex items-center gap-1.5 cursor-pointer', DesignTokens.typography.body, DesignTokens.text.primary)}>
+                        <input
+                          type="checkbox"
+                          checked={selected}
+                          onChange={() => {
+                            setPmAtribuicoes((prev) =>
+                              selected ? prev.filter((x) => x !== op) : [...prev, op]
+                            );
+                          }}
+                          className="h-4 w-4 rounded border-0 text-zinc-900 focus:ring-zinc-400"
+                        />
+                        {op}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
           <div>
             <label className={clsx('block mb-2', DesignTokens.typography.label)}>Quem vai participar</label>
