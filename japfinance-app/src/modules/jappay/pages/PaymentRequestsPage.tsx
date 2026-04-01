@@ -124,15 +124,16 @@ const STATUS_TABS: FilterTab[] = [
 ];
 
 // Padrões de parcelamento pré-definidos para PIX e Boleto
-type InstallmentPattern = '30' | '30/60' | '30/60/90' | '28/56' | '30/60/90/120' | '5x' | '6x' | '7x' | '8x' | '9x' | '10x' | '11x' | '12x';
+type InstallmentPattern = 'custom' | '30' | '30/60' | '30/60/90' | '28/56' | '30/60/90/120' | '5x' | '6x' | '7x' | '8x' | '9x' | '10x' | '11x' | '12x';
 
 interface InstallmentPatternConfig {
   id: InstallmentPattern;
   label: string;
-  days: number[]; // Dias após a entrada para cada parcela
+  days: number[];
 }
 
 const INSTALLMENT_PATTERNS: InstallmentPatternConfig[] = [
+  { id: 'custom', label: 'Personalizado (definir datas)', days: [1] },
   { id: '30', label: '30 dias', days: [30] },
   { id: '30/60', label: '30/60 dias', days: [30, 60] },
   { id: '30/60/90', label: '30/60/90 dias', days: [30, 60, 90] },
@@ -192,6 +193,7 @@ export const PaymentRequestsPage = () => {
   const [firstInstallmentDate, setFirstInstallmentDate] = useState<string>('');
   const [downPaymentAmount, setDownPaymentAmount] = useState<number>(0);
   const [installmentPattern, setInstallmentPattern] = useState<InstallmentPattern | ''>('');
+  const [customParcelDate, setCustomParcelDate] = useState<string>('');
   // Overrides de vencimento: mapa de installmentNumber → dueDate (YYYY-MM-DD)
   const [installmentDueDateOverrides, setInstallmentDueDateOverrides] = useState<Map<number, string>>(new Map());
   // Overrides de valor: mapa de installmentNumber → amount (number)
@@ -533,6 +535,7 @@ export const PaymentRequestsPage = () => {
     setFirstInstallmentDate('');
     setDownPaymentAmount(0);
     setInstallmentPattern('');
+    setCustomParcelDate('');
     setInstallmentDueDateOverrides(new Map()); // Limpar overrides de vencimento
     setInstallmentAmountOverrides(new Map()); // Limpar overrides de valor
     setCnpjError('');
@@ -572,6 +575,7 @@ export const PaymentRequestsPage = () => {
       setFirstInstallmentDate('');
       setDownPaymentAmount(0);
       setInstallmentPattern('');
+      setCustomParcelDate('');
     }
   }, [selectedPaymentMethod]);
 
@@ -771,9 +775,41 @@ export const PaymentRequestsPage = () => {
       }
       setInstallments(installments);
     } else if (installmentType === 'down_payment_installments') {
-      // Entrada + parcelas (para PIX, BOLETO e TRANSFER com padrões de dias)
       if (!installmentPattern || !firstInstallmentDate || downPaymentAmount <= 0) {
         setInstallments([]);
+        return;
+      }
+
+      // Padrão personalizado: entrada + 1 parcela com data escolhida pelo usuário
+      if (installmentPattern === 'custom') {
+        if (!customParcelDate) {
+          setInstallments([]);
+          return;
+        }
+
+        const remainingAmount = amount - downPaymentAmount;
+        if (remainingAmount <= 0) {
+          setInstallments([]);
+          return;
+        }
+
+        const entryDate = createLocalDate(firstInstallmentDate);
+        const installments: PaymentInstallment[] = [
+          {
+            installmentNumber: 1,
+            amount: installmentAmountOverrides.get(1) ?? downPaymentAmount,
+            dueDate: installmentDueDateOverrides.get(1) || formatLocalDate(entryDate),
+            isDownPayment: true,
+          },
+          {
+            installmentNumber: 2,
+            amount: installmentAmountOverrides.get(2) ?? remainingAmount,
+            dueDate: installmentDueDateOverrides.get(2) || customParcelDate,
+            isDownPayment: false,
+          },
+        ];
+
+        setInstallments(installments);
         return;
       }
 
@@ -792,33 +828,29 @@ export const PaymentRequestsPage = () => {
       const installments: PaymentInstallment[] = [];
       const entryDate = createLocalDate(firstInstallmentDate);
       
-      // Adicionar entrada (installmentNumber: 1, mas marcada como isDownPayment: true)
       installments.push({
         installmentNumber: 1,
-        amount: installmentAmountOverrides.get(1) ?? downPaymentAmount, // Aplicar override de valor se existir
-        dueDate: installmentDueDateOverrides.get(1) || formatLocalDate(entryDate), // Aplicar override se existir
+        amount: installmentAmountOverrides.get(1) ?? downPaymentAmount,
+        dueDate: installmentDueDateOverrides.get(1) || formatLocalDate(entryDate),
         isDownPayment: true,
       });
 
-      // Calcular valor de cada parcela (dividir igualmente o valor restante)
       const parcelAmount = remainingAmount / pattern.days.length;
       
-      // Adicionar parcelas baseadas nos dias do padrão (começando em 2, pois 1 é a entrada)
       pattern.days.forEach((days, index) => {
         const dueDate = new Date(entryDate);
         dueDate.setDate(dueDate.getDate() + days);
         
-        // Ajustar última parcela para garantir soma exata
         const isLastParcel = index === pattern.days.length - 1;
         const calculatedAmount = isLastParcel 
           ? remainingAmount - (parcelAmount * (pattern.days.length - 1))
           : parcelAmount;
 
-        const instNumber = index + 2; // Começar em 2 (1 é a entrada)
+        const instNumber = index + 2;
         installments.push({
           installmentNumber: instNumber,
-          amount: installmentAmountOverrides.get(instNumber) ?? calculatedAmount, // Aplicar override de valor se existir
-          dueDate: installmentDueDateOverrides.get(instNumber) || formatLocalDate(dueDate), // Aplicar override se existir
+          amount: installmentAmountOverrides.get(instNumber) ?? calculatedAmount,
+          dueDate: installmentDueDateOverrides.get(instNumber) || formatLocalDate(dueDate),
           isDownPayment: false,
         });
       });
@@ -866,7 +898,7 @@ export const PaymentRequestsPage = () => {
       setInstallments(installments);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [installmentType, totalAmount, installmentsCount, firstInstallmentDate, downPaymentAmount, installmentPattern, installmentDueDateOverrides, installmentAmountOverrides]);
+  }, [installmentType, totalAmount, installmentsCount, firstInstallmentDate, downPaymentAmount, installmentPattern, customParcelDate, installmentDueDateOverrides, installmentAmountOverrides]);
 
   // Gerar parcelas quando parâmetros mudarem (ou limpar se condições não forem atendidas)
   useEffect(() => {
@@ -1312,6 +1344,10 @@ export const PaymentRequestsPage = () => {
           toast.error('Selecione um padrão de parcelamento para gerar as parcelas');
           return;
         }
+        if (installmentPattern === 'custom' && !customParcelDate) {
+          toast.error('Informe a data do restante do pagamento');
+          return;
+        }
         if (downPaymentAmount >= Number(totalAmount)) {
           toast.error('O valor da entrada deve ser menor que o valor total');
           return;
@@ -1516,17 +1552,18 @@ export const PaymentRequestsPage = () => {
       fetchRequests(1);
     } catch (error: any) {
       console.error('Erro ao criar solicitação:', error);
+      console.error('Response data:', error?.response?.data);
+      console.error('Response status:', error?.response?.status);
+      console.error('Error message:', error?.message);
       
       const errorData = error?.response?.data;
       
       // Se houver erros de validação detalhados (do Zod)
       if (errorData?.errors && Array.isArray(errorData.errors) && errorData.errors.length > 0) {
-        // Mostrar todos os erros de validação
         errorData.errors.forEach((err: any, index: number) => {
           const fieldName = err.path ? err.path.split('.').pop() : 'Campo';
           const message = err.message || 'Erro de validação';
           
-          // Mostrar primeiro erro imediatamente, outros após um delay
           if (index === 0) {
             toast.error(`${fieldName}: ${message}`, {
               duration: 5000
@@ -1542,11 +1579,16 @@ export const PaymentRequestsPage = () => {
       } 
       // Se houver mensagem de erro específica
       else if (errorData?.message) {
-        // Destacar erros de orçamento com duração maior
         const isBudgetError = errorData.message.toLowerCase().includes('orçamento') || 
                              errorData.message.toLowerCase().includes('insuficiente');
         toast.error(errorData.message, {
           duration: isBudgetError ? 10000 : 6000
+        });
+      }
+      // Se o backend retornou texto ou formato inesperado
+      else if (typeof errorData === 'string' && errorData.length > 0) {
+        toast.error(`Erro do servidor: ${errorData.substring(0, 200)}`, {
+          duration: 6000
         });
       }
       // Erro de timeout
@@ -1555,7 +1597,19 @@ export const PaymentRequestsPage = () => {
           duration: 8000
         });
       }
-      // Erro genérico
+      // Erro de rede (sem resposta do servidor)
+      else if (error?.request && !error?.response) {
+        toast.error('Não foi possível conectar ao servidor. Verifique sua conexão de internet e tente novamente.', {
+          duration: 6000
+        });
+      }
+      // Erro genérico com status HTTP
+      else if (error?.response?.status) {
+        toast.error(`Erro ao criar solicitação (código ${error.response.status}). Tente novamente ou entre em contato com o suporte.`, {
+          duration: 6000
+        });
+      }
+      // Erro completamente genérico
       else {
         toast.error('Não foi possível criar a solicitação. Tente novamente ou entre em contato com o suporte.', {
           duration: 6000
@@ -3465,7 +3519,10 @@ export const PaymentRequestsPage = () => {
                         <select
                           value={installmentPattern}
                           required
-                          onChange={(e) => setInstallmentPattern(e.target.value as InstallmentPattern)}
+                          onChange={(e) => {
+                            setInstallmentPattern(e.target.value as InstallmentPattern);
+                            if (e.target.value !== 'custom') setCustomParcelDate('');
+                          }}
                           className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                         >
                           <option value="">Selecione...</option>
@@ -3477,6 +3534,26 @@ export const PaymentRequestsPage = () => {
                         </select>
                       </label>
                     </div>
+                    {installmentPattern === 'custom' && (
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <label className="flex flex-col gap-1 text-sm">
+                          Data do restante *
+                          <input
+                            type="date"
+                            value={customParcelDate}
+                            required
+                            onChange={(e) => setCustomParcelDate(e.target.value)}
+                            className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                          />
+                          {customParcelDate && isDateInPast(customParcelDate) && !isAlreadyPaid && (
+                            <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                              <AlertCircle className="h-3 w-3" />
+                              Atenção: A data já passou.
+                            </span>
+                          )}
+                        </label>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -3526,7 +3603,7 @@ export const PaymentRequestsPage = () => {
                     <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
                     <span>
                       {installmentType === 'down_payment_installments' && (
-                        <>Preencha <strong>valor da entrada</strong>, <strong>data da entrada</strong> e <strong>padrão de parcelamento</strong> para gerar o resumo das parcelas.</>
+                        <>Preencha <strong>valor da entrada</strong>, <strong>data da entrada</strong> e <strong>padrão de parcelamento</strong>{installmentPattern === 'custom' ? <> e <strong>data do restante</strong></> : ''} para gerar o resumo das parcelas. Use o padrão <strong>Personalizado</strong> para definir datas livres.</>
                       )}
                       {installmentType === 'installments_no_down_payment' && (
                         <>Preencha <strong>data da primeira parcela</strong> e <strong>padrão de parcelamento</strong> para gerar o resumo das parcelas.</>

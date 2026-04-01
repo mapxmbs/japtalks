@@ -341,7 +341,7 @@ router.post('/requests', requireModulePermission('jappay', 'canCreateRequests'),
 
     return res.status(201).json({
       success: true,
-      data: request
+      data: serializeBigInt(request)
     });
   } catch (error: any) {
     logger.error('Erro ao criar solicitação JAPFinance:', error);
