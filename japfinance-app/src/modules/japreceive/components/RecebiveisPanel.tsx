@@ -1,4 +1,5 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import {
   TrendingUp,
@@ -8,8 +9,6 @@ import {
   Building,
   Download,
   Eye,
-  BarChart3,
-  PieChart,
   X,
   AlertTriangle,
   CheckSquare,
@@ -17,21 +16,56 @@ import {
   Edit2,
   Save,
   ArrowLeft,
+  LayoutList,
+  Clock,
+  CheckCircle,
 } from 'lucide-react';
 import { BarChart, Bar, PieChart as RePieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { UnidentifiedCard, type NaoIdentificadosView } from './UnidentifiedCard';
 import { unidentifiedListCounts } from './unidentifiedMockData';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { PageToolbar, DesignTokens } from '@japhub/shared';
-import {
-  jappayMetricGrid4,
-  jappaySelect,
-  jappaySurfaceCard,
-  jappaySurfaceCardHeader,
-  jappaySurfaceHeaderPadding,
-  jappayStatTile,
-  jappayIconTile,
-} from '../../jappay/jappayUi';
+import { MetricCard } from '../../../components/ui/MetricCard';
+import { jappayMetricCardClass, jappaySelect, jappaySecondaryBar } from '../../jappay/jappayUi';
+import { CHART_COLORS, CHART_PALETTE } from '../utils/statusColors';
+
+const TOOLTIP_STYLE = { borderRadius: '8px', border: '1px solid #E8E8E8', fontSize: '13px' };
+
+const formatMoney = (n: number) =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(n);
+
+const formatCompact = (n: number) =>
+  n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1_000 ? `${(n / 1_000).toFixed(0)}k` : String(n);
+
+/** Navegação entre seções — alinhado ao AdminDashboard */
+const JAPRECEIVE_SECTION_FILTERS = [
+  { id: 'dashboard', label: 'Dashboard' },
+  { id: 'titulos', label: 'Títulos' },
+  { id: 'collection', label: 'Cobrança' },
+  { id: 'recebiveis', label: 'Recebíveis' },
+  { id: 'serasa', label: 'Serasa' },
+  { id: 'juridico', label: 'Jurídico' },
+] as const;
+
+const RECEB_BAR_CHART_DATA = [
+  { name: '03/03', valor: 45000 },
+  { name: '04/03', valor: 25000 },
+  { name: '05/03', valor: 6575 },
+  { name: '06/03', valor: 12000 },
+  { name: '07/03', valor: 38000 },
+  { name: '10/03', valor: 15000 },
+];
+
+const RECEB_PIE_DATA = [
+  { name: 'Cartão', value: 35 },
+  { name: 'Boleto/Pix', value: 40 },
+  { name: 'Crédito Fornecedor', value: 15 },
+  { name: 'Transferência', value: 10 },
+].map((d, i) => ({
+  ...d,
+  id: `receb-pie-${i}`,
+  color: CHART_PALETTE[i % CHART_PALETTE.length],
+}));
 
 interface Receivable {
   id: number;
@@ -275,6 +309,13 @@ const mockReceivables = mockReceivablesDetailed as Receivable[];
 const LIST_PAGE_SIZE = 8;
 
 export function RecebiveisPanel() {
+  const [, setSearchParams] = useSearchParams();
+
+  const goTo = useCallback(
+    (section: string) => setSearchParams({ section }),
+    [setSearchParams],
+  );
+
   const [selectedPeriod, setSelectedPeriod] = useState<'dia' | 'semana' | 'mes'>('semana');
   const [showTypesInfo, setShowTypesInfo] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -360,21 +401,15 @@ export function RecebiveisPanel() {
   
   const totalGeral = mockReceivables.reduce((sum, r) => sum + r.valor, 0);
 
-  const barChartData = [
-    { name: '03/03', valor: 45000 },
-    { name: '04/03', valor: 25000 },
-    { name: '05/03', valor: 6575 },
-    { name: '06/03', valor: 12000 },
-    { name: '07/03', valor: 38000 },
-    { name: '10/03', valor: 15000 },
-  ];
-
-  const pieChartData = [
-    { name: 'Cartão', value: 35, color: '#3f3f46' },
-    { name: 'Boleto/Pix', value: 40, color: '#52525b' },
-    { name: 'Crédito Fornecedor', value: 15, color: '#71717a' },
-    { name: 'Transferência', value: 10, color: '#a1a1aa' },
-  ];
+  const receivableStats = useMemo(() => {
+    const items = filteredReceivables;
+    return {
+      total: items.length,
+      previsto: items.filter((r) => r.status === 'Previsto').length,
+      recebido: items.filter((r) => r.status === 'Recebido').length,
+      atrasado: items.filter((r) => r.status === 'Atrasado').length,
+    };
+  }, [filteredReceivables]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -417,13 +452,6 @@ export function RecebiveisPanel() {
   const tableCellY = compactTable ? 'py-2' : 'py-4';
   const tableCellX = compactTable ? 'px-4' : 'px-6';
 
-  const kpiTiles = [
-    { label: 'Previsão Pix/Boleto', badge: 'Hoje' as const, value: previsaoDiaPixBoleto, Icon: FileText },
-    { label: 'Previsão Cartão', badge: 'Hoje' as const, value: previsaoDiaCartao, Icon: CreditCard },
-    { label: 'Previsão TED', badge: 'Hoje' as const, value: previsaoDiaTed, Icon: Building },
-    { label: 'Todos os recebíveis', badge: 'Total' as const, value: totalGeral, Icon: DollarSign },
-  ];
-
   return (
     <JappayPageScaffold
       toolbar={
@@ -443,20 +471,6 @@ export function RecebiveisPanel() {
               </button>
             ) : undefined
           }
-          filters={
-            !isRecebiveisLista
-              ? [
-                  { id: 'pending', label: 'Pendentes', icon: AlertTriangle, badge: unidentifiedListCounts.pending },
-                  { id: 'resolved', label: 'Resolvidos', icon: CheckSquare, badge: unidentifiedListCounts.resolved },
-                ]
-              : undefined
-          }
-          activeFilter={naoIdentificadosView === 'pending' ? 'pending' : naoIdentificadosView === 'resolved' ? 'resolved' : undefined}
-          onFilterChange={
-            !isRecebiveisLista
-              ? (id) => setNaoIdentificadosView(id === 'pending' ? 'pending' : 'resolved')
-              : undefined
-          }
           searchPlaceholder={
             isRecebiveisLista
               ? 'Buscar por descrição, banco, identificação...'
@@ -466,114 +480,148 @@ export function RecebiveisPanel() {
           }
           searchValue={isRecebiveisLista ? searchTerm : naoIdentSearch}
           onSearchChange={isRecebiveisLista ? setSearchTerm : setNaoIdentSearch}
-          customActions={
-            isRecebiveisLista ? (
-              <div className="flex h-10 shrink-0 items-center gap-2">
-                <label className="sr-only" htmlFor="recebiveis-filter-type">
-                  Tipo de recebível
-                </label>
-                <select
-                  id="recebiveis-filter-type"
-                  value={filterType}
-                  onChange={(e) => setFilterType(e.target.value)}
-                  className={clsx(jappaySelect, 'min-w-[10rem] max-w-[12rem]')}
-                >
-                  <option value="todos">Todos os Tipos</option>
-                  <option value="Cartão">Cartão</option>
-                  <option value="Boleto/Pix">Boleto/Pix</option>
-                  <option value="Crédito Fornecedor">Crédito Fornecedor</option>
-                  <option value="Transferência/Depósito">Transferência/Depósito</option>
-                </select>
-                <label className="sr-only" htmlFor="recebiveis-filter-status">
-                  Status
-                </label>
-                <select
-                  id="recebiveis-filter-status"
-                  value={filterStatus}
-                  onChange={(e) => setFilterStatus(e.target.value)}
-                  className={clsx(jappaySelect, 'min-w-[9rem] max-w-[11rem]')}
-                >
-                  <option value="todos">Todos Status</option>
-                  <option value="Previsto">Previsto</option>
-                  <option value="Recebido">Recebido</option>
-                  <option value="Atrasado">Atrasado</option>
-                  <option value="Conciliado">Conciliado</option>
-                </select>
-              </div>
-            ) : undefined
+          filters={
+            isRecebiveisLista
+              ? [...JAPRECEIVE_SECTION_FILTERS]
+              : [
+                  { id: 'pending', label: 'Pendentes', icon: AlertTriangle, badge: unidentifiedListCounts.pending },
+                  { id: 'resolved', label: 'Resolvidos', icon: CheckSquare, badge: unidentifiedListCounts.resolved },
+                ]
+          }
+          activeFilter={
+            isRecebiveisLista ? 'recebiveis' : naoIdentificadosView === 'pending' ? 'pending' : naoIdentificadosView === 'resolved' ? 'resolved' : undefined
+          }
+          onFilterChange={
+            isRecebiveisLista ? (id) => goTo(id) : (id) => setNaoIdentificadosView(id === 'pending' ? 'pending' : 'resolved')
           }
           rightActions={
             isRecebiveisLista ? (
-              <div className="flex h-10 shrink-0 items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowTypesInfo(!showTypesInfo)}
-                  className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-japhub-gray-dark transition-colors hover:border-zinc-300"
-                >
-                  <Info className="h-4 w-4 shrink-0 text-japhub-gray-dark" />
-                  Tipos
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const rows = [
-                      ['Tipo', 'Descrição', 'Valor', 'Previsão', 'Banco', 'Status', 'Empresa', 'Estabelecimento', 'Razão Social'],
-                      ...filteredReceivables.map((r) => [
-                        r.tipo,
-                        r.descricao,
-                        String(r.valor),
-                        r.dataPrevisao,
-                        r.banco,
-                        r.status,
-                        r.empresa ?? '',
-                        r.estabelecimento ?? '',
-                        r.razaoSocial ?? '',
-                      ]),
-                    ];
-                    const csv = rows.map((r) => r.join(';')).join('\n');
-                    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `recebiveis-${new Date().toISOString().slice(0, 10)}.csv`;
-                    a.click();
-                    URL.revokeObjectURL(url);
-                  }}
-                  className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-japhub-gray-dark transition-colors hover:border-zinc-300"
-                >
-                  <Download className="h-4 w-4 shrink-0 text-japhub-gray-dark" />
-                  Exportar
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const rows = [
+                    ['Tipo', 'Descrição', 'Valor', 'Previsão', 'Banco', 'Status', 'Empresa', 'Estabelecimento', 'Razão Social'],
+                    ...filteredReceivables.map((r) => [
+                      r.tipo,
+                      r.descricao,
+                      String(r.valor),
+                      r.dataPrevisao,
+                      r.banco,
+                      r.status,
+                      r.empresa ?? '',
+                      r.estabelecimento ?? '',
+                      r.razaoSocial ?? '',
+                    ]),
+                  ];
+                  const csv = rows.map((r) => r.join(';')).join('\n');
+                  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `recebiveis-${new Date().toISOString().slice(0, 10)}.csv`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-zinc-200 text-japhub-gray-dark hover:border-zinc-300 text-sm font-medium transition-colors"
+              >
+                <Download className="w-4 h-4" />
+                Exportar
+              </button>
             ) : undefined
           }
         />
       }
+      secondaryBar={
+        isRecebiveisLista ? (
+          <div className={clsx(jappaySecondaryBar, 'flex flex-wrap items-center gap-2')}>
+            <span className="text-sm font-medium text-japhub-gray-medium">Filtros</span>
+            <label className="sr-only" htmlFor="recebiveis-filter-type">
+              Tipo de recebível
+            </label>
+            <select
+              id="recebiveis-filter-type"
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
+              className={clsx(jappaySelect, 'min-w-[10rem] max-w-[12rem]')}
+            >
+              <option value="todos">Todos os Tipos</option>
+              <option value="Cartão">Cartão</option>
+              <option value="Boleto/Pix">Boleto/Pix</option>
+              <option value="Crédito Fornecedor">Crédito Fornecedor</option>
+              <option value="Transferência/Depósito">Transferência/Depósito</option>
+            </select>
+            <label className="sr-only" htmlFor="recebiveis-filter-status">
+              Status
+            </label>
+            <select
+              id="recebiveis-filter-status"
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
+              className={clsx(jappaySelect, 'min-w-[9rem] max-w-[11rem]')}
+            >
+              <option value="todos">Todos Status</option>
+              <option value="Previsto">Previsto</option>
+              <option value="Recebido">Recebido</option>
+              <option value="Atrasado">Atrasado</option>
+              <option value="Conciliado">Conciliado</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => setShowTypesInfo(!showTypesInfo)}
+              className="ml-auto inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-japhub-gray-dark transition-colors hover:border-zinc-300"
+            >
+              <Info className="h-4 w-4 shrink-0" />
+              Tipos de recebível
+            </button>
+          </div>
+        ) : undefined
+      }
       metrics={
         isRecebiveisLista ? (
-          <section className={clsx(jappayMetricGrid4, 'items-stretch')}>
-            {kpiTiles.map(({ label, badge, value, Icon }) => (
-              <div key={label} className={clsx(jappayStatTile.base, 'min-h-[108px] justify-between')}>
-                <div className="mb-2 flex items-start justify-between gap-2">
-                  <div className={jappayIconTile}>
-                    <Icon className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
-                  </div>
-                  <span className="shrink-0 rounded-md bg-japhub-gray-light px-2 py-0.5 text-xs font-medium text-japhub-gray-dark">
-                    {badge}
-                  </span>
-                </div>
-                <p className="text-lg font-bold tabular-nums text-japhub-black sm:text-xl">
-                  R$ {value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                </p>
-                <p className="mt-1 text-sm text-japhub-gray-medium">{label}</p>
-              </div>
-            ))}
+          <section className="grid items-stretch gap-3 grid-cols-2 lg:grid-cols-4">
+            <MetricCard
+              title="Previsão Pix/Boleto"
+              value={formatMoney(previsaoDiaPixBoleto)}
+              caption="Referência hoje"
+              icon={FileText}
+              variant="info"
+              layout="compact"
+              className={jappayMetricCardClass}
+            />
+            <MetricCard
+              title="Previsão Cartão"
+              value={formatMoney(previsaoDiaCartao)}
+              caption="Referência hoje"
+              icon={CreditCard}
+              variant="neutral"
+              layout="compact"
+              className={jappayMetricCardClass}
+            />
+            <MetricCard
+              title="Previsão TED"
+              value={formatMoney(previsaoDiaTed)}
+              caption="Referência hoje"
+              icon={Building}
+              variant="neutral"
+              layout="compact"
+              className={jappayMetricCardClass}
+            />
+            <MetricCard
+              title="Total em recebíveis"
+              value={formatMoney(totalGeral)}
+              caption="Carteira completa"
+              icon={DollarSign}
+              variant="success"
+              layout="compact"
+              className={jappayMetricCardClass}
+            />
           </section>
         ) : undefined
       }
     >
       {isRecebiveisLista ? (
         <>
+      <div className="space-y-6">
       {/* Info Tipos de Recebíveis */}
       {showTypesInfo && (
         <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-4">
@@ -639,98 +687,154 @@ export function RecebiveisPanel() {
         onNavigateResolved={() => setNaoIdentificadosView('resolved')}
       />
 
-      {/* Gráficos */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className={jappaySurfaceCard}>
-          <div className={clsx(jappaySurfaceCardHeader, jappaySurfaceHeaderPadding)}>
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-japhub-black flex items-center gap-2">
-                <BarChart3 className="w-4 h-4" />
-                Previsão de Recebimentos
-              </h3>
-              <div className="flex flex-wrap gap-1">
-                {(['dia', 'semana', 'mes'] as const).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setSelectedPeriod(p)}
-                    className={periodPill(p)}
-                  >
-                    {p === 'dia' ? 'Dia' : p === 'semana' ? 'Semana' : 'Mês'}
-                  </button>
-                ))}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            {
+              label: 'Na lista',
+              value: receivableStats.total,
+              icon: LayoutList,
+              iconColor: 'text-japhub-gray-dark',
+              iconBg: 'bg-japhub-gray-light',
+            },
+            {
+              label: 'Previstos',
+              value: receivableStats.previsto,
+              icon: Clock,
+              iconColor: 'text-info-700',
+              iconBg: 'bg-info-50',
+            },
+            {
+              label: 'Recebidos',
+              value: receivableStats.recebido,
+              icon: CheckCircle,
+              iconColor: 'text-success-700',
+              iconBg: 'bg-success-50',
+            },
+            {
+              label: 'Atrasados',
+              value: receivableStats.atrasado,
+              icon: AlertTriangle,
+              iconColor: 'text-error-700',
+              iconBg: 'bg-error-50',
+            },
+          ].map((kpi) => {
+            const KpiIcon = kpi.icon;
+            return (
+            <div
+              key={kpi.label}
+              className="flex items-center gap-3 rounded-xl border border-japhub-gray-medium/15 bg-white p-3 transition-all duration-200"
+            >
+              <div className={clsx('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', kpi.iconBg)}>
+                <KpiIcon className={clsx('h-4 w-4', kpi.iconColor)} strokeWidth={1.5} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xl font-semibold tabular-nums leading-tight text-japhub-black">{kpi.value}</p>
+                <p className="truncate text-sm text-japhub-gray-medium">{kpi.label}</p>
               </div>
             </div>
-          </div>
-          <div className="p-5">
-          <ResponsiveContainer width="100%" height={250} key="receivables-bar-container">
-            <BarChart data={barChartData} key="receivables-bar-chart">
-              <CartesianGrid key="receivables-bar-grid" strokeDasharray="3 3" stroke="#E5E7EB" />
-              <XAxis key="receivables-bar-xaxis" dataKey="name" stroke="#6B7280" style={{ fontSize: '11px' }} />
-              <YAxis key="receivables-bar-yaxis" stroke="#6B7280" style={{ fontSize: '11px' }} />
-              <Tooltip key="receivables-bar-tooltip" />
-              <Bar key="receivables-bar-data" dataKey="valor" fill="#000000" radius={[6, 6, 0, 0]} isAnimationActive={false} />
-            </BarChart>
-          </ResponsiveContainer>
-          </div>
+            );
+          })}
         </div>
 
-        <div className={jappaySurfaceCard}>
-          <div className={clsx(jappaySurfaceCardHeader, jappaySurfaceHeaderPadding)}>
-            <h3 className="text-sm font-bold text-japhub-black flex items-center gap-2">
-              <PieChart className="w-4 h-4" />
-              Distribuição por Tipo
-            </h3>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-5 transition-all duration-200">
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h3 className="text-base font-semibold text-japhub-black">Previsão de recebimentos</h3>
+              <p className="text-sm text-japhub-gray-medium">Valores por data (referência)</p>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {(['dia', 'semana', 'mes'] as const).map((p) => (
+                <button key={p} type="button" onClick={() => setSelectedPeriod(p)} className={periodPill(p)}>
+                  {p === 'dia' ? 'Dia' : p === 'semana' ? 'Semana' : 'Mês'}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="p-5">
-          <ResponsiveContainer width="100%" height={250} key="receivables-pie-container">
-            <RePieChart key="receivables-pie-chart">
-              <Pie
-                key="receivables-pie-data"
-                data={pieChartData}
-                cx="50%"
-                cy="50%"
-                labelLine={false}
-                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                outerRadius={85}
-                fill="#8884d8"
-                dataKey="value"
-                isAnimationActive={false}
-              >
-                {pieChartData.map((entry, index) => (
-                  <Cell key={`receivables-pie-cell-${index}`} fill={entry.color} />
-                ))}
-              </Pie>
-              <Tooltip key="receivables-pie-tooltip" />
-            </RePieChart>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={RECEB_BAR_CHART_DATA} barGap={2}>
+              <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} vertical={false} />
+              <XAxis
+                dataKey="name"
+                stroke={CHART_COLORS.axis}
+                style={{ fontSize: '13px' }}
+                tickLine={false}
+                axisLine={false}
+              />
+              <YAxis
+                stroke={CHART_COLORS.axis}
+                style={{ fontSize: '13px' }}
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={formatCompact}
+              />
+              <Tooltip formatter={(v: number) => formatMoney(v)} contentStyle={TOOLTIP_STYLE} />
+              <Bar dataKey="valor" fill={CHART_COLORS.neutral1} name="Valor" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+            </BarChart>
           </ResponsiveContainer>
+        </div>
+
+        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-5 transition-all duration-200">
+          <h3 className="text-base font-semibold text-japhub-black">Distribuição por tipo</h3>
+          <p className="mb-3 text-sm text-japhub-gray-medium">Percentual por forma de recebimento</p>
+          <div className="flex items-center gap-6">
+            <ResponsiveContainer width="55%" height={200}>
+              <RePieChart>
+                <Pie
+                  data={RECEB_PIE_DATA}
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={80}
+                  innerRadius={40}
+                  dataKey="value"
+                  nameKey="name"
+                  stroke="none"
+                  isAnimationActive={false}
+                >
+                  {RECEB_PIE_DATA.map((entry) => (
+                    <Cell key={entry.id} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number) => [`${v}%`, 'Participação']} />
+              </RePieChart>
+            </ResponsiveContainer>
+            <div className="min-w-0 flex-1 space-y-2">
+              {RECEB_PIE_DATA.map((item) => (
+                <div key={item.id} className="flex items-center justify-between text-sm">
+                  <div className="flex items-center gap-2">
+                    <div className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
+                    <span className="text-japhub-gray-medium">{item.name}</span>
+                  </div>
+                  <span className="font-semibold tabular-nums text-japhub-gray-dark">{item.value}%</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Tabela de Recebíveis */}
-      <div className={clsx(jappaySurfaceCard, 'overflow-hidden')}>
-        <div className={clsx(jappaySurfaceCardHeader, 'px-6 py-4')}>
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-japhub-black">
-              Lista de Recebíveis
-              <span className="ml-3 text-sm font-normal text-japhub-gray-medium">
-                {filteredReceivables.length} registros
-              </span>
-            </h2>
+      <div className="overflow-hidden rounded-xl border border-japhub-gray-medium/15 bg-white">
+        <div className="border-b border-japhub-gray-medium/10 px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-base font-semibold text-japhub-black">Lista de recebíveis</h3>
+              <p className="text-sm text-japhub-gray-medium">
+                {filteredReceivables.length} registro{filteredReceivables.length === 1 ? '' : 's'} com os filtros atuais
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => setCompactTable((v) => !v)}
-              className="inline-flex h-9 shrink-0 items-center rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-japhub-gray-dark transition-colors hover:border-zinc-300"
+              className="inline-flex h-10 shrink-0 items-center rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-japhub-gray-dark transition-colors hover:border-zinc-300"
             >
-              {compactTable ? 'Visualização: compacta' : 'Visualização: confortável'}
+              {compactTable ? 'Visualização compacta' : 'Visualização confortável'}
             </button>
           </div>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-zinc-200/80 border-b border-japhub-gray-medium/15">
+            <thead className="border-b border-japhub-gray-medium/10 bg-japhub-gray-light/60">
               <tr>
                 <th className={clsx(tableCellX, 'py-3 text-left text-sm font-semibold text-japhub-gray-dark')}>Tipo</th>
                 <th className={clsx(tableCellX, 'py-3 text-left text-sm font-semibold text-japhub-gray-dark')}>Descrição</th>
@@ -802,7 +906,7 @@ export function RecebiveisPanel() {
           </table>
         </div>
 
-        <div className="px-6 py-4 bg-japhub-gray-light border-t border-japhub-gray-medium/15">
+        <div className="border-t border-japhub-gray-medium/10 bg-japhub-gray-light/50 px-5 py-4">
           <div className="flex items-center justify-between">
             <p className="text-sm text-japhub-gray-medium">
               Mostrando{' '}
@@ -833,6 +937,7 @@ export function RecebiveisPanel() {
             </div>
           </div>
         </div>
+      </div>
       </div>
 
       {/* Modal de Detalhes do Título */}
