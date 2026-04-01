@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo } from 'react';
-import { ArrowLeft } from 'lucide-react';
 import { getUser } from '@japhub/shared';
 import { AdminDashboard } from '../components/AdminDashboard';
 import { AdminCollectionPanel } from '../components/AdminCollectionPanel';
@@ -17,26 +16,6 @@ import { useSearchParams } from 'react-router-dom';
 
 const SECTION_ORDER = ['dashboard', 'titulos', 'collection', 'recebiveis', 'conciliacao', 'baixas', 'serasa', 'juridico', 'auditoria'] as const;
 
-/** Sub-rotas do Painel do Usuário (Cobrança) — voltar só remove `collectionView`, mantém `section=collection`. */
-const USER_PANEL_COLLECTION_VIEWS = new Set(['fila', 'relatorios', 'metas', 'notas', 'dashboard']);
-
-function isUserPanelCollectionView(v: string | null): boolean {
-  return v != null && USER_PANEL_COLLECTION_VIEWS.has(v);
-}
-
-/** Sub-rotas do Painel do Admin (Cobrança): mural, dashboard admin, relatórios, colaboradores, régua. */
-const ADMIN_PANEL_COLLECTION_VIEWS = new Set([
-  'avisos',
-  'admin-dashboard',
-  'admin-relatorios',
-  'admin-colaboradores',
-  'admin-regua',
-  'solute-cobcloud',
-]);
-
-function isAdminPanelCollectionView(v: string | null): boolean {
-  return v != null && ADMIN_PANEL_COLLECTION_VIEWS.has(v);
-}
 
 /**
  * Página única do JAPReceive.
@@ -53,7 +32,6 @@ export function JapReceiveLandingPage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const sectionFromQuery = searchParams.get('section');
-  const collectionView = searchParams.get('collectionView');
 
   const allowedSectionIds = useMemo(() => {
     if (isAdmin) return [...SECTION_ORDER];
@@ -138,33 +116,8 @@ export function JapReceiveLandingPage() {
     return <AccessDenied message="Sem permissão para acessar o JAPReceive." />;
   }
 
-  const handleCollectionBack = () => {
-    const next = new URLSearchParams(searchParams);
-    next.delete('collectionView');
-    setSearchParams(next);
-  };
-
-  // Botão de voltar só aparece em sub-rotas da Cobrança (collectionView)
-  const showBackButton =
-    activeSection === 'collection' &&
-    (isUserPanelCollectionView(collectionView) || isAdminPanelCollectionView(collectionView));
-
-  const backLabel = isUserPanelCollectionView(collectionView)
-    ? 'Voltar Para o Painel do Usuário'
-    : 'Voltar para o painel do admin';
-
   return (
     <div className="min-w-0">
-      {showBackButton && (
-        <button
-          type="button"
-          onClick={handleCollectionBack}
-          className="inline-flex items-center gap-2 text-sm font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors shrink-0 mb-3"
-        >
-          <ArrowLeft className="w-4 h-4 shrink-0" />
-          {backLabel}
-        </button>
-      )}
       {renderContent()}
     </div>
   );
