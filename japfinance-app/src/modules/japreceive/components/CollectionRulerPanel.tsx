@@ -927,7 +927,7 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
               <p className="text-sm text-japhub-gray-medium">Os títulos são distribuídos automaticamente pela carteira semanal e régua de cobrança.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15">
+            <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15 bg-white">
               <table className="w-full text-left min-w-[900px]">
                 <thead>
                   <tr className="border-b border-zinc-300 bg-zinc-200/80">
@@ -1025,7 +1025,7 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
           ) : ligacoesReativasFiltradas.length === 0 ? (
             <p className="text-japhub-gray-medium py-12 text-center">Nenhuma ligação reativa no momento.</p>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15">
+            <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15 bg-white">
               <table className="w-full text-left min-w-[800px]">
                 <thead>
                   <tr className="border-b border-zinc-300 bg-zinc-200/80">
@@ -1098,7 +1098,7 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
               <p className="text-japhub-gray-medium">Nenhum título encontrado com os filtros aplicados</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15">
+            <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15 bg-white">
               <table className="w-full text-left min-w-[900px]">
                 <thead>
                   <tr className="border-b border-zinc-300 bg-zinc-200/80">
@@ -1247,7 +1247,7 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
           ) : historicosFiltrados.length === 0 ? (
             <p className="text-japhub-gray-medium py-12 text-center">Nenhum histórico encontrado com os filtros aplicados</p>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15">
+            <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15 bg-white">
               <table className="w-full text-left min-w-[1000px]">
                 <thead>
                   <tr className="border-b border-zinc-300 bg-zinc-200/80">
@@ -1341,7 +1341,7 @@ export const CollectionRulerPanel = forwardRef(function CollectionRulerPanel(
           ) : revisitas.length === 0 ? (
             <p className="text-japhub-gray-medium py-12 text-center">Nenhum título em revisita no momento.</p>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15">
+            <div className="overflow-x-auto rounded-xl border border-japhub-gray-medium/15 bg-white">
               <table className="w-full text-left min-w-[800px]">
                 <thead>
                   <tr className="border-b border-zinc-300 bg-zinc-200/80">
