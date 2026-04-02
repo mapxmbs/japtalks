@@ -25,7 +25,6 @@ interface WeeklyCalendarProps {
   weekKey: string
   days: DayData[]
   onSlotClick: (slot: SlotData) => void
-  loading: boolean
   searchQuery?: string
   locationFilter?: WellnessLocationFilter
   serviceFilter?: WellnessServiceFilter
@@ -140,7 +139,6 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
   weekKey: _weekKey,
   days,
   onSlotClick,
-  loading,
   searchQuery = '',
   locationFilter = 'all',
   serviceFilter = 'all',
@@ -198,33 +196,6 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
 
   const primaryServiceHint = activeDay?.slots[0]?.serviceType
   const primaryLocationHint = activeDay?.slots[0]?.location
-
-  if (loading) {
-    return (
-      <section
-        className={clsx(
-          DesignTokens.card.base,
-          'max-w-full rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm ring-1 ring-zinc-950/[0.03] sm:p-7',
-        )}
-      >
-        <div className="mb-6 h-5 w-48 animate-pulse rounded-md bg-zinc-200" />
-        <div className="mb-2 h-3 w-64 animate-pulse rounded bg-zinc-100" />
-        <div className="mb-3 flex gap-2">
-          <div className="h-11 w-24 animate-pulse rounded-xl bg-zinc-100" />
-        </div>
-        <div className="grid grid-cols-5 gap-2">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="min-h-[6.5rem] animate-pulse rounded-xl bg-zinc-100 sm:min-h-[7rem]" />
-          ))}
-        </div>
-        <div className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-2">
-          {[0, 1, 2, 3, 4, 5].map((j) => (
-            <div key={j} className="h-32 animate-pulse rounded-2xl bg-zinc-50" />
-          ))}
-        </div>
-      </section>
-    )
-  }
 
   if (days.length === 0) {
     return (

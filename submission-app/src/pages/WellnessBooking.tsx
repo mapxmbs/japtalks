@@ -15,6 +15,7 @@ import clsx from 'clsx'
 import { DesignTokens, PageToolbar } from '@japhub/shared'
 import { useAuth } from '../contexts/AuthContext'
 import { AppLayout } from '../components/layout/AppLayout'
+import { icons } from '../config/icons'
 import {
   WeeklyCalendar,
   type WellnessLocationFilter,
@@ -547,6 +548,20 @@ export const WellnessBooking: React.FC = () => {
               Não é possível visualizar semanas passadas.
             </p>
           </div>
+        ) : loading ? (
+          <div className={clsx(DesignTokens.card.base, 'flex items-center justify-center bg-white py-16 sm:py-20')}>
+            <div className="text-center">
+              <img
+                src={icons.logoJaphub}
+                alt=""
+                className="mx-auto mb-4 h-14 w-14 opacity-90 animate-spin"
+                aria-hidden
+              />
+              <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-zinc-700')}>
+                Carregando...
+              </p>
+            </div>
+          </div>
         ) : (
           <WeeklyCalendar
             weekKey={selectedWeek}
@@ -568,7 +583,6 @@ export const WellnessBooking: React.FC = () => {
               }
               setSelectedSlot(slot)
             }}
-            loading={loading}
           />
         )}
       </div>
