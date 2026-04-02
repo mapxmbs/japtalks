@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import clsx from 'clsx'
 import { DesignTokens } from '@japhub/shared'
+import { LayoutList } from 'lucide-react'
 import { SlotCard } from './SlotCard'
 import type { DayData, SlotData } from '../../services/wellnessApi'
 
@@ -18,6 +19,8 @@ export type WellnessSlotSort = 'asc' | 'desc'
 export type WellnessLocationFilter = 'all' | 'DJALMA' | 'MATRIZ'
 export type WellnessServiceFilter = 'all' | 'fisioterapia' | 'relaxamento'
 export type WellnessAvailabilityFilter = 'all' | 'available' | 'unavailable'
+
+type AgendaViewMode = 'day' | 'week'
 
 interface WeeklyCalendarProps {
   weekKey: string
@@ -37,6 +40,37 @@ function formatColumnDate(dateStr: string): string {
   return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
 }
 
+function formatDayHeading(dateStr: string): string {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const date = new Date(y!, m! - 1, d)
+  const w = date.toLocaleDateString('pt-BR', { weekday: 'long' })
+  const cap = w.charAt(0).toUpperCase() + w.slice(1)
+  return `${cap} · ${formatColumnDate(dateStr)}`
+}
+
+function slotPassesFilters(
+  s: SlotData,
+  searchQuery: string,
+  locationFilter: WellnessLocationFilter,
+  serviceFilter: WellnessServiceFilter,
+  availabilityFilter: WellnessAvailabilityFilter,
+): boolean {
+  if (availabilityFilter === 'available' && s.status !== 'available') return false
+  if (availabilityFilter === 'unavailable' && s.status === 'available') return false
+  if (locationFilter !== 'all' && s.location !== locationFilter) return false
+  if (serviceFilter !== 'all' && s.serviceType !== serviceFilter) return false
+  const q = searchQuery.trim().toLowerCase()
+  if (!q) return true
+  const loc = s.location.toLowerCase()
+  const svc = s.serviceType === 'fisioterapia' ? 'fisio' : 'relaxamento'
+  return (
+    s.startTime.includes(q) ||
+    s.endTime.includes(q) ||
+    loc.includes(q) ||
+    svc.includes(q)
+  )
+}
+
 function filterAndSortSlots(
   slots: SlotData[],
   searchQuery: string,
@@ -45,27 +79,56 @@ function filterAndSortSlots(
   sortOrder: WellnessSlotSort,
   availabilityFilter: WellnessAvailabilityFilter,
 ): SlotData[] {
-  const q = searchQuery.trim().toLowerCase()
-  let list = slots.filter((s) => {
-    if (availabilityFilter === 'available' && s.status !== 'available') return false
-    if (availabilityFilter === 'unavailable' && s.status === 'available') return false
-    if (locationFilter !== 'all' && s.location !== locationFilter) return false
-    if (serviceFilter !== 'all' && s.serviceType !== serviceFilter) return false
-    if (!q) return true
-    const loc = s.location.toLowerCase()
-    const svc = s.serviceType === 'fisioterapia' ? 'fisio' : 'relaxamento'
-    return (
-      s.startTime.includes(q) ||
-      s.endTime.includes(q) ||
-      loc.includes(q) ||
-      svc.includes(q)
-    )
-  })
+  let list = slots.filter((s) =>
+    slotPassesFilters(s, searchQuery, locationFilter, serviceFilter, availabilityFilter),
+  )
   list = [...list].sort((a, b) =>
     sortOrder === 'asc' ? a.startTime.localeCompare(b.startTime) : b.startTime.localeCompare(a.startTime),
   )
   return list
 }
+
+function collectWeekSlots(days: DayData[]): SlotData[] {
+  return days.flatMap((d) => d.slots)
+}
+
+function filterAndSortWeekSlots(
+  allSlots: SlotData[],
+  searchQuery: string,
+  locationFilter: WellnessLocationFilter,
+  serviceFilter: WellnessServiceFilter,
+  sortOrder: WellnessSlotSort,
+  availabilityFilter: WellnessAvailabilityFilter,
+): SlotData[] {
+  let list = allSlots.filter((s) =>
+    slotPassesFilters(s, searchQuery, locationFilter, serviceFilter, availabilityFilter),
+  )
+  list.sort((a, b) => {
+    const dateCmp = a.date.localeCompare(b.date)
+    if (dateCmp !== 0) return sortOrder === 'asc' ? dateCmp : -dateCmp
+    const timeCmp = a.startTime.localeCompare(b.startTime)
+    return sortOrder === 'asc' ? timeCmp : -timeCmp
+  })
+  return list
+}
+
+function groupSlotsByDate(slots: SlotData[]): [string, SlotData[]][] {
+  const map = new Map<string, SlotData[]>()
+  for (const s of slots) {
+    const arr = map.get(s.date) ?? []
+    arr.push(s)
+    map.set(s.date, arr)
+  }
+  return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b))
+}
+
+const dayPillClass = (isActive: boolean) =>
+  clsx(
+    'flex h-11 min-h-[2.75rem] min-w-[4.5rem] flex-col items-center justify-center rounded-xl px-2 text-center transition-all duration-200 sm:min-w-[5rem]',
+    isActive
+      ? 'bg-zinc-900 text-white shadow-md ring-2 ring-zinc-900 ring-offset-2 ring-offset-japhub-gray-light'
+      : 'bg-white text-zinc-800 ring-1 ring-zinc-200/90 hover:bg-zinc-50 hover:ring-zinc-300',
+  )
 
 export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
   weekKey,
@@ -78,10 +141,12 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
   sortOrder = 'asc',
   availabilityFilter = 'all',
 }) => {
+  const [viewMode, setViewMode] = useState<AgendaViewMode>('day')
   const [activeIndex, setActiveIndex] = useState(0)
 
   useEffect(() => {
     setActiveIndex(0)
+    setViewMode('day')
   }, [weekKey])
 
   useEffect(() => {
@@ -110,8 +175,23 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
     )
   }, [activeDay, searchQuery, locationFilter, serviceFilter, sortOrder, availabilityFilter])
 
+  const displayWeekSlots = useMemo(() => {
+    return filterAndSortWeekSlots(
+      collectWeekSlots(days),
+      searchQuery,
+      locationFilter,
+      serviceFilter,
+      sortOrder,
+      availabilityFilter,
+    )
+  }, [days, searchQuery, locationFilter, serviceFilter, sortOrder, availabilityFilter])
+
+  const weekSlotsByDate = useMemo(() => groupSlotsByDate(displayWeekSlots), [displayWeekSlots])
+
   const availableInDayRaw = activeDay ? activeDay.slots.filter((s) => s.status === 'available').length : 0
   const availableInDisplay = displaySlots.filter((s) => s.status === 'available').length
+  const availableWeekFiltered = displayWeekSlots.filter((s) => s.status === 'available').length
+  const totalWeekFiltered = displayWeekSlots.length
 
   const primaryServiceHint = activeDay?.slots[0]?.serviceType
   const primaryLocationHint = activeDay?.slots[0]?.location
@@ -126,14 +206,17 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
       >
         <div className="mb-6 h-5 w-48 animate-pulse rounded-md bg-zinc-200" />
         <div className="mb-2 h-3 w-64 animate-pulse rounded bg-zinc-100" />
+        <div className="mb-3 flex gap-2">
+          <div className="h-11 w-24 animate-pulse rounded-xl bg-zinc-100" />
+        </div>
         <div className="grid grid-cols-5 gap-2">
           {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-[4.25rem] animate-pulse rounded-xl bg-zinc-100" />
+            <div key={i} className="h-11 animate-pulse rounded-xl bg-zinc-100" />
           ))}
         </div>
-        <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          {[0, 1, 2, 3, 4, 5, 6, 7].map((j) => (
-            <div key={j} className="h-28 animate-pulse rounded-xl bg-zinc-50" />
+        <div className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-2">
+          {[0, 1, 2, 3, 4, 5].map((j) => (
+            <div key={j} className="h-32 animate-pulse rounded-2xl bg-zinc-50" />
           ))}
         </div>
       </section>
@@ -163,18 +246,33 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
         'overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm ring-1 ring-zinc-950/[0.03] sm:p-7',
       )}
     >
-      <header className="mb-6 border-b border-zinc-200/60 pb-5">
+      <header className="mb-5 border-b border-zinc-200/60 pb-5">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className={clsx(DesignTokens.typography.sectionTitle, 'text-zinc-900')}>
               Agenda da semana
             </h2>
             <p className={clsx(DesignTokens.typography.pageSubtitle, 'mt-2 max-w-xl text-zinc-500')}>
-              Toque no dia (segunda a sexta) e escolha um horário livre na grade.
+              {viewMode === 'week'
+                ? 'Todos os horários da semana, em ordem de data. Toque apenas nos que estiverem livres para agendar.'
+                : 'Escolha o dia ou use “Todos” para ver a semana inteira. Só as vagas livres podem ser selecionadas.'}
             </p>
           </div>
           <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2 shrink-0 text-zinc-500 sm:mt-0')}>
-            {hasFilters ? (
+            {viewMode === 'week' ? (
+              hasFilters ? (
+                <>
+                  <span className="font-semibold text-zinc-700">{availableWeekFiltered}</span> livre
+                  {availableWeekFiltered !== 1 ? 's' : ''} ·{' '}
+                  <span className="tabular-nums">{totalWeekFiltered}</span> no total (filtros)
+                </>
+              ) : (
+                <>
+                  <span className="font-semibold text-zinc-700">{availableWeekFiltered}</span> livre
+                  {availableWeekFiltered !== 1 ? 's' : ''} nesta semana
+                </>
+              )
+            ) : hasFilters ? (
               <>
                 <span className="font-semibold text-zinc-700">{availableInDisplay}</span> livre
                 {availableInDisplay !== 1 ? 's' : ''} com os filtros
@@ -190,84 +288,155 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
         </div>
       </header>
 
-      {/* Cinco dias úteis — grade fixa */}
+      <div className="mb-3">
+        <p className={clsx(DesignTokens.typography.label, 'mb-2 text-zinc-500')}>Visualização</p>
+        <div className="flex flex-wrap items-stretch gap-2">
+          <button
+            type="button"
+            onClick={() => setViewMode('week')}
+            className={clsx(
+              DesignTokens.projectTab.pill,
+              '!h-11 min-h-[2.75rem] px-3.5',
+              viewMode === 'week' ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive,
+            )}
+            title="Listar todos os horários da semana em ordem de data e horário"
+          >
+            <LayoutList
+              className={clsx('h-4 w-4 shrink-0', viewMode === 'week' ? 'text-white' : 'text-zinc-600')}
+              strokeWidth={2}
+            />
+            <span className={clsx(viewMode === 'week' ? 'text-white' : 'text-zinc-900')}>Todos</span>
+          </button>
+        </div>
+      </div>
+
+      <p className={clsx(DesignTokens.typography.label, 'mb-2 text-zinc-500')}>Dia</p>
       <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
         {days.map((day, idx) => {
           const free = day.slots.filter((s) => s.status === 'available').length
-          const isActive = idx === activeIndex
+          const isActive = viewMode === 'day' && idx === activeIndex
           const isEmptySchedule = day.slots.length === 0
           return (
             <button
               key={day.date}
               type="button"
-              onClick={() => setActiveIndex(idx)}
+              onClick={() => {
+                setViewMode('day')
+                setActiveIndex(idx)
+              }}
               className={clsx(
-                'min-h-[4.25rem] rounded-xl px-1.5 py-2 text-center transition-all duration-200 sm:px-2 sm:py-2.5',
-                isActive
-                  ? 'bg-zinc-900 text-white shadow-md ring-2 ring-zinc-900 ring-offset-2 ring-offset-japhub-gray-light'
-                  : 'bg-white text-zinc-800 ring-1 ring-zinc-200/90 hover:bg-zinc-50 hover:ring-zinc-300',
-                isEmptySchedule && !isActive && 'opacity-80',
+                dayPillClass(isActive),
+                isEmptySchedule && viewMode === 'day' && !isActive && 'opacity-80',
               )}
             >
               <span
                 className={clsx(
-                  DesignTokens.typography.sectionSubtitle,
-                  'block !text-[0.65rem] font-semibold uppercase tracking-wide sm:!text-xs',
-                  isActive && '!text-white/95',
-                  !isActive && 'text-zinc-600',
+                  'text-[0.65rem] font-semibold uppercase leading-none tracking-wide sm:text-xs',
+                  isActive ? 'text-white/95' : 'text-zinc-600',
                 )}
               >
                 {SHORT_DOW[day.dayOfWeek] ?? day.dayLabel.slice(0, 3)}
               </span>
-              <p
+              <span
                 className={clsx(
-                  DesignTokens.typography.label,
-                  'mt-0.5 tabular-nums !text-[0.7rem] sm:!text-xs',
-                  isActive && '!text-white',
-                  !isActive && 'text-zinc-700',
+                  'mt-0.5 tabular-nums text-[0.7rem] font-medium sm:text-xs',
+                  isActive ? 'text-white' : 'text-zinc-700',
                 )}
               >
                 {formatColumnDate(day.date)}
-              </p>
-              <p
+              </span>
+              <span
                 className={clsx(
-                  'mt-1 !text-[0.65rem] leading-tight sm:!text-xs',
+                  'mt-0.5 text-[0.6rem] leading-tight sm:text-[0.65rem]',
                   isActive ? 'text-white/75' : 'text-zinc-500',
                 )}
               >
                 {isEmptySchedule ? '—' : `${free} livre${free !== 1 ? 's' : ''}`}
-              </p>
+              </span>
             </button>
           )
         })}
       </div>
 
-      <div className="mt-6 rounded-xl border border-zinc-200/80 bg-white px-4 py-3.5 shadow-sm">
+      <div className="mt-5 rounded-xl border border-zinc-200/80 bg-zinc-50/40 px-4 py-3 shadow-sm">
         <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'text-zinc-500')}>
-          Dia selecionado
+          {viewMode === 'week' ? 'Visão atual' : 'Dia selecionado'}
         </p>
-        <p className={clsx(DesignTokens.typography.sectionTitle, 'mt-1 !text-lg text-zinc-900')}>
-          {activeDay!.dayLabel}
-        </p>
-        {activeDay!.slots.length > 0 ? (
-          <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 text-zinc-500')}>
-            {formatColumnDate(activeDay!.date)}
-            <span className="text-zinc-300"> · </span>
-            {primaryLocationHint}
-            <span className="text-zinc-300"> · </span>
-            {primaryServiceHint === 'fisioterapia' ? 'Fisioterapia' : 'Relaxamento'}
+        {viewMode === 'week' ? (
+          <p className={clsx(DesignTokens.typography.sectionTitle, 'mt-1 !text-lg text-zinc-900')}>
+            Semana completa
           </p>
         ) : (
-          <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 text-zinc-500')}>
-            {formatColumnDate(activeDay!.date)}
-            <span className="mx-1.5 text-zinc-300">·</span>
-            Sem atendimento neste dia
+          <>
+            <p className={clsx(DesignTokens.typography.sectionTitle, 'mt-1 !text-lg text-zinc-900')}>
+              {activeDay!.dayLabel}
+            </p>
+            {activeDay!.slots.length > 0 ? (
+              <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 text-zinc-500')}>
+                {formatColumnDate(activeDay!.date)}
+                <span className="text-zinc-300"> · </span>
+                {primaryLocationHint}
+                <span className="text-zinc-300"> · </span>
+                {primaryServiceHint === 'fisioterapia' ? 'Fisioterapia' : 'Relaxamento'}
+              </p>
+            ) : (
+              <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 text-zinc-500')}>
+                {formatColumnDate(activeDay!.date)}
+                <span className="mx-1.5 text-zinc-300">·</span>
+                Sem atendimento neste dia
+              </p>
+            )}
+          </>
+        )}
+        {viewMode === 'week' && (
+          <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2 text-zinc-500')}>
+            {totalWeekFiltered} horário{totalWeekFiltered !== 1 ? 's' : ''} listado
+            {hasFilters ? ' com os filtros ativos' : ''}. Disponível = verde; indisponível ou ocupado = vermelho.
           </p>
         )}
       </div>
 
       <div className="mt-5">
-        {activeDay!.slots.length === 0 ? (
+        {viewMode === 'week' ? (
+          displayWeekSlots.length === 0 ? (
+            <div
+              className={clsx(
+                DesignTokens.projectOverview.emptyScope,
+                'rounded-xl border border-dashed border-zinc-200 bg-zinc-50/60 py-10 text-center',
+              )}
+            >
+              <p className={clsx(DesignTokens.typography.body, 'text-zinc-500')}>
+                {availabilityFilter === 'available'
+                  ? 'Nenhuma vaga livre na semana com os filtros atuais.'
+                  : availabilityFilter === 'unavailable'
+                    ? 'Não há horários indisponíveis na semana com os filtros atuais.'
+                    : 'Nenhum horário corresponde aos filtros ou à busca.'}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-8">
+              {weekSlotsByDate.map(([dateStr, slots]) => (
+                <div key={dateStr}>
+                  <div className="sticky top-0 z-[1] -mx-1 mb-3 border-b border-zinc-200/80 bg-white/95 px-1 py-2 backdrop-blur-sm">
+                    <h3 className="text-sm font-semibold capitalize text-zinc-900">
+                      {formatDayHeading(dateStr)}
+                    </h3>
+                    <p className="text-xs text-zinc-500">{slots.length} horário{slots.length !== 1 ? 's' : ''}</p>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                    {slots.map((slot) => (
+                      <SlotCard
+                        key={`${slot.date}-${slot.startTime}-${slot.location}`}
+                        slot={slot}
+                        onClick={() => onSlotClick(slot)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
+        ) : activeDay!.slots.length === 0 ? (
           <div
             className={clsx(
               DesignTokens.projectOverview.emptyScope,
@@ -294,7 +463,7 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {displaySlots.map((slot) => (
               <SlotCard
                 key={`${slot.date}-${slot.startTime}-${slot.location}`}

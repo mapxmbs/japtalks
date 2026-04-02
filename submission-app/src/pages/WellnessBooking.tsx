@@ -139,12 +139,11 @@ const MONTH_SELECT_OPTIONS: { key: string; label: string }[] = (() => {
 const segmentBtn =
   'inline-flex h-full min-w-[2.5rem] shrink-0 items-center justify-center px-1 text-zinc-600 transition-colors hover:bg-zinc-100 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-30'
 
-const filterChip = (active: boolean) =>
+const filterPillClass = (active: boolean) =>
   clsx(
-    'rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors',
-    active
-      ? 'border-zinc-900 bg-zinc-900 text-white'
-      : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50',
+    DesignTokens.projectTab.pill,
+    '!h-11 min-h-[2.75rem] shrink-0 px-3.5 text-sm font-medium',
+    active ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive,
   )
 
 export const WellnessBooking: React.FC = () => {
@@ -418,29 +417,39 @@ export const WellnessBooking: React.FC = () => {
             <div className="animate-fade-in border-t border-zinc-200/80 pt-3">
               <p className={clsx(DesignTokens.typography.label, 'mb-2 text-zinc-500')}>Unidade</p>
               <div className="mb-4 flex flex-wrap gap-2">
-                {(['all', 'DJALMA', 'MATRIZ'] as const).map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    onClick={() => setLocationFilter(v)}
-                    className={filterChip(locationFilter === v)}
-                  >
-                    {v === 'all' ? 'Todas' : v}
-                  </button>
-                ))}
+                {(['all', 'DJALMA', 'MATRIZ'] as const).map((v) => {
+                  const active = locationFilter === v
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => setLocationFilter(v)}
+                      className={filterPillClass(active)}
+                    >
+                      <span className={clsx(active ? 'text-white' : 'text-zinc-900')}>
+                        {v === 'all' ? 'Todas' : v}
+                      </span>
+                    </button>
+                  )
+                })}
               </div>
               <p className={clsx(DesignTokens.typography.label, 'mb-2 text-zinc-500')}>Tipo</p>
               <div className="flex flex-wrap gap-2">
-                {(['all', 'relaxamento', 'fisioterapia'] as const).map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    onClick={() => setServiceFilter(v)}
-                    className={filterChip(serviceFilter === v)}
-                  >
-                    {v === 'all' ? 'Todos' : v === 'relaxamento' ? 'Relaxamento' : 'Fisioterapia'}
-                  </button>
-                ))}
+                {(['all', 'relaxamento', 'fisioterapia'] as const).map((v) => {
+                  const active = serviceFilter === v
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => setServiceFilter(v)}
+                      className={filterPillClass(active)}
+                    >
+                      <span className={clsx(active ? 'text-white' : 'text-zinc-900')}>
+                        {v === 'all' ? 'Todos' : v === 'relaxamento' ? 'Relaxamento' : 'Fisioterapia'}
+                      </span>
+                    </button>
+                  )
+                })}
               </div>
             </div>
           )}

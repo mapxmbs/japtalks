@@ -27,9 +27,9 @@ export const SlotCard: React.FC<SlotCardProps> = ({ slot, onClick }) => {
       disabled={!isAvailable}
       className={clsx(
         'group relative flex w-full flex-col overflow-hidden rounded-2xl text-left transition-all duration-200',
-        'min-h-[6rem] border shadow-sm sm:min-h-[6.25rem]',
+        'min-h-[6.25rem] border shadow-md sm:min-h-[6.5rem]',
         isAvailable &&
-          'cursor-pointer border-emerald-200/90 bg-emerald-50/90 ring-1 ring-emerald-200/80 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md hover:ring-emerald-400/50',
+          'cursor-pointer border-emerald-200/90 bg-emerald-50/90 ring-1 ring-emerald-200/80 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg hover:ring-emerald-400/50',
         isBookedByUser &&
           'cursor-default border-emerald-300 bg-emerald-100/90 ring-1 ring-emerald-300/70',
         isBooked &&
