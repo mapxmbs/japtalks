@@ -20,6 +20,7 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
 
 const JAPDAILY_SECTION_METADATA: Record<string, { title: string; subtitle: string }> = {
   executive: { title: 'Visão executiva', subtitle: 'Painel COO — onze áreas, scores e alertas.' },
+  'area-detail': { title: 'Detalhe da área', subtitle: 'Visão completa do setor: time, tarefas, alertas e logs.' },
   team: { title: 'Meu time', subtitle: 'Gestão: acompanhamento do time e aprovações.' },
   'my-day': { title: 'Meu dia', subtitle: 'Suas prioridades, score e tarefas do dia.' },
   tasks: { title: 'Tarefas', subtitle: 'Lista e fluxo de status do JapDaily.' },

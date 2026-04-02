@@ -59,9 +59,10 @@ import {
   type TaskPriority,
   type TaskComplexity,
 } from '../constants';
-import { japdailyApi, type AreaMetricsData, type DailyTaskData } from '../../../services/japdailyApi';
+import { japdailyApi, type AreaMetricsData, type DailyTaskData, type AlertData } from '../../../services/japdailyApi';
 import {
   useExecutiveDashboard,
+  useAreaDetail,
   useTeamDashboard,
   useJapDailyTasks,
   useMyDay,
@@ -128,7 +129,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 function useNav() {
   const [, setSearchParams] = useSearchParams();
-  return (section: string) => setSearchParams({ section }, { replace: false });
+  return (section: string, extra?: Record<string, string>) => setSearchParams({ section, ...extra }, { replace: false });
 }
 
 const AREA_OPTIONS = JAPDAILY_AREAS.map(a => a.label);
@@ -251,8 +252,8 @@ export function JapDailyExecutivePanel() {
               ) : sorted.map((row: AreaMetricsData) => {
                 const cls = getScoreClassification(row.score);
                 return (
-                  <tr key={row.areaId} className="border-b border-japhub-gray-medium/8 hover:bg-japhub-gray-light/30 transition-colors">
-                    <td className="px-4 py-3"><span className={clsx(DesignTokens.typography.label, '!text-japhub-black whitespace-nowrap')}>{row.area}</span></td>
+                  <tr key={row.areaId} onClick={() => nav('area-detail', { areaId: row.areaId })} className="border-b border-japhub-gray-medium/8 hover:bg-japhub-gray-light/30 transition-colors cursor-pointer group">
+                    <td className="px-4 py-3"><span className={clsx(DesignTokens.typography.label, '!text-japhub-black whitespace-nowrap group-hover:text-info-700 transition-colors')}>{row.area}<ArrowRight className="inline h-3 w-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" /></span></td>
                     <td className="px-4 py-3"><div className="flex items-center gap-2.5"><span className={clsx('text-sm font-bold tabular-nums w-8 text-right', cls.tone)}>{row.score}</span><div className="flex-1 min-w-[80px]"><ScoreBar score={row.score} /></div></div></td>
                     <td className="px-4 py-3 text-center"><TrendBadge value={row.weekTrend} /></td>
                     <td className="px-4 py-3"><span className={clsx('inline-flex items-center gap-1.5 text-sm font-medium', cls.tone)}><span className={clsx('h-2 w-2 rounded-full shrink-0', cls.dot)} />{cls.text}</span></td>
@@ -1244,6 +1245,409 @@ export function JapDailyAlertsPanel() {
           <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2')}>Silenciamentos são registrados e visíveis para COO por 5 dias úteis.</p>
         </section>
       )}
+    </JappayPageScaffold>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 8. DETALHE DA ÁREA
+// ---------------------------------------------------------------------------
+
+export function JapDailyAreaDetailPanel() {
+  const nav = useNav();
+  const [searchParams] = useSearchParams();
+  const areaId = searchParams.get('areaId') ?? '';
+  const { data, loading, reload } = useAreaDetail(areaId);
+  const [viewMode, setViewMode] = useState<'team' | 'tasks' | 'kanban'>('team');
+  const [selectedTask, setSelectedTask] = useState<DailyTaskData | null>(null);
+  const [expandedMember, setExpandedMember] = useState<string | null>(null);
+  const [taskFilter, setTaskFilter] = useState('ALL');
+
+  async function handleStatusChange(taskId: string, newStatus: string) {
+    try {
+      let payload: { conclusionText?: string; blockReason?: string } = {};
+      if (newStatus === 'CONCLUIDA') {
+        const text = window.prompt('Descreva a conclusão da tarefa (mín. 20 caracteres):');
+        if (!text || text.trim().length < 20) { toast.error('Conclusão obrigatória (mínimo 20 caracteres).'); return; }
+        payload.conclusionText = text.trim();
+      }
+      if (newStatus === 'BLOQUEADA') {
+        const text = window.prompt('Descreva o motivo do bloqueio (mín. 30 caracteres):');
+        if (!text || text.trim().length < 30) { toast.error('Motivo obrigatório (mínimo 30 caracteres).'); return; }
+        payload.blockReason = text.trim();
+      }
+      await japdailyApi.transitionTaskStatus(taskId, newStatus, payload);
+      toast.success('Status atualizado!');
+      reload();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Erro ao atualizar status.');
+    }
+  }
+
+  async function handleDeleteTask(taskId: string) {
+    if (!window.confirm('Tem certeza que deseja excluir esta tarefa?')) return;
+    try {
+      await japdailyApi.deleteTask(taskId);
+      toast.success('Tarefa excluída.');
+      reload();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Erro ao excluir tarefa.');
+    }
+  }
+
+  async function handleSilenceAlert(alertId: string) {
+    try {
+      await japdailyApi.silenceAlert(alertId);
+      toast.success('Alerta silenciado.');
+      reload();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Erro ao silenciar.');
+    }
+  }
+
+  if (loading) return <LoadingState />;
+  if (!data) return <EmptyState icon={BarChart3} message="Área não encontrada." />;
+
+  const { area, metrics, members, tasks, alerts, recentHistory, meetings } = data;
+  const cls = getScoreClassification(metrics.score);
+
+  const filteredTasks = taskFilter === 'ALL' ? tasks : tasks.filter(t => t.status === taskFilter);
+
+  const tasksByMember = new Map<string, DailyTaskData[]>();
+  for (const t of tasks) {
+    const key = t.assignedTo?.id ?? '__unassigned';
+    if (!tasksByMember.has(key)) tasksByMember.set(key, []);
+    tasksByMember.get(key)!.push(t);
+  }
+
+  const viewFilters = [
+    { id: 'team' as const, label: 'Time', icon: Users },
+    { id: 'tasks' as const, label: 'Tarefas', icon: ListChecks },
+    { id: 'kanban' as const, label: 'Kanban', icon: KanbanSquare },
+  ];
+
+  return (
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          filters={viewFilters}
+          activeFilter={viewMode}
+          onFilterChange={(id) => setViewMode(id as typeof viewMode)}
+          rightActions={
+            <div className="flex items-center gap-1">
+              <button onClick={() => nav('executive')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+                <ArrowRight className={clsx(jappayToolbarIconClass, 'rotate-180')} strokeWidth={2} />
+                <span className="hidden sm:inline">Voltar</span>
+              </button>
+              <button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+                <ListChecks className={jappayToolbarIconClass} strokeWidth={2} />
+                <span className="hidden sm:inline">Todas tarefas</span>
+              </button>
+              <button onClick={() => nav('alerts')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+                <Bell className={jappayToolbarIconClass} strokeWidth={2} />
+                <span className="hidden sm:inline">Alertas</span>
+              </button>
+            </div>
+          }
+        />
+      }
+      metrics={
+        <div className="space-y-3">
+          <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4 border-l-4', cls.tone === 'text-success-700' ? 'border-l-success-500' : cls.tone === 'text-info-700' ? 'border-l-info-500' : cls.tone === 'text-warning-700' ? 'border-l-warning-500' : 'border-l-error-500')}>
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-japhub-gray-dark">{area.label}</h2>
+                <p className="text-sm text-japhub-gray-medium">
+                  {area.gestorTipo} · Gestor: {area.manager?.name ?? 'Não definido'} · {members.length} colaborador(es)
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="text-right">
+                  <div className="flex items-center gap-1.5 justify-end">
+                    <span className={clsx('text-2xl font-bold tabular-nums', cls.tone)}>{metrics.score}</span>
+                    <TrendBadge value={metrics.weekTrend} />
+                  </div>
+                  <span className={clsx('text-xs font-medium', cls.tone)}>{cls.text}</span>
+                </div>
+              </div>
+            </div>
+            <div className="mt-2"><ScoreBar score={metrics.score} /></div>
+          </div>
+
+          <section className="grid items-stretch gap-3 grid-cols-2 lg:grid-cols-6">
+            <MetricCard icon={ListChecks} title="Total" value={String(metrics.totalTasks)} variant="info" layout="compact" className={jappayMetricCardClass} />
+            <MetricCard icon={Play} title="Em andamento" value={String(metrics.inProgress)} variant="info" layout="compact" className={jappayMetricCardClass} />
+            <MetricCard icon={CheckCircle2} title="Concluídas" value={String(metrics.completed)} variant="success" layout="compact" className={jappayMetricCardClass} />
+            <MetricCard icon={AlertCircle} title="Vencidas" value={String(metrics.overdue)} variant="warning" layout="compact" className={jappayMetricCardClass} />
+            <MetricCard icon={Pause} title="Bloqueadas" value={String(metrics.blocked)} variant="danger" layout="compact" className={jappayMetricCardClass} />
+            <MetricCard icon={Bell} title="Alertas" value={String(metrics.alertCount)} variant="info" layout="compact" className={jappayMetricCardClass} />
+          </section>
+        </div>
+      }
+    >
+      {/* ── VIEW: TIME ── */}
+      {viewMode === 'team' && (
+        <div className="space-y-4">
+          {members.length === 0 ? <EmptyState icon={Users} message="Nenhum colaborador com tarefas nesta área." /> : (
+            <div className="space-y-2">
+              {members.map(member => {
+                const mCls = getScoreClassification(member.score);
+                const isExpanded = expandedMember === member.id;
+                const memberTasks = tasksByMember.get(member.id) ?? [];
+                const overdueTasks = memberTasks.filter(t => t.dueDate && new Date(t.dueDate) < new Date() && !['CONCLUIDA', 'CANCELADA'].includes(t.status));
+                const blockedTasks = memberTasks.filter(t => t.status === 'BLOQUEADA');
+                const inProgressTasks = memberTasks.filter(t => t.status === 'EM_ANDAMENTO');
+                const completedTasks = memberTasks.filter(t => t.status === 'CONCLUIDA');
+                const pendingTasks = memberTasks.filter(t => ['ABERTA', 'AGUARDANDO_APROVACAO', 'APROVADA'].includes(t.status));
+
+                return (
+                  <div key={member.id} className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
+                    <button type="button" onClick={() => setExpandedMember(isExpanded ? null : member.id)} className="w-full text-left p-4 hover:bg-japhub-gray-light/30 transition-colors">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-japhub-gray-dark text-white text-sm font-bold">{member.avatar}</div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-0.5">
+                            <span className={clsx(DesignTokens.typography.label, '!text-japhub-black truncate')}>{member.name}</span>
+                          </div>
+                          <div className="flex items-center gap-3 text-xs text-japhub-gray-medium">
+                            <span>{member.totalTasks} tarefas</span>
+                            {member.completed > 0 && <span className="text-success-600">{member.completed} concluídas</span>}
+                            {member.overdue > 0 && <span className="text-error-600">{member.overdue} vencidas</span>}
+                            {member.blocked > 0 && <span className="text-warning-600">{member.blocked} bloqueadas</span>}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0 w-16">
+                          <span className={clsx('text-lg font-bold tabular-nums', mCls.tone)}>{member.score}</span>
+                          <div className="mt-0.5"><ScoreBar score={member.score} size="sm" /></div>
+                        </div>
+                        {isExpanded ? <ChevronUp className="h-4 w-4 text-japhub-gray-medium shrink-0" /> : <ChevronDown className="h-4 w-4 text-japhub-gray-medium shrink-0" />}
+                      </div>
+                    </button>
+
+                    {isExpanded && (
+                      <div className="border-t border-japhub-gray-medium/10 animate-fade-in">
+                        <div className="grid gap-3 sm:grid-cols-4 px-4 py-3 bg-japhub-gray-light/20">
+                          {[
+                            { label: 'Em andamento', count: inProgressTasks.length, color: 'text-info-700', bg: 'bg-info-50' },
+                            { label: 'Pendentes', count: pendingTasks.length, color: 'text-neutral-700', bg: 'bg-neutral-50' },
+                            { label: 'Vencidas', count: overdueTasks.length, color: 'text-error-700', bg: 'bg-error-50' },
+                            { label: 'Bloqueadas', count: blockedTasks.length, color: 'text-warning-700', bg: 'bg-warning-50' },
+                          ].map(s => (
+                            <div key={s.label} className={clsx('rounded-lg p-2.5 text-center', s.bg)}>
+                              <p className={clsx('text-lg font-bold tabular-nums', s.color)}>{s.count}</p>
+                              <p className="text-[10px] font-medium text-japhub-gray-medium uppercase tracking-wide">{s.label}</p>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="px-4 py-3 space-y-1.5">
+                          {memberTasks.length === 0 ? (
+                            <p className={clsx(DesignTokens.typography.bodySmall, 'text-center py-3')}>Nenhuma tarefa atribuída</p>
+                          ) : memberTasks.map(task => {
+                            const pCfg = PRIORITY_CONFIG[task.priority as TaskPriority] ?? PRIORITY_CONFIG.NORMAL;
+                            const isOverdue = task.dueDate && new Date(task.dueDate) < new Date() && !['CONCLUIDA', 'CANCELADA'].includes(task.status);
+                            return (
+                              <div key={task.id} onClick={() => setSelectedTask(task)} className={clsx('rounded-lg border bg-white px-3 py-2.5 cursor-pointer hover:border-japhub-gray-medium/30 hover:shadow-sm transition-all group', isOverdue ? 'border-l-4 border-l-error-500 border-japhub-gray-medium/12' : 'border-japhub-gray-medium/12')}>
+                                <div className="flex items-center gap-2">
+                                  <span className={clsx('h-2 w-2 rounded-full shrink-0', (STATUS_CONFIG[task.status as TaskStatus] ?? STATUS_CONFIG.ABERTA).dot)} />
+                                  <span className={clsx('text-sm font-medium text-japhub-gray-dark truncate flex-1', task.status === 'CONCLUIDA' && 'line-through opacity-60')}>{task.title}</span>
+                                  <StatusBadge status={task.status} />
+                                  <span className={clsx('rounded px-1 py-px text-[10px] font-medium shrink-0', pCfg.color, pCfg.bg)}>{pCfg.label}</span>
+                                  <span className={clsx('text-[10px] tabular-nums shrink-0', isOverdue ? 'text-error-600 font-semibold' : 'text-japhub-gray-medium')}>{task.dueDate ? new Date(task.dueDate).toLocaleDateString('pt-BR') : 'Sem prazo'}</span>
+                                  {!['CONCLUIDA', 'CANCELADA'].includes(task.status) && (
+                                    <div className="opacity-0 group-hover:opacity-100 transition-opacity flex gap-0.5 shrink-0">
+                                      {task.status === 'ABERTA' && <button onClick={e => { e.stopPropagation(); handleStatusChange(task.id, 'EM_ANDAMENTO'); }} className="rounded p-1 hover:bg-info-50 text-info-600" title="Iniciar"><Play className="h-3 w-3" /></button>}
+                                      {task.status === 'EM_ANDAMENTO' && <button onClick={e => { e.stopPropagation(); handleStatusChange(task.id, 'CONCLUIDA'); }} className="rounded p-1 hover:bg-success-50 text-success-600" title="Concluir"><CheckCircle2 className="h-3 w-3" /></button>}
+                                      {task.status === 'BLOQUEADA' && <button onClick={e => { e.stopPropagation(); handleStatusChange(task.id, 'EM_ANDAMENTO'); }} className="rounded p-1 hover:bg-info-50 text-info-600" title="Desbloquear"><Play className="h-3 w-3" /></button>}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── VIEW: TAREFAS ── */}
+      {viewMode === 'tasks' && (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 flex-wrap">
+            {['ALL', 'EM_ANDAMENTO', 'ABERTA', 'BLOQUEADA', 'AGUARDANDO_APROVACAO', 'CONCLUIDA'].map(st => (
+              <button key={st} onClick={() => setTaskFilter(st)} className={clsx('h-7 rounded-lg px-2.5 text-xs font-medium transition-colors', taskFilter === st ? 'bg-japhub-gray-dark text-white' : 'bg-white border border-japhub-gray-medium/20 text-japhub-gray-dark hover:bg-japhub-gray-light')}>
+                {st === 'ALL' ? `Todas (${tasks.length})` : `${(STATUS_CONFIG[st as TaskStatus] ?? { label: st }).label} (${tasks.filter(t => t.status === st).length})`}
+              </button>
+            ))}
+          </div>
+
+          {filteredTasks.length === 0 ? <EmptyState icon={ListChecks} message="Nenhuma tarefa neste filtro." /> : (
+            <div className="space-y-2">
+              {filteredTasks.map(task => {
+                const pCfg = PRIORITY_CONFIG[task.priority as TaskPriority] ?? PRIORITY_CONFIG.NORMAL;
+                const cCfg = COMPLEXITY_CONFIG[task.complexity as TaskComplexity] ?? COMPLEXITY_CONFIG.SIMPLES;
+                const isOverdue = task.dueDate && new Date(task.dueDate) < new Date() && !['CONCLUIDA', 'CANCELADA'].includes(task.status);
+                return (
+                  <div key={task.id} onClick={() => setSelectedTask(task)} className={clsx('rounded-xl border bg-white p-4 cursor-pointer hover:border-japhub-gray-medium/25 hover:shadow-sm transition-all', isOverdue ? 'border-l-4 border-l-error-500 border-japhub-gray-medium/15' : 'border-japhub-gray-medium/15')}>
+                    <div className="flex items-start gap-3">
+                      <div className={clsx('h-3 w-3 rounded-full shrink-0 mt-1', (STATUS_CONFIG[task.status as TaskStatus] ?? STATUS_CONFIG.ABERTA).dot)} />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap mb-1">
+                          <h4 className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>{task.title}</h4>
+                          <StatusBadge status={task.status} />
+                        </div>
+                        <div className="flex items-center gap-3 flex-wrap">
+                          <span className={clsx(DesignTokens.typography.bodySmall, 'flex items-center gap-1')}><Users className="h-3 w-3" /> {task.assignedTo?.name ?? 'Sem responsável'}</span>
+                          <span className={clsx('flex items-center gap-1 text-xs', isOverdue ? 'text-error-600 font-medium' : !task.dueDate ? 'text-warning-600' : 'text-japhub-gray-medium')}><CalendarClock className="h-3 w-3" />{task.dueDate ? new Date(task.dueDate).toLocaleDateString('pt-BR') : 'Sem prazo'}</span>
+                          <span className={clsx('text-xs', cCfg.color)}>{cCfg.label}</span>
+                        </div>
+                        {!['CONCLUIDA', 'CANCELADA'].includes(task.status) && (
+                          <div className="flex items-center gap-1.5 mt-2">
+                            {task.status === 'ABERTA' && <button onClick={e => { e.stopPropagation(); handleStatusChange(task.id, 'EM_ANDAMENTO'); }} className="rounded-md bg-info-50 px-2 py-0.5 text-xs font-medium text-info-700 hover:bg-info-100">Iniciar</button>}
+                            {task.status === 'EM_ANDAMENTO' && <button onClick={e => { e.stopPropagation(); handleStatusChange(task.id, 'CONCLUIDA'); }} className="rounded-md bg-success-50 px-2 py-0.5 text-xs font-medium text-success-700 hover:bg-success-100">Concluir</button>}
+                            {task.status === 'EM_ANDAMENTO' && <button onClick={e => { e.stopPropagation(); handleStatusChange(task.id, 'BLOQUEADA'); }} className="rounded-md bg-error-50 px-2 py-0.5 text-xs font-medium text-error-700 hover:bg-error-100">Bloquear</button>}
+                            {task.status === 'BLOQUEADA' && <button onClick={e => { e.stopPropagation(); handleStatusChange(task.id, 'EM_ANDAMENTO'); }} className="rounded-md bg-info-50 px-2 py-0.5 text-xs font-medium text-info-700 hover:bg-info-100">Desbloquear</button>}
+                          </div>
+                        )}
+                      </div>
+                      <span className={clsx('shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold', pCfg.color, pCfg.bg)}>{pCfg.label}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── VIEW: KANBAN ── */}
+      {viewMode === 'kanban' && (
+        <div className="overflow-x-auto -mx-1 px-1 pb-2">
+          <div className="flex gap-3 min-w-max">
+            {KANBAN_COLUMNS.map(col => {
+              const colTasks = tasks.filter(t => t.status === col.key);
+              return (
+                <div key={col.key} className={clsx('w-72 shrink-0 rounded-xl border border-japhub-gray-medium/15 bg-japhub-gray-light/30 border-t-4', col.color)}>
+                  <div className="flex items-center justify-between px-3 py-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className={clsx('h-2 w-2 rounded-full', col.dotColor)} />
+                      <span className="text-xs font-semibold text-japhub-gray-dark uppercase tracking-wide">{col.label}</span>
+                    </div>
+                    <span className="rounded-md bg-white px-1.5 py-0.5 text-xs font-bold text-japhub-gray-dark tabular-nums border border-japhub-gray-medium/15">{colTasks.length}</span>
+                  </div>
+                  <div className="px-2 pb-2 space-y-2 max-h-[calc(100vh-380px)] overflow-y-auto">
+                    {colTasks.length === 0 ? (
+                      <div className="rounded-lg border border-dashed border-japhub-gray-medium/20 bg-white/50 p-4 text-center">
+                        <p className="text-xs text-japhub-gray-medium">Nenhuma tarefa</p>
+                      </div>
+                    ) : colTasks.map(task => (
+                      <TaskCardCompact key={task.id} task={task} onStatusChange={handleStatusChange} onClick={() => setSelectedTask(task)} />
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ── ALERTAS DA ÁREA ── */}
+      {alerts.length > 0 && (
+        <section className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
+          <div className="px-4 py-2.5 border-b border-japhub-gray-medium/10 bg-japhub-gray-light/40 flex items-center gap-2">
+            <Bell className="h-3.5 w-3.5 text-japhub-gray-medium" strokeWidth={2} />
+            <SectionLabel>Alertas ativos ({alerts.length})</SectionLabel>
+          </div>
+          <div className="p-3 space-y-2">
+            {alerts.map((alert: AlertData) => {
+              const sevKey = alert.severity.toLowerCase() as keyof typeof ALERT_SEVERITY_CONFIG;
+              const sCfg = ALERT_SEVERITY_CONFIG[sevKey] ?? ALERT_SEVERITY_CONFIG.info;
+              return (
+                <div key={alert.id} className={clsx('rounded-lg border border-l-4 bg-white px-3 py-2.5 border-japhub-gray-medium/12', sCfg.border)}>
+                  <div className="flex items-center gap-2">
+                    {sevKey === 'critical' ? <AlertCircle className={clsx('h-3.5 w-3.5 shrink-0', sCfg.icon)} /> : <AlertTriangle className={clsx('h-3.5 w-3.5 shrink-0', sCfg.icon)} />}
+                    <span className="text-sm font-medium text-japhub-gray-dark truncate flex-1">{alert.title}</span>
+                    <span className={clsx('rounded px-1.5 py-0.5 text-[10px] font-medium shrink-0', sCfg.color, sCfg.bg)}>{sCfg.label}</span>
+                    <button onClick={() => handleSilenceAlert(alert.id)} className="rounded p-1 hover:bg-neutral-100 text-neutral-500 shrink-0" title="Silenciar"><BellOff className="h-3 w-3" /></button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ── LOGS RECENTES ── */}
+      {recentHistory.length > 0 && (
+        <section className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
+          <div className="px-4 py-2.5 border-b border-japhub-gray-medium/10 bg-japhub-gray-light/40 flex items-center gap-2">
+            <Activity className="h-3.5 w-3.5 text-japhub-gray-medium" strokeWidth={2} />
+            <SectionLabel>Atividade recente</SectionLabel>
+          </div>
+          <div className="p-3 space-y-1">
+            {recentHistory.map(log => {
+              const fromCfg = STATUS_CONFIG[log.fromStatus as TaskStatus];
+              const toCfg = STATUS_CONFIG[log.toStatus as TaskStatus];
+              return (
+                <div key={log.id} className="flex items-center gap-2 rounded-lg px-2 py-2 hover:bg-japhub-gray-light/30 transition-colors">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-japhub-gray-light shrink-0">
+                    <Activity className="h-3 w-3 text-japhub-gray-medium" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-japhub-gray-dark truncate">
+                      <span className="font-medium">{log.changedBy.name}</span>
+                      {' moveu '}
+                      <span className="font-medium">"{log.task.title}"</span>
+                    </p>
+                    <div className="flex items-center gap-1 mt-0.5">
+                      {fromCfg && <span className={clsx('rounded px-1 py-px text-[9px] font-medium', fromCfg.color, fromCfg.bg)}>{fromCfg.label}</span>}
+                      <ArrowRight className="h-2.5 w-2.5 text-japhub-gray-medium" />
+                      {toCfg && <span className={clsx('rounded px-1 py-px text-[9px] font-medium', toCfg.color, toCfg.bg)}>{toCfg.label}</span>}
+                      <span className="text-[10px] text-japhub-gray-medium ml-auto tabular-nums">{new Date(log.changedAt).toLocaleDateString('pt-BR')} {new Date(log.changedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ── REUNIÕES RECENTES ── */}
+      {meetings.length > 0 && (
+        <section className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
+          <div className="px-4 py-2.5 border-b border-japhub-gray-medium/10 bg-japhub-gray-light/40 flex items-center gap-2">
+            <Mic className="h-3.5 w-3.5 text-japhub-gray-medium" strokeWidth={2} />
+            <SectionLabel>Reuniões ({meetings.length})</SectionLabel>
+          </div>
+          <div className="p-3 space-y-1.5">
+            {meetings.map(m => {
+              const mStatusKey = m.status.toLowerCase();
+              const mCfg = MEETING_STATUS_CONFIG[mStatusKey] ?? MEETING_STATUS_CONFIG.agendada;
+              return (
+                <div key={m.id} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-japhub-gray-light/30 transition-colors">
+                  <div className={clsx('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', mStatusKey === 'concluida' ? 'bg-success-50 text-success-600' : 'bg-info-50 text-info-600')}>
+                    <Mic className="h-3.5 w-3.5" strokeWidth={2} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-japhub-gray-dark truncate">{m.title}</p>
+                    <p className="text-xs text-japhub-gray-medium">{new Date(m.date).toLocaleDateString('pt-BR')} às {m.time} · {m.duration} · {m.participants.length} participantes</p>
+                  </div>
+                  <span className={clsx('rounded-md px-2 py-0.5 text-xs font-medium shrink-0', mCfg.color, mCfg.bg)}>{mCfg.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {selectedTask && <TaskDetailModal task={selectedTask} onClose={() => setSelectedTask(null)} onStatusChange={handleStatusChange} onDelete={handleDeleteTask} />}
     </JappayPageScaffold>
   );
 }

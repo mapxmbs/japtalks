@@ -6,6 +6,7 @@ import { LoadingView } from '../../../components/ui/LoadingView';
 import { useJapDailyPermissions } from '../../../hooks/useJapDailyPermissions';
 import {
   JapDailyExecutivePanel,
+  JapDailyAreaDetailPanel,
   JapDailyTeamPanel,
   JapDailyMyDayPanel,
   JapDailyTasksPanel,
@@ -17,6 +18,7 @@ import {
 
 const SECTION_ORDER = [
   'executive',
+  'area-detail',
   'team',
   'my-day',
   'tasks',
@@ -39,7 +41,7 @@ export function JapDailyLandingPage() {
     if (isAdmin) return [...SECTION_ORDER];
     if (!japdaily?.canAccess) return [];
     const ids: SectionId[] = [];
-    if (japdaily.canAccessJapDailyExecutive) ids.push('executive');
+    if (japdaily.canAccessJapDailyExecutive) { ids.push('executive'); ids.push('area-detail'); }
     if (japdaily.canAccessJapDailyTeam) ids.push('team');
     ids.push('my-day', 'tasks', 'alerts');
     if (japdaily.canAccessJapDailyMeetings) ids.push('meetings');
@@ -82,6 +84,8 @@ export function JapDailyLandingPage() {
     switch (activeSection as SectionId) {
       case 'executive':
         return <JapDailyExecutivePanel />;
+      case 'area-detail':
+        return <JapDailyAreaDetailPanel />;
       case 'team':
         return <JapDailyTeamPanel />;
       case 'my-day':

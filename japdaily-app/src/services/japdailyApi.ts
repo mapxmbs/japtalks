@@ -121,6 +121,16 @@ export interface AlertData {
   silencedBy: { id: string; name: string } | null;
 }
 
+export interface AreaDetailData {
+  area: { id: string; label: string; gestorTipo: string; manager: { id: string; name: string; email: string } | null };
+  metrics: { score: number; weekTrend: number; totalTasks: number; completed: number; overdue: number; blocked: number; inProgress: number; open: number; awaiting: number; alertCount: number };
+  members: { id: string; name: string; email: string; avatar: string; score: number; totalTasks: number; completed: number; inProgress: number; overdue: number; blocked: number }[];
+  tasks: DailyTaskData[];
+  alerts: AlertData[];
+  recentHistory: { id: string; taskId: string; fromStatus: string; toStatus: string; changedAt: string; task: { id: string; title: string }; changedBy: { id: string; name: string } }[];
+  meetings: { id: string; title: string; date: string; time: string; duration: string; status: string; area: { id: string; label: string }; participants: { userId: string; user: { id: string; name: string } }[] }[];
+}
+
 export interface MyDayData {
   score: number;
   weekTrend: number;
@@ -188,6 +198,11 @@ export const japdailyApi = {
   // Dashboard
   async getExecutiveDashboard(): Promise<AreaMetricsData[]> {
     const { data } = await axios.get(apiUrl.build('/japdaily/dashboard/executive'), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async getAreaDetail(areaId: string): Promise<AreaDetailData> {
+    const { data } = await axios.get(apiUrl.build(`/japdaily/dashboard/area/${areaId}`), { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
   },
 

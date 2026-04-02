@@ -3,6 +3,7 @@ import {
   japdailyApi,
   type DailyTaskData,
   type AreaMetricsData,
+  type AreaDetailData,
   type TeamMemberData,
   type MeetingData,
   type DeliberationData,
@@ -43,6 +44,10 @@ export function useAreas() {
 
 export function useExecutiveDashboard() {
   return useApiData<AreaMetricsData[]>(() => japdailyApi.getExecutiveDashboard());
+}
+
+export function useAreaDetail(areaId: string) {
+  return useApiData<AreaDetailData>(() => japdailyApi.getAreaDetail(areaId), [areaId]);
 }
 
 export function useTeamDashboard(areaId?: string) {
