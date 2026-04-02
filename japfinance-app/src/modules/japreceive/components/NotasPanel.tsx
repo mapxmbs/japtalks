@@ -4,75 +4,6 @@ import { PageToolbar } from '@japhub/shared';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { japreceiveApi, type JapReceiveNotaItem } from '../../../services/japreceive/japreceiveApi';
 
-/** Fallback quando a API falha ou retorna lista vazia (dados ilustrativos). */
-const MOCK_NOTAS: JapReceiveNotaItem[] = [
-  {
-    id: 'mock-nota-1',
-    data: '25/03/2026',
-    horario: '09:30',
-    descricao: 'Verificar divergência na conciliação bancária do dia 25/03',
-    status: 'em_andamento',
-    usuario: 'Cobrador',
-  },
-  {
-    id: 'mock-nota-2',
-    data: '24/03/2026',
-    horario: '14:15',
-    descricao: 'Cobrar cliente Transportadora Norte — vencido há 15 dias',
-    status: 'pendente',
-    usuario: 'Cobrador',
-  },
-  {
-    id: 'mock-nota-3',
-    data: '20/03/2026',
-    horario: '08:45',
-    descricao: 'Enviar relatório semanal de inadimplência para diretoria',
-    status: 'concluido',
-    usuario: 'Cobrador',
-  },
-  {
-    id: 'mock-nota-4',
-    data: '26/03/2026',
-    horario: '11:20',
-    descricao: 'Agendar reunião com jurídico sobre processo #5103',
-    status: 'pendente',
-    usuario: 'Cobrador',
-  },
-  {
-    id: 'mock-nota-5',
-    data: '27/03/2026',
-    horario: '16:40',
-    descricao: 'Validar baixa manual do título #4521 — R$ 15.230,00',
-    status: 'em_andamento',
-    usuario: 'Cobrador',
-  },
-  {
-    id: 'mock-nota-6',
-    data: '21/03/2026',
-    horario: '10:05',
-    descricao: 'Atualizar régua de cobrança para clientes do segmento varejo',
-    status: 'concluido',
-    usuario: 'Cobrador',
-  },
-  {
-    id: 'mock-nota-7',
-    data: '18/03/2026',
-    horario: '13:50',
-    descricao: 'Revisar acordo parcelado — Carrefour — 12x R$ 5.000',
-    status: 'enviado',
-    usuario: 'Cobrador',
-    dataEnvio: '19/03/2026 09:00',
-  },
-  {
-    id: 'mock-nota-8',
-    data: '28/03/2026',
-    horario: '15:25',
-    descricao: 'Preparar apresentação de KPIs para reunião mensal',
-    status: 'pendente',
-    usuario: 'Cobrador',
-  },
-];
-
 interface NotasPanelProps {
   onBack: () => void;
   /** Quando true, oculta a seta ao lado do título (voltar só pelo link superior do JAPReceive). */
@@ -102,9 +33,9 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
     setLoading(true);
     try {
       const list = await japreceiveApi.getNotas();
-      setNotas(list.length === 0 ? MOCK_NOTAS : list);
+      setNotas(list);
     } catch {
-      setNotas(MOCK_NOTAS);
+      setNotas([]);
     } finally {
       setLoading(false);
     }
