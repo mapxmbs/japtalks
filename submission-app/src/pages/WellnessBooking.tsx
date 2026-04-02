@@ -4,13 +4,12 @@ import {
   ChevronRight,
   RefreshCw,
   Filter,
-  Search,
   ArrowDownWideNarrow,
   ArrowUpWideNarrow,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
-import { DesignTokens } from '@japhub/shared'
+import { DesignTokens, PageToolbar } from '@japhub/shared'
 import { useAuth } from '../contexts/AuthContext'
 import { AppLayout } from '../components/layout/AppLayout'
 import {
@@ -171,103 +170,103 @@ export const WellnessBooking: React.FC = () => {
   return (
     <AppLayout headerTitle="Espaço Bem Estar" headerSubtitle="">
       <div className="mx-auto w-full max-w-6xl space-y-6 pb-2">
-        {/* Barra de ferramentas (padrão histórico / projeto): filtro, período, ordem, busca à direita */}
-        <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, 'rounded-2xl border border-zinc-200/80 shadow-sm ring-1 ring-zinc-950/[0.03]')}>
-          <div className={clsx(DesignTokens.projectTab.toolbarWrap, 'items-stretch pb-0 sm:items-center')}>
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowFilters((v) => !v)}
-                className={clsx(
-                  'inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors',
-                  showFilters
-                    ? 'border-zinc-900 bg-zinc-900 text-white'
-                    : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50',
-                )}
-                title="Filtros"
-              >
-                <Filter className="h-4 w-4 shrink-0 opacity-90" strokeWidth={2} />
-                <span>Filtro</span>
-              </button>
-
-              <div
-                className={clsx(
-                  DesignTokens.projectTab.viewSegment,
-                  'flex min-w-0 max-w-full flex-1 items-stretch sm:flex-initial sm:max-w-none',
-                )}
-              >
+        {/* Mesmo padrão do dashboard (PageToolbar): barra h-10, sem card; busca expansível com lupa à direita */}
+        <div className="space-y-3">
+          <PageToolbar
+            customActions={
+              <>
                 <button
                   type="button"
-                  onClick={() => setSelectedWeek(addWeeks(selectedWeek, -1))}
-                  disabled={prevDisabled}
-                  className={clsx(DesignTokens.projectTab.viewSegmentBtn, DesignTokens.projectTab.viewSegmentBtnIdle, 'px-2 disabled:opacity-30')}
-                  aria-label="Semana anterior"
+                  onClick={() => setShowFilters((v) => !v)}
+                  className={clsx(
+                    DesignTokens.projectTab.pill,
+                    showFilters ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive,
+                  )}
+                  title="Filtros"
                 >
-                  <ChevronLeft className="mx-auto h-5 w-5" />
+                  <Filter
+                    className={clsx('h-4 w-4 shrink-0', showFilters ? 'text-white' : 'text-zinc-600')}
+                    strokeWidth={2}
+                  />
+                  <span className={clsx('hidden sm:inline truncate', showFilters ? 'text-white' : 'text-zinc-900')}>
+                    Filtro
+                  </span>
                 </button>
+
                 <div
-                  className="flex min-w-0 flex-1 flex-col items-center justify-center px-2 py-1 text-center sm:min-w-[11rem] sm:flex-none sm:px-3"
-                  title="Período"
+                  className={clsx(
+                    DesignTokens.projectTab.viewSegment,
+                    'min-w-0 flex-1 sm:max-w-[min(100%,22rem)]',
+                  )}
+                  title={`Período — ${selectedWeek === currentWeek ? 'Semana atual' : `Ref. ${selectedWeek}`}`}
                 >
-                  <span className={clsx(DesignTokens.typography.label, 'text-[0.65rem] uppercase tracking-wide text-zinc-500')}>
-                    Período
-                  </span>
-                  <span className="truncate text-xs font-semibold capitalize leading-tight text-zinc-900 sm:text-sm">
-                    {weekLabel(selectedWeek)}
-                  </span>
-                  <span className="text-[0.65rem] text-zinc-400">{selectedWeek === currentWeek ? 'Semana atual' : `Ref. ${selectedWeek}`}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedWeek(addWeeks(selectedWeek, -1))}
+                    disabled={prevDisabled}
+                    className={clsx(
+                      DesignTokens.projectTab.viewSegmentBtn,
+                      DesignTokens.projectTab.viewSegmentBtnIdle,
+                      'h-8 w-8 shrink-0 px-0 disabled:opacity-30',
+                    )}
+                    aria-label="Semana anterior"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center px-1.5 sm:px-2">
+                    <span className="truncate text-xs font-semibold capitalize leading-none text-zinc-900">
+                      {weekLabel(selectedWeek)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedWeek(addWeeks(selectedWeek, 1))}
+                    className={clsx(
+                      DesignTokens.projectTab.viewSegmentBtn,
+                      DesignTokens.projectTab.viewSegmentBtnIdle,
+                      'h-8 w-8 shrink-0 px-0',
+                    )}
+                    aria-label="Próxima semana"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fetchData()}
+                    className={clsx(
+                      DesignTokens.projectTab.viewSegmentBtn,
+                      DesignTokens.projectTab.viewSegmentBtnIdle,
+                      'h-8 w-8 shrink-0 border-l border-zinc-200/80 px-0',
+                    )}
+                    title="Atualizar agenda"
+                    aria-label="Atualizar agenda"
+                  >
+                    <RefreshCw className={clsx('h-4 w-4', loading && 'animate-spin')} />
+                  </button>
                 </div>
+
                 <button
                   type="button"
-                  onClick={() => setSelectedWeek(addWeeks(selectedWeek, 1))}
-                  className={clsx(DesignTokens.projectTab.viewSegmentBtn, DesignTokens.projectTab.viewSegmentBtnIdle, 'px-2')}
-                  aria-label="Próxima semana"
+                  onClick={toggleSort}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title={sortOrder === 'asc' ? 'Horário: mais cedo primeiro' : 'Horário: mais tarde primeiro'}
                 >
-                  <ChevronRight className="mx-auto h-5 w-5" />
+                  {sortOrder === 'asc' ? (
+                    <ArrowDownWideNarrow className="h-4 w-4 shrink-0 text-zinc-600" strokeWidth={2} />
+                  ) : (
+                    <ArrowUpWideNarrow className="h-4 w-4 shrink-0 text-zinc-600" strokeWidth={2} />
+                  )}
+                  <span className="hidden truncate text-zinc-900 sm:inline">Ordem</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => fetchData()}
-                  className={clsx(DesignTokens.projectTab.viewSegmentBtn, DesignTokens.projectTab.viewSegmentBtnIdle, 'border-l border-zinc-200/80 px-2')}
-                  title="Atualizar agenda"
-                  aria-label="Atualizar agenda"
-                >
-                  <RefreshCw className={clsx('mx-auto h-4 w-4', loading && 'animate-spin')} />
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={toggleSort}
-                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50"
-                title={sortOrder === 'asc' ? 'Horário: mais cedo primeiro' : 'Horário: mais tarde primeiro'}
-              >
-                {sortOrder === 'asc' ? (
-                  <ArrowDownWideNarrow className="h-4 w-4 text-zinc-600" strokeWidth={2} />
-                ) : (
-                  <ArrowUpWideNarrow className="h-4 w-4 text-zinc-600" strokeWidth={2} />
-                )}
-                <span className="hidden sm:inline">Ordem</span>
-              </button>
-            </div>
-
-            <div className={clsx(DesignTokens.projectTab.trailCluster, 'w-full border-t border-zinc-100 pt-3 sm:w-auto sm:border-l sm:border-t-0 sm:pt-0')}>
-              <div className={clsx(DesignTokens.projectTab.searchWrap, 'w-full min-w-[12rem] flex-1 sm:w-52 sm:flex-initial')}>
-                <input
-                  type="search"
-                  value={slotSearchQuery}
-                  onChange={(e) => setSlotSearchQuery(e.target.value)}
-                  placeholder="Buscar horário…"
-                  className={clsx(DesignTokens.projectTab.toolbarSearchInput, '!pl-3 !pr-10')}
-                  aria-label="Buscar na grade"
-                />
-                <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" strokeWidth={2} />
-              </div>
-            </div>
-          </div>
+              </>
+            }
+            searchPlaceholder="Buscar horário…"
+            searchValue={slotSearchQuery}
+            onSearchChange={setSlotSearchQuery}
+          />
 
           {showFilters && (
-            <div className="mt-4 border-t border-zinc-100 pt-4 animate-fade-in">
+            <div className="animate-fade-in border-t border-zinc-200/80 pt-3">
               <p className={clsx(DesignTokens.typography.label, 'mb-2 text-zinc-500')}>Unidade</p>
               <div className="mb-4 flex flex-wrap gap-2">
                 {(['all', 'DJALMA', 'MATRIZ'] as const).map((v) => (
