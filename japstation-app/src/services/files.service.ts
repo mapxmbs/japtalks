@@ -10,7 +10,7 @@ export interface JapFileItem {
   taskId?: string | null;
   criadoEm: string;
   atualizadoEm: string;
-  autor: { id: string; name: string };
+  autor: { id: string; name: string; picture?: string | null };
 }
 
 export const filesService = {

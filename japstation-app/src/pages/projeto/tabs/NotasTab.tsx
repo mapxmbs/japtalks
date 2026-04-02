@@ -29,7 +29,7 @@ interface Note {
   id: string;
   titulo: string;
   conteudo: string;
-  autor: { id: string; name: string };
+  autor: { id: string; name: string; picture?: string | null };
   criadoEm: string;
   atualizadoEm: string;
   pinned: boolean;
@@ -74,7 +74,7 @@ export function NotasTab({ projectId, onShowHistory }: NotasTabProps) {
           id: n.id,
           titulo: n.titulo,
           conteudo: n.conteudo,
-          autor: { id: n.autor.id, name: n.autor.name ?? 'Usuário' },
+          autor: { id: n.autor.id, name: n.autor.name ?? 'Usuário', picture: n.autor.picture },
           criadoEm: n.criadoEm,
           atualizadoEm: n.atualizadoEm,
           pinned: n.pinned,
@@ -112,7 +112,7 @@ export function NotasTab({ projectId, onShowHistory }: NotasTabProps) {
         id: n.id,
         titulo: n.titulo,
         conteudo: n.conteudo,
-        autor: { id: n.autor.id, name: n.autor.name ?? user?.name ?? 'Você' },
+        autor: { id: n.autor.id, name: n.autor.name ?? user?.name ?? 'Você', picture: n.autor.picture },
         criadoEm: n.criadoEm,
         atualizadoEm: n.atualizadoEm,
         pinned: n.pinned,

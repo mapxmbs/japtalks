@@ -28,7 +28,7 @@ interface FileItem {
   nome: string;
   tipo: FileType;
   tamanho?: string;
-  autor: { id: string; name: string };
+  autor: { id: string; name: string; picture?: string | null };
   criadoEm: string;
   pastaId?: string | null;
 }
