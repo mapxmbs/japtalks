@@ -24,14 +24,26 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]['id'];
 
-const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  NAO_INICIADA: { label: 'Não Iniciada', color: DesignTokens.text.secondary, bg: DesignTokens.bg.tertiary },
-  EM_ANDAMENTO: { label: 'Em Andamento', color: 'text-blue-600', bg: 'bg-blue-100' },
-  EM_REVISAO: { label: 'Em Revisão', color: DesignTokens.text.warning, bg: 'bg-amber-100' },
-  BLOQUEADA: { label: 'Bloqueada', color: DesignTokens.text.error, bg: 'bg-red-100' },
-  CONCLUIDA: { label: 'Concluída', color: DesignTokens.text.success, bg: 'bg-emerald-100' },
-  CANCELADA: { label: 'Cancelada', color: DesignTokens.text.tertiary, bg: DesignTokens.bg.tertiary },
+const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; dot: string }> = {
+  NAO_INICIADA: { label: 'Não Iniciada', color: DesignTokens.text.secondary, bg: DesignTokens.bg.tertiary, dot: 'bg-zinc-400' },
+  EM_ANDAMENTO: { label: 'Em Andamento', color: 'text-blue-600', bg: 'bg-blue-100', dot: 'bg-blue-500' },
+  EM_REVISAO: { label: 'Em Revisão', color: DesignTokens.text.warning, bg: 'bg-amber-100', dot: 'bg-amber-500' },
+  BLOQUEADA: { label: 'Bloqueada', color: DesignTokens.text.error, bg: 'bg-red-100', dot: 'bg-red-500' },
+  CONCLUIDA: { label: 'Concluída', color: DesignTokens.text.success, bg: 'bg-emerald-100', dot: 'bg-emerald-500' },
+  CANCELADA: { label: 'Cancelada', color: DesignTokens.text.tertiary, bg: DesignTokens.bg.tertiary, dot: 'bg-zinc-300' },
 };
+
+type StatusFilterId = 'ATIVAS' | keyof typeof STATUS_CONFIG;
+
+const STATUS_FILTERS: { id: StatusFilterId; label: string; dot?: string }[] = [
+  { id: 'ATIVAS', label: 'Ativas' },
+  { id: 'NAO_INICIADA', label: 'Não Iniciada', dot: 'bg-zinc-400' },
+  { id: 'EM_ANDAMENTO', label: 'Em Andamento', dot: 'bg-blue-500' },
+  { id: 'EM_REVISAO', label: 'Em Revisão', dot: 'bg-amber-500' },
+  { id: 'BLOQUEADA', label: 'Bloqueada', dot: 'bg-red-500' },
+  { id: 'CONCLUIDA', label: 'Concluída', dot: 'bg-emerald-500' },
+  { id: 'CANCELADA', label: 'Cancelada', dot: 'bg-zinc-300' },
+];
 
 const PRIORITY_CONFIG: Record<string, { label: string; color: string }> = {
   BAIXA: { label: 'Baixa', color: DesignTokens.text.secondary },
@@ -66,10 +78,12 @@ export const TarefasPage = () => {
   const [projects, setProjects] = useState<{ id: string; nome: string; codigoInterno: string }[]>([]);
   const [teamMembers, setTeamMembers] = useState<{ id: string; name: string | null }[]>([]);
 
-  // Estados para filtros
+  // Estado de sub-filtro de status (pills visíveis)
+  const [statusFilter, setStatusFilter] = useState<StatusFilterId>('ATIVAS');
+
+  // Estados para filtros avançados (modal)
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [filters, setFilters] = useState<{
-    status?: string;
     prioridade?: string;
     projetoId?: string;
     dataInicio?: string;
@@ -135,16 +149,34 @@ export const TarefasPage = () => {
   const userId = user?.id;
   const hoje = new Date().toISOString().slice(0, 10);
   
-  const minhas = useMemo(() => tasks.filter((t) => t.responsavelId === userId && t.status !== 'CONCLUIDA'), [tasks, userId]);
-  const todasAbertas = useMemo(() => tasks.filter((t) => !['CONCLUIDA', 'CANCELADA'].includes(t.status)), [tasks]);
-  const vencidas = useMemo(() => tasks.filter((t) => t.prazo && t.prazo.slice(0, 10) < hoje && !['CONCLUIDA', 'CANCELADA'].includes(t.status)), [tasks, hoje]);
-  const semResponsavel = useMemo(() => tasks.filter((t) => !t.responsavelId && !['CONCLUIDA', 'CANCELADA'].includes(t.status)), [tasks]);
-  const atribuidas = useMemo(() => tasks.filter((t) => t.responsavelId !== null && t.responsavelId !== userId && !['CONCLUIDA', 'CANCELADA'].includes(t.status)), [tasks, userId]);
+  const applyStatusFilter = useCallback((list: TaskListItem[]) => {
+    if (statusFilter === 'ATIVAS') {
+      return list.filter((t) => !['CONCLUIDA', 'CANCELADA'].includes(t.status));
+    }
+    return list.filter((t) => t.status === statusFilter);
+  }, [statusFilter]);
+
+  const minhasBase = useMemo(() => tasks.filter((t) => t.responsavelId === userId), [tasks, userId]);
+  const minhas = useMemo(() => applyStatusFilter(minhasBase), [minhasBase, applyStatusFilter]);
+  
+  const todasBase = useMemo(() => tasks, [tasks]);
+  const todasAbertas = useMemo(() => applyStatusFilter(todasBase), [todasBase, applyStatusFilter]);
+  
+  const vencidasBase = useMemo(() => tasks.filter((t) => t.prazo && t.prazo.slice(0, 10) < hoje && !['CONCLUIDA', 'CANCELADA'].includes(t.status)), [tasks, hoje]);
+  const vencidas = vencidasBase;
+  
+  const semResponsavelBase = useMemo(() => tasks.filter((t) => !t.responsavelId), [tasks]);
+  const semResponsavel = useMemo(() => applyStatusFilter(semResponsavelBase), [semResponsavelBase, applyStatusFilter]);
+  
+  const atribuidasBase = useMemo(() => tasks.filter((t) => t.responsavelId !== null && t.responsavelId !== userId), [tasks, userId]);
+  const atribuidas = useMemo(() => applyStatusFilter(atribuidasBase), [atribuidasBase, applyStatusFilter]);
+  
   const concluidas = useMemo(() => tasks.filter((t) => t.status === 'CONCLUIDA'), [tasks]);
 
   const setTabAndUrl = (id: TabId) => {
     setTab(id);
     setSelectedIds(new Set());
+    setStatusFilter(id === 'concluidas' ? 'CONCLUIDA' : 'ATIVAS');
     if (id === 'minhas') setSearchParams({});
     else setSearchParams({ view: id });
   };
@@ -215,14 +247,8 @@ export const TarefasPage = () => {
       );
     }
     
-    // Filtro de "abertas" da URL - sempre exclui tarefas com status "CONCLUIDA"
-    // Mas não aplica se estiver na aba de concluídas ou se já foi aplicado acima
     if (filterParam === 'abertas' && tab !== 'concluidas' && allParam !== 'true' && !statusParam) {
       filtered = filtered.filter(t => t.status !== 'CONCLUIDA');
-    }
-    
-    if (filters.status) {
-      filtered = filtered.filter(t => t.status === filters.status);
     }
     
     if (filters.prioridade) {
@@ -269,7 +295,7 @@ export const TarefasPage = () => {
   
   const listLabel = getListLabel();
   
-  const hasActiveFilters = filters.status || filters.prioridade || filters.projetoId || 
+  const hasActiveFilters = filters.prioridade || filters.projetoId || 
     filters.dataInicio || filters.dataFim || filters.prazoInicio || filters.prazoFim;
   
   const handleClearFilters = () => {
@@ -429,6 +455,34 @@ export const TarefasPage = () => {
         onPrimaryAction={() => setShowNewTaskModal(true)}
       />
       
+      {/* Sub-filtros de status */}
+      {tab !== 'vencidas' && (
+        <div className={clsx("flex items-center gap-2 flex-wrap", "-mt-1 mb-1")}>
+          {STATUS_FILTERS.map((sf) => {
+            const isActive = statusFilter === sf.id;
+            return (
+              <button
+                key={sf.id}
+                onClick={() => setStatusFilter(sf.id)}
+                className={clsx(
+                  'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium',
+                  DesignTokens.border.radiusSmall,
+                  DesignTokens.animation.transition,
+                  isActive
+                    ? 'bg-zinc-900 text-white shadow-sm'
+                    : clsx('bg-white border', DesignTokens.border.default, DesignTokens.text.secondary, 'hover:bg-zinc-50 hover:border-zinc-400'),
+                )}
+              >
+                {sf.dot && (
+                  <span className={clsx('w-2 h-2 rounded-full flex-shrink-0', isActive ? 'bg-white/80' : sf.dot)} />
+                )}
+                {sf.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, DesignTokens.animation.transition)}>
 
         <div className="min-h-[280px]">
@@ -457,7 +511,7 @@ export const TarefasPage = () => {
                 Filtros
                 {hasActiveFilters && (
                   <span className={clsx("ml-1 min-w-[18px] h-4 px-1", DesignTokens.border.radiusSmall, "rounded-full", DesignTokens.bg.primary, DesignTokens.text.primary, DesignTokens.typography.bodySmall, "font-semibold flex items-center justify-center")}>
-                    {[filters.status, filters.prioridade, filters.projetoId, filters.dataInicio, filters.dataFim, filters.prazoInicio, filters.prazoFim].filter(Boolean).length}
+                    {[filters.prioridade, filters.projetoId, filters.dataInicio, filters.dataFim, filters.prazoInicio, filters.prazoFim].filter(Boolean).length}
                   </span>
                 )}
               </button>
@@ -1037,19 +1091,6 @@ export const TarefasPage = () => {
               <X className="h-5 w-5" />
             </button>
             <div className={clsx(DesignTokens.modal.body, "space-y-4")}>
-              <div>
-                <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Status</label>
-                <select
-                  value={filters.status || ''}
-                  onChange={(e) => setFilters({ ...filters, status: e.target.value || undefined })}
-                  className={DesignTokens.form.control}
-                >
-                  <option value="">Todos</option>
-                  {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
-                    <option key={key} value={key}>{cfg.label}</option>
-                  ))}
-                </select>
-              </div>
               <div>
                 <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Prioridade</label>
                 <select
