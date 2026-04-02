@@ -23,7 +23,7 @@ interface SuccessState {
 export const Success: React.FC = () => {
   const location = useLocation()
   const navigate = useNavigate()
-  const { user, isAuthenticated } = useAuth()
+  useAuth()
   
   const {
     formTitle,
