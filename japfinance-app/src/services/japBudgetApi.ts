@@ -128,6 +128,33 @@ export interface BudgetAlert {
   createdAt: string;
 }
 
+export interface DepartmentStatsEntry {
+  count: number;
+  amount: number;
+}
+
+export interface DepartmentStats {
+  departmentId: string;
+  departmentName: string;
+  description?: string;
+  budget: { total: number; committed: number; spent: number; available: number };
+  summary: {
+    totalRequests: number;
+    totalAmount: number;
+    pago: DepartmentStatsEntry;
+    programado: DepartmentStatsEntry;
+    emAprovacao: DepartmentStatsEntry;
+    cancelado: DepartmentStatsEntry;
+  };
+  byMethod: {
+    cartao: DepartmentStatsEntry;
+    pix: DepartmentStatsEntry;
+    boleto: DepartmentStatsEntry;
+    ted: DepartmentStatsEntry;
+  };
+  byStatus: Array<{ status: string; count: number; amount: number }>;
+}
+
 export interface BudgetImportResult {
   success: boolean;
   processed: number;
@@ -275,6 +302,17 @@ export const japBudgetApi = {
       const params: Record<string, unknown> = {};
       if (filters?.year) params.year = filters.year;
       const res = await api.get<{ success: boolean; data: any[] }>(`${BUDGET_BASE}/history`, { params });
+      return res.data.data ?? [];
+    } catch (e: any) {
+      if (e?.response?.status === 404 || e?.response?.status === 501) return [];
+      throw e;
+    }
+  },
+
+  async getDepartmentStats(filters: { year?: number }): Promise<DepartmentStats[]> {
+    try {
+      const params: Record<string, unknown> = { year: filters.year ?? new Date().getFullYear() };
+      const res = await api.get<{ success: boolean; data: DepartmentStats[] }>(`${BUDGET_BASE}/department-stats`, { params });
       return res.data.data ?? [];
     } catch (e: any) {
       if (e?.response?.status === 404 || e?.response?.status === 501) return [];

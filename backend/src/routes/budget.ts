@@ -338,4 +338,154 @@ router.patch('/alerts/:id', async (req: AuthenticatedRequest, res: Response) => 
   }
 });
 
+// GET /api/budget/department-stats
+router.get('/department-stats', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const year = req.query['year'] ? Number(req.query['year']) : new Date().getFullYear();
+    const startDate = new Date(year, 0, 1);
+    const endDate = new Date(year + 1, 0, 1);
+
+    const departments = await prisma.department.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true, description: true },
+    });
+
+    const costCenters = await prisma.costCenter.findMany({
+      where: { budgetYear: year },
+      select: {
+        id: true,
+        departmentId: true,
+        balances: { where: { budgetYear: year } },
+      },
+    });
+
+    const ccByDept = new Map<string, string[]>();
+    const balanceByDept = new Map<string, { total: number; committed: number; spent: number; available: number }>();
+
+    for (const cc of costCenters) {
+      const list = ccByDept.get(cc.departmentId) || [];
+      list.push(cc.id);
+      ccByDept.set(cc.departmentId, list);
+
+      const bal = balanceByDept.get(cc.departmentId) || { total: 0, committed: 0, spent: 0, available: 0 };
+      const b = cc.balances[0];
+      if (b) {
+        bal.total += Number(b.budgetTotal);
+        bal.committed += Number(b.budgetCommitted);
+        bal.spent += Number(b.budgetSpent);
+        bal.available += Number(b.budgetAvailable);
+      }
+      balanceByDept.set(cc.departmentId, bal);
+    }
+
+    const allCcIds = costCenters.map(c => c.id);
+
+    const [statusGroups, methodGroups] = await Promise.all([
+      prisma.paymentRequest.groupBy({
+        by: ['costCenterId', 'status'],
+        where: {
+          costCenterId: { in: allCcIds },
+          dueDate: { gte: startDate, lt: endDate },
+          status: { notIn: ['DRAFT'] },
+        },
+        _sum: { grossAmount: true },
+        _count: true,
+      }),
+      prisma.paymentRequest.groupBy({
+        by: ['costCenterId', 'paymentMethod'],
+        where: {
+          costCenterId: { in: allCcIds },
+          dueDate: { gte: startDate, lt: endDate },
+          status: { notIn: ['DRAFT', 'CANCELED'] },
+        },
+        _sum: { grossAmount: true },
+        _count: true,
+      }),
+    ]);
+
+    const ccToDept = new Map<string, string>();
+    for (const cc of costCenters) {
+      ccToDept.set(cc.id, cc.departmentId);
+    }
+
+    type StatusEntry = { count: number; amount: number };
+    type MethodEntry = { count: number; amount: number };
+    const statusByDept = new Map<string, Record<string, StatusEntry>>();
+    const methodByDept = new Map<string, Record<string, MethodEntry>>();
+
+    for (const sg of statusGroups) {
+      const deptId = ccToDept.get(sg.costCenterId || '');
+      if (!deptId) continue;
+      const map = statusByDept.get(deptId) || {};
+      const existing = map[sg.status] || { count: 0, amount: 0 };
+      existing.count += sg._count;
+      existing.amount += Number(sg._sum.grossAmount ?? 0);
+      map[sg.status] = existing;
+      statusByDept.set(deptId, map);
+    }
+
+    for (const mg of methodGroups) {
+      const deptId = ccToDept.get(mg.costCenterId || '');
+      if (!deptId) continue;
+      const method = mg.paymentMethod || 'OTHER';
+      const map = methodByDept.get(deptId) || {};
+      const existing = map[method] || { count: 0, amount: 0 };
+      existing.count += mg._count;
+      existing.amount += Number(mg._sum.grossAmount ?? 0);
+      map[method] = existing;
+      methodByDept.set(deptId, map);
+    }
+
+    const data = departments.map(dept => {
+      const balance = balanceByDept.get(dept.id) || { total: 0, committed: 0, spent: 0, available: 0 };
+      const statuses = statusByDept.get(dept.id) || {};
+      const methods = methodByDept.get(dept.id) || {};
+
+      const paid = statuses['PAID'] || { count: 0, amount: 0 };
+      const closed = statuses['CLOSED'] || { count: 0, amount: 0 };
+      const scheduled = statuses['SCHEDULED'] || { count: 0, amount: 0 };
+      const awaitingScheduling = statuses['AWAITING_SCHEDULING'] || { count: 0, amount: 0 };
+      const canceled = statuses['CANCELED'] || { count: 0, amount: 0 };
+      const submitted = statuses['SUBMITTED'] || { count: 0, amount: 0 };
+      const compliancePending = statuses['COMPLIANCE_PENDING'] || { count: 0, amount: 0 };
+      const budgetApproved = statuses['BUDGET_APPROVED'] || { count: 0, amount: 0 };
+
+      const cardExpenses = (methods['CREDIT_CARD'] || { count: 0, amount: 0 });
+      const pixExpenses = (methods['PIX'] || { count: 0, amount: 0 });
+      const boletoExpenses = (methods['BOLETO'] || { count: 0, amount: 0 });
+      const tedExpenses = (methods['TED'] || { count: 0, amount: 0 });
+
+      const totalRequests = Object.values(statuses).reduce((s, v) => s + v.count, 0);
+      const totalAmount = Object.values(statuses).reduce((s, v) => s + v.amount, 0);
+
+      return {
+        departmentId: dept.id,
+        departmentName: dept.name,
+        description: dept.description,
+        budget: balance,
+        summary: {
+          totalRequests,
+          totalAmount,
+          pago: { count: paid.count + closed.count, amount: paid.amount + closed.amount },
+          programado: { count: scheduled.count + awaitingScheduling.count, amount: scheduled.amount + awaitingScheduling.amount },
+          emAprovacao: { count: submitted.count + compliancePending.count + budgetApproved.count, amount: submitted.amount + compliancePending.amount + budgetApproved.amount },
+          cancelado: canceled,
+        },
+        byMethod: {
+          cartao: cardExpenses,
+          pix: pixExpenses,
+          boleto: boletoExpenses,
+          ted: tedExpenses,
+        },
+        byStatus: Object.entries(statuses).map(([status, val]) => ({ status, ...val })),
+      };
+    });
+
+    return res.json({ success: true, data });
+  } catch (error) {
+    logger.error('Erro ao buscar estatísticas de departamentos:', error);
+    return res.status(500).json({ success: false, message: 'Erro interno ao buscar estatísticas' });
+  }
+});
+
 export default router;
