@@ -75,6 +75,21 @@ interface Department {
   _count?: { costCenters: number; users: number };
 }
 
+const METHOD_LABELS: Record<string, string> = {
+  CARD: 'Cartão',
+  PIX: 'PIX',
+  BOLETO: 'Boleto',
+  TED: 'TED',
+  TRANSFER: 'Transferência',
+  TEF: 'TEF',
+  ENCONTRO_DE_CONTAS: 'Encontro de Contas',
+  ARQUIVO_BANCARIO: 'Arquivo Bancário',
+  DINHEIRO: 'Dinheiro',
+  DINHEIRO_LOGISTICA: 'Dinheiro Logística',
+  DEBITO_AUTOMATICO: 'Débito Automático',
+  OTHER: 'Outros',
+};
+
 const STATUS_LABELS: Record<string, string> = {
   SUBMITTED: 'Submetido',
   BUDGET_APPROVED: 'Orç. Aprovado',
@@ -422,28 +437,25 @@ export const DepartmentDetailPage = () => {
               {/* Métodos de Pagamento */}
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <span className={clsx(DesignTokens.typography.bodySmall, 'shrink-0')}>Métodos:</span>
-                {[
-                  { key: 'cartao' as const, label: 'Cartão', icon: CreditCard },
-                  { key: 'pix' as const, label: 'PIX', icon: Banknote },
-                  { key: 'boleto' as const, label: 'Boleto', icon: Banknote },
-                  { key: 'ted' as const, label: 'TED', icon: Banknote },
-                ].map((m) => {
-                  const entry = deptStats.byMethod[m.key];
-                  if (!entry || entry.count === 0) return null;
-                  return (
-                    <span
-                      key={m.key}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-japhub-gray-light px-2.5 py-1"
-                    >
-                      <m.icon className="h-3.5 w-3.5 text-japhub-gray-medium" />
-                      <span className="text-sm text-japhub-gray-dark">{m.label}</span>
-                      <span className="text-sm font-semibold text-japhub-gray-dark">{entry.count}</span>
-                      <span className="text-sm text-japhub-gray-medium" title={formatCurrencyBRL(entry.amount)}>
-                        {formatCurrencyCompact(entry.amount)}
+                {deptStats.byMethod
+                  .filter((m) => m.count > 0)
+                  .sort((a, b) => b.amount - a.amount)
+                  .map((m) => {
+                    const Icon = m.method === 'CARD' ? CreditCard : Banknote;
+                    return (
+                      <span
+                        key={m.method}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-japhub-gray-light px-2.5 py-1"
+                      >
+                        <Icon className="h-3.5 w-3.5 text-japhub-gray-medium" />
+                        <span className="text-sm text-japhub-gray-dark">{METHOD_LABELS[m.method] || m.method}</span>
+                        <span className="text-sm font-semibold text-japhub-gray-dark">{m.count}</span>
+                        <span className="text-sm text-japhub-gray-medium" title={formatCurrencyBRL(m.amount)}>
+                          {formatCurrencyCompact(m.amount)}
+                        </span>
                       </span>
-                    </span>
-                  );
-                })}
+                    );
+                  })}
               </div>
 
               {/* Todos os Status */}

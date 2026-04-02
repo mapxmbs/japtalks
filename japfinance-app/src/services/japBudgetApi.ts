@@ -146,12 +146,7 @@ export interface DepartmentStats {
     emAprovacao: DepartmentStatsEntry;
     cancelado: DepartmentStatsEntry;
   };
-  byMethod: {
-    cartao: DepartmentStatsEntry;
-    pix: DepartmentStatsEntry;
-    boleto: DepartmentStatsEntry;
-    ted: DepartmentStatsEntry;
-  };
+  byMethod: Array<{ method: string; count: number; amount: number }>;
   byStatus: Array<{ status: string; count: number; amount: number }>;
 }
 

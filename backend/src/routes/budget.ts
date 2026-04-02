@@ -491,11 +491,6 @@ router.get('/department-stats', async (req: AuthenticatedRequest, res: Response)
       const compliancePending = statuses['COMPLIANCE_PENDING'] || { count: 0, amount: 0 };
       const budgetApproved = statuses['BUDGET_APPROVED'] || { count: 0, amount: 0 };
 
-      const cardExpenses = (methods['CREDIT_CARD'] || { count: 0, amount: 0 });
-      const pixExpenses = (methods['PIX'] || { count: 0, amount: 0 });
-      const boletoExpenses = (methods['BOLETO'] || { count: 0, amount: 0 });
-      const tedExpenses = (methods['TED'] || { count: 0, amount: 0 });
-
       const totalRequests = Object.values(statuses).reduce((s, v) => s + v.count, 0);
       const totalAmount = Object.values(statuses).reduce((s, v) => s + v.amount, 0);
 
@@ -512,12 +507,7 @@ router.get('/department-stats', async (req: AuthenticatedRequest, res: Response)
           emAprovacao: { count: submitted.count + compliancePending.count + budgetApproved.count, amount: submitted.amount + compliancePending.amount + budgetApproved.amount },
           cancelado: canceled,
         },
-        byMethod: {
-          cartao: cardExpenses,
-          pix: pixExpenses,
-          boleto: boletoExpenses,
-          ted: tedExpenses,
-        },
+        byMethod: Object.entries(methods).map(([method, val]) => ({ method, ...val })),
         byStatus: Object.entries(statuses).map(([status, val]) => ({ status, ...val })),
       };
     });

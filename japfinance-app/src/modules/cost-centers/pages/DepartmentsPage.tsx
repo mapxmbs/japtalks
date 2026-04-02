@@ -22,6 +22,21 @@ import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { jappayMetricGrid4, jappayMetricCardClass, jappaySelect, jappayCardStack } from '../../jappay/jappayUi';
 import { LoadingView } from '../../../components/ui/LoadingView';
 
+const METHOD_LABELS: Record<string, string> = {
+  CARD: 'Cartão',
+  PIX: 'PIX',
+  BOLETO: 'Boleto',
+  TED: 'TED',
+  TRANSFER: 'Transferência',
+  TEF: 'TEF',
+  ENCONTRO_DE_CONTAS: 'Encontro de Contas',
+  ARQUIVO_BANCARIO: 'Arquivo Bancário',
+  DINHEIRO: 'Dinheiro',
+  DINHEIRO_LOGISTICA: 'Dinheiro Logística',
+  DEBITO_AUTOMATICO: 'Débito Automático',
+  OTHER: 'Outros',
+};
+
 const STATUS_LABELS: Record<string, string> = {
   PAID: 'Pago',
   CLOSED: 'Fechado',
@@ -90,7 +105,8 @@ export const DepartmentsPage = () => {
       totalBudget += d.budget.total;
       totalPago += d.summary.pago.amount;
       totalProgramado += d.summary.programado.amount;
-      totalCartao += d.byMethod.cartao.amount;
+      const cardEntry = d.byMethod.find((m) => m.method === 'CARD');
+      totalCartao += cardEntry?.amount ?? 0;
       if (d.summary.totalRequests > 0) deptComGasto++;
     });
 
@@ -159,12 +175,9 @@ function DepartmentCard({ dept }: { dept: DepartmentStats }) {
   const isWarning = usagePct >= 80 && !isOver;
   const barVariant = isOver ? 'danger' : isWarning ? 'warning' : 'success';
 
-  const methods = [
-    { key: 'cartao', label: 'Cartão', data: dept.byMethod.cartao },
-    { key: 'pix', label: 'PIX', data: dept.byMethod.pix },
-    { key: 'boleto', label: 'Boleto', data: dept.byMethod.boleto },
-    { key: 'ted', label: 'TED', data: dept.byMethod.ted },
-  ].filter((m) => m.data.count > 0);
+  const methods = dept.byMethod
+    .filter((m) => m.count > 0)
+    .sort((a, b) => b.amount - a.amount);
 
   return (
     <Link to={`/cost-centers/departments/${dept.departmentId}`}>
@@ -241,10 +254,10 @@ function DepartmentCard({ dept }: { dept: DepartmentStats }) {
               {methods.length > 0 && (
                 <div className="flex items-center gap-2 flex-wrap">
                   {methods.map((m) => (
-                    <span key={m.key} className="inline-flex items-center gap-1 text-sm text-japhub-gray-medium" title={formatCurrencyBRL(m.data.amount)}>
-                      {m.key === 'cartao' && <CreditCard className="h-3 w-3" />}
-                      {m.label}
-                      <span className="font-semibold text-japhub-gray-dark tabular-nums">{formatCurrencyCompact(m.data.amount)}</span>
+                    <span key={m.method} className="inline-flex items-center gap-1 text-sm text-japhub-gray-medium" title={formatCurrencyBRL(m.amount)}>
+                      {m.method === 'CARD' && <CreditCard className="h-3 w-3" />}
+                      {METHOD_LABELS[m.method] || m.method}
+                      <span className="font-semibold text-japhub-gray-dark tabular-nums">{formatCurrencyCompact(m.amount)}</span>
                     </span>
                   ))}
                 </div>
