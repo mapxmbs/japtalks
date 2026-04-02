@@ -455,38 +455,10 @@ export const TarefasPage = () => {
         onPrimaryAction={() => setShowNewTaskModal(true)}
       />
       
-      {/* Sub-filtros de status */}
-      {tab !== 'vencidas' && (
-        <div className={clsx("flex items-center gap-2 flex-wrap", "-mt-1 mb-1")}>
-          {STATUS_FILTERS.map((sf) => {
-            const isActive = statusFilter === sf.id;
-            return (
-              <button
-                key={sf.id}
-                onClick={() => setStatusFilter(sf.id)}
-                className={clsx(
-                  'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium',
-                  DesignTokens.border.radiusSmall,
-                  DesignTokens.animation.transition,
-                  isActive
-                    ? 'bg-zinc-900 text-white shadow-sm'
-                    : clsx('bg-white border', DesignTokens.border.default, DesignTokens.text.secondary, 'hover:bg-zinc-50 hover:border-zinc-400'),
-                )}
-              >
-                {sf.dot && (
-                  <span className={clsx('w-2 h-2 rounded-full flex-shrink-0', isActive ? 'bg-white/80' : sf.dot)} />
-                )}
-                {sf.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, DesignTokens.animation.transition)}>
 
         <div className="min-h-[280px]">
-          <div className={clsx("flex items-center justify-between", DesignTokens.spacing.gapSmall, "mb-4")}>
+          <div className={clsx("flex items-center justify-between", DesignTokens.spacing.gapSmall, "mb-3")}>
             <h2 className={DesignTokens.typography.sectionTitle}>{listLabel} ({listToShow.length})</h2>
             <div className={clsx("flex items-center", DesignTokens.spacing.gapSmall)}>
               {hasActiveFilters && (
@@ -517,6 +489,33 @@ export const TarefasPage = () => {
               </button>
             </div>
           </div>
+          {/* Sub-filtros de status */}
+          {tab !== 'vencidas' && (
+            <div className={clsx("flex items-center gap-2 flex-wrap mb-4")}>
+              {STATUS_FILTERS.map((sf) => {
+                const isActive = statusFilter === sf.id;
+                return (
+                  <button
+                    key={sf.id}
+                    onClick={() => setStatusFilter(sf.id)}
+                    className={clsx(
+                      'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium',
+                      DesignTokens.border.radiusSmall,
+                      DesignTokens.animation.transition,
+                      isActive
+                        ? 'bg-zinc-900 text-white shadow-sm'
+                        : clsx('border', DesignTokens.border.default, DesignTokens.text.secondary, 'hover:bg-zinc-50 hover:border-zinc-400'),
+                    )}
+                  >
+                    {sf.dot && (
+                      <span className={clsx('w-2 h-2 rounded-full flex-shrink-0', isActive ? 'bg-white/80' : sf.dot)} />
+                    )}
+                    {sf.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {selectedIds.size > 0 && (
             <div className={clsx(
               'flex flex-wrap items-center justify-between gap-3 px-5 py-3 mb-4',
