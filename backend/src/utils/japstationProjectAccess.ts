@@ -1,6 +1,8 @@
 import { prisma } from '../lib/prisma';
 import { isJapStationElevatedRole } from '../routes/japstation/japstationAuth';
 
+type ProjectPmPaiRow = { id: string; pmId: string | null; projetoPaiId: string | null };
+
 /**
  * PM ou membro explícito deste projeto ou de qualquer ancestral (projetoPaiId).
  * Usado para colaboradores de tarefa e alinhado à visão de “time do projeto” em módulos.
@@ -10,7 +12,7 @@ export async function userIsPmOrMemberOfProjectOrAncestor(projectId: string, use
   const visited = new Set<string>();
   for (let depth = 0; depth < 24 && currentId && !visited.has(currentId); depth++) {
     visited.add(currentId);
-    const p = await prisma.japProject.findUnique({
+    const p: ProjectPmPaiRow | null = await prisma.japProject.findUnique({
       where: { id: currentId },
       select: { id: true, pmId: true, projetoPaiId: true },
     });
