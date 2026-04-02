@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Wallet, Building2, ChevronRight, ChevronDown, Home, Package } from 'lucide-react';
+import { Wallet, Building2, ChevronRight, ChevronDown, Home, Package, Lock } from 'lucide-react';
 import clsx from 'clsx';
 import {
   redirectTo,
@@ -175,11 +175,18 @@ export const ModuleSidebarContent = ({
                             : module.label
                         }
                       >
-                        <Icon className="w-6 h-6 flex-shrink-0" strokeWidth={2} />
+                        <div className="relative flex-shrink-0">
+                          <Icon className="w-6 h-6" strokeWidth={2} />
+                          {module.hasAccess === false && (
+                            <Lock className="w-3 h-3 absolute -bottom-0.5 -right-1 text-white/60" strokeWidth={2.5} />
+                          )}
+                        </div>
                         {!collapsed ? (
                           <>
-                            <span className="truncate flex-1">{module.label}</span>
-                            {isExpanded ? (
+                            <span className={clsx('truncate flex-1', module.hasAccess === false && 'opacity-60')}>{module.label}</span>
+                            {module.hasAccess === false ? (
+                              <span className="text-[10px] font-medium text-white/50 flex-shrink-0 uppercase tracking-wide">Restrito</span>
+                            ) : isExpanded ? (
                               <ChevronDown className="w-4 h-4 flex-shrink-0 text-white/70" strokeWidth={2} />
                             ) : (
                               <ChevronRight className="w-4 h-4 flex-shrink-0 text-white/70" strokeWidth={2} />

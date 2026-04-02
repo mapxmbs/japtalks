@@ -94,13 +94,18 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
         <div className="flex items-center gap-3 flex-1 min-w-0">
           <div
             className={clsx(
-              'rounded-lg p-2 transition-all duration-200 flex-shrink-0',
-              hasActiveRoute
-                ? 'bg-japhub-gray-medium text-white'
-                : 'bg-japhub-gray-light text-japhub-text'
+              'rounded-lg p-2 transition-all duration-200 flex-shrink-0 relative',
+              !moduleHasAccess
+                ? 'bg-japhub-gray-light/60 text-japhub-gray-medium'
+                : hasActiveRoute
+                  ? 'bg-japhub-gray-medium text-white'
+                  : 'bg-japhub-gray-light text-japhub-text'
             )}
           >
             <Icon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+            {!moduleHasAccess && (
+              <Lock className="h-3 w-3 absolute -bottom-0.5 -right-0.5 text-japhub-gray-medium" strokeWidth={2.5} />
+            )}
           </div>
           <div className="flex-1 min-w-0 text-left">
             <div className="flex items-center gap-2">

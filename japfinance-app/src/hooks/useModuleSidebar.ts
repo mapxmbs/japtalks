@@ -162,7 +162,7 @@ export const useModuleSidebar = () => {
       if (module.id === 'cost-centers') {
         const user = getUser();
         const isAdmin = user?.role === 'admin';
-        hasAccess = isAdmin || (jappay.canAccessModule());
+        hasAccess = isAdmin || (japfinance?.canAccess ?? false);
       } else if (module.requiredPermission) {
         // Para outros módulos com requiredPermission
         if (module.id === 'jappay') {
@@ -211,9 +211,6 @@ export const useModuleSidebar = () => {
       });
 
       return { ...module, hasAccess, routes: routesWithAccess };
-    }).filter((module) => {
-      // Filtrar apenas módulos sem acesso (não baseado no módulo ativo)
-      return module.hasAccess;
     });
   }, [isLoading, jappay, japfinance, japreceive]);
 

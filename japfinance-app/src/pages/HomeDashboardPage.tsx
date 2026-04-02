@@ -23,6 +23,7 @@ import {
   Minus,
   RefreshCw,
   Shield,
+  Lock,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
@@ -186,15 +187,15 @@ export const HomeDashboardPage: React.FC = () => {
   const [recentAuditLogs, setRecentAuditLogs] = useState<FinanceAuditEntry[]>([]);
 
   const hasJappayAccess = useMemo(
-    () => filteredModules.some((m) => m.id === 'jappay'),
+    () => filteredModules.some((m) => m.id === 'jappay' && m.hasAccess),
     [filteredModules]
   );
   const hasJAPBudgetAccess = useMemo(
-    () => filteredModules.some((m) => m.id === 'cost-centers'),
+    () => filteredModules.some((m) => m.id === 'cost-centers' && m.hasAccess),
     [filteredModules]
   );
   const hasJapReceiveAccess = useMemo(
-    () => filteredModules.some((m) => m.id === 'japreceive'),
+    () => filteredModules.some((m) => m.id === 'japreceive' && m.hasAccess),
     [filteredModules],
   );
   const japReceiveModule = useMemo(
@@ -718,6 +719,29 @@ export const HomeDashboardPage: React.FC = () => {
           </section>
         )}
 
+        {!hasJAPBudgetAccess && (
+          <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 space-y-4 overflow-hidden opacity-60')}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light relative">
+                  <Building2 className="w-4 h-4 text-japhub-gray-medium" strokeWidth={1.8} />
+                  <Lock className="h-3 w-3 absolute -bottom-0.5 -right-0.5 text-japhub-gray-medium" strokeWidth={2.5} />
+                </div>
+                <h2 className="text-base font-semibold text-japhub-gray-medium truncate">JAPBudget</h2>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-japhub-gray-light px-3 py-1.5 text-sm font-medium text-japhub-gray-medium">
+                <Lock className="w-3.5 h-3.5" strokeWidth={2} />
+                Acesso Restrito
+              </span>
+            </div>
+            <div className="text-center py-6">
+              <Lock className="h-10 w-10 text-japhub-gray-medium/30 mx-auto mb-3" strokeWidth={1.5} />
+              <p className="text-sm font-medium text-japhub-gray-medium">Módulo com acesso restrito</p>
+              <p className="text-sm text-japhub-gray-medium/70 mt-1">Entre em contato com o administrador para obter acesso.</p>
+            </div>
+          </section>
+        )}
+
         {hasJapReceiveAccess && (
           <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 space-y-4 overflow-hidden')}>
             <div className="flex items-center justify-between">
@@ -828,6 +852,29 @@ export const HomeDashboardPage: React.FC = () => {
                   </li>
                 </ul>
               )}
+            </div>
+          </section>
+        )}
+
+        {!hasJapReceiveAccess && (
+          <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 space-y-4 overflow-hidden opacity-60')}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light relative">
+                  <Package className="w-4 h-4 text-japhub-gray-medium" strokeWidth={1.8} />
+                  <Lock className="h-3 w-3 absolute -bottom-0.5 -right-0.5 text-japhub-gray-medium" strokeWidth={2.5} />
+                </div>
+                <h2 className="text-base font-semibold text-japhub-gray-medium truncate">JAPReceive</h2>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-japhub-gray-light px-3 py-1.5 text-sm font-medium text-japhub-gray-medium">
+                <Lock className="w-3.5 h-3.5" strokeWidth={2} />
+                Acesso Restrito
+              </span>
+            </div>
+            <div className="text-center py-6">
+              <Lock className="h-10 w-10 text-japhub-gray-medium/30 mx-auto mb-3" strokeWidth={1.5} />
+              <p className="text-sm font-medium text-japhub-gray-medium">Módulo com acesso restrito</p>
+              <p className="text-sm text-japhub-gray-medium/70 mt-1">Entre em contato com o administrador para obter acesso.</p>
             </div>
           </section>
         )}

@@ -51,7 +51,21 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
           const RouteIcon = ROUTE_ICONS[route.to] || FileText;
           const isActive = isSidebarRouteActive(pathname, search, route.to, siblingPaths);
           const hasAccess = route.hasAccess !== false;
-          if (!hasAccess) return null;
+          if (!hasAccess) {
+            return (
+              <div
+                key={route.to}
+                className={clsx(
+                  hubSidebarNavItemClass({ collapsed: false, active: false }),
+                  'gap-2 !px-2 opacity-40 cursor-not-allowed',
+                )}
+                title="Acesso Restrito"
+              >
+                <Lock className="w-4 h-4 flex-shrink-0" strokeWidth={2} />
+                <span className="truncate">{route.label}</span>
+              </div>
+            );
+          }
           return (
             <NavLink
               key={route.to}
