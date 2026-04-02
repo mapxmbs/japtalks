@@ -20,13 +20,13 @@ const JAPDAILY_MODULE: Module = {
   id: 'japdaily',
   label: 'JapDaily',
   routes: [
-    { to: '/?section=executive', label: 'Visão executiva', description: 'Painel COO — 11 áreas, score e alertas.', requiredPermission: 'canAccessJapDailyExecutive' },
-    { to: '/?section=team', label: 'Meu time', description: 'Gestor: score e tarefas do time.', requiredPermission: 'canAccessJapDailyTeam' },
-    { to: '/?section=my-day', label: 'Meu dia', description: 'Colaborador: prioridades e score pessoal.' },
-    { to: '/?section=tasks', label: 'Tarefas', description: 'Lista e fluxo de status (MVP).' },
+    { to: '/?section=executive', label: 'Dashboard', description: 'Painel COO — 11 áreas, score e alertas.', requiredPermission: 'canAccessJapDailyExecutive' },
+    { to: '/?section=team', label: 'JapTeam', description: 'Gestor: score e tarefas do time.', requiredPermission: 'canAccessJapDailyTeam' },
+    { to: '/?section=my-day', label: 'My Day', description: 'Colaborador: prioridades e score pessoal.' },
+    { to: '/?section=tasks', label: 'JapTask', description: 'Lista e fluxo de status (MVP).' },
     { to: '/?section=meetings', label: 'JapMeeting', description: 'Reuniões, transcrição e atas.', requiredPermission: 'canAccessJapDailyMeetings' },
-    { to: '/?section=board', label: 'Área de diretoria', description: 'Deliberações e votações restritas.', requiredPermission: 'canAccessJapDailyBoard' },
-    { to: '/?section=alerts', label: 'Alertas', description: 'Central de alertas e silenciamentos (gestor/COO).' },
+    { to: '/?section=board', label: 'JapBoard', description: 'Deliberações e votações restritas.', requiredPermission: 'canAccessJapDailyBoard' },
+    { to: '/?section=alerts', label: 'Alerts', description: 'Central de alertas e silenciamentos (gestor/COO).' },
   ],
 };
 
