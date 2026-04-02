@@ -3209,6 +3209,7 @@ model OrganizerBoard {
   name        String
   description String?
   coverImage  String?  @map("cover_image")
+  boardColor  String?  @map("board_color")
   areaId      String   @map("area_id")
   createdById String   @map("created_by_id")
   isActive    Boolean  @default(true) @map("is_active")

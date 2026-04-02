@@ -151,7 +151,7 @@ router.get('/boards', async (req: AuthRequest, res: Response) => {
 
 router.post('/boards', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { name, description, coverImage, areaId, visibility, memberIds } = req.body;
+    const { name, description, coverImage, boardColor, areaId, visibility, memberIds } = req.body;
     if (!name || !areaId) { res.status(400).json({ success: false, message: 'name and areaId are required.' }); return; }
 
     const memberCreates: { userId: string; role: 'ADMIN' | 'MEMBER' }[] = [{ userId: req.user!.id, role: 'ADMIN' }];
@@ -166,6 +166,7 @@ router.post('/boards', async (req: AuthRequest, res: Response): Promise<void> =>
         name,
         description: description || null,
         coverImage: coverImage || null,
+        boardColor: boardColor || null,
         areaId,
         visibility: visibility || 'private',
         createdById: req.user!.id,
@@ -205,13 +206,14 @@ router.patch('/boards/:id', async (req: AuthRequest, res: Response): Promise<voi
     const boardId = req.params['id']!;
     if (!(await requireBoardAdminAccess(req, res, boardId))) return;
 
-    const { name, description, coverImage, isActive, visibility } = req.body;
+    const { name, description, coverImage, boardColor, isActive, visibility } = req.body;
     const board = await prisma.organizerBoard.update({
       where: { id: boardId },
       data: {
         ...(name !== undefined && { name }),
         ...(description !== undefined && { description }),
         ...(coverImage !== undefined && { coverImage }),
+        ...(boardColor !== undefined && { boardColor }),
         ...(isActive !== undefined && { isActive }),
         ...(visibility !== undefined && { visibility }),
       },

@@ -454,7 +454,7 @@ export const japdailyApi = {
     return data.data;
   },
 
-  async createOrganizerBoard(body: { name: string; areaId: string; description?: string; coverImage?: string; visibility?: string; memberIds?: string[] }): Promise<OrgBoardDetailData> {
+  async createOrganizerBoard(body: { name: string; areaId: string; description?: string; coverImage?: string; visibility?: string; memberIds?: string[]; boardColor?: string }): Promise<OrgBoardDetailData> {
     const { data } = await axios.post(apiUrl.build('/japdaily/organizer/boards'), body, { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
   },
