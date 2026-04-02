@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import {
-  ChevronLeft,
-  ChevronRight,
   Filter,
   LayoutList,
   CalendarRange,
@@ -53,20 +51,6 @@ function getISOWeekString(date: Date): string {
   return `${d.getFullYear()}-W${String(weekNum).padStart(2, '0')}`
 }
 
-function addWeeks(weekStr: string, delta: number): string {
-  const match = weekStr.match(/^(\d{4})-W(\d{1,2})$/)
-  if (!match) return weekStr
-  const year = parseInt(match[1]!, 10)
-  const week = parseInt(match[2]!, 10)
-  const jan4 = new Date(year, 0, 4)
-  const dayOfWeek = jan4.getDay() || 7
-  const mondayW1 = new Date(jan4)
-  mondayW1.setDate(jan4.getDate() - dayOfWeek + 1)
-  const target = new Date(mondayW1)
-  target.setDate(target.getDate() + (week - 1 + delta) * 7)
-  return getISOWeekString(target)
-}
-
 function mondayDateFromWeek(weekStr: string): Date {
   const match = weekStr.match(/^(\d{4})-W(\d{1,2})$/)
   if (!match) return new Date()
@@ -80,15 +64,6 @@ function mondayDateFromWeek(weekStr: string): Date {
   monday.setDate(monday.getDate() + (week - 1) * 7)
   monday.setHours(0, 0, 0, 0)
   return monday
-}
-
-function weekLabel(weekStr: string): string {
-  const monday = mondayDateFromWeek(weekStr)
-  const friday = new Date(monday)
-  friday.setDate(friday.getDate() + 4)
-  const fmt = (d: Date) =>
-    d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
-  return `${fmt(monday)} – ${fmt(friday)} · ${monday.getFullYear()}`
 }
 
 /** Quarta-feira da semana ISO — para alinhar o seletor de mês ao mês “visível” na agenda */
@@ -137,9 +112,6 @@ const MONTH_SELECT_OPTIONS: { key: string; label: string }[] = (() => {
   }
   return list
 })()
-
-const segmentBtn =
-  'inline-flex h-full min-w-[2.5rem] shrink-0 items-center justify-center px-1 text-zinc-600 transition-colors hover:bg-zinc-100 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-30'
 
 const filterPillClass = (active: boolean) =>
   clsx(
@@ -254,8 +226,6 @@ export const WellnessBooking: React.FC = () => {
     const bWeek = getISOWeekString(new Date(bDate + 'T12:00:00'))
     return bWeek === selectedWeek
   })
-
-  const prevDisabled = addWeeks(selectedWeek, -1) < MIN_BOOKING_WEEK
 
   const isTodosToolbarActive =
     agendaView === 'week' &&
@@ -405,34 +375,6 @@ export const WellnessBooking: React.FC = () => {
                     Filtro
                   </span>
                 </button>
-
-                <div
-                  className="flex h-11 min-h-[2.75rem] w-[min(100vw-10rem,18rem)] shrink-0 items-stretch overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm sm:w-auto sm:min-w-[12rem] sm:max-w-[24rem]"
-                  title={`Período — ${selectedWeek === currentWeek ? 'Semana atual' : `Ref. ${selectedWeek}`}`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSelectedWeek(addWeeks(selectedWeek, -1))}
-                    disabled={prevDisabled}
-                    className={clsx(segmentBtn, 'rounded-l-xl')}
-                    aria-label="Semana anterior"
-                  >
-                    <ChevronLeft className="h-5 w-5" strokeWidth={2} />
-                  </button>
-                  <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center border-x border-zinc-100 px-2 sm:px-3">
-                    <span className="truncate text-sm font-semibold capitalize text-zinc-900">
-                      {weekLabel(selectedWeek)}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedWeek(addWeeks(selectedWeek, 1))}
-                    className={clsx(segmentBtn, 'rounded-r-xl')}
-                    aria-label="Próxima semana"
-                  >
-                    <ChevronRight className="h-5 w-5" strokeWidth={2} />
-                  </button>
-                </div>
 
                 <button
                   type="button"
