@@ -58,6 +58,9 @@ import { routeRoutes } from './routes/routes';
 import { tyreRoutes } from './routes/tyres';
 import homeContactRoutes from './routes/homeContact';
 import wellnessRoutes from './routes/wellness';
+import { japDailyRoutes } from './routes/japdaily';
+import { recalculateAllScores } from './services/japdaily/scoreService';
+import { generateAlerts as generateDailyAlerts } from './services/japdaily/alertService';
 import { prisma } from './lib/prisma';
 import { runReguaJobDiario, runReguaJobContinuo, runReguaCarteiraSemanal } from './services/japreceive/reguaJobs';
 
@@ -322,6 +325,7 @@ app.use('/api/routes', impersonationReadOnly, routeRoutes); // JapFleet - Gestã
 app.use('/api/tyres', impersonationReadOnly, tyreRoutes);   // JapFleet - Controle de pneus
 app.use('/api/home', homeContactRoutes); // Feedback e Suporte da home
 app.use('/api/wellness', wellnessRoutes); // Agendamento Espaço Bem Estar
+app.use('/api/japdaily', japDailyRoutes); // JapDaily (tarefas, reuniões, diretoria)
 
 // Rota de health check
 app.get('/api/health', (_req, res) => {
@@ -527,6 +531,15 @@ async function startServer() {
       setTimeout(() => runReguaJobContinuo().catch(() => {}), 2 * 60_000);
       setInterval(() => runReguaJobContinuo().catch(() => {}), 10 * 60 * 1000);
       startCarteiraSemanalScheduler();
+
+      // JapDaily: score diário (24h) + alertas automáticos (1h)
+      const DAILY_SCORE_INTERVAL = 24 * 60 * 60 * 1000;
+      const DAILY_ALERT_INTERVAL = 60 * 60 * 1000;
+      setTimeout(() => recalculateAllScores().catch(() => {}), 3 * 60_000);
+      setInterval(() => recalculateAllScores().catch(() => {}), DAILY_SCORE_INTERVAL);
+      setTimeout(() => generateDailyAlerts().catch(() => {}), 4 * 60_000);
+      setInterval(() => generateDailyAlerts().catch(() => {}), DAILY_ALERT_INTERVAL);
+      logger.info('⏰ JapDaily crons iniciados (score: 24h, alertas: 1h)');
     });
   } catch (error) {
     logger.error('❌ Erro ao iniciar servidor:', error);

@@ -98,6 +98,19 @@ model User {
   japTrainingParticipations  JapTrainingParticipant[]
   wellnessBookings           WellnessBooking[]         @relation("WellnessBookingUser")
   sectorMemberships          SectorMember[]            @relation("SectorMemberUser")
+  // JapDaily
+  dailyTasksAssigned         DailyTask[]               @relation("DailyTaskAssignee")
+  dailyTasksCreated          DailyTask[]               @relation("DailyTaskCreator")
+  dailyTaskHistoryChanges    DailyTaskHistory[]        @relation("DailyTaskHistoryChanger")
+  dailyScores                DailyScore[]              @relation("DailyScoreUser")
+  dailyMeetingsCreated       DailyMeeting[]            @relation("DailyMeetingCreator")
+  dailyMeetingParticipations DailyMeetingParticipant[]
+  dailyDeliberationsCreated  DailyDeliberation[]       @relation("DailyDeliberationCreator")
+  dailyDeliberationsResponsible DailyDeliberation[]    @relation("DailyDeliberationResponsible")
+  dailyVotes                 DailyVote[]               @relation("DailyVoteVoter")
+  dailyAlertsTarget          DailyAlert[]              @relation("DailyAlertTarget")
+  dailyAlertsSilencedBy      DailyAlert[]              @relation("DailyAlertSilencer")
+  dailyAreasManagedBy        DailyArea[]               @relation("DailyAreaManager")
 
   @@map("users")
 }
@@ -2884,4 +2897,265 @@ model LogAuditoria {
 
   @@index([conciliacaoId])
   @@map("log_auditoria_conciliacao")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// JapDaily — Enums
+// ═══════════════════════════════════════════════════════════════════════════════
+
+enum DailyTaskStatus {
+  ABERTA
+  EM_ANDAMENTO
+  BLOQUEADA
+  AGUARDANDO_APROVACAO
+  APROVADA
+  DEVOLVIDA
+  CONCLUIDA
+  CANCELADA
+}
+
+enum DailyTaskPriority {
+  BAIXA
+  NORMAL
+  ALTA
+  URGENTE
+}
+
+enum DailyTaskComplexity {
+  SIMPLES
+  MEDIA
+  ESTRATEGICA
+}
+
+enum DailyMeetingStatus {
+  AGENDADA
+  EM_ANDAMENTO
+  CONCLUIDA
+  CANCELADA
+}
+
+enum DailyDeliberationStatus {
+  PENDENTE
+  EM_VOTACAO
+  APROVADA
+  REJEITADA
+  EM_EXECUCAO
+  CONCLUIDA
+}
+
+enum DailyVoteChoice {
+  FAVOR
+  CONTRA
+  ABSTENCAO
+}
+
+enum DailyAlertSeverity {
+  CRITICAL
+  WARNING
+  INFO
+}
+
+enum DailyAlertType {
+  OVERDUE
+  SCORE_LOW
+  BLOCKED
+  NO_DEADLINE
+  APPROVAL_PENDING
+  SCORE_CRITICAL
+}
+
+enum DailyAlertStatus {
+  ATIVO
+  SILENCIADO
+  RESOLVIDO
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// JapDaily — Models
+// ═══════════════════════════════════════════════════════════════════════════════
+
+model DailyArea {
+  id         String  @id @default(uuid())
+  label      String  @unique
+  gestorTipo String  @map("gestor_tipo")
+  managerId  String? @map("manager_id")
+  isActive   Boolean @default(true) @map("is_active")
+
+  manager       User?               @relation("DailyAreaManager", fields: [managerId], references: [id], onDelete: SetNull)
+  tasks         DailyTask[]
+  scores        DailyScore[]
+  meetings      DailyMeeting[]
+  deliberations DailyDeliberation[]
+  alerts        DailyAlert[]
+
+  @@map("daily_areas")
+}
+
+model DailyTask {
+  id           String              @id @default(uuid())
+  title        String
+  description  String?
+  areaId       String              @map("area_id")
+  status       DailyTaskStatus     @default(ABERTA)
+  priority     DailyTaskPriority   @default(NORMAL)
+  complexity   DailyTaskComplexity @default(SIMPLES)
+  origin       String              @default("Auto-registro")
+  tags         String[]
+  dueDate      DateTime?           @map("due_date")
+  assignedToId String?             @map("assigned_to_id")
+  createdById  String              @map("created_by_id")
+  completedAt  DateTime?           @map("completed_at")
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
+
+  area       DailyArea          @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  assignedTo User?              @relation("DailyTaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy  User               @relation("DailyTaskCreator", fields: [createdById], references: [id])
+  history    DailyTaskHistory[]
+  meetingTasks DailyMeetingTask[]
+
+  @@index([areaId])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([dueDate])
+  @@map("daily_tasks")
+}
+
+model DailyTaskHistory {
+  id          String   @id @default(uuid())
+  taskId      String   @map("task_id")
+  fromStatus  DailyTaskStatus @map("from_status")
+  toStatus    DailyTaskStatus @map("to_status")
+  changedById String   @map("changed_by_id")
+  changedAt   DateTime @default(now()) @map("changed_at")
+
+  task      DailyTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  changedBy User      @relation("DailyTaskHistoryChanger", fields: [changedById], references: [id])
+
+  @@index([taskId])
+  @@map("daily_task_history")
+}
+
+model DailyScore {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  areaId    String   @map("area_id")
+  date      DateTime @db.Date
+  score     Int
+  weekTrend Int      @default(0) @map("week_trend")
+
+  user User      @relation("DailyScoreUser", fields: [userId], references: [id], onDelete: Cascade)
+  area DailyArea @relation(fields: [areaId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, areaId, date])
+  @@index([areaId, date])
+  @@map("daily_scores")
+}
+
+model DailyMeeting {
+  id                String             @id @default(uuid())
+  title             String
+  areaId            String             @map("area_id")
+  date              DateTime           @db.Date
+  time              String
+  duration          String
+  status            DailyMeetingStatus @default(AGENDADA)
+  recordingUrl      String?            @map("recording_url")
+  transcriptionText String?            @map("transcription_text")
+  ataContent        String?            @map("ata_content")
+  ataGeneratedAt    DateTime?          @map("ata_generated_at")
+  createdById       String             @map("created_by_id")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+
+  area         DailyArea                @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  createdBy    User                     @relation("DailyMeetingCreator", fields: [createdById], references: [id])
+  participants DailyMeetingParticipant[]
+  tasks        DailyMeetingTask[]
+
+  @@index([areaId])
+  @@index([date])
+  @@map("daily_meetings")
+}
+
+model DailyMeetingParticipant {
+  meetingId String @map("meeting_id")
+  userId    String @map("user_id")
+
+  meeting DailyMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([meetingId, userId])
+  @@map("daily_meeting_participants")
+}
+
+model DailyMeetingTask {
+  meetingId String @map("meeting_id")
+  taskId    String @map("task_id")
+
+  meeting DailyMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  task    DailyTask    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@id([meetingId, taskId])
+  @@map("daily_meeting_tasks")
+}
+
+model DailyDeliberation {
+  id            String                    @id @default(uuid())
+  title         String
+  description   String?
+  areaId        String                    @map("area_id")
+  date          DateTime                  @db.Date
+  status        DailyDeliberationStatus   @default(PENDENTE)
+  responsibleId String                    @map("responsible_id")
+  deadline      DateTime?
+  createdById   String                    @map("created_by_id")
+  createdAt     DateTime                  @default(now()) @map("created_at")
+  updatedAt     DateTime                  @updatedAt @map("updated_at")
+
+  area        DailyArea   @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  responsible User        @relation("DailyDeliberationResponsible", fields: [responsibleId], references: [id])
+  createdBy   User        @relation("DailyDeliberationCreator", fields: [createdById], references: [id])
+  votes       DailyVote[]
+
+  @@index([areaId])
+  @@map("daily_deliberations")
+}
+
+model DailyVote {
+  id              String          @id @default(uuid())
+  deliberationId  String          @map("deliberation_id")
+  voterId         String          @map("voter_id")
+  vote            DailyVoteChoice
+
+  deliberation DailyDeliberation @relation(fields: [deliberationId], references: [id], onDelete: Cascade)
+  voter        User              @relation("DailyVoteVoter", fields: [voterId], references: [id])
+
+  @@unique([deliberationId, voterId])
+  @@map("daily_votes")
+}
+
+model DailyAlert {
+  id            String             @id @default(uuid())
+  type          DailyAlertType
+  severity      DailyAlertSeverity
+  title         String
+  description   String?
+  personId      String             @map("person_id")
+  areaId        String             @map("area_id")
+  taskId        String?            @map("task_id")
+  status        DailyAlertStatus   @default(ATIVO)
+  silencedById  String?            @map("silenced_by_id")
+  silencedAt    DateTime?          @map("silenced_at")
+  resolvedAt    DateTime?          @map("resolved_at")
+  createdAt     DateTime           @default(now()) @map("created_at")
+
+  person     User      @relation("DailyAlertTarget", fields: [personId], references: [id])
+  area       DailyArea @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  silencedBy User?     @relation("DailyAlertSilencer", fields: [silencedById], references: [id])
+
+  @@index([areaId])
+  @@index([status])
+  @@index([personId])
+  @@map("daily_alerts")
 }
