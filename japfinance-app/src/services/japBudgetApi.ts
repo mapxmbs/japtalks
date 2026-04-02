@@ -141,6 +141,7 @@ export interface DepartmentStats {
   summary: {
     totalRequests: number;
     totalAmount: number;
+    totalGasto: number;
     pago: DepartmentStatsEntry;
     programado: DepartmentStatsEntry;
     emAprovacao: DepartmentStatsEntry;

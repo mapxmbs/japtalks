@@ -228,7 +228,7 @@ export const DepartmentDetailPage = () => {
 
   const metrics = useMemo(() => {
     if (deptStats) {
-      const totalGasto = deptStats.summary.totalAmount;
+      const totalGasto = deptStats.summary.totalGasto;
       return {
         totalBudget: deptStats.budget.total,
         totalAvailable: deptStats.budget.total - totalGasto,

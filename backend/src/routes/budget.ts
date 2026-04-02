@@ -491,6 +491,13 @@ router.get('/department-stats', async (req: AuthenticatedRequest, res: Response)
       const totalRequests = Object.values(statuses).reduce((a, v) => a + v.count, 0);
       const totalAmount = Object.values(statuses).reduce((a, v) => a + v.amount, 0);
 
+      const pago = sum('PAID', 'CLOSED');
+      const programado = sum('SCHEDULED', 'AWAITING_SCHEDULING', 'COMPLIANCE_APPROVED');
+      const emAprovacao = sum('SUBMITTED', 'COMPLIANCE_PENDING', 'BUDGET_APPROVED', 'BUDGET_WARNING');
+      const rejeitado = sum('BUDGET_REJECTED', 'COMPLIANCE_REJECTED');
+      const cancelado = s('CANCELED');
+      const totalGasto = pago.amount + programado.amount + emAprovacao.amount;
+
       return {
         departmentId: dept.id,
         departmentName: dept.name,
@@ -499,11 +506,12 @@ router.get('/department-stats', async (req: AuthenticatedRequest, res: Response)
         summary: {
           totalRequests,
           totalAmount,
-          pago: sum('PAID', 'CLOSED'),
-          programado: sum('SCHEDULED', 'AWAITING_SCHEDULING', 'COMPLIANCE_APPROVED'),
-          emAprovacao: sum('SUBMITTED', 'COMPLIANCE_PENDING', 'BUDGET_APPROVED', 'BUDGET_WARNING'),
-          rejeitado: sum('BUDGET_REJECTED', 'COMPLIANCE_REJECTED'),
-          cancelado: s('CANCELED'),
+          totalGasto,
+          pago,
+          programado,
+          emAprovacao,
+          rejeitado,
+          cancelado,
         },
         byMethod: Object.entries(methods).map(([method, val]) => ({ method, ...val })),
         byStatus: Object.entries(statuses).map(([status, val]) => ({ status, ...val })),

@@ -171,7 +171,7 @@ export const DepartmentsPage = () => {
 };
 
 function DepartmentCard({ dept }: { dept: DepartmentStats }) {
-  const totalGasto = dept.summary.totalAmount;
+  const totalGasto = dept.summary.totalGasto;
   const usagePct = dept.budget.total > 0 ? (totalGasto / dept.budget.total) * 100 : 0;
   const saldo = dept.budget.total - totalGasto;
   const isOver = saldo < 0;
