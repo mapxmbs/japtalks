@@ -2185,6 +2185,7 @@ model JapTask {
   bloqueiaOutras        JapTaskDependency[] @relation("TaskBloqueante")
   comentarios           JapComment[]
   timeEntries           JapTimeEntry[]
+  arquivosAnexos        JapFile[]     @relation("JapFileTask")
 
   @@map("jap_tasks")
 }
@@ -2698,15 +2699,19 @@ model JapFile {
   url        String?
   projetoId  String    @map("projeto_id")
   pastaId    String?   @map("pasta_id")
+  taskId     String?   @map("task_id")
   autorId    String    @map("autor_id")
   criadoEm   DateTime  @default(now()) @map("criado_em")
   atualizadoEm DateTime @updatedAt @map("atualizado_em")
 
   projeto  JapProject @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  task     JapTask?   @relation("JapFileTask", fields: [taskId], references: [id], onDelete: Cascade)
   autor    User       @relation("JapFileAuthor", fields: [autorId], references: [id], onDelete: Cascade)
   pasta    JapFile?   @relation("JapFileFolderChildren", fields: [pastaId], references: [id], onDelete: SetNull)
   children JapFile[]  @relation("JapFileFolderChildren")
 
+  @@index([taskId])
+  @@index([projetoId, taskId])
   @@map("jap_files")
 }
 

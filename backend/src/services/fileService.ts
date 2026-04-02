@@ -85,6 +85,96 @@ type FileWithUploader = Prisma.FileGetPayload<{
 }>;
 
 export class FileService {
+  /**
+   * Envia o buffer para o Supabase Storage (mesmo bucket dos arquivos JAPHUB).
+   * Não cria registro em `files` — uso por JapStation (jap_files) e outros.
+   */
+  static async uploadBufferToSupabase(
+    file: Express.Multer.File,
+    relaxedMimeValidation?: boolean
+  ): Promise<{ path: string; mimeType: string }> {
+    if (file.size > MAX_FILE_SIZE) {
+      throw new Error(`Arquivo excede o tamanho máximo de ${MAX_FILE_SIZE / 1024 / 1024}MB`);
+    }
+
+    const normalizedMimeType = file.mimetype.toLowerCase().trim();
+    const fileExtension = path.extname(file.originalname).toLowerCase();
+
+    let isValidMimeType: boolean;
+    let finalMimeType: string;
+
+    if (relaxedMimeValidation) {
+      isValidMimeType = true;
+      finalMimeType =
+        normalizedMimeType ||
+        EXTENSION_TO_MIME_TYPE[fileExtension] ||
+        'application/octet-stream';
+    } else {
+      const normalizedAllowedTypes = ALLOWED_MIME_TYPES.map((type) => type.toLowerCase().trim());
+      isValidMimeType = normalizedAllowedTypes.includes(normalizedMimeType);
+      finalMimeType = file.mimetype;
+
+      if (!isValidMimeType) {
+        const expectedMimeType = EXTENSION_TO_MIME_TYPE[fileExtension];
+        if (expectedMimeType && normalizedAllowedTypes.includes(expectedMimeType.toLowerCase())) {
+          isValidMimeType = true;
+          finalMimeType = expectedMimeType;
+        }
+      }
+
+      if (!isValidMimeType) {
+        throw new Error(
+          `Tipo de arquivo não permitido: ${file.mimetype}. Tipos permitidos: ${ALLOWED_MIME_TYPES.join(', ')}`
+        );
+      }
+    }
+
+    const uniqueFilename = `${uuidv4()}${fileExtension}`;
+
+    logger.info('📤 Fazendo upload para Supabase Storage...', {
+      filename: uniqueFilename,
+      size: file.size,
+      mimeType: finalMimeType,
+      bucket: FILES_BUCKET,
+    });
+
+    const { data: buckets, error: listError } = await getSupabase().storage.listBuckets();
+    if (listError) {
+      logger.error('❌ Erro ao listar buckets do Supabase:', listError);
+      throw new Error(`Erro ao verificar buckets: ${listError.message}`);
+    }
+
+    const bucketExists = buckets?.some((bucket) => bucket.name === FILES_BUCKET);
+    if (!bucketExists) {
+      const availableBuckets = buckets?.map((b) => b.name).join(', ') || 'nenhum';
+      throw new Error(
+        `Bucket "${FILES_BUCKET}" não encontrado no Supabase Storage. Buckets disponíveis: ${availableBuckets || 'nenhum'}.`
+      );
+    }
+
+    const { data: uploadData, error: uploadError } = await getSupabase().storage
+      .from(FILES_BUCKET)
+      .upload(uniqueFilename, file.buffer, {
+        contentType: finalMimeType,
+        upsert: false,
+      });
+
+    if (uploadError) {
+      logger.error('❌ Erro ao fazer upload para Supabase Storage:', {
+        error: uploadError.message,
+        bucket: FILES_BUCKET,
+        filename: uniqueFilename,
+      });
+      throw new Error(`Erro ao fazer upload: ${uploadError.message}`);
+    }
+
+    logger.info('✅ Arquivo enviado para Supabase Storage', {
+      path: uploadData.path,
+    });
+
+    return { path: uploadData.path, mimeType: finalMimeType };
+  }
+
   static async uploadFile(
     file: Express.Multer.File,
     uploadedBy: string,
@@ -104,118 +194,19 @@ export class FileService {
     }
   ): Promise<FileUploadResult> {
     try {
-      // Validar tamanho
-      if (file.size > MAX_FILE_SIZE) {
-        throw new Error(`Arquivo excede o tamanho máximo de ${MAX_FILE_SIZE / 1024 / 1024}MB`);
-      }
-
-      // Validar tipo - normalizar mimetype (remover espaços, converter para lowercase)
-      const normalizedMimeType = file.mimetype.toLowerCase().trim();
-      const fileExtension = path.extname(file.originalname).toLowerCase();
-
-      let isValidMimeType: boolean;
-      let finalMimeType: string;
-
-      if (options?.relaxedMimeValidation) {
-        isValidMimeType = true;
-        finalMimeType =
-          normalizedMimeType ||
-          EXTENSION_TO_MIME_TYPE[fileExtension] ||
-          'application/octet-stream';
-      } else {
-        const normalizedAllowedTypes = ALLOWED_MIME_TYPES.map(type => type.toLowerCase().trim());
-        isValidMimeType = normalizedAllowedTypes.includes(normalizedMimeType);
-        finalMimeType = file.mimetype;
-
-        if (!isValidMimeType) {
-          const expectedMimeType = EXTENSION_TO_MIME_TYPE[fileExtension];
-
-          if (expectedMimeType && normalizedAllowedTypes.includes(expectedMimeType.toLowerCase())) {
-            logger.info('✅ Arquivo aceito pela extensão', {
-              originalName: file.originalname,
-              extension: fileExtension,
-              receivedMimeType: file.mimetype,
-              expectedMimeType: expectedMimeType
-            });
-            isValidMimeType = true;
-            finalMimeType = expectedMimeType;
-          }
-        }
-
-        if (!isValidMimeType) {
-          logger.warn('❌ Tipo de arquivo rejeitado', {
-            received: file.mimetype,
-            normalized: normalizedMimeType,
-            originalName: file.originalname,
-            extension: fileExtension,
-            allowed: ALLOWED_MIME_TYPES,
-          });
-          throw new Error(`Tipo de arquivo não permitido: ${file.mimetype}. Tipos permitidos: ${ALLOWED_MIME_TYPES.join(', ')}`);
-        }
-      }
-
-      // Gerar nome único
-      const uniqueFilename = `${uuidv4()}${fileExtension}`;
-
-      // Upload para Supabase Storage
-      logger.info('📤 Fazendo upload para Supabase Storage...', {
-        filename: uniqueFilename,
-        size: file.size,
-        mimeType: finalMimeType,
-        bucket: FILES_BUCKET,
-      });
-
-      // Verificar se o bucket existe antes de fazer upload
-      const { data: buckets, error: listError } = await getSupabase().storage.listBuckets();
-      if (listError) {
-        logger.error('❌ Erro ao listar buckets do Supabase:', listError);
-        throw new Error(`Erro ao verificar buckets: ${listError.message}`);
-      }
-
-      const bucketExists = buckets?.some(bucket => bucket.name === FILES_BUCKET);
-      if (!bucketExists) {
-        const availableBuckets = buckets?.map(b => b.name).join(', ') || 'nenhum';
-        logger.error('❌ Bucket não encontrado no Supabase Storage', {
-          requestedBucket: FILES_BUCKET,
-          availableBuckets,
-        });
-        throw new Error(
-          `Bucket "${FILES_BUCKET}" não encontrado no Supabase Storage. ` +
-          `Buckets disponíveis: ${availableBuckets || 'nenhum'}. ` +
-          `Crie o bucket "${FILES_BUCKET}" no Supabase Dashboard.`
-        );
-      }
-
-      const { data: uploadData, error: uploadError } = await getSupabase().storage
-        .from(FILES_BUCKET)
-        .upload(uniqueFilename, file.buffer, {
-          contentType: finalMimeType,
-          upsert: false,
-        });
-
-      if (uploadError) {
-        logger.error('❌ Erro ao fazer upload para Supabase Storage:', {
-          error: uploadError.message,
-          errorName: uploadError.name,
-          bucket: FILES_BUCKET,
-          filename: uniqueFilename,
-        });
-        throw new Error(`Erro ao fazer upload: ${uploadError.message}`);
-      }
-
-      logger.info('✅ Arquivo enviado para Supabase Storage', {
-        path: uploadData.path,
-        fullPath: uploadData.fullPath,
-      });
+      const { path: storagePath, mimeType: finalMimeType } = await this.uploadBufferToSupabase(
+        file,
+        options?.relaxedMimeValidation
+      );
 
       // Criar registro no banco (path = nome do arquivo no bucket)
       // Tipo any evita erro quando o Prisma client (ex.: raiz do monorepo) não tem os campos subscription* no tipo File
       const createData: any = {
-        filename: uniqueFilename,
+        filename: storagePath,
         originalName: file.originalname,
         mimeType: finalMimeType,
         size: BigInt(file.size),
-        path: uniqueFilename,
+        path: storagePath,
         uploadedBy,
         paymentRequestId: options?.paymentRequestId ?? null,
         paymentScheduleId: options?.paymentScheduleId ?? null,
@@ -242,7 +233,7 @@ export class FileService {
         fileId: fileRecord.id,
         originalName: file.originalname,
         size: file.size,
-        storagePath: uniqueFilename,
+        storagePath,
       });
 
       // Registrar histórico se o arquivo está associado a uma solicitação de pagamento
