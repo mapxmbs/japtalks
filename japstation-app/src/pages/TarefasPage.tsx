@@ -41,8 +41,6 @@ const STATUS_FILTERS: { id: StatusFilterId; label: string; dot?: string }[] = [
   { id: 'EM_ANDAMENTO', label: 'Em Andamento', dot: 'bg-blue-500' },
   { id: 'EM_REVISAO', label: 'Em Revisão', dot: 'bg-amber-500' },
   { id: 'BLOQUEADA', label: 'Bloqueada', dot: 'bg-red-500' },
-  { id: 'CONCLUIDA', label: 'Concluída', dot: 'bg-emerald-500' },
-  { id: 'CANCELADA', label: 'Cancelada', dot: 'bg-zinc-300' },
 ];
 
 const PRIORITY_CONFIG: Record<string, { label: string; color: string }> = {
