@@ -59,6 +59,7 @@ interface ChecklistItem {
   id: string;
   text: string;
   checked: boolean;
+  dueDate: string;
 }
 
 interface CardChecklist {
@@ -159,7 +160,10 @@ function ensureCardFields(c: any): BoardCard {
   return {
     ...c,
     startDate: c.startDate ?? '',
-    checklists: c.checklists ?? [],
+    checklists: (c.checklists ?? []).map((cl: any) => ({
+      ...cl,
+      items: (cl.items ?? []).map((it: any) => ({ ...it, dueDate: it.dueDate ?? '' })),
+    })),
     coverImage: c.coverImage ?? '',
     cardColor: c.cardColor ?? '',
   };
@@ -293,9 +297,13 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete }: {
 
   function addChecklistItem(clId: string) {
     if (!newItemText.trim()) return;
-    setChecklists(prev => prev.map(cl => cl.id === clId ? { ...cl, items: [...cl.items, { id: uid(), text: newItemText.trim(), checked: false }] } : cl));
+    setChecklists(prev => prev.map(cl => cl.id === clId ? { ...cl, items: [...cl.items, { id: uid(), text: newItemText.trim(), checked: false, dueDate: '' }] } : cl));
     setNewItemText('');
     setAddingItemTo(null);
+  }
+
+  function setChecklistItemDueDate(clId: string, itemId: string, date: string) {
+    setChecklists(prev => prev.map(cl => cl.id === clId ? { ...cl, items: cl.items.map(it => it.id === itemId ? { ...it, dueDate: date } : it) } : cl));
   }
 
   function toggleChecklistItem(clId: string, itemId: string) {
@@ -444,15 +452,34 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete }: {
                     <div className="h-1 bg-zinc-100"><div className="h-full bg-emerald-500 transition-all duration-300" style={{ width: `${pct}%` }} /></div>
                   )}
                   <div className="px-4 py-2 space-y-1">
-                    {cl.items.map(item => (
-                      <div key={item.id} className="flex items-center gap-2 group py-0.5">
-                        <button onClick={() => toggleChecklistItem(cl.id, item.id)} className="shrink-0">
-                          {item.checked ? <CheckSquare className="h-4 w-4 text-emerald-500" /> : <Square className="h-4 w-4 text-zinc-300 hover:text-zinc-400" />}
-                        </button>
-                        <span className={clsx('text-[13px] flex-1', item.checked ? 'line-through text-zinc-400' : 'text-zinc-700')}>{item.text}</span>
-                        <button onClick={() => removeChecklistItem(cl.id, item.id)} className="p-0.5 rounded opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-red-500 transition-all"><X className="h-3 w-3" /></button>
-                      </div>
-                    ))}
+                    {cl.items.map(item => {
+                      const itemOverdue = item.dueDate && !item.checked && new Date(item.dueDate) < new Date();
+                      return (
+                        <div key={item.id} className={clsx('flex items-center gap-2 group py-1 rounded-lg px-1 -mx-1 transition-colors', itemOverdue && 'bg-red-50')}>
+                          <button onClick={() => toggleChecklistItem(cl.id, item.id)} className="shrink-0">
+                            {item.checked ? <CheckSquare className="h-4 w-4 text-emerald-500" /> : <Square className="h-4 w-4 text-zinc-300 hover:text-zinc-400" />}
+                          </button>
+                          <div className="flex-1 min-w-0">
+                            <span className={clsx('text-[13px] block', item.checked ? 'line-through text-zinc-400' : 'text-zinc-700')}>{item.text}</span>
+                            {item.dueDate && (
+                              <span className={clsx('text-[10px] font-semibold flex items-center gap-0.5 mt-0.5', itemOverdue ? 'text-red-600' : item.checked ? 'text-emerald-600' : 'text-zinc-500')}>
+                                <Clock className="h-2.5 w-2.5" />
+                                {itemOverdue ? 'Atrasada · ' : ''}{new Date(item.dueDate).toLocaleDateString('pt-BR')}
+                              </span>
+                            )}
+                          </div>
+                          <input
+                            type="date"
+                            value={item.dueDate}
+                            onChange={e => setChecklistItemDueDate(cl.id, item.id, e.target.value)}
+                            className="h-7 w-7 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer shrink-0 text-[10px] [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                            title="Definir prazo"
+                            style={{ colorScheme: 'light' }}
+                          />
+                          <button onClick={() => removeChecklistItem(cl.id, item.id)} className="p-0.5 rounded opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-red-500 transition-all shrink-0"><X className="h-3 w-3" /></button>
+                        </div>
+                      );
+                    })}
                     {addingItemTo === cl.id ? (
                       <div className="flex items-center gap-2 mt-1">
                         <input type="text" value={newItemText} onChange={e => setNewItemText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addChecklistItem(cl.id); if (e.key === 'Escape') setAddingItemTo(null); }} placeholder="Novo item..." className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-[13px] outline-none focus:ring-2 focus:ring-zinc-300" autoFocus />
@@ -522,6 +549,7 @@ function SortableCard({ card, listColor, onClick }: { card: BoardCard; listColor
   const colorCfg = getColorCfg(listColor);
   const totalCheck = card.checklists.reduce((s, cl) => s + cl.items.length, 0);
   const doneCheck = card.checklists.reduce((s, cl) => s + cl.items.filter(i => i.checked).length, 0);
+  const overdueItems = card.checklists.reduce((s, cl) => s + cl.items.filter(i => i.dueDate && !i.checked && new Date(i.dueDate) < new Date()).length, 0);
   const dateStr = formatDateRange(card.startDate, card.dueDate);
 
   return (
@@ -548,8 +576,13 @@ function SortableCard({ card, listColor, onClick }: { card: BoardCard; listColor
                 </span>
               )}
               {totalCheck > 0 && (
-                <span className={clsx('flex items-center gap-0.5 text-[10px] font-semibold', doneCheck === totalCheck ? 'text-emerald-600' : 'text-zinc-400')}>
+                <span className={clsx('flex items-center gap-0.5 text-[10px] font-semibold', doneCheck === totalCheck ? 'text-emerald-600' : overdueItems > 0 ? 'text-red-600' : 'text-zinc-500')}>
                   <CheckSquare className="h-3 w-3" />{doneCheck}/{totalCheck}
+                </span>
+              )}
+              {overdueItems > 0 && (
+                <span className="flex items-center gap-0.5 text-[10px] font-semibold text-red-600 bg-red-50 rounded px-1 py-0.5">
+                  <Clock className="h-3 w-3" />{overdueItems} atrasada{overdueItems > 1 ? 's' : ''}
                 </span>
               )}
               {card.comments.length > 0 && <span className="flex items-center gap-0.5 text-[10px] text-zinc-400"><MessageSquare className="h-3 w-3" />{card.comments.length}</span>}
@@ -871,6 +904,7 @@ export function PersonalBoard() {
                       const dateStr = formatDateRange(card.startDate, card.dueDate);
                       const totalCheck = card.checklists.reduce((s, cl) => s + cl.items.length, 0);
                       const doneCheck = card.checklists.reduce((s, cl) => s + cl.items.filter(i => i.checked).length, 0);
+                      const overdueItems = card.checklists.reduce((s, cl) => s + cl.items.filter(i => i.dueDate && !i.checked && new Date(i.dueDate) < new Date()).length, 0);
                       return (
                         <div key={card.id} onClick={() => openCard(card)} style={{ backgroundColor: getCardBg(card.cardColor) }} className={clsx('rounded-xl border border-zinc-200 p-4 cursor-pointer hover:shadow-lg transition-all group shadow-md', isOverdue && 'border-l-4 border-l-red-500')}>
                           {card.coverImage && <img src={card.coverImage} alt="" className="w-full h-28 object-cover rounded-lg mb-3 -mt-1" />}
@@ -892,7 +926,8 @@ export function PersonalBoard() {
                                     <Clock className="h-3 w-3" />{dateStr}
                                   </span>
                                 )}
-                                {totalCheck > 0 && <span className={clsx('flex items-center gap-0.5 text-[10px] font-semibold', doneCheck === totalCheck ? 'text-emerald-600' : 'text-zinc-400')}><CheckSquare className="h-3 w-3" />{doneCheck}/{totalCheck}</span>}
+                                {totalCheck > 0 && <span className={clsx('flex items-center gap-0.5 text-[10px] font-semibold', doneCheck === totalCheck ? 'text-emerald-600' : overdueItems > 0 ? 'text-red-600' : 'text-zinc-500')}><CheckSquare className="h-3 w-3" />{doneCheck}/{totalCheck}</span>}
+                                {overdueItems > 0 && <span className="flex items-center gap-0.5 text-[10px] font-semibold text-red-600 bg-red-50 rounded px-1 py-0.5"><Clock className="h-3 w-3" />{overdueItems} atrasada{overdueItems > 1 ? 's' : ''}</span>}
                                 {card.comments.length > 0 && <span className="flex items-center gap-0.5 text-[10px] text-zinc-400"><MessageSquare className="h-3 w-3" />{card.comments.length}</span>}
                                 {card.attachments.length > 0 && <span className="flex items-center gap-0.5 text-[10px] text-zinc-400"><Paperclip className="h-3 w-3" />{card.attachments.length}</span>}
                               </div>
