@@ -1156,7 +1156,7 @@ export function OrganizerPanel() {
       <div className="rounded-2xl bg-zinc-900 p-6 text-white shadow-lg">
         <div className="flex items-center justify-between mb-5">
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight">JAPOrganizer</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight">JAPDesk</h1>
             <p className="text-zinc-400 text-sm mt-0.5">Quadros de organização por setor e equipe</p>
           </div>
           <button onClick={() => setCreateModal(true)} className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-zinc-900 hover:bg-zinc-100 transition shadow">
