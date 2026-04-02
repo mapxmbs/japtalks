@@ -7,14 +7,14 @@ import { japBudgetApi, type BudgetTopSupplier } from '../../../services/japBudge
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
-import { jappayToolbarIconClass } from '../../jappay/jappayUi';
+import { jappayToolbarIconClass, jappaySelect } from '../../jappay/jappayUi';
 import { LoadingView } from '../../../components/ui/LoadingView';
 
 export const BudgetTopSuppliersPage = () => {
   const [suppliers, setSuppliers] = useState<BudgetTopSupplier[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [year] = useState(new Date().getFullYear());
+  const [year, setYear] = useState(new Date().getFullYear());
 
   const fetchSuppliers = useCallback(async () => {
     try {
@@ -84,12 +84,19 @@ export const BudgetTopSuppliersPage = () => {
           onSearchChange={setSearchTerm}
           searchValue={searchTerm}
           searchPlaceholder="Buscar fornecedor, CNPJ, categoria..."
+          customActions={
+            <select value={year} onChange={(e) => setYear(Number(e.target.value))} className={jappaySelect}>
+              {[new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2].map((y) => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
+          }
           rightActions={
             <button
               type="button"
               onClick={handleExport}
               className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Exportar Excel"
+              title="Exportar CSV"
             >
               <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
               <span className="hidden sm:inline">Exportar</span>
@@ -104,7 +111,7 @@ export const BudgetTopSuppliersPage = () => {
         <EmptyState
           icon={Users}
           title={searchTerm ? 'Nenhum resultado' : 'Nenhum fornecedor no período'}
-          description={searchTerm ? `Nenhum fornecedor corresponde a "${searchTerm}".` : 'O ranking de fornecedores por volume será preenchido quando o backend estiver integrado.'}
+          description={searchTerm ? `Nenhum fornecedor corresponde a "${searchTerm}".` : `Nenhum fornecedor encontrado para ${year}.`}
         />
       ) : (
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden">

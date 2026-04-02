@@ -7,14 +7,14 @@ import { japBudgetApi, type BudgetTopItem } from '../../../services/japBudgetApi
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
-import { jappayToolbarIconClass } from '../../jappay/jappayUi';
+import { jappayToolbarIconClass, jappaySelect } from '../../jappay/jappayUi';
 import { LoadingView } from '../../../components/ui/LoadingView';
 
 export const BudgetTopItemsPage = () => {
   const [items, setItems] = useState<BudgetTopItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [year] = useState(new Date().getFullYear());
+  const [year, setYear] = useState(new Date().getFullYear());
 
   const fetchItems = useCallback(async () => {
     try {
@@ -81,12 +81,19 @@ export const BudgetTopItemsPage = () => {
           onSearchChange={setSearchTerm}
           searchValue={searchTerm}
           searchPlaceholder="Buscar item, categoria..."
+          customActions={
+            <select value={year} onChange={(e) => setYear(Number(e.target.value))} className={jappaySelect}>
+              {[new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2].map((y) => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
+          }
           rightActions={
             <button
               type="button"
               onClick={handleExport}
               className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Exportar"
+              title="Exportar CSV"
             >
               <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
               <span className="hidden sm:inline">Exportar</span>
@@ -101,7 +108,7 @@ export const BudgetTopItemsPage = () => {
         <EmptyState
           icon={Package}
           title={searchTerm ? 'Nenhum resultado' : 'Nenhum item no período'}
-          description={searchTerm ? `Nenhum item corresponde a "${searchTerm}".` : 'Ranking de itens será preenchido com a integração ao backend.'}
+          description={searchTerm ? `Nenhum item corresponde a "${searchTerm}".` : `Nenhum item encontrado para ${year}.`}
         />
       ) : (
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden">

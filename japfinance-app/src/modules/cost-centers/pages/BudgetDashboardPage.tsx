@@ -56,7 +56,7 @@ export const BudgetDashboardPage = () => {
   const [summary, setSummary] = useState<BudgetSummaryResponse | null>(null);
   const [departments, setDepartments] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [period, setPeriod] = useState<BudgetPeriod>('month');
+  const [period, setPeriod] = useState<BudgetPeriod>('year');
   const [year, setYear] = useState(new Date().getFullYear());
   const [month, setMonth] = useState(new Date().getMonth() + 1);
   const [selectedCostCenterIds, setSelectedCostCenterIds] = useState<string[]>([]);
@@ -68,7 +68,7 @@ export const BudgetDashboardPage = () => {
         japBudgetApi.getSummary({
           period,
           year,
-          month: period === 'month' ? month : undefined,
+          month: period !== 'year' ? month : undefined,
           costCenterIds: selectedCostCenterIds.length > 0 ? selectedCostCenterIds : undefined,
         }),
         costCentersApi.listDepartments('japfinance'),
@@ -168,7 +168,7 @@ export const BudgetDashboardPage = () => {
           customActions={
             <div className="flex items-center gap-2">
               <select value={year} onChange={(e) => setYear(Number(e.target.value))} className={jappaySelect}>
-                {[year, year - 1, year - 2].map((y) => (
+                {[new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2].map((y) => (
                   <option key={y} value={y}>{y}</option>
                 ))}
               </select>
@@ -178,6 +178,18 @@ export const BudgetDashboardPage = () => {
                     <option key={m} value={m}>
                       {new Date(2000, m - 1).toLocaleString('pt-BR', { month: 'long' })}
                     </option>
+                  ))}
+                </select>
+              )}
+              {period === 'quarter' && (
+                <select value={month} onChange={(e) => setMonth(Number(e.target.value))} className={jappaySelect}>
+                  {[
+                    { value: 1, label: '1º Trimestre (Jan-Mar)' },
+                    { value: 4, label: '2º Trimestre (Abr-Jun)' },
+                    { value: 7, label: '3º Trimestre (Jul-Set)' },
+                    { value: 10, label: '4º Trimestre (Out-Dez)' },
+                  ].map((q) => (
+                    <option key={q.value} value={q.value}>{q.label}</option>
                   ))}
                 </select>
               )}

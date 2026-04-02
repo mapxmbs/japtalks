@@ -15,31 +15,70 @@ router.get('/summary', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const year = req.query['year'] ? Number(req.query['year']) : new Date().getFullYear();
     const month = req.query['month'] ? Number(req.query['month']) : undefined;
-    const period = (req.query['period'] as string) || 'month';
+    const period = (req.query['period'] as string) || 'year';
     const costCenterIdsRaw = req.query['costCenterIds'];
     const costCenterIds = costCenterIdsRaw
       ? Array.isArray(costCenterIdsRaw) ? costCenterIdsRaw as string[] : [costCenterIdsRaw as string]
       : undefined;
 
-    const where: any = { budgetYear: year };
+    const balanceWhere: any = { budgetYear: year };
     if (costCenterIds?.length) {
-      where.costCenterId = { in: costCenterIds };
+      balanceWhere.costCenterId = { in: costCenterIds };
     }
 
     const balances = await prisma.costCenterBalance.findMany({
-      where,
+      where: balanceWhere,
       include: {
         costCenter: { select: { id: true, code: true, description: true } },
       },
     });
+
+    let dateStart: Date | undefined;
+    let dateEnd: Date | undefined;
+
+    if (period === 'month' && month) {
+      dateStart = new Date(year, month - 1, 1);
+      dateEnd = new Date(year, month, 1);
+    } else if (period === 'quarter' && month) {
+      const quarterStart = Math.floor((month - 1) / 3) * 3;
+      dateStart = new Date(year, quarterStart, 1);
+      dateEnd = new Date(year, quarterStart + 3, 1);
+    }
+
+    const needsPeriodFilter = period !== 'year' && dateStart && dateEnd;
+
+    let spentByCC: Record<string, number> = {};
+    if (needsPeriodFilter) {
+      const ccIds = balances.map((b) => b.costCenterId);
+      if (ccIds.length > 0) {
+        const prWhere: any = {
+          costCenterId: { in: ccIds },
+          dueDate: { gte: dateStart, lt: dateEnd },
+          status: { notIn: ['DRAFT', 'CANCELED'] },
+        };
+        const grouped = await prisma.paymentRequest.groupBy({
+          by: ['costCenterId'],
+          where: prWhere,
+          _sum: { grossAmount: true },
+        });
+        grouped.forEach((g) => {
+          spentByCC[g.costCenterId] = Number(g._sum.grossAmount ?? 0);
+        });
+      }
+    }
 
     let totalOrcado = 0;
     let totalRealizado = 0;
 
     const byCostCenter = balances.map((b) => {
       const orcado = Number(b.budgetTotal);
-      const realizado = Number(b.budgetCommitted) + Number(b.budgetSpent);
-      const saldo = Number(b.budgetAvailable);
+      let realizado: number;
+      if (needsPeriodFilter) {
+        realizado = spentByCC[b.costCenterId] ?? 0;
+      } else {
+        realizado = Number(b.budgetCommitted) + Number(b.budgetSpent);
+      }
+      const saldo = orcado - realizado;
       const pct = orcado > 0 ? (realizado / orcado) * 100 : 0;
       totalOrcado += orcado;
       totalRealizado += realizado;

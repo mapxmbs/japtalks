@@ -7,20 +7,19 @@ import { japBudgetApi, type BudgetLineItem } from '../../../services/japBudgetAp
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
-import { jappayToolbarIconClass } from '../../jappay/jappayUi';
+import { jappayToolbarIconClass, jappaySelect } from '../../jappay/jappayUi';
 import { LoadingView } from '../../../components/ui/LoadingView';
 
 export const BudgetLinesPage = () => {
   const [lines, setLines] = useState<BudgetLineItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [year] = useState(new Date().getFullYear());
-  const [month] = useState(new Date().getMonth() + 1);
+  const [year, setYear] = useState(new Date().getFullYear());
 
   const fetchLines = useCallback(async () => {
     try {
       setIsLoading(true);
-      const data = await japBudgetApi.getLines({ year, month });
+      const data = await japBudgetApi.getLines({ year });
       setLines(data ?? []);
     } catch (e) {
       console.error(e);
@@ -29,7 +28,7 @@ export const BudgetLinesPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [year, month]);
+  }, [year]);
 
   useEffect(() => {
     fetchLines();
@@ -91,12 +90,19 @@ export const BudgetLinesPage = () => {
           onSearchChange={setSearchTerm}
           searchValue={searchTerm}
           searchPlaceholder="Buscar item, centro de custo, categoria..."
+          customActions={
+            <select value={year} onChange={(e) => setYear(Number(e.target.value))} className={jappaySelect}>
+              {[new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2].map((y) => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
+          }
           rightActions={
             <button
               type="button"
               onClick={handleExport}
               className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Exportar Excel / PDF"
+              title="Exportar CSV"
             >
               <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
               <span className="hidden sm:inline">Exportar</span>
@@ -111,7 +117,7 @@ export const BudgetLinesPage = () => {
         <EmptyState
           icon={Table2}
           title={searchTerm ? 'Nenhum resultado' : 'Nenhuma linha de orçamento'}
-          description={searchTerm ? `Nenhum item corresponde a "${searchTerm}".` : 'Importe a planilha de orçamento ou aguarde o backend popular os dados.'}
+          description={searchTerm ? `Nenhum item corresponde a "${searchTerm}".` : `Nenhuma linha de orçamento encontrada para ${year}.`}
         />
       ) : (
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden">
