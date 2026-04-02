@@ -19,7 +19,8 @@ const authUserSelect = {
   isActive: true,
   lastLoginAt: true,
   createdAt: true,
-  updatedAt: true
+  updatedAt: true,
+  picture: true,
 } as const;
 
 // POST /api/auth/login
@@ -113,6 +114,7 @@ router.post('/login', async (req: Request, res: Response) => {
       role: user.role,
       department: user.department,
       isActive: user.isActive,
+      picture: user.picture ?? null,
       lastLoginAt: new Date().toISOString(),
       createdAt: user.createdAt.toISOString(),
       updatedAt: user.updatedAt.toISOString()
@@ -176,7 +178,8 @@ router.get('/me', async (req: Request, res: Response) => {
           isActive: true,
           lastLoginAt: true,
           createdAt: true,
-          updatedAt: true
+          updatedAt: true,
+          picture: true,
         }
       });
 
@@ -195,6 +198,7 @@ router.get('/me', async (req: Request, res: Response) => {
         role: user.role,
         department: user.department,
         isActive: user.isActive,
+        picture: user.picture ?? null,
         createdAt: user.createdAt.toISOString(),
         updatedAt: user.updatedAt.toISOString()
       };
