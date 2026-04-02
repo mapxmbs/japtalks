@@ -308,7 +308,10 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
         }
       }
     }
-    const previous = await prisma.japProject.findUnique({ where: { id }, select: { nome: true, status: true, saude: true, prioridade: true, pmId: true } });
+    const changedKeys = Object.keys(data);
+    const selectPrev: Record<string, boolean> = { nome: true };
+    for (const k of changedKeys) selectPrev[k] = true;
+    const previous = await prisma.japProject.findUnique({ where: { id }, select: selectPrev });
     const project = await prisma.japProject.update({
       where: { id },
       data,
@@ -317,7 +320,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
         projetoMacro: { select: { id: true, nome: true, codigoInterno: true } },
       },
     });
-    if (data.pmId && data.pmId !== previous?.pmId) {
+    if (data.pmId && data.pmId !== (previous as any)?.pmId) {
       await prisma.japProjectMember.upsert({
         where: { projetoId_userId: { projetoId: id, userId: data.pmId } },
         create: { projetoId: id, userId: data.pmId, role: 'GERENTE' },
@@ -325,14 +328,16 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
       });
     }
     const userId = req.user!.id;
+    const prevSnapshot: Record<string, unknown> = { nome: (previous as any)?.nome };
+    for (const k of changedKeys) prevSnapshot[k] = (previous as any)?.[k];
     logActivity({
       autorId: userId,
       tipoAcao: 'atualizou',
       refTipo: 'project',
       refId: id,
       projetoId: id,
-      valorAnterior: previous ? { nome: previous.nome, status: previous.status, saude: previous.saude } : null,
-      valorNovo: { ...data },
+      valorAnterior: previous ? prevSnapshot : null,
+      valorNovo: { nome: (previous as any)?.nome, ...data },
     });
     return res.json({ success: true, data: project });
   } catch (e: any) {

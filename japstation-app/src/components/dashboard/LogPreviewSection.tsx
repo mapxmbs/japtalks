@@ -82,6 +82,16 @@ function logDescription(item: DashboardActivityItem): { text: string; detail: st
     return { text: nome ? `comentou na ${ref} "${nome}"` : `comentou em ${ref}`, detail: null };
   }
 
+  if (acao === 'adicionou membro' || acao === 'removeu membro') {
+    const data = (item.valorNovo ?? item.valorAnterior) as Record<string, unknown> | null | undefined;
+    const taskName = (data?.titulo as string) ?? null;
+    const memberName = (data?.userName as string) ?? null;
+    const verb = acao === 'adicionou membro' ? 'adicionou' : 'removeu';
+    const person = memberName ? `"${memberName}"` : 'colaborador';
+    const base = taskName ? `${verb} ${person} na ${ref} "${taskName}"` : `${verb} ${person} em ${ref}`;
+    return { text: base, detail: null };
+  }
+
   if (acao === 'atualizou') {
     const base = nome ? `atualizou ${ref} "${nome}"` : `atualizou ${ref}`;
     return { text: base, detail: describeChanges(item) };
