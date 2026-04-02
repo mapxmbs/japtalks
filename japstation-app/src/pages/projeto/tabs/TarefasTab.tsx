@@ -342,8 +342,15 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
     };
   }, [selectedTask?.id, detailTab, projectId]);
 
-  // Membros
+  // Membros (selecionar na lista + confirmar com Salvar — evita vários POST ao clicar no nome)
   const [showAddMember, setShowAddMember] = useState(false);
+  const [pendingAddMemberId, setPendingAddMemberId] = useState<string | null>(null);
+  const [savingCollaborator, setSavingCollaborator] = useState(false);
+
+  useEffect(() => {
+    setShowAddMember(false);
+    setPendingAddMemberId(null);
+  }, [selectedTask?.id]);
 
   // Modo expandido (fullscreen)
   const [isExpanded, setIsExpanded] = useState(false);
@@ -795,12 +802,23 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
       });
       setSelectedTask(updatedTask);
       setShowAddMember(false);
+      setPendingAddMemberId(null);
       toast.success('Colaborador adicionado');
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
         'Não foi possível adicionar o colaborador.';
       toast.error(msg);
+    }
+  };
+
+  const handleConfirmAddCollaborator = async () => {
+    if (!pendingAddMemberId || savingCollaborator) return;
+    setSavingCollaborator(true);
+    try {
+      await handleAddMember(pendingAddMemberId);
+    } finally {
+      setSavingCollaborator(false);
     }
   };
 
@@ -1896,7 +1914,14 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
               <div className="space-y-4">
                 <div className="relative">
                   <button
-                    onClick={() => setShowAddMember(!showAddMember)}
+                    type="button"
+                    onClick={() => {
+                      setShowAddMember((open) => {
+                        const next = !open;
+                        if (next) setPendingAddMemberId(null);
+                        return next;
+                      });
+                    }}
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-dashed border-zinc-300 text-zinc-600 text-sm hover:border-zinc-400 hover:bg-zinc-50 transition-colors"
                   >
                     <UserPlus className="h-4 w-4" />
@@ -1905,31 +1930,75 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
 
                   {showAddMember && (
                     <>
-                      <div className="fixed inset-0 z-10" onClick={() => setShowAddMember(false)} />
-                      <div className="absolute left-0 top-full mt-2 w-64 bg-white border border-zinc-200 rounded-xl shadow-xl z-20 py-2">
-                        {responsaveis
-                          .filter(
+                      <div
+                        className="fixed inset-0 z-10"
+                        onClick={() => {
+                          setShowAddMember(false);
+                          setPendingAddMemberId(null);
+                        }}
+                      />
+                      <div className="absolute left-0 top-full mt-2 w-72 bg-white border border-zinc-200 rounded-xl shadow-xl z-20 overflow-hidden flex flex-col">
+                        <p className="px-3 pt-3 pb-1 text-xs text-zinc-500">Selecione e confirme com Salvar</p>
+                        <div className="max-h-56 overflow-y-auto py-1">
+                          {responsaveis
+                            .filter(
+                              (r) =>
+                                !selectedTask.membros?.some((m) => m.id === r.id) &&
+                                r.id !== selectedTask.responsavel?.id
+                            )
+                            .map((person) => (
+                              <button
+                                key={person.id}
+                                type="button"
+                                onClick={() => setPendingAddMemberId(person.id)}
+                                className={clsx(
+                                  'w-full flex items-center gap-3 px-4 py-2 text-left transition-colors',
+                                  pendingAddMemberId === person.id
+                                    ? 'bg-zinc-100 ring-inset ring-2 ring-zinc-400'
+                                    : 'hover:bg-zinc-50'
+                                )}
+                              >
+                                <Avatar
+                                  src={members.find((m) => m.userId === person.id)?.user?.picture}
+                                  initials={person.name.slice(0, 2).toUpperCase()}
+                                  alt={person.name}
+                                  size="sm"
+                                />
+                                <span className="text-sm text-zinc-700">{person.name}</span>
+                              </button>
+                            ))}
+                          {responsaveis.filter(
                             (r) =>
                               !selectedTask.membros?.some((m) => m.id === r.id) &&
                               r.id !== selectedTask.responsavel?.id
-                          )
-                          .map((person) => (
+                          ).length === 0 && (
+                            <p className="px-4 py-2 text-sm text-zinc-400">Todos já foram adicionados</p>
+                          )}
+                        </div>
+                        <div className="flex gap-2 p-2 border-t border-zinc-100 bg-zinc-50/80">
                           <button
-                            key={person.id}
-                            onClick={() => handleAddMember(person.id)}
-                            className="w-full flex items-center gap-3 px-4 py-2 hover:bg-zinc-50 transition-colors"
+                            type="button"
+                            disabled={savingCollaborator}
+                            onClick={() => {
+                              setShowAddMember(false);
+                              setPendingAddMemberId(null);
+                            }}
+                            className="flex-1 px-3 py-2 rounded-lg border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-white transition-colors disabled:opacity-50"
                           >
-                            <Avatar src={members.find((m) => m.userId === person.id)?.user?.picture} initials={person.name.slice(0, 2).toUpperCase()} alt={person.name} size="sm" />
-                            <span className="text-sm text-zinc-700">{person.name}</span>
+                            Cancelar
                           </button>
-                        ))}
-                        {responsaveis.filter(
-                          (r) =>
-                            !selectedTask.membros?.some((m) => m.id === r.id) &&
-                            r.id !== selectedTask.responsavel?.id
-                        ).length === 0 && (
-                          <p className="px-4 py-2 text-sm text-zinc-400">Todos já foram adicionados</p>
-                        )}
+                          <button
+                            type="button"
+                            disabled={!pendingAddMemberId || savingCollaborator}
+                            onClick={() => void handleConfirmAddCollaborator()}
+                            className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:pointer-events-none"
+                          >
+                            {savingCollaborator ? (
+                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                            ) : null}
+                            Salvar
+                          </button>
+                        </div>
                       </div>
                     </>
                   )}
