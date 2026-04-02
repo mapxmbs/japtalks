@@ -111,6 +111,7 @@ model User {
   dailyAlertsTarget          DailyAlert[]              @relation("DailyAlertTarget")
   dailyAlertsSilencedBy      DailyAlert[]              @relation("DailyAlertSilencer")
   dailyAreasManagedBy        DailyArea[]               @relation("DailyAreaManager")
+  dailyTasksCoResponsible    DailyTask[]               @relation("DailyTaskCoResponsible")
 
   @@map("users")
 }
@@ -2983,6 +2984,7 @@ model DailyArea {
 
   manager       User?               @relation("DailyAreaManager", fields: [managerId], references: [id], onDelete: SetNull)
   tasks         DailyTask[]
+  coResponsibleTasks DailyTask[]    @relation("DailyTaskCoArea")
   scores        DailyScore[]
   meetings      DailyMeeting[]
   deliberations DailyDeliberation[]
@@ -2992,27 +2994,36 @@ model DailyArea {
 }
 
 model DailyTask {
-  id           String              @id @default(uuid())
-  title        String
-  description  String?
-  areaId       String              @map("area_id")
-  status       DailyTaskStatus     @default(ABERTA)
-  priority     DailyTaskPriority   @default(NORMAL)
-  complexity   DailyTaskComplexity @default(SIMPLES)
-  origin       String              @default("Auto-registro")
-  tags         String[]
-  dueDate      DateTime?           @map("due_date")
-  assignedToId String?             @map("assigned_to_id")
-  createdById  String              @map("created_by_id")
-  completedAt  DateTime?           @map("completed_at")
-  createdAt    DateTime            @default(now()) @map("created_at")
-  updatedAt    DateTime            @updatedAt @map("updated_at")
+  id              String              @id @default(uuid())
+  title           String
+  description     String?
+  areaId          String              @map("area_id")
+  status          DailyTaskStatus     @default(ABERTA)
+  priority        DailyTaskPriority   @default(NORMAL)
+  complexity      DailyTaskComplexity @default(SIMPLES)
+  origin          String              @default("Auto-registro")
+  tags            String[]
+  dueDate         DateTime?           @map("due_date")
+  assignedToId    String?             @map("assigned_to_id")
+  createdById     String              @map("created_by_id")
+  completedAt     DateTime?           @map("completed_at")
+  conclusionText  String?             @map("conclusion_text")
+  blockReason     String?             @map("block_reason")
+  linkedTaskId    String?             @map("linked_task_id")
+  coResponsibleId String?             @map("co_responsible_id")
+  coResponsibleAreaId String?         @map("co_responsible_area_id")
+  createdAt       DateTime            @default(now()) @map("created_at")
+  updatedAt       DateTime            @updatedAt @map("updated_at")
 
-  area       DailyArea          @relation(fields: [areaId], references: [id], onDelete: Cascade)
-  assignedTo User?              @relation("DailyTaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
-  createdBy  User               @relation("DailyTaskCreator", fields: [createdById], references: [id])
-  history    DailyTaskHistory[]
-  meetingTasks DailyMeetingTask[]
+  area              DailyArea          @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  assignedTo        User?              @relation("DailyTaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy         User               @relation("DailyTaskCreator", fields: [createdById], references: [id])
+  linkedTask        DailyTask?         @relation("DailyTaskLinked", fields: [linkedTaskId], references: [id], onDelete: SetNull)
+  linkedFrom        DailyTask[]        @relation("DailyTaskLinked")
+  coResponsible     User?              @relation("DailyTaskCoResponsible", fields: [coResponsibleId], references: [id], onDelete: SetNull)
+  coResponsibleArea DailyArea?         @relation("DailyTaskCoArea", fields: [coResponsibleAreaId], references: [id], onDelete: SetNull)
+  history           DailyTaskHistory[]
+  meetingTasks      DailyMeetingTask[]
 
   @@index([areaId])
   @@index([assignedToId])
@@ -3072,6 +3083,9 @@ model DailyMeeting {
   createdBy    User                     @relation("DailyMeetingCreator", fields: [createdById], references: [id])
   participants DailyMeetingParticipant[]
   tasks        DailyMeetingTask[]
+  recordings   MeetingRecording[]
+  transcripts  MeetingTranscript[]
+  outputs      MeetingOutput[]
 
   @@index([areaId])
   @@index([date])
@@ -3158,4 +3172,115 @@ model DailyAlert {
   @@index([status])
   @@index([personId])
   @@map("daily_alerts")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// JapDaily — Tabelas preparatórias (IA, Slack, Drive — estrutura pronta)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+enum RecordingProcessingStatus {
+  PENDENTE
+  PROCESSANDO
+  CONCLUIDO
+  ERRO
+}
+
+model MeetingRecording {
+  id           String                    @id @default(uuid())
+  meetingId    String                    @map("meeting_id")
+  storageUrl   String                    @map("storage_url")
+  durationSecs Int?                      @map("duration_secs")
+  status       RecordingProcessingStatus @default(PENDENTE)
+  errorMessage String?                   @map("error_message")
+  createdAt    DateTime                  @default(now()) @map("created_at")
+
+  meeting DailyMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId])
+  @@map("meeting_recordings")
+}
+
+model MeetingTranscript {
+  id           String   @id @default(uuid())
+  meetingId    String   @map("meeting_id")
+  fullText     String   @map("full_text")
+  language     String   @default("pt-BR")
+  wordCount    Int?     @map("word_count")
+  provider     String   @default("whisper")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  meeting DailyMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId])
+  @@map("meeting_transcripts")
+}
+
+enum MeetingOutputType {
+  RESUMO
+  ATA
+  ACTION_ITEMS
+}
+
+model MeetingOutput {
+  id        String            @id @default(uuid())
+  meetingId String            @map("meeting_id")
+  type      MeetingOutputType
+  content   String
+  provider  String            @default("claude")
+  createdAt DateTime          @default(now()) @map("created_at")
+
+  meeting DailyMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId])
+  @@map("meeting_outputs")
+}
+
+model SlackNotification {
+  id          String   @id @default(uuid())
+  channel     String
+  recipientId String?  @map("recipient_id")
+  messageType String   @map("message_type")
+  payload     Json
+  sentAt      DateTime @default(now()) @map("sent_at")
+  success     Boolean  @default(true)
+
+  @@index([recipientId])
+  @@map("slack_notifications")
+}
+
+enum AuthorizationRequestStatus {
+  PENDENTE
+  APROVADO
+  RECUSADO
+}
+
+model AuthorizationRequest {
+  id           String                     @id @default(uuid())
+  taskId       String                     @map("task_id")
+  requesterId  String                     @map("requester_id")
+  approverId   String                     @map("approver_id")
+  status       AuthorizationRequestStatus @default(PENDENTE)
+  reason       String?
+  decidedAt    DateTime?                  @map("decided_at")
+  createdAt    DateTime                   @default(now()) @map("created_at")
+
+  @@index([taskId])
+  @@index([approverId])
+  @@map("authorization_requests")
+}
+
+model DriveFile {
+  id         String   @id @default(uuid())
+  driveId    String   @map("drive_id")
+  name       String
+  mimeType   String   @map("mime_type")
+  folderId   String   @map("folder_id")
+  areaId     String?  @map("area_id")
+  meetingId  String?  @map("meeting_id")
+  webViewUrl String?  @map("web_view_url")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([areaId])
+  @@index([meetingId])
+  @@map("drive_files")
 }

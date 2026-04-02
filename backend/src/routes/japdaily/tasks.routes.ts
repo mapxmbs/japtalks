@@ -143,18 +143,76 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
 router.patch('/:id/status', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id']!;
-    const { status } = req.body;
+    const { status, conclusionText, blockReason } = req.body;
     if (!status) {
       res.status(400).json({ success: false, message: 'Status é obrigatório.' });
       return;
     }
-    const task = await transitionTaskStatus(id, status as DailyTaskStatus, req.user!.id);
+    const task = await transitionTaskStatus(id, status as DailyTaskStatus, req.user!.id, { conclusionText, blockReason });
     res.json({ success: true, data: task });
   } catch (err: any) {
     if (err instanceof DailyTaskServiceError) {
       res.status(err.statusCode).json({ success: false, message: err.message, code: err.code });
       return;
     }
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.patch('/:id/assign', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id']!;
+    const { assignedToId } = req.body;
+    if (!assignedToId) {
+      res.status(400).json({ success: false, message: 'assignedToId é obrigatório.' });
+      return;
+    }
+    const task = await prisma.dailyTask.update({
+      where: { id },
+      data: { assignedToId },
+      include: {
+        area: { select: { id: true, label: true } },
+        assignedTo: { select: { id: true, name: true, email: true } },
+      },
+    });
+    res.json({ success: true, data: task });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.get('/area/:areaId', async (req: AuthRequest, res: Response) => {
+  try {
+    const areaId = req.params['areaId']!;
+    const tasks = await prisma.dailyTask.findMany({
+      where: { areaId },
+      include: {
+        area: { select: { id: true, label: true } },
+        assignedTo: { select: { id: true, name: true, email: true } },
+        createdBy: { select: { id: true, name: true } },
+      },
+      orderBy: [{ dueDate: 'asc' }, { priority: 'desc' }, { createdAt: 'desc' }],
+    });
+    res.json({ success: true, data: tasks, total: tasks.length });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.get('/user/:userId', async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.params['userId']!;
+    const tasks = await prisma.dailyTask.findMany({
+      where: { assignedToId: userId },
+      include: {
+        area: { select: { id: true, label: true } },
+        assignedTo: { select: { id: true, name: true, email: true } },
+        createdBy: { select: { id: true, name: true } },
+      },
+      orderBy: [{ dueDate: 'asc' }, { priority: 'desc' }, { createdAt: 'desc' }],
+    });
+    res.json({ success: true, data: tasks, total: tasks.length });
+  } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
 });

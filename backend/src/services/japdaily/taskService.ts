@@ -38,19 +38,40 @@ export async function transitionTaskStatus(
   taskId: string,
   toStatus: DailyTaskStatus,
   changedById: string,
+  payload?: { conclusionText?: string; blockReason?: string },
 ) {
   const task = await prisma.dailyTask.findUnique({ where: { id: taskId } });
   if (!task) throw new DailyTaskServiceError('Tarefa não encontrada.', 'NOT_FOUND', 404);
 
   validateStatusTransition(task.status, toStatus);
 
+  if (toStatus === 'CONCLUIDA') {
+    const text = payload?.conclusionText?.trim();
+    if (!text || text.length < 20) {
+      throw new DailyTaskServiceError(
+        'Conclusão obrigatória (mínimo 20 caracteres).',
+        'CONCLUSION_REQUIRED',
+      );
+    }
+  }
+
+  if (toStatus === 'BLOQUEADA') {
+    const text = payload?.blockReason?.trim();
+    if (!text || text.length < 30) {
+      throw new DailyTaskServiceError(
+        'Motivo do bloqueio obrigatório (mínimo 30 caracteres).',
+        'BLOCK_REASON_REQUIRED',
+      );
+    }
+  }
+
   const completedAt = toStatus === 'CONCLUIDA' ? new Date() : task.completedAt;
+  const data: Record<string, unknown> = { status: toStatus, completedAt, updatedAt: new Date() };
+  if (toStatus === 'CONCLUIDA') data['conclusionText'] = payload!.conclusionText!.trim();
+  if (toStatus === 'BLOQUEADA') data['blockReason'] = payload!.blockReason!.trim();
 
   const [updated] = await prisma.$transaction([
-    prisma.dailyTask.update({
-      where: { id: taskId },
-      data: { status: toStatus, completedAt, updatedAt: new Date() },
-    }),
+    prisma.dailyTask.update({ where: { id: taskId }, data }),
     prisma.dailyTaskHistory.create({
       data: {
         taskId,

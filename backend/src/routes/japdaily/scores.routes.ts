@@ -8,6 +8,26 @@ const router = Router();
 router.use(authenticateToken);
 router.use(requireModuleAccess('japdaily'));
 
+/**
+ * Score visível apenas para: a própria pessoa, gestor direto da área, ou admin/COO.
+ */
+async function canViewScore(requesterId: string, requesterRole: string, targetUserId: string): Promise<boolean> {
+  if (requesterId === targetUserId) return true;
+  if (requesterRole === 'admin') return true;
+
+  const managedAreas = await prisma.dailyArea.findMany({
+    where: { managerId: requesterId },
+    select: { id: true },
+  });
+  if (managedAreas.length === 0) return false;
+
+  const areaIds = managedAreas.map(a => a.id);
+  const targetInArea = await prisma.dailyTask.findFirst({
+    where: { assignedToId: targetUserId, areaId: { in: areaIds } },
+  });
+  return !!targetInArea;
+}
+
 router.get('/my-day', async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.id;
@@ -71,6 +91,31 @@ router.get('/my-day', async (req: AuthRequest, res: Response) => {
 router.get('/user/:userId', async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.params['userId']!;
+    const allowed = await canViewScore(req.user!.id, req.user!.role, userId);
+    if (!allowed) {
+      res.status(403).json({ success: false, message: 'Sem permissão para ver score deste colaborador.' });
+      return;
+    }
+    const scores = await prisma.dailyScore.findMany({
+      where: { userId },
+      include: { area: { select: { id: true, label: true } } },
+      orderBy: { date: 'desc' },
+      take: 30,
+    });
+    res.json({ success: true, data: scores });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.get('/history/:userId', async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.params['userId']!;
+    const allowed = await canViewScore(req.user!.id, req.user!.role, userId);
+    if (!allowed) {
+      res.status(403).json({ success: false, message: 'Sem permissão para ver score deste colaborador.' });
+      return;
+    }
     const scores = await prisma.dailyScore.findMany({
       where: { userId },
       include: { area: { select: { id: true, label: true } } },

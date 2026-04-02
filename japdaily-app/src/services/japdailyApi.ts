@@ -176,8 +176,8 @@ export const japdailyApi = {
     return data.data;
   },
 
-  async transitionTaskStatus(id: string, status: string): Promise<DailyTaskData> {
-    const { data } = await axios.patch(apiUrl.build(`/japdaily/tasks/${id}/status`), { status }, { headers: authHeaders(), timeout: TIMEOUT });
+  async transitionTaskStatus(id: string, status: string, payload?: { conclusionText?: string; blockReason?: string }): Promise<DailyTaskData> {
+    const { data } = await axios.patch(apiUrl.build(`/japdaily/tasks/${id}/status`), { status, ...payload }, { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
   },
 

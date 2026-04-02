@@ -527,7 +527,24 @@ export function JapDailyTasksPanel() {
 
   async function handleStatusChange(taskId: string, newStatus: string) {
     try {
-      await japdailyApi.transitionTaskStatus(taskId, newStatus);
+      let payload: { conclusionText?: string; blockReason?: string } = {};
+      if (newStatus === 'CONCLUIDA') {
+        const text = window.prompt('Descreva a conclusão da tarefa (mín. 20 caracteres):');
+        if (!text || text.trim().length < 20) {
+          toast.error('Conclusão obrigatória (mínimo 20 caracteres).');
+          return;
+        }
+        payload.conclusionText = text.trim();
+      }
+      if (newStatus === 'BLOQUEADA') {
+        const text = window.prompt('Descreva o motivo do bloqueio (mín. 30 caracteres):');
+        if (!text || text.trim().length < 30) {
+          toast.error('Motivo obrigatório (mínimo 30 caracteres).');
+          return;
+        }
+        payload.blockReason = text.trim();
+      }
+      await japdailyApi.transitionTaskStatus(taskId, newStatus, payload);
       toast.success('Status atualizado!');
       reload();
     } catch (err: any) {
