@@ -20,7 +20,7 @@ export const jappayMetricGrid4 = 'grid items-stretch gap-3 sm:grid-cols-2 lg:gri
 export const jappayMetricCardClass = 'h-full flex flex-col';
 
 /** Ícones da toolbar */
-export const jappayToolbarIconClass = 'h-4 w-4 flex-shrink-0 text-japhub-gray-dark';
+export const jappayToolbarIconClass = 'h-4 w-4 flex-shrink-0';
 
 /** Avisos / permissões */
 export const jappayNotice = clsx(
