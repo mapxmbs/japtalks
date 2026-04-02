@@ -249,8 +249,6 @@ export const WellnessBooking: React.FC = () => {
       <div className="mx-auto w-full max-w-6xl space-y-6 pb-2">
         <div className="space-y-4">
           <PageToolbar
-            className="gap-3 pb-2"
-            searchExpandedClassName="bg-white ring-1 ring-zinc-200/90"
             customActions={
               <>
                 <button
