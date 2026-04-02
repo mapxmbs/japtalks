@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import clsx from 'clsx';
 import { DesignTokens, PageToolbar } from '@japhub/shared';
 import { useSearchParams } from 'react-router-dom';
@@ -1187,7 +1187,7 @@ export function JapDailyMeetingsPanel() {
   const [allUsers, setAllUsers] = useState<{ id: string; name: string; email: string }[]>([]);
   const [participantSearch, setParticipantSearch] = useState('');
 
-  useMemo(() => { japdailyApi.getUsers().then(setAllUsers).catch(() => {}); }, []);
+  useEffect(() => { japdailyApi.getUsers().then(setAllUsers).catch(() => {}); }, []);
 
   const meetingParams = useMemo(() => {
     const p: Record<string, string> = {};
@@ -1995,7 +1995,7 @@ function AlertCreateForm({ areas, onClose, onCreated }: { areas: { id: string; l
   const [userSearch, setUserSearch] = useState('');
   const [saving, setSaving] = useState(false);
 
-  useMemo(() => { japdailyApi.getUsers().then(setAllUsers).catch(() => {}); }, []);
+  useEffect(() => { japdailyApi.getUsers().then(setAllUsers).catch(() => {}); }, []);
 
   const filteredUsers = allUsers.filter(u =>
     u.name.toLowerCase().includes(userSearch.toLowerCase()) || u.email.toLowerCase().includes(userSearch.toLowerCase())

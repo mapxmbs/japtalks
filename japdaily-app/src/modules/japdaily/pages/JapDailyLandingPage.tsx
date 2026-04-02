@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getUser } from '@japhub/shared';
 import { AccessDenied } from '../../../components/ui/AccessDenied';
@@ -38,6 +38,8 @@ export function JapDailyLandingPage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const sectionFromQuery = searchParams.get('section') ?? '';
+  const setSearchParamsRef = useRef(setSearchParams);
+  setSearchParamsRef.current = setSearchParams;
 
   const allowedSectionIds = useMemo(() => {
     if (isAdmin) return [...SECTION_ORDER];
@@ -52,7 +54,14 @@ export function JapDailyLandingPage() {
     return ids;
   }, [japdaily, isAdmin]);
 
+  const allowedRef = useRef(allowedSectionIds);
+  allowedRef.current = allowedSectionIds;
+
   const [activeSection, setActiveSection] = useState<string | null>(null);
+
+  const navigate = useCallback((section: string) => {
+    setSearchParamsRef.current({ section }, { replace: true });
+  }, []);
 
   useEffect(() => {
     if (isLoading) return;
@@ -74,8 +83,8 @@ export function JapDailyLandingPage() {
         : allowedSectionIds[0];
 
     setActiveSection(prefer);
-    setSearchParams({ section: prefer }, { replace: true });
-  }, [isLoading, allowedSectionIds, sectionFromQuery, setSearchParams]);
+    navigate(prefer);
+  }, [isLoading, allowedSectionIds, sectionFromQuery, navigate]);
 
   const hasAccessToCurrentSection = !!activeSection && allowedSectionIds.includes(activeSection as SectionId);
 

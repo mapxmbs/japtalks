@@ -83,10 +83,10 @@ router.post('/boards', async (req: AuthRequest, res: Response): Promise<void> =>
     const { name, description, coverImage, areaId, visibility, memberIds } = req.body;
     if (!name || !areaId) { res.status(400).json({ success: false, message: 'name and areaId are required.' }); return; }
 
-    const memberCreates = [{ userId: req.user!.id, role: 'ADMIN' as const }];
+    const memberCreates: { userId: string; role: 'ADMIN' | 'MEMBER' }[] = [{ userId: req.user!.id, role: 'ADMIN' }];
     if (Array.isArray(memberIds)) {
       for (const uid of memberIds) {
-        if (uid !== req.user!.id) memberCreates.push({ userId: uid, role: 'MEMBER' as const });
+        if (uid !== req.user!.id) memberCreates.push({ userId: uid, role: 'MEMBER' });
       }
     }
 
