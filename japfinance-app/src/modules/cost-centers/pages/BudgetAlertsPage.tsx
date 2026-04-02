@@ -63,13 +63,19 @@ export const BudgetAlertsPage = () => {
     { id: 'resolved', label: 'Resolvidos' },
   ];
 
-  const handleResolve = useCallback((alertId: string) => {
-    setAlerts((prev) =>
-      prev.map((a) =>
-        a.id === alertId ? { ...a, resolvidoEm: new Date().toISOString() } : a,
-      ),
-    );
-    toast.success('Alerta marcado como resolvido.');
+  const handleResolve = useCallback(async (alertId: string) => {
+    try {
+      await japBudgetApi.resolveAlert(alertId);
+      setAlerts((prev) =>
+        prev.map((a) =>
+          a.id === alertId ? { ...a, resolvidoEm: new Date().toISOString() } : a,
+        ),
+      );
+      toast.success('Alerta marcado como resolvido.');
+    } catch (e) {
+      console.error(e);
+      toast.error('Erro ao resolver alerta.');
+    }
   }, []);
 
   return (

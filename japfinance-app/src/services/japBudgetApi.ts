@@ -107,7 +107,10 @@ export interface BudgetPaymentItem {
   item: string;
   categoria: string;
   valor: number;
+  valorLiquido?: number;
   status: string;
+  tipo?: string;
+  metodoPagamento?: string;
   numeroDocumento?: string;
   costCenterCode?: string;
 }

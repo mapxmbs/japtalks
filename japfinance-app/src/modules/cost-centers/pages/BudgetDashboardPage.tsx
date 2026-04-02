@@ -200,7 +200,7 @@ export const BudgetDashboardPage = () => {
       metrics={
         <section className={jappayMetricGrid4}>
           <MetricCard layout="compact" className={jappayMetricCardClass} title="Total Orçado" value={formatCurrencyBRL(totalOrcado)} caption="Acumulado no período" icon={Wallet} variant="neutral" />
-          <MetricCard layout="compact" className={jappayMetricCardClass} title="Total Realizado" value={formatCurrencyBRL(totalRealizado)} caption="Pagamentos JAPPay (Pago)" icon={TrendingUp} variant="info" />
+          <MetricCard layout="compact" className={jappayMetricCardClass} title="Total Realizado" value={formatCurrencyBRL(totalRealizado)} caption="Comprometido + Gasto" icon={TrendingUp} variant="info" />
           <MetricCard layout="compact" className={jappayMetricCardClass} title="Saldo Disponível" value={formatCurrencyBRL(totalSaldo)} caption="Orçado − Realizado" icon={Wallet} variant="success" />
           <MetricCard layout="compact" className={jappayMetricCardClass} title="% Consumido" value={`${pctConsumido.toFixed(1)}%`} caption="Realizado ÷ Orçado acumulado" icon={Target} variant={pctConsumido > 80 ? 'danger' : pctConsumido > 50 ? 'warning' : 'neutral'} />
         </section>

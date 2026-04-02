@@ -38,7 +38,7 @@ router.get('/summary', async (req: AuthenticatedRequest, res: Response) => {
 
     const byCostCenter = balances.map((b) => {
       const orcado = Number(b.budgetTotal);
-      const realizado = Number(b.budgetSpent);
+      const realizado = Number(b.budgetCommitted) + Number(b.budgetSpent);
       const saldo = Number(b.budgetAvailable);
       const pct = orcado > 0 ? (realizado / orcado) * 100 : 0;
       totalOrcado += orcado;
@@ -130,28 +130,47 @@ router.get('/payments', async (req: AuthenticatedRequest, res: Response) => {
     const page = req.query['page'] ? Number(req.query['page']) : 1;
     const limit = req.query['limit'] ? Number(req.query['limit']) : 50;
     const skip = (page - 1) * limit;
+    const year = req.query['year'] ? Number(req.query['year']) : undefined;
+    const costCenterId = req.query['costCenterId'] as string | undefined;
+    const statusRaw = req.query['status'];
+    const statusFilter = statusRaw
+      ? Array.isArray(statusRaw) ? statusRaw as string[] : [statusRaw as string]
+      : undefined;
 
-    const where: any = {
-      costCenterId: { not: null },
-      status: { in: ['PAID', 'CLOSED'] },
-    };
+    const where: any = {};
+    if (statusFilter?.length) {
+      where.status = { in: statusFilter };
+    }
+    if (year) {
+      const startDate = new Date(year, 0, 1);
+      const endDate = new Date(year + 1, 0, 1);
+      where.dueDate = { gte: startDate, lt: endDate };
+    }
+    if (costCenterId) {
+      where.costCenterId = costCenterId;
+    }
 
     const [requests, total] = await Promise.all([
       prisma.paymentRequest.findMany({
         where,
-        orderBy: { dueDate: 'desc' },
+        orderBy: { createdAt: 'desc' },
         skip,
         take: limit,
         select: {
           id: true,
           dueDate: true,
+          createdAt: true,
           supplierName: true,
           item: true,
           itemCategory: true,
           grossAmount: true,
+          netAmount: true,
           status: true,
+          requestType: true,
+          paymentMethod: true,
           documentNumber: true,
           costCenter: true,
+          costCenterId: true,
         },
       }),
       prisma.paymentRequest.count({ where }),
@@ -159,12 +178,15 @@ router.get('/payments', async (req: AuthenticatedRequest, res: Response) => {
 
     const data = requests.map((r) => ({
       id: r.id,
-      data: r.dueDate.toLocaleDateString('pt-BR'),
+      data: r.dueDate ? r.dueDate.toLocaleDateString('pt-BR') : new Date(r.createdAt).toLocaleDateString('pt-BR'),
       fornecedor: r.supplierName || '—',
       item: r.item || '—',
       categoria: r.itemCategory || '—',
       valor: Number(r.grossAmount),
+      valorLiquido: Number(r.netAmount),
       status: r.status,
+      tipo: r.requestType,
+      metodoPagamento: r.paymentMethod,
       numeroDocumento: r.documentNumber,
       costCenterCode: r.costCenter,
     }));
@@ -191,8 +213,7 @@ router.get('/top-items', async (req: AuthenticatedRequest, res: Response) => {
     const requests = await prisma.paymentRequest.groupBy({
       by: ['item', 'itemCategory'],
       where: {
-        costCenterId: { not: null },
-        status: { in: ['PAID', 'CLOSED'] },
+        status: { notIn: ['DRAFT', 'CANCELED'] },
         dueDate: { gte: startDate, lt: endDate },
         item: { not: null },
       },
@@ -229,8 +250,7 @@ router.get('/top-suppliers', async (req: AuthenticatedRequest, res: Response) =>
     const requests = await prisma.paymentRequest.groupBy({
       by: ['supplierName', 'supplierCnpj', 'itemCategory'],
       where: {
-        costCenterId: { not: null },
-        status: { in: ['PAID', 'CLOSED'] },
+        status: { notIn: ['DRAFT', 'CANCELED'] },
         dueDate: { gte: startDate, lt: endDate },
         supplierName: { not: null },
       },
