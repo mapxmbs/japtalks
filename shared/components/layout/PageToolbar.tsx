@@ -52,6 +52,10 @@ export interface PageToolbarProps {
   rightActions?: React.ReactNode;
   /** Conteúdo fixo à esquerda (ex.: abas de seção) — antes dos filtros, mesma altura de barra */
   leadingSlot?: React.ReactNode;
+  /** Classes extras no wrapper da barra (ex.: espaçamento) */
+  className?: string;
+  /** Sobrescreve o fundo do campo de busca expandido (padrão: zinc-50) */
+  searchExpandedClassName?: string;
 }
 
 export function PageToolbar({
@@ -71,6 +75,8 @@ export function PageToolbar({
   customActions,
   rightActions,
   leadingSlot,
+  className,
+  searchExpandedClassName,
 }: PageToolbarProps) {
   const barClass = 'h-10 flex items-center';
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -104,7 +110,7 @@ export function PageToolbar({
   const hasTrailCluster = Boolean(rightActions) || showSearch;
 
   return (
-    <div className="flex w-full min-w-0 items-center gap-2 pb-1">
+    <div className={clsx('flex w-full min-w-0 items-center gap-2 pb-1', className)}>
       <div
         className={clsx(
           'flex min-h-10 min-w-0 flex-1 flex-nowrap items-center overflow-x-auto',
@@ -215,11 +221,11 @@ export function PageToolbar({
                   className={clsx(
                     'flex items-center',
                     DesignTokens.border.radiusSmall,
-                    DesignTokens.bg.secondary,
                     'border-0',
                     'pl-3 pr-2',
                     barClass,
-                    'min-w-[200px]'
+                    'min-w-[200px]',
+                    searchExpandedClassName ?? DesignTokens.bg.secondary
                   )}
                 >
                   <Search className={clsx('w-4 h-4 flex-shrink-0 mr-2', DesignTokens.text.tertiary)} />

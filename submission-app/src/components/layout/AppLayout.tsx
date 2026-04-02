@@ -12,12 +12,19 @@ export interface AppLayoutProps {
   children: React.ReactNode;
   headerTitle?: string;
   headerSubtitle?: string;
+  /** Fundo do miolo rolável: branco (telas tipo dashboard) ou cinza padrão JAPHub */
+  contentBackground?: 'gray' | 'white';
 }
 
 /**
  * Layout padrão JAPHub: sidebar + topbar fixos; só o miolo rola; rodapé Aros sempre visível (igual JAPFinance).
  */
-export const AppLayout: React.FC<AppLayoutProps> = ({ children, headerTitle, headerSubtitle }) => {
+export const AppLayout: React.FC<AppLayoutProps> = ({
+  children,
+  headerTitle,
+  headerSubtitle,
+  contentBackground = 'gray',
+}) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -38,7 +45,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, headerTitle, hea
           onMenuClick={() => setSidebarOpen(!sidebarOpen)}
         />
         <main
-          className="main-scroll-clean min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-japhub-gray-light"
+          className={
+            contentBackground === 'white'
+              ? 'main-scroll-clean min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-white'
+              : 'main-scroll-clean min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-japhub-gray-light'
+          }
           data-main-content
         >
           <div className="main-container mx-auto flex min-h-full w-full max-w-6xl min-w-0 flex-col px-6 pb-6 pt-3 lg:px-8 lg:pb-8 lg:pt-4 xl:px-10">

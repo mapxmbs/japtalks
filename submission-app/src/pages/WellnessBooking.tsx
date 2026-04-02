@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
-  RefreshCw,
   Filter,
   ArrowDownWideNarrow,
   ArrowUpWideNarrow,
+  CalendarRange,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
@@ -25,6 +25,7 @@ import {
   type SlotData,
   type WeekSlotsResponse,
   type BookingData,
+  type DayData,
 } from '../services/wellnessApi'
 
 /**
@@ -61,9 +62,9 @@ function addWeeks(weekStr: string, delta: number): string {
   return getISOWeekString(target)
 }
 
-function weekLabel(weekStr: string): string {
+function mondayDateFromWeek(weekStr: string): Date {
   const match = weekStr.match(/^(\d{4})-W(\d{1,2})$/)
-  if (!match) return weekStr
+  if (!match) return new Date()
   const year = parseInt(match[1]!, 10)
   const week = parseInt(match[2]!, 10)
   const jan4 = new Date(year, 0, 4)
@@ -72,12 +73,68 @@ function weekLabel(weekStr: string): string {
   mondayW1.setDate(jan4.getDate() - dayOfWeek + 1)
   const monday = new Date(mondayW1)
   monday.setDate(monday.getDate() + (week - 1) * 7)
+  monday.setHours(0, 0, 0, 0)
+  return monday
+}
+
+function weekLabel(weekStr: string): string {
+  const monday = mondayDateFromWeek(weekStr)
   const friday = new Date(monday)
   friday.setDate(friday.getDate() + 4)
   const fmt = (d: Date) =>
     d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
-  return `${fmt(monday)} – ${fmt(friday)} · ${year}`
+  return `${fmt(monday)} – ${fmt(friday)} · ${monday.getFullYear()}`
 }
+
+/** Quarta-feira da semana ISO — para alinhar o seletor de mês ao mês “visível” na agenda */
+function monthKeyFromWeek(weekStr: string): string {
+  const mon = mondayDateFromWeek(weekStr)
+  const wed = new Date(mon)
+  wed.setDate(mon.getDate() + 2)
+  return `${wed.getFullYear()}-${wed.getMonth()}`
+}
+
+function todayYyyyMmDd(): string {
+  const t = new Date()
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
+}
+
+function computeWeekStats(days: DayData[] | undefined, todayStr: string): { scheduled: number; attended: number } {
+  if (!days?.length) return { scheduled: 0, attended: 0 }
+  let scheduled = 0
+  let attended = 0
+  for (const day of days) {
+    for (const s of day.slots) {
+      if (s.status === 'booked' || s.status === 'booked_by_user') {
+        scheduled += 1
+        if (s.date < todayStr) attended += 1
+      }
+    }
+  }
+  return { scheduled, attended }
+}
+
+/** Primeira semana ISO que cobre o mês (usa o dia 15 para ficar dentro do mês) */
+function weekForCalendarMonth(year: number, monthIndex: number): string {
+  const w = getISOWeekString(new Date(year, monthIndex, 15))
+  return w < MIN_BOOKING_WEEK ? MIN_BOOKING_WEEK : w
+}
+
+const MONTH_SELECT_OPTIONS: { key: string; label: string }[] = (() => {
+  const list: { key: string; label: string }[] = []
+  const cursor = new Date(2026, 3, 1)
+  const end = new Date(2028, 0, 1)
+  while (cursor < end) {
+    const key = `${cursor.getFullYear()}-${cursor.getMonth()}`
+    const raw = cursor.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+    list.push({ key, label: raw.charAt(0).toUpperCase() + raw.slice(1) })
+    cursor.setMonth(cursor.getMonth() + 1)
+  }
+  return list
+})()
+
+const segmentBtn =
+  'inline-flex h-full min-w-[2.5rem] shrink-0 items-center justify-center px-1 text-zinc-600 transition-colors hover:bg-zinc-100 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-30'
 
 const filterChip = (active: boolean) =>
   clsx(
@@ -167,12 +224,20 @@ export const WellnessBooking: React.FC = () => {
 
   const toggleSort = () => setSortOrder((o) => (o === 'asc' ? 'desc' : 'asc'))
 
+  const weekStats = useMemo(
+    () => computeWeekStats(weekData?.days, todayYyyyMmDd()),
+    [weekData?.days],
+  )
+
+  const monthSelectValue = monthKeyFromWeek(selectedWeek)
+
   return (
-    <AppLayout headerTitle="Espaço Bem Estar" headerSubtitle="">
+    <AppLayout headerTitle="Espaço Bem Estar" headerSubtitle="" contentBackground="white">
       <div className="mx-auto w-full max-w-6xl space-y-6 pb-2">
-        {/* Mesmo padrão do dashboard (PageToolbar): barra h-10, sem card; busca expansível com lupa à direita */}
-        <div className="space-y-3">
+        <div className="space-y-4">
           <PageToolbar
+            className="gap-3 pb-2"
+            searchExpandedClassName="bg-white ring-1 ring-zinc-200/90"
             customActions={
               <>
                 <button
@@ -180,6 +245,7 @@ export const WellnessBooking: React.FC = () => {
                   onClick={() => setShowFilters((v) => !v)}
                   className={clsx(
                     DesignTokens.projectTab.pill,
+                    '!h-11 min-h-[2.75rem] px-3.5',
                     showFilters ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive,
                   )}
                   title="Filtros"
@@ -194,61 +260,41 @@ export const WellnessBooking: React.FC = () => {
                 </button>
 
                 <div
-                  className={clsx(
-                    DesignTokens.projectTab.viewSegment,
-                    'min-w-0 flex-1 sm:max-w-[min(100%,22rem)]',
-                  )}
+                  className="flex h-11 min-h-[2.75rem] min-w-0 flex-1 items-stretch overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm sm:max-w-[min(100%,24rem)]"
                   title={`Período — ${selectedWeek === currentWeek ? 'Semana atual' : `Ref. ${selectedWeek}`}`}
                 >
                   <button
                     type="button"
                     onClick={() => setSelectedWeek(addWeeks(selectedWeek, -1))}
                     disabled={prevDisabled}
-                    className={clsx(
-                      DesignTokens.projectTab.viewSegmentBtn,
-                      DesignTokens.projectTab.viewSegmentBtnIdle,
-                      'h-8 w-8 shrink-0 px-0 disabled:opacity-30',
-                    )}
+                    className={clsx(segmentBtn, 'rounded-l-xl')}
                     aria-label="Semana anterior"
                   >
-                    <ChevronLeft className="h-4 w-4" />
+                    <ChevronLeft className="h-5 w-5" strokeWidth={2} />
                   </button>
-                  <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center px-1.5 sm:px-2">
-                    <span className="truncate text-xs font-semibold capitalize leading-none text-zinc-900">
+                  <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center border-x border-zinc-100 px-2 sm:px-3">
+                    <span className="truncate text-sm font-semibold capitalize text-zinc-900">
                       {weekLabel(selectedWeek)}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setSelectedWeek(addWeeks(selectedWeek, 1))}
-                    className={clsx(
-                      DesignTokens.projectTab.viewSegmentBtn,
-                      DesignTokens.projectTab.viewSegmentBtnIdle,
-                      'h-8 w-8 shrink-0 px-0',
-                    )}
+                    className={clsx(segmentBtn, 'rounded-r-xl')}
                     aria-label="Próxima semana"
                   >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => fetchData()}
-                    className={clsx(
-                      DesignTokens.projectTab.viewSegmentBtn,
-                      DesignTokens.projectTab.viewSegmentBtnIdle,
-                      'h-8 w-8 shrink-0 border-l border-zinc-200/80 px-0',
-                    )}
-                    title="Atualizar agenda"
-                    aria-label="Atualizar agenda"
-                  >
-                    <RefreshCw className={clsx('h-4 w-4', loading && 'animate-spin')} />
+                    <ChevronRight className="h-5 w-5" strokeWidth={2} />
                   </button>
                 </div>
 
                 <button
                   type="button"
                   onClick={toggleSort}
-                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  className={clsx(
+                    DesignTokens.projectTab.pill,
+                    DesignTokens.projectTab.pillInactive,
+                    '!h-11 min-h-[2.75rem] px-3.5',
+                  )}
                   title={sortOrder === 'asc' ? 'Horário: mais cedo primeiro' : 'Horário: mais tarde primeiro'}
                 >
                   {sortOrder === 'asc' ? (
@@ -260,10 +306,44 @@ export const WellnessBooking: React.FC = () => {
                 </button>
               </>
             }
+            rightActions={
+              <div className="relative flex items-center">
+                <CalendarRange className="pointer-events-none absolute left-2.5 top-1/2 z-[1] h-4 w-4 -translate-y-1/2 text-zinc-400" strokeWidth={2} />
+                <select
+                  id="wellness-month-filter"
+                  aria-label="Filtrar por mês"
+                  className="h-11 min-h-[2.75rem] max-w-[11rem] cursor-pointer appearance-none rounded-lg border border-zinc-200 bg-white py-0 pl-9 pr-8 text-sm font-medium text-zinc-900 shadow-sm sm:max-w-[14rem]"
+                  value={monthSelectValue}
+                  onChange={(e) => {
+                    const [y, m] = e.target.value.split('-').map(Number)
+                    setSelectedWeek(weekForCalendarMonth(y!, m!))
+                  }}
+                >
+                  {MONTH_SELECT_OPTIONS.map((opt) => (
+                    <option key={opt.key} value={opt.key}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            }
             searchPlaceholder="Buscar horário…"
             searchValue={slotSearchQuery}
             onSearchChange={setSlotSearchQuery}
           />
+
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3.5 shadow-sm sm:px-5 sm:py-4">
+              <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-zinc-500">Agendadas</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-zinc-900 sm:text-3xl">{weekStats.scheduled}</p>
+              <p className="mt-1 text-xs leading-snug text-zinc-400">Pessoas com vaga nesta semana</p>
+            </div>
+            <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3.5 shadow-sm sm:px-5 sm:py-4">
+              <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-zinc-500">Realizadas</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-zinc-900 sm:text-3xl">{weekStats.attended}</p>
+              <p className="mt-1 text-xs leading-snug text-zinc-400">Agendamentos com data já passada (atendidas)</p>
+            </div>
+          </div>
 
           {showFilters && (
             <div className="animate-fade-in border-t border-zinc-200/80 pt-3">
@@ -297,10 +377,9 @@ export const WellnessBooking: React.FC = () => {
           )}
         </div>
 
-        {/* Como funciona — container em tons de cinza */}
         <div
           className={clsx(
-            'rounded-2xl border border-zinc-200/80 bg-zinc-50/80 px-4 py-4 shadow-sm ring-1 ring-zinc-950/[0.02] sm:px-5 sm:py-5',
+            'rounded-2xl border border-zinc-200/90 bg-white px-4 py-4 shadow-sm sm:px-5 sm:py-5',
           )}
         >
           <p
