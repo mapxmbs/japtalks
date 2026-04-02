@@ -1,4 +1,4 @@
-import { useState, useMemo, forwardRef, useImperativeHandle, type Ref } from 'react';
+import { useState, useMemo, useEffect, useCallback, forwardRef, useImperativeHandle, type Ref } from 'react';
 import {
   FileText, TrendingUp, UserCheck, Scale, TrendingDown, Handshake,
   Clock, Briefcase, User, Shield, DollarSign, X, MessageSquare,
@@ -118,7 +118,27 @@ export const AuditoriaPanel = forwardRef(function AuditoriaPanel(
   if (auditResourceFilter !== 'all') auditFilters.resourceType = auditResourceFilter;
   if (auditUserFilter !== 'all') auditFilters.userId = auditUserFilter;
 
-  const allAuditLogs = getAuditLogs(Object.keys(auditFilters).length > 0 ? auditFilters : undefined);
+  const [allAuditLogs, setAllAuditLogs] = useState<FinanceAuditEntry[]>([]);
+  const [uniqueUsers, setUniqueUsers] = useState<[string, string][]>([]);
+
+  const fetchAuditLogs = useCallback(async () => {
+    const hasFilters = Object.keys(auditFilters).length > 0;
+    const logs = await getAuditLogs(hasFilters ? auditFilters : undefined);
+    setAllAuditLogs(logs);
+  }, [auditActionFilter, auditResourceFilter, auditUserFilter]);
+
+  useEffect(() => { fetchAuditLogs(); }, [fetchAuditLogs]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getAuditLogs().then((all) => {
+      if (cancelled) return;
+      const map = new Map<string, string>();
+      all.forEach(e => map.set(e.userId, e.userName));
+      setUniqueUsers(Array.from(map.entries()));
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   const filteredAuditLogs = useMemo(() => {
     if (!effectiveSearch.trim()) return allAuditLogs;
@@ -130,13 +150,6 @@ export const AuditoriaPanel = forwardRef(function AuditoriaPanel(
       getResourceLabel(log.resourceType).toLowerCase().includes(term)
     );
   }, [allAuditLogs, effectiveSearch]);
-
-  const uniqueUsers = useMemo(() => {
-    const all = getAuditLogs();
-    const map = new Map<string, string>();
-    all.forEach(e => map.set(e.userId, e.userName));
-    return Array.from(map.entries());
-  }, []);
 
   const handleExportAudit = () => {
     const rows = [

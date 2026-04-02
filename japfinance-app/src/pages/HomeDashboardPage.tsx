@@ -183,6 +183,7 @@ export const HomeDashboardPage: React.FC = () => {
   const [activeView, setActiveView] = useState<AnalyticsView>('timeline');
   const [receiveStats, setReceiveStats] = useState<JapReceiveDashboardStats | null>(null);
   const [loadingReceive, setLoadingReceive] = useState(true);
+  const [recentAuditLogs, setRecentAuditLogs] = useState<FinanceAuditEntry[]>([]);
 
   const hasJappayAccess = useMemo(
     () => filteredModules.some((m) => m.id === 'jappay'),
@@ -259,6 +260,16 @@ export const HomeDashboardPage: React.FC = () => {
       .catch(() => setReceiveStats(null))
       .finally(() => setLoadingReceive(false));
   }, [hasJapReceiveAccess]);
+
+  useEffect(() => {
+    const hasAny = hasJappayAccess || hasJAPBudgetAccess || hasJapReceiveAccess;
+    if (!hasAny) return;
+    let cancelled = false;
+    getRecentAuditLogs(5).then((logs) => {
+      if (!cancelled) setRecentAuditLogs(logs);
+    });
+    return () => { cancelled = true; };
+  }, [hasJappayAccess, hasJAPBudgetAccess, hasJapReceiveAccess]);
 
   useEffect(() => {
     if (!hasJappayAccess) return;
@@ -821,7 +832,7 @@ export const HomeDashboardPage: React.FC = () => {
 
       {/* === Alterações Recentes no JAPFinance === */}
       {hasAnyAccess && (() => {
-        const auditLogs = getRecentAuditLogs(5);
+        const auditLogs = recentAuditLogs;
         const auditIconMap: Record<AuditAction, { Icon: typeof Plus; bg: string; color: string }> = {
           create: { Icon: Plus, bg: 'bg-success-50', color: 'text-success-700' },
           update: { Icon: RefreshCw, bg: 'bg-info-50', color: 'text-info-700' },
