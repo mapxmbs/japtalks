@@ -1,4 +1,4 @@
-import { useMemo, useState, useImperativeHandle, forwardRef, type Ref } from 'react';
+import { useEffect, useMemo, useState, useImperativeHandle, forwardRef, type Ref } from 'react';
 import {
   Filter,
   Download,
@@ -24,6 +24,8 @@ import {
   X,
 } from 'lucide-react';
 import clsx from 'clsx';
+import { format, parseISO } from 'date-fns';
+import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Cell, PieChart, Pie, Legend } from 'recharts';
 import { PageToolbar, DesignTokens } from '@japhub/shared';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
@@ -92,15 +94,6 @@ interface ReportRow {
   saldo: number;
 }
 
-const EMPTY_REPORT_DATA: ReportRow[] = [
-  { id: 1, estab: 'Matriz', usuario: 'João Silva', cliente: 'Bemol Comércio LTDA', pessoa: 'Jurídica', tpDocumento: 'DUP', nDocumento: '3341/1', situacao: 'Pendente', emissao: '15/01/2026', vencimento: '15/02/2026', diasVencidos: 44, vendedor: 'Carlos Mendes', saldo: 45000 },
-  { id: 2, estab: 'Loja 01', usuario: 'Maria Santos', cliente: 'Magazine Luiza S/A', pessoa: 'Jurídica', tpDocumento: 'DUP SEMREG', nDocumento: '4512/2', situacao: 'Vencido', emissao: '10/12/2025', vencimento: '10/01/2026', diasVencidos: 80, vendedor: 'Ana Paula', saldo: 6575 },
-  { id: 3, estab: 'Filial 03', usuario: 'Carlos Mendes', cliente: 'Carrefour Comércio LTDA', pessoa: 'Jurídica', tpDocumento: 'DUP', nDocumento: '8821/1', situacao: 'Pendente', emissao: '20/02/2026', vencimento: '20/03/2026', diasVencidos: 11, vendedor: 'Roberto Lima', saldo: 25000 },
-  { id: 4, estab: 'CD Central', usuario: 'Ana Silva', cliente: 'Ambev S/A', pessoa: 'Jurídica', tpDocumento: 'NP', nDocumento: '1145/1', situacao: 'Pago', emissao: '01/01/2026', vencimento: '01/02/2026', diasVencidos: 0, vendedor: 'Paulo Souza', saldo: 0 },
-  { id: 5, estab: 'Matriz', usuario: 'Paulo Santos', cliente: 'Riachuelo S/A', pessoa: 'Jurídica', tpDocumento: 'DUP', nDocumento: '7723/3', situacao: 'Pago', emissao: '05/01/2026', vencimento: '05/02/2026', diasVencidos: 0, vendedor: 'Carlos Mendes', saldo: 0 },
-  { id: 6, estab: 'Loja 01', usuario: 'João Silva', cliente: 'Lojas Americanas S/A', pessoa: 'Jurídica', tpDocumento: 'DUP', nDocumento: '9910/1', situacao: 'Vencido', emissao: '01/11/2025', vencimento: '01/12/2025', diasVencidos: 120, vendedor: 'Ana Paula', saldo: 18200 },
-  { id: 7, estab: 'Filial 03', usuario: 'Maria Santos', cliente: 'Casas Bahia S/A', pessoa: 'Jurídica', tpDocumento: 'NP', nDocumento: '5567/2', situacao: 'Pendente', emissao: '28/02/2026', vencimento: '30/03/2026', diasVencidos: 1, vendedor: 'Roberto Lima', saldo: 12800 },
-];
 
 const EMPTY_CHART_DATA: { name: string; saldo: number }[] = [
   { name: 'Jan', saldo: 125000 },
@@ -157,7 +150,37 @@ export const RelatorioPanel = forwardRef(function RelatorioPanel(
   const [showPreviewUser, setShowPreviewUser] = useState(false);
   const [relatorioPreviewUser, setRelatorioPreviewUser] = useState<RelatorioUser | null>(null);
   const [historicoUser, setHistoricoUser] = useState<RelatorioUser[]>(EMPTY_HISTORICO_USER);
-  const [reportData] = useState<ReportRow[]>(EMPTY_REPORT_DATA);
+  const [reportData, setReportData] = useState<ReportRow[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    japreceiveApi.getTitulos({ pageSize: 100 }).then((res) => {
+      if (cancelled) return;
+      const mapped: ReportRow[] = res.items.map((item, idx) => {
+        const vencDate = parseISO(item.vencimento);
+        const formatted = format(vencDate, 'dd/MM/yyyy');
+        const situacao: ReportRow['situacao'] =
+          item.saldo === 0 ? 'Pago' : (item.diasAtraso ?? 0) > 0 ? 'Vencido' : 'Pendente';
+        return {
+          id: idx + 1,
+          estab: item.estabelecimento || 'Matriz',
+          usuario: '—',
+          cliente: item.cliente?.nome || '—',
+          pessoa: 'Jurídica',
+          tpDocumento: item.tipoDocumento || 'DUP',
+          nDocumento: item.numeroDocumento || '—',
+          situacao,
+          emissao: formatted,
+          vencimento: formatted,
+          diasVencidos: item.diasAtraso || 0,
+          vendedor: '—',
+          saldo: item.saldo,
+        };
+      });
+      setReportData(mapped);
+    });
+    return () => { cancelled = true; };
+  }, []);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'Pendente' | 'Vencido' | 'Pago'>('all');
   const [selectedRow, setSelectedRow] = useState<ReportRow | null>(null);
