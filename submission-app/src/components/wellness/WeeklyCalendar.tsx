@@ -17,6 +17,7 @@ const SHORT_DOW: Record<number, string> = {
 export type WellnessSlotSort = 'asc' | 'desc'
 export type WellnessLocationFilter = 'all' | 'DJALMA' | 'MATRIZ'
 export type WellnessServiceFilter = 'all' | 'fisioterapia' | 'relaxamento'
+export type WellnessAvailabilityFilter = 'all' | 'available' | 'unavailable'
 
 interface WeeklyCalendarProps {
   weekKey: string
@@ -27,6 +28,7 @@ interface WeeklyCalendarProps {
   locationFilter?: WellnessLocationFilter
   serviceFilter?: WellnessServiceFilter
   sortOrder?: WellnessSlotSort
+  availabilityFilter?: WellnessAvailabilityFilter
 }
 
 function formatColumnDate(dateStr: string): string {
@@ -41,9 +43,12 @@ function filterAndSortSlots(
   locationFilter: WellnessLocationFilter,
   serviceFilter: WellnessServiceFilter,
   sortOrder: WellnessSlotSort,
+  availabilityFilter: WellnessAvailabilityFilter,
 ): SlotData[] {
   const q = searchQuery.trim().toLowerCase()
   let list = slots.filter((s) => {
+    if (availabilityFilter === 'available' && s.status !== 'available') return false
+    if (availabilityFilter === 'unavailable' && s.status === 'available') return false
     if (locationFilter !== 'all' && s.location !== locationFilter) return false
     if (serviceFilter !== 'all' && s.serviceType !== serviceFilter) return false
     if (!q) return true
@@ -71,6 +76,7 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
   locationFilter = 'all',
   serviceFilter = 'all',
   sortOrder = 'asc',
+  availabilityFilter = 'all',
 }) => {
   const [activeIndex, setActiveIndex] = useState(0)
 
@@ -85,14 +91,24 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
   }, [days.length, activeIndex, days])
 
   const hasFilters =
-    searchQuery.trim() !== '' || locationFilter !== 'all' || serviceFilter !== 'all'
+    searchQuery.trim() !== '' ||
+    locationFilter !== 'all' ||
+    serviceFilter !== 'all' ||
+    availabilityFilter !== 'all'
 
   const activeDay = days.length > 0 ? days[Math.min(activeIndex, days.length - 1)]! : null
 
   const displaySlots = useMemo(() => {
     if (!activeDay) return []
-    return filterAndSortSlots(activeDay.slots, searchQuery, locationFilter, serviceFilter, sortOrder)
-  }, [activeDay, searchQuery, locationFilter, serviceFilter, sortOrder])
+    return filterAndSortSlots(
+      activeDay.slots,
+      searchQuery,
+      locationFilter,
+      serviceFilter,
+      sortOrder,
+      availabilityFilter,
+    )
+  }, [activeDay, searchQuery, locationFilter, serviceFilter, sortOrder, availabilityFilter])
 
   const availableInDayRaw = activeDay ? activeDay.slots.filter((s) => s.status === 'available').length : 0
   const availableInDisplay = displaySlots.filter((s) => s.status === 'available').length
@@ -105,7 +121,7 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
       <section
         className={clsx(
           DesignTokens.card.base,
-          'overflow-hidden rounded-2xl border border-zinc-200/80 p-5 shadow-sm ring-1 ring-zinc-950/[0.03] sm:p-7',
+          'overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm ring-1 ring-zinc-950/[0.03] sm:p-7',
         )}
       >
         <div className="mb-6 h-5 w-48 animate-pulse rounded-md bg-zinc-200" />
@@ -130,7 +146,7 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
         className={clsx(
           DesignTokens.card.base,
           DesignTokens.card.paddingLarge,
-          'rounded-2xl border border-zinc-200/80 text-center shadow-sm ring-1 ring-zinc-950/[0.03]',
+          'rounded-2xl border border-zinc-200/80 bg-white text-center shadow-sm ring-1 ring-zinc-950/[0.03]',
         )}
       >
         <p className={DesignTokens.typography.bodySecondary}>
@@ -144,7 +160,7 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
     <section
       className={clsx(
         DesignTokens.card.base,
-        'overflow-hidden rounded-2xl border border-zinc-200/80 p-5 shadow-sm ring-1 ring-zinc-950/[0.03] sm:p-7',
+        'overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm ring-1 ring-zinc-950/[0.03] sm:p-7',
       )}
     >
       <header className="mb-6 border-b border-zinc-200/60 pb-5">
@@ -188,8 +204,8 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
               className={clsx(
                 'min-h-[4.25rem] rounded-xl px-1.5 py-2 text-center transition-all duration-200 sm:px-2 sm:py-2.5',
                 isActive
-                  ? 'bg-zinc-900 text-white shadow-md ring-2 ring-zinc-900 ring-offset-2 ring-offset-zinc-50'
-                  : 'bg-zinc-50 text-zinc-800 ring-1 ring-zinc-200/90 hover:bg-zinc-100 hover:ring-zinc-300',
+                  ? 'bg-zinc-900 text-white shadow-md ring-2 ring-zinc-900 ring-offset-2 ring-offset-japhub-gray-light'
+                  : 'bg-white text-zinc-800 ring-1 ring-zinc-200/90 hover:bg-zinc-50 hover:ring-zinc-300',
                 isEmptySchedule && !isActive && 'opacity-80',
               )}
             >
@@ -226,7 +242,7 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
         })}
       </div>
 
-      <div className="mt-6 rounded-xl border border-zinc-200/70 bg-gradient-to-b from-zinc-50/90 to-zinc-50/40 px-4 py-3.5">
+      <div className="mt-6 rounded-xl border border-zinc-200/80 bg-white px-4 py-3.5 shadow-sm">
         <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'text-zinc-500')}>
           Dia selecionado
         </p>
@@ -266,11 +282,15 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
           <div
             className={clsx(
               DesignTokens.projectOverview.emptyScope,
-              'rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 py-10 text-center',
+              'rounded-xl border border-dashed border-zinc-200 bg-zinc-50/60 py-10 text-center',
             )}
           >
             <p className={clsx(DesignTokens.typography.body, 'text-zinc-500')}>
-              Nenhum horário corresponde aos filtros ou à busca.
+              {availabilityFilter === 'available'
+                ? 'Nenhuma vaga livre neste dia com os filtros atuais.'
+                : availabilityFilter === 'unavailable'
+                  ? 'Não há horários indisponíveis para exibir (todos livres ou sem grade).'
+                  : 'Nenhum horário corresponde aos filtros ou à busca.'}
             </p>
           </div>
         ) : (

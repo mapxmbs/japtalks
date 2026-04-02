@@ -6,6 +6,8 @@ import {
   ArrowDownWideNarrow,
   ArrowUpWideNarrow,
   CalendarRange,
+  CheckCircle2,
+  Ban,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
@@ -17,6 +19,7 @@ import {
   type WellnessLocationFilter,
   type WellnessServiceFilter,
   type WellnessSlotSort,
+  type WellnessAvailabilityFilter,
 } from '../components/wellness/WeeklyCalendar'
 import { BookingConfirmModal } from '../components/wellness/BookingConfirmModal'
 import { MyBookingCard } from '../components/wellness/MyBookingCard'
@@ -160,6 +163,7 @@ export const WellnessBooking: React.FC = () => {
   const [locationFilter, setLocationFilter] = useState<WellnessLocationFilter>('all')
   const [serviceFilter, setServiceFilter] = useState<WellnessServiceFilter>('all')
   const [sortOrder, setSortOrder] = useState<WellnessSlotSort>('asc')
+  const [availabilityFilter, setAvailabilityFilter] = useState<WellnessAvailabilityFilter>('all')
 
   const fetchData = useCallback(async () => {
     setLoading(true)
@@ -232,7 +236,10 @@ export const WellnessBooking: React.FC = () => {
   const monthSelectValue = monthKeyFromWeek(selectedWeek)
 
   return (
-    <AppLayout headerTitle="Espaço Bem Estar" headerSubtitle="" contentBackground="white">
+    <AppLayout
+      headerTitle="Espaço Bem Estar"
+      headerSubtitle="Reserve relaxamento ou fisioterapia; uma sessão por semana com confirmação no Google Calendar."
+    >
       <div className="mx-auto w-full max-w-6xl space-y-6 pb-2">
         <div className="space-y-4">
           <PageToolbar
@@ -303,6 +310,68 @@ export const WellnessBooking: React.FC = () => {
                     <ArrowUpWideNarrow className="h-4 w-4 shrink-0 text-zinc-600" strokeWidth={2} />
                   )}
                   <span className="hidden truncate text-zinc-900 sm:inline">Ordem</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setAvailabilityFilter((prev) => (prev === 'available' ? 'all' : 'available'))
+                  }
+                  className={clsx(
+                    DesignTokens.projectTab.pill,
+                    '!h-11 min-h-[2.75rem] px-3.5',
+                    availabilityFilter === 'available'
+                      ? DesignTokens.projectTab.pillActive
+                      : DesignTokens.projectTab.pillInactive,
+                  )}
+                  title="Mostrar apenas vagas livres"
+                >
+                  <CheckCircle2
+                    className={clsx(
+                      'h-4 w-4 shrink-0',
+                      availabilityFilter === 'available' ? 'text-white' : 'text-emerald-600',
+                    )}
+                    strokeWidth={2}
+                  />
+                  <span
+                    className={clsx(
+                      'hidden truncate sm:inline',
+                      availabilityFilter === 'available' ? 'text-white' : 'text-zinc-900',
+                    )}
+                  >
+                    Só livres
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setAvailabilityFilter((prev) => (prev === 'unavailable' ? 'all' : 'unavailable'))
+                  }
+                  className={clsx(
+                    DesignTokens.projectTab.pill,
+                    '!h-11 min-h-[2.75rem] px-3.5',
+                    availabilityFilter === 'unavailable'
+                      ? DesignTokens.projectTab.pillActive
+                      : DesignTokens.projectTab.pillInactive,
+                  )}
+                  title="Mostrar apenas ocupados ou indisponíveis"
+                >
+                  <Ban
+                    className={clsx(
+                      'h-4 w-4 shrink-0',
+                      availabilityFilter === 'unavailable' ? 'text-white' : 'text-red-600',
+                    )}
+                    strokeWidth={2}
+                  />
+                  <span
+                    className={clsx(
+                      'hidden truncate sm:inline',
+                      availabilityFilter === 'unavailable' ? 'text-white' : 'text-zinc-900',
+                    )}
+                  >
+                    Só indisponíveis
+                  </span>
                 </button>
               </>
             }
@@ -420,6 +489,7 @@ export const WellnessBooking: React.FC = () => {
             locationFilter={locationFilter}
             serviceFilter={serviceFilter}
             sortOrder={sortOrder}
+            availabilityFilter={availabilityFilter}
             onSlotClick={(slot) => {
               if (currentWeekBooking) {
                 toast.error('Você já possui um agendamento nesta semana.')
