@@ -346,7 +346,12 @@ export function ModalTarefa({
                   <ul className="space-y-3 mb-4">
                     {(task?.comentarios ?? []).map((c) => (
                       <li key={c.id} className="flex gap-3">
-                        <Avatar size="sm" initials={c.autor?.name?.slice(0, 2).toUpperCase() ?? '?'} />
+                        <Avatar
+                          size="sm"
+                          src={(c.autor as { picture?: string | null } | undefined)?.picture}
+                          initials={c.autor?.name?.slice(0, 2).toUpperCase() ?? '?'}
+                          alt={c.autor?.name ?? ''}
+                        />
                         <div>
                           <p className="text-sm text-zinc-800">{c.conteudo}</p>
                           <p className="text-xs text-zinc-500 mt-0.5">

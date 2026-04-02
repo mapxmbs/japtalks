@@ -27,6 +27,7 @@ import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
 import { TreinamentosSecaoTabs } from '@/components/treinamentos/TreinamentosSecaoTabs';
 import { Modal } from '@/components/ui/Modal';
+import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { JapTreinamentoBloco, TreinamentoParticipante, TreinamentoStatus } from '@/types/treinamentos';
@@ -1172,14 +1173,18 @@ export function TreinamentosBlocosPage() {
                             )}
                           >
                             <div className="flex min-w-0 items-center gap-3">
-                              <div className={clsx(
-                                'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold',
-                                p.presente === true ? 'bg-emerald-100 text-emerald-700'
-                                  : p.presente === false ? 'bg-red-100 text-red-600'
-                                  : 'bg-zinc-200 text-zinc-500',
-                              )}>
-                                {p.name.charAt(0).toUpperCase()}
-                              </div>
+                              <Avatar
+                                size="sm"
+                                className={clsx(
+                                  'shrink-0 text-xs font-bold ring-2 ring-offset-0 ring-offset-zinc-50',
+                                  p.presente === true ? 'ring-emerald-300 bg-emerald-100 text-emerald-700'
+                                    : p.presente === false ? 'ring-red-300 bg-red-100 text-red-600'
+                                    : 'ring-zinc-200 bg-zinc-200 text-zinc-500',
+                                )}
+                                src={(p as TreinamentoParticipante & { user?: { picture?: string | null } }).user?.picture}
+                                initials={p.name.slice(0, 2).toUpperCase()}
+                                alt={p.name}
+                              />
                               <div className="min-w-0">
                                 <p className={clsx(DesignTokens.typography.label, '!text-zinc-900')}>{p.name}</p>
                                 {p.email && (
