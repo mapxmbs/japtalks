@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   Plus, Search, Filter, LayoutGrid, List, CheckCircle, Circle, Clock, AlertCircle, Lock, 
@@ -494,8 +494,14 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
     setFilterDataFim('');
   };
 
+  const createTaskLockRef = useRef(false);
+  const [creatingTask, setCreatingTask] = useState(false);
+
   const handleCreateTask = async () => {
     if (!newTask.titulo.trim()) return;
+    if (createTaskLockRef.current) return;
+    createTaskLockRef.current = true;
+    setCreatingTask(true);
     try {
       const res = await tasksService.criar({
         projetoId: projectId,
@@ -532,6 +538,9 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
       toast.success('Tarefa criada.');
     } catch {
       toast.error('Erro ao criar tarefa.');
+    } finally {
+      createTaskLockRef.current = false;
+      setCreatingTask(false);
     }
   };
 
@@ -2121,11 +2130,12 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
               Cancelar
             </button>
             <button
+              type="button"
               onClick={handleCreateTask}
-              disabled={!newTask.titulo.trim()}
+              disabled={!newTask.titulo.trim() || creatingTask}
               className="px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Criar tarefa
+              {creatingTask ? 'Criando...' : 'Criar tarefa'}
             </button>
           </div>
         </div>

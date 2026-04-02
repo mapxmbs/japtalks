@@ -1309,13 +1309,15 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
 
 interface NewTaskModalProps {
   onClose: () => void;
-  onSave: (task: Partial<TaskListItem>) => void;
+  onSave: (task: Partial<TaskListItem>) => void | Promise<void>;
   currentUserId?: string;
   projects: { id: string; nome: string; codigoInterno: string }[];
   teamMembers: { id: string; name: string | null }[];
 }
 
 const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, teamMembers, currentUserId }) => {
+  const submitLockRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState<Partial<TaskListItem> & { responsavelIdForm?: string }>({
     titulo: '',
     descricao: '',
@@ -1328,13 +1330,18 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
     responsavelIdForm: currentUserId || '',
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.titulo || !form.projetoId) return;
-    
-    onSave({
-      ...form,
-    });
+    if (submitLockRef.current) return;
+    submitLockRef.current = true;
+    setSubmitting(true);
+    try {
+      await Promise.resolve(onSave({ ...form }));
+    } finally {
+      submitLockRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -1474,10 +1481,10 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
             </button>
             <button
               type="submit"
-              disabled={!form.titulo || !form.projetoId}
+              disabled={!form.titulo || !form.projetoId || submitting}
               className={clsx(DesignTokens.button.primary, "disabled:opacity-50 disabled:cursor-not-allowed")}
             >
-              Criar Tarefa
+              {submitting ? 'Criando...' : 'Criar Tarefa'}
             </button>
           </div>
         </form>
