@@ -2015,11 +2015,21 @@ export function JapDailySettingsPanel() {
   const cls = getScoreClassification(score);
   const [profile, setProfile] = useState<UserProfile>(loadProfile);
   const [saved, setSaved] = useState(false);
+  const [activeTab, setActiveTab] = useState('profile');
+
+  const userName = (myDay as any)?.user?.name ?? 'Usuário';
+  const userEmail = (myDay as any)?.user?.email ?? 'email@japhub.com';
+
+  const tabs = [
+    { id: 'profile', label: 'Perfil', icon: Users },
+    { id: 'work', label: 'Trabalho', icon: Clock },
+    { id: 'notifications', label: 'Notificações', icon: Bell },
+  ];
 
   function handleSave() {
     saveProfile(profile);
     setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    setTimeout(() => setSaved(false), 2500);
   }
 
   function update(patch: Partial<UserProfile>) {
@@ -2031,6 +2041,9 @@ export function JapDailySettingsPanel() {
     <JappayPageScaffold
       toolbar={
         <PageToolbar
+          filters={tabs}
+          activeFilter={activeTab}
+          onFilterChange={setActiveTab}
           rightActions={
             <div className="flex items-center gap-1">
               <button onClick={() => nav('team')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
@@ -2039,73 +2052,145 @@ export function JapDailySettingsPanel() {
               <button onClick={() => nav('my-day')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
                 <CalendarClock className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">My Day</span>
               </button>
+              <button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+                <ListChecks className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">JapTask</span>
+              </button>
             </div>
           }
         />
       }
+      metrics={
+        <section className={jappayMetricGrid4}>
+          <MetricCard icon={Users} title="Nome" value={userName} variant="info" caption={userEmail} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={BarChart3} title="Score" value={String(score)} variant={score >= 70 ? 'success' : score >= 50 ? 'warning' : 'danger'} caption={cls.text} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('my-day')} />
+          <MetricCard icon={Clock} title="Horário" value={profile.workHours || '–'} variant="info" caption={profile.workDays || 'Não definido'} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={Bell} title="Notificações" value={[profile.notifyEmail && 'E-mail', profile.notifyPush && 'Push'].filter(Boolean).join(', ') || 'Desligadas'} variant={profile.notifyEmail || profile.notifyPush ? 'success' : 'warning'} caption="Canais ativos" layout="compact" className={jappayMetricCardClass} />
+        </section>
+      }
     >
-      <div className="max-w-2xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="rounded-2xl bg-gradient-to-r from-zinc-800 to-zinc-700 text-white p-6">
-          <div className="flex items-center gap-5">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 text-2xl font-bold">
-              {(myDay as any)?.user?.name?.[0] ?? 'U'}
+      {/* ── Tab: Perfil ── */}
+      {activeTab === 'profile' && (
+        <div className="space-y-4 animate-fade-in">
+          <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 space-y-4')}>
+            <div className="flex items-center gap-2 mb-1">
+              <Edit3 className="h-4 w-4 text-japhub-gray-medium" />
+              <SectionLabel>Informações pessoais</SectionLabel>
             </div>
-            <div className="flex-1">
-              <h2 className="text-xl font-bold">{(myDay as any)?.user?.name ?? 'Seu perfil'}</h2>
-              <p className="text-sm text-white/70">{(myDay as any)?.user?.email ?? ''}</p>
-              {profile.bio && <p className="text-xs text-white/50 italic mt-1">{profile.bio}</p>}
-            </div>
-            <div className="text-right">
-              <div className={clsx('w-14 h-14 rounded-full flex items-center justify-center border-2', score >= 80 ? 'border-emerald-400' : score >= 60 ? 'border-amber-400' : 'border-red-400')}>
-                <span className="text-lg font-bold tabular-nums">{score}</span>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="text-xs font-medium text-japhub-gray-medium mb-1 block">Nome completo</label>
+                <input type="text" value={userName} disabled className={clsx(DesignTokens.japhub.form.control, 'bg-japhub-gray-light/50 cursor-not-allowed')} />
+                <p className="text-[10px] text-japhub-gray-medium mt-0.5">Alterado via administrador do sistema.</p>
               </div>
-              <span className="text-[10px] text-white/50 mt-0.5 block">{cls.text}</span>
+              <div className="sm:col-span-2">
+                <label className="text-xs font-medium text-japhub-gray-medium mb-1 block">E-mail</label>
+                <input type="email" value={userEmail} disabled className={clsx(DesignTokens.japhub.form.control, 'bg-japhub-gray-light/50 cursor-not-allowed')} />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="text-xs font-medium text-japhub-gray-medium mb-1 block">Telefone / WhatsApp</label>
+                <input type="tel" value={profile.phone} onChange={e => update({ phone: e.target.value })} placeholder="(11) 99999-0000" className={DesignTokens.japhub.form.control} />
+              </div>
             </div>
-          </div>
+          </section>
+
+          <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 space-y-4')}>
+            <div className="flex items-center gap-2 mb-1">
+              <FileText className="h-4 w-4 text-japhub-gray-medium" />
+              <SectionLabel>Frase pessoal / bio</SectionLabel>
+            </div>
+            <textarea
+              value={profile.bio}
+              onChange={e => update({ bio: e.target.value })}
+              placeholder="Escreva a frase que te define — ela aparecerá no seu perfil do JapTeam..."
+              className={clsx(DesignTokens.japhub.form.control, 'min-h-[80px] resize-y')}
+            />
+            <p className="text-[10px] text-japhub-gray-medium">Visível para os membros do seu time e gestores.</p>
+          </section>
         </div>
+      )}
 
-        {/* Bio */}
-        <section className="rounded-2xl bg-white border border-zinc-200 shadow-lg p-6 space-y-4">
-          <h3 className="text-sm font-bold text-zinc-800 uppercase tracking-wide flex items-center gap-2"><Edit3 className="h-4 w-4 text-zinc-400" /> Sobre você</h3>
-          <div>
-            <label className="text-xs text-zinc-500 mb-1 block">Frase pessoal / bio</label>
-            <textarea value={profile.bio} onChange={e => update({ bio: e.target.value })} placeholder='"Sua frase que te define..."' className="w-full min-h-[60px] rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm text-zinc-700 outline-none focus:ring-2 focus:ring-zinc-300 resize-y placeholder:text-zinc-400" />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="text-xs text-zinc-500 mb-1 block">Dias de trabalho</label>
-              <input type="text" value={profile.workDays} onChange={e => update({ workDays: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300" />
+      {/* ── Tab: Trabalho ── */}
+      {activeTab === 'work' && (
+        <div className="space-y-4 animate-fade-in">
+          <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 space-y-4')}>
+            <div className="flex items-center gap-2 mb-1">
+              <CalendarClock className="h-4 w-4 text-japhub-gray-medium" />
+              <SectionLabel>Jornada de trabalho</SectionLabel>
             </div>
-            <div>
-              <label className="text-xs text-zinc-500 mb-1 block">Horário</label>
-              <input type="text" value={profile.workHours} onChange={e => update({ workHours: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="text-xs font-medium text-japhub-gray-medium mb-1 block">Dias da semana</label>
+                <input type="text" value={profile.workDays} onChange={e => update({ workDays: e.target.value })} placeholder="Ex: Seg–Sex" className={DesignTokens.japhub.form.control} />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-japhub-gray-medium mb-1 block">Horário</label>
+                <input type="text" value={profile.workHours} onChange={e => update({ workHours: e.target.value })} placeholder="Ex: 09:00–18:00" className={DesignTokens.japhub.form.control} />
+              </div>
             </div>
-          </div>
-          <div>
-            <label className="text-xs text-zinc-500 mb-1 block">Telefone / WhatsApp</label>
-            <input type="tel" value={profile.phone} onChange={e => update({ phone: e.target.value })} placeholder="(11) 99999-0000" className="w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400" />
-          </div>
-        </section>
+            <p className="text-[10px] text-japhub-gray-medium">Essas informações aparecem no seu card de membro no JapTeam.</p>
+          </section>
 
-        {/* Notifications */}
-        <section className="rounded-2xl bg-white border border-zinc-200 shadow-lg p-6 space-y-4">
-          <h3 className="text-sm font-bold text-zinc-800 uppercase tracking-wide flex items-center gap-2"><Bell className="h-4 w-4 text-zinc-400" /> Notificações</h3>
-          <label className="flex items-center gap-3 cursor-pointer">
-            <input type="checkbox" checked={profile.notifyEmail} onChange={e => update({ notifyEmail: e.target.checked })} className="h-4 w-4 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-300" />
-            <span className="text-sm text-zinc-700">Receber alertas por e-mail</span>
-          </label>
-          <label className="flex items-center gap-3 cursor-pointer">
-            <input type="checkbox" checked={profile.notifyPush} onChange={e => update({ notifyPush: e.target.checked })} className="h-4 w-4 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-300" />
-            <span className="text-sm text-zinc-700">Notificações push no navegador</span>
-          </label>
-        </section>
-
-        {/* Save */}
-        <div className="flex items-center justify-end gap-3">
-          {saved && <span className="text-sm font-medium text-emerald-600 flex items-center gap-1"><CheckCircle2 className="h-4 w-4" /> Salvo!</span>}
-          <button onClick={handleSave} className="rounded-xl bg-zinc-900 px-6 py-3 text-sm font-semibold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 transition-all">Salvar alterações</button>
+          <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5')}>
+            <div className="flex items-center gap-2 mb-3">
+              <BarChart3 className="h-4 w-4 text-japhub-gray-medium" />
+              <SectionLabel>Desempenho atual</SectionLabel>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-4 text-center">
+                <p className={clsx('text-2xl font-bold tabular-nums', cls.tone)}>{score}</p>
+                <p className="text-xs text-japhub-gray-medium mt-0.5">Score do dia</p>
+                <ScoreBar score={score} />
+              </div>
+              <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-4 text-center">
+                <p className="text-2xl font-bold tabular-nums text-success-700">{myDay?.completedToday ?? 0}</p>
+                <p className="text-xs text-japhub-gray-medium mt-0.5">Concluídas hoje</p>
+              </div>
+              <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-4 text-center">
+                <p className="text-2xl font-bold tabular-nums text-warning-700">{myDay?.dueToday ?? 0}</p>
+                <p className="text-xs text-japhub-gray-medium mt-0.5">Vencem hoje</p>
+              </div>
+            </div>
+          </section>
         </div>
+      )}
+
+      {/* ── Tab: Notificações ── */}
+      {activeTab === 'notifications' && (
+        <div className="space-y-4 animate-fade-in">
+          <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 space-y-5')}>
+            <div className="flex items-center gap-2 mb-1">
+              <Bell className="h-4 w-4 text-japhub-gray-medium" />
+              <SectionLabel>Canais de notificação</SectionLabel>
+            </div>
+
+            <label className="flex items-center gap-4 p-4 rounded-xl border border-japhub-gray-medium/12 bg-white hover:border-japhub-gray-medium/25 transition-colors cursor-pointer">
+              <input type="checkbox" checked={profile.notifyEmail} onChange={e => update({ notifyEmail: e.target.checked })} className="h-5 w-5 rounded border-japhub-gray-medium/30 text-japhub-gray-dark focus:ring-japhub-gray-medium/30" />
+              <div className="flex-1">
+                <p className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>Alertas por e-mail</p>
+                <p className={DesignTokens.typography.bodySmall}>Receber resumos diários e alertas críticos por e-mail.</p>
+              </div>
+            </label>
+
+            <label className="flex items-center gap-4 p-4 rounded-xl border border-japhub-gray-medium/12 bg-white hover:border-japhub-gray-medium/25 transition-colors cursor-pointer">
+              <input type="checkbox" checked={profile.notifyPush} onChange={e => update({ notifyPush: e.target.checked })} className="h-5 w-5 rounded border-japhub-gray-medium/30 text-japhub-gray-dark focus:ring-japhub-gray-medium/30" />
+              <div className="flex-1">
+                <p className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>Notificações push</p>
+                <p className={DesignTokens.typography.bodySmall}>Receber notificações em tempo real no navegador.</p>
+              </div>
+            </label>
+          </section>
+        </div>
+      )}
+
+      {/* Save bar */}
+      <div className="flex items-center justify-end gap-3 pt-2">
+        {saved && (
+          <span className="flex items-center gap-1.5 text-sm font-medium text-success-700 animate-fade-in">
+            <CheckCircle2 className="h-4 w-4" /> Alterações salvas!
+          </span>
+        )}
+        <button onClick={handleSave} className={clsx(DesignTokens.japhub.button.primary, 'px-6 py-2.5 shadow-md')}>Salvar alterações</button>
       </div>
     </JappayPageScaffold>
   );
