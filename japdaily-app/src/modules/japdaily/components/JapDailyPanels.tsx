@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { DesignTokens, PageToolbar } from '@japhub/shared';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { KanbanBoard } from './KanbanBoard';
 import {
   Activity,
   AlertCircle,
@@ -22,7 +23,6 @@ import {
   Filter,
   Flag,
   Gavel,
-  GripVertical,
   Hash,
   KanbanSquare,
   LayoutList,
@@ -218,9 +218,9 @@ export function JapDailyExecutivePanel() {
       metrics={
         <section className="grid items-stretch gap-3 grid-cols-2 lg:grid-cols-5">
           <MetricCard icon={BarChart3} title="Score médio" value={String(summary.avgScore)} variant={summary.avgScore >= 70 ? 'success' : summary.avgScore >= 50 ? 'warning' : 'danger'} caption={avgCls.text} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('team')} />
-          <MetricCard icon={CheckCircle2} title="Concluídas" value={`${summary.totalCompleted}/${summary.totalTasks}`} variant="success" caption="Este mês" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} />
-          <MetricCard icon={AlertCircle} title="Vencidas" value={String(summary.totalOverdue)} variant="warning" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} />
-          <MetricCard icon={Pause} title="Bloqueadas" value={String(summary.totalBlocked)} variant="danger" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} />
+          <MetricCard icon={CheckCircle2} title="Concluídas" value={`${summary.totalCompleted}/${summary.totalTasks}`} variant="success" caption={`${Math.round((summary.totalCompleted / Math.max(summary.totalTasks, 1)) * 100)}% de conclusão`} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} />
+          <MetricCard icon={AlertCircle} title="Vencidas" value={String(summary.totalOverdue)} variant="warning" caption={summary.totalOverdue > 0 ? 'Requerem atenção imediata' : 'Tudo em dia'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} />
+          <MetricCard icon={Pause} title="Bloqueadas" value={String(summary.totalBlocked)} variant="danger" caption={summary.totalBlocked > 0 ? 'Aguardando desbloqueio' : 'Nenhum impedimento'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} />
           <MetricCard icon={Bell} title="Alertas ativos" value={String(summary.totalAlerts)} variant="info" caption={`${summary.areasAttention} área(s) em atenção`} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('alerts')} />
         </section>
       }
@@ -313,7 +313,7 @@ export function JapDailyTeamPanel() {
   return (
     <JappayPageScaffold
       toolbar={<PageToolbar filters={perfFilters} activeFilter={perfFilter} onFilterChange={setPerfFilter} onSearchChange={setSearch} searchValue={search} searchPlaceholder="Buscar colaborador..." rightActions={<div className="flex items-center gap-1"><button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><ListChecks className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Tarefas</span></button><button onClick={() => nav('alerts')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Bell className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Alertas</span></button></div>} />}
-      metrics={<section className={jappayMetricGrid4}><MetricCard icon={BarChart3} title="Score do time" value={String(teamSummary.avg)} variant={teamSummary.avg >= 70 ? 'success' : 'warning'} caption={getScoreClassification(teamSummary.avg).text} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('executive')} /><MetricCard icon={CheckCircle2} title="Conclusão no prazo" value={`${teamSummary.completionRate}%`} variant={teamSummary.completionRate >= 70 ? 'success' : 'warning'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} /><MetricCard icon={AlertCircle} title="Tarefas vencidas" value={String(teamSummary.totalOverdue)} variant="warning" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} /><MetricCard icon={Pause} title="Bloqueadas" value={String(teamSummary.totalBlocked)} variant="danger" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} /></section>}
+      metrics={<section className={jappayMetricGrid4}><MetricCard icon={BarChart3} title="Score do time" value={String(teamSummary.avg)} variant={teamSummary.avg >= 70 ? 'success' : 'warning'} caption={getScoreClassification(teamSummary.avg).text} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('executive')} /><MetricCard icon={CheckCircle2} title="Conclusão no prazo" value={`${teamSummary.completionRate}%`} variant={teamSummary.completionRate >= 70 ? 'success' : 'warning'} caption="Taxa de entrega no prazo" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} /><MetricCard icon={AlertCircle} title="Tarefas vencidas" value={String(teamSummary.totalOverdue)} variant="warning" caption={teamSummary.totalOverdue > 0 ? 'Precisam de ação' : 'Nenhuma pendência'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} /><MetricCard icon={Pause} title="Bloqueadas" value={String(teamSummary.totalBlocked)} variant="danger" caption={teamSummary.totalBlocked > 0 ? 'Impedimentos ativos' : 'Fluxo livre'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} /></section>}
     >
       <section className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
         <div className="divide-y divide-japhub-gray-medium/8">
@@ -353,6 +353,7 @@ export function JapDailyMyDayPanel() {
   const { data: areas } = useAreas();
   const [showNewTask, setShowNewTask] = useState(false);
   const [dayFilter, setDayFilter] = useState('all');
+  const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
   const [selectedTask, setSelectedTask] = useState<DailyTaskData | null>(null);
   const [newTask, setNewTask] = useState({ title: '', areaId: '', priority: 'NORMAL' as TaskPriority, complexity: 'SIMPLES' as TaskComplexity, dueDate: '', description: '' });
 
@@ -445,7 +446,7 @@ export function JapDailyMyDayPanel() {
   return (
     <JappayPageScaffold
       toolbar={
-        <PageToolbar filters={dayFilters} activeFilter={dayFilter} onFilterChange={setDayFilter} showPrimaryAction primaryActionLabel="Nova tarefa" onPrimaryAction={() => setShowNewTask(v => !v)} rightActions={<div className="flex items-center gap-1"><button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><ListChecks className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Tarefas</span></button><button onClick={() => nav('meetings')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Mic className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Reuniões</span></button></div>} />
+        <PageToolbar filters={dayFilters} activeFilter={dayFilter} onFilterChange={setDayFilter} showPrimaryAction primaryActionLabel="Nova tarefa" onPrimaryAction={() => setShowNewTask(v => !v)} rightActions={<div className="flex items-center gap-1"><button onClick={() => setViewMode('list')} className={clsx(DesignTokens.projectTab.pill, viewMode === 'list' ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive)} title="Lista"><ListChecks className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Lista</span></button><button onClick={() => setViewMode('kanban')} className={clsx(DesignTokens.projectTab.pill, viewMode === 'kanban' ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive)} title="Kanban"><KanbanSquare className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Kanban</span></button><span className="w-px h-5 bg-japhub-gray-medium/20 mx-1" /><button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><ListChecks className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Tarefas</span></button><button onClick={() => nav('meetings')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Mic className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Reuniões</span></button></div>} />
       }
       metrics={
         <section className="grid items-stretch gap-3 grid-cols-2 sm:grid-cols-4">
@@ -457,8 +458,8 @@ export function JapDailyMyDayPanel() {
             <span className={clsx('inline-flex items-center gap-1.5 text-sm font-medium', cls.tone)}><span className={clsx('h-2 w-2 rounded-full shrink-0', cls.dot)} />{cls.text}</span>
           </div>
           <MetricCard icon={TrendingUp} title="Semana" value={`${weekTrend >= 0 ? '+' : ''}${weekTrend} pts`} variant={weekTrend >= 0 ? 'success' : 'danger'} caption="vs. semana anterior" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} />
-          <MetricCard icon={AlertCircle} title="Vencem hoje" value={String(myDay?.dueToday ?? 0)} variant="warning" layout="compact" className={jappayMetricCardClass} onActivate={() => setDayFilter('em_andamento')} />
-          <MetricCard icon={CheckCircle2} title="Concluídas hoje" value={String(myDay?.completedToday ?? 0)} variant="success" layout="compact" className={jappayMetricCardClass} onActivate={() => setDayFilter('concluida')} />
+          <MetricCard icon={AlertCircle} title="Vencem hoje" value={String(myDay?.dueToday ?? 0)} variant="warning" caption={(myDay?.dueToday ?? 0) > 0 ? 'Prazo para hoje' : 'Nada vence hoje'} layout="compact" className={jappayMetricCardClass} onActivate={() => setDayFilter('em_andamento')} />
+          <MetricCard icon={CheckCircle2} title="Concluídas hoje" value={String(myDay?.completedToday ?? 0)} variant="success" caption="Finalizadas no dia" layout="compact" className={jappayMetricCardClass} onActivate={() => setDayFilter('concluida')} />
         </section>
       }
     >
@@ -478,51 +479,66 @@ export function JapDailyMyDayPanel() {
         </section>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {visibleGroups.map(g => {
-          const groupTasks = groups[g.key];
-          const GroupIcon = g.icon;
-          return (
-            <section key={g.key} className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden border-l-4', g.color)}>
-              <div className="px-4 py-2.5 border-b border-japhub-gray-medium/10 bg-japhub-gray-light/40 flex items-center gap-2">
-                <GroupIcon className="h-3.5 w-3.5 text-japhub-gray-medium" strokeWidth={2} />
-                <SectionLabel>{g.label}</SectionLabel>
-                <span className="ml-auto text-xs font-bold text-japhub-gray-dark tabular-nums bg-japhub-gray-light rounded-md px-1.5 py-0.5">{groupTasks.length}</span>
-              </div>
-              <div className="p-3 space-y-2">
-                {groupTasks.length === 0 ? <p className={clsx(DesignTokens.typography.bodySmall, 'py-3 text-center')}>Nenhuma tarefa</p> : groupTasks.map((task: DailyTaskData) => {
-                  const pCfg = PRIORITY_CONFIG[task.priority as TaskPriority] ?? PRIORITY_CONFIG.NORMAL;
-                  const isHighPriority = task.priority === 'URGENTE' || task.priority === 'ALTA';
-                  const canAct = !['CONCLUIDA', 'CANCELADA'].includes(task.status);
-                  return (
-                    <div key={task.id} onClick={() => setSelectedTask(task)} className={clsx('rounded-xl border border-japhub-gray-medium/12 bg-white p-3 cursor-pointer hover:border-japhub-gray-medium/25 hover:shadow-sm transition-all group', task.status === 'CONCLUIDA' && 'opacity-60')}>
-                      <div className="flex items-start gap-2">
-                        {isHighPriority && <Flag className="h-3.5 w-3.5 text-warning-500 shrink-0 mt-0.5" strokeWidth={2} />}
-                        <div className="min-w-0 flex-1">
-                          <p className={clsx(DesignTokens.typography.label, '!text-japhub-black', task.status === 'CONCLUIDA' && 'line-through')}>{task.title}</p>
-                          <div className="flex items-center gap-2 mt-1 flex-wrap">
-                            <span className={DesignTokens.typography.bodySmall}>{task.area.label}</span>
-                            <span className={clsx('rounded px-1.5 py-0.5 text-xs font-medium', pCfg.color, pCfg.bg)}>{pCfg.label}</span>
-                            <span className={clsx('text-xs tabular-nums', task.dueDate && new Date(task.dueDate).toDateString() === new Date().toDateString() ? 'text-error-600 font-medium' : !task.dueDate ? 'text-warning-600' : 'text-japhub-gray-medium')}>{task.dueDate ? new Date(task.dueDate).toLocaleDateString('pt-BR') : 'Sem prazo'}</span>
-                          </div>
-                          {canAct && (
-                            <div className="flex items-center gap-1 mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                              {task.status === 'ABERTA' && <button onClick={e => { e.stopPropagation(); handleStatusChange(task.id, 'EM_ANDAMENTO'); }} className="rounded bg-info-50 px-1.5 py-0.5 text-[10px] font-medium text-info-700 hover:bg-info-100">Iniciar</button>}
-                              {task.status === 'EM_ANDAMENTO' && <button onClick={e => { e.stopPropagation(); handleStatusChange(task.id, 'CONCLUIDA'); }} className="rounded bg-success-50 px-1.5 py-0.5 text-[10px] font-medium text-success-700 hover:bg-success-100">Concluir</button>}
-                              {task.status === 'EM_ANDAMENTO' && <button onClick={e => { e.stopPropagation(); handleStatusChange(task.id, 'BLOQUEADA'); }} className="rounded bg-error-50 px-1.5 py-0.5 text-[10px] font-medium text-error-700 hover:bg-error-100">Bloquear</button>}
-                              {task.status === 'BLOQUEADA' && <button onClick={e => { e.stopPropagation(); handleStatusChange(task.id, 'EM_ANDAMENTO'); }} className="rounded bg-info-50 px-1.5 py-0.5 text-[10px] font-medium text-info-700 hover:bg-info-100">Desbloquear</button>}
+      {viewMode === 'kanban' ? (
+        <KanbanBoard
+          tasks={dayFilter === 'all' ? tasks : tasks.filter(t => {
+            if (dayFilter === 'em_andamento') return t.status === 'EM_ANDAMENTO';
+            if (dayFilter === 'aguardando') return t.status === 'AGUARDANDO_APROVACAO';
+            if (dayFilter === 'para_iniciar') return t.status === 'ABERTA' || t.status === 'APROVADA';
+            if (dayFilter === 'concluida') return t.status === 'CONCLUIDA';
+            return true;
+          })}
+          onStatusChange={async (taskId, newStatus) => { await handleStatusChange(taskId, newStatus); }}
+          onOpenDetail={task => setSelectedTask(task)}
+          onAddTask={() => setShowNewTask(true)}
+        />
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {visibleGroups.map(g => {
+            const groupTasks = groups[g.key];
+            const GroupIcon = g.icon;
+            return (
+              <section key={g.key} className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden border-l-4', g.color)}>
+                <div className="px-4 py-2.5 border-b border-japhub-gray-medium/10 bg-japhub-gray-light/40 flex items-center gap-2">
+                  <GroupIcon className="h-3.5 w-3.5 text-japhub-gray-medium" strokeWidth={2} />
+                  <SectionLabel>{g.label}</SectionLabel>
+                  <span className="ml-auto text-xs font-bold text-japhub-gray-dark tabular-nums bg-japhub-gray-light rounded-md px-1.5 py-0.5">{groupTasks.length}</span>
+                </div>
+                <div className="p-3 space-y-2">
+                  {groupTasks.length === 0 ? <p className={clsx(DesignTokens.typography.bodySmall, 'py-3 text-center')}>Nenhuma tarefa</p> : groupTasks.map((task: DailyTaskData) => {
+                    const pCfg = PRIORITY_CONFIG[task.priority as TaskPriority] ?? PRIORITY_CONFIG.NORMAL;
+                    const isHighPriority = task.priority === 'URGENTE' || task.priority === 'ALTA';
+                    const canAct = !['CONCLUIDA', 'CANCELADA'].includes(task.status);
+                    return (
+                      <div key={task.id} onClick={() => setSelectedTask(task)} className={clsx('rounded-xl border border-japhub-gray-medium/12 bg-white p-3 cursor-pointer hover:border-japhub-gray-medium/25 hover:shadow-sm transition-all group', task.status === 'CONCLUIDA' && 'opacity-60')}>
+                        <div className="flex items-start gap-2">
+                          {isHighPriority && <Flag className="h-3.5 w-3.5 text-warning-500 shrink-0 mt-0.5" strokeWidth={2} />}
+                          <div className="min-w-0 flex-1">
+                            <p className={clsx(DesignTokens.typography.label, '!text-japhub-black', task.status === 'CONCLUIDA' && 'line-through')}>{task.title}</p>
+                            <div className="flex items-center gap-2 mt-1 flex-wrap">
+                              <span className={DesignTokens.typography.bodySmall}>{task.area.label}</span>
+                              <span className={clsx('rounded px-1.5 py-0.5 text-xs font-medium', pCfg.color, pCfg.bg)}>{pCfg.label}</span>
+                              <span className={clsx('text-xs tabular-nums', task.dueDate && new Date(task.dueDate).toDateString() === new Date().toDateString() ? 'text-error-600 font-medium' : !task.dueDate ? 'text-warning-600' : 'text-japhub-gray-medium')}>{task.dueDate ? new Date(task.dueDate).toLocaleDateString('pt-BR') : 'Sem prazo'}</span>
                             </div>
-                          )}
+                            {canAct && (
+                              <div className="flex items-center gap-1 mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                {task.status === 'ABERTA' && <button onClick={e => { e.stopPropagation(); handleStatusChange(task.id, 'EM_ANDAMENTO'); }} className="rounded bg-info-50 px-1.5 py-0.5 text-[10px] font-medium text-info-700 hover:bg-info-100">Iniciar</button>}
+                                {task.status === 'EM_ANDAMENTO' && <button onClick={e => { e.stopPropagation(); handleStatusChange(task.id, 'CONCLUIDA'); }} className="rounded bg-success-50 px-1.5 py-0.5 text-[10px] font-medium text-success-700 hover:bg-success-100">Concluir</button>}
+                                {task.status === 'EM_ANDAMENTO' && <button onClick={e => { e.stopPropagation(); handleStatusChange(task.id, 'BLOQUEADA'); }} className="rounded bg-error-50 px-1.5 py-0.5 text-[10px] font-medium text-error-700 hover:bg-error-100">Bloquear</button>}
+                                {task.status === 'BLOQUEADA' && <button onClick={e => { e.stopPropagation(); handleStatusChange(task.id, 'EM_ANDAMENTO'); }} className="rounded bg-info-50 px-1.5 py-0.5 text-[10px] font-medium text-info-700 hover:bg-info-100">Desbloquear</button>}
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          );
-        })}
-      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      )}
 
       {selectedTask && <TaskDetailModal task={selectedTask} onClose={() => setSelectedTask(null)} onStatusChange={handleStatusChange} onDelete={handleDeleteTask} />}
     </JappayPageScaffold>
@@ -533,13 +549,6 @@ export function JapDailyMyDayPanel() {
 // 4. TAREFAS (Lista + Kanban)
 // ---------------------------------------------------------------------------
 
-const KANBAN_COLUMNS: { key: TaskStatus; label: string; color: string; dotColor: string }[] = [
-  { key: 'ABERTA', label: 'Abertas', color: 'border-t-info-400', dotColor: 'bg-info-500' },
-  { key: 'EM_ANDAMENTO', label: 'Em andamento', color: 'border-t-info-500', dotColor: 'bg-info-500' },
-  { key: 'AGUARDANDO_APROVACAO', label: 'Aprovação', color: 'border-t-warning-400', dotColor: 'bg-warning-500' },
-  { key: 'BLOQUEADA', label: 'Bloqueadas', color: 'border-t-error-400', dotColor: 'bg-error-500' },
-  { key: 'CONCLUIDA', label: 'Concluídas', color: 'border-t-success-400', dotColor: 'bg-success-500' },
-];
 
 function TaskDetailModal({ task, onClose, onStatusChange, onDelete }: { task: DailyTaskData; onClose: () => void; onStatusChange: (id: string, status: string) => void; onDelete: (id: string) => void }) {
   const pCfg = PRIORITY_CONFIG[task.priority as TaskPriority] ?? PRIORITY_CONFIG.NORMAL;
@@ -638,40 +647,6 @@ function TaskDetailModal({ task, onClose, onStatusChange, onDelete }: { task: Da
   );
 }
 
-function TaskCardCompact({ task, onStatusChange, onClick }: { task: DailyTaskData; onStatusChange: (id: string, status: string) => void; onClick: () => void }) {
-  const pCfg = PRIORITY_CONFIG[task.priority as TaskPriority] ?? PRIORITY_CONFIG.NORMAL;
-  const isOverdue = task.dueDate && new Date(task.dueDate) < new Date() && !['CONCLUIDA', 'CANCELADA'].includes(task.status);
-  const isHighPriority = task.priority === 'URGENTE' || task.priority === 'ALTA';
-
-  return (
-    <div onClick={onClick} className={clsx('rounded-xl border bg-white p-3 cursor-pointer hover:border-japhub-gray-medium/30 hover:shadow-sm transition-all group', isOverdue ? 'border-l-4 border-l-error-500 border-japhub-gray-medium/15' : 'border-japhub-gray-medium/15')}>
-      <div className="flex items-start gap-2">
-        {isHighPriority && <Flag className="h-3 w-3 text-warning-500 shrink-0 mt-0.5" strokeWidth={2} />}
-        <div className="flex-1 min-w-0">
-          <p className={clsx('text-sm font-medium text-japhub-gray-dark leading-snug', task.status === 'CONCLUIDA' && 'line-through opacity-60')}>{task.title}</p>
-          <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-            <span className="text-xs text-japhub-gray-medium">{task.area.label}</span>
-            <span className={clsx('rounded px-1 py-px text-[10px] font-medium', pCfg.color, pCfg.bg)}>{pCfg.label}</span>
-          </div>
-          <div className="flex items-center justify-between mt-2">
-            <div className="flex items-center gap-1.5">
-              {task.assignedTo && <span className="flex h-5 w-5 items-center justify-center rounded-full bg-japhub-gray-dark text-[9px] font-bold text-white" title={task.assignedTo.name}>{task.assignedTo.name.split(' ').map(n => n[0]).slice(0, 2).join('')}</span>}
-              <span className={clsx('text-[10px] tabular-nums', isOverdue ? 'text-error-600 font-medium' : 'text-japhub-gray-medium')}>{task.dueDate ? new Date(task.dueDate).toLocaleDateString('pt-BR') : 'Sem prazo'}</span>
-            </div>
-            {!['CONCLUIDA', 'CANCELADA'].includes(task.status) && (
-              <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-0.5">
-                {task.status === 'ABERTA' && <button onClick={e => { e.stopPropagation(); onStatusChange(task.id, 'EM_ANDAMENTO'); }} className="rounded p-1 hover:bg-info-50 text-info-600" title="Iniciar"><Play className="h-3 w-3" /></button>}
-                {task.status === 'EM_ANDAMENTO' && <button onClick={e => { e.stopPropagation(); onStatusChange(task.id, 'CONCLUIDA'); }} className="rounded p-1 hover:bg-success-50 text-success-600" title="Concluir"><CheckCircle2 className="h-3 w-3" /></button>}
-                {task.status === 'EM_ANDAMENTO' && <button onClick={e => { e.stopPropagation(); onStatusChange(task.id, 'BLOQUEADA'); }} className="rounded p-1 hover:bg-error-50 text-error-600" title="Bloquear"><Pause className="h-3 w-3" /></button>}
-                {task.status === 'BLOQUEADA' && <button onClick={e => { e.stopPropagation(); onStatusChange(task.id, 'EM_ANDAMENTO'); }} className="rounded p-1 hover:bg-info-50 text-info-600" title="Desbloquear"><Play className="h-3 w-3" /></button>}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export function JapDailyTasksPanel() {
   const nav = useNav();
@@ -816,11 +791,11 @@ export function JapDailyTasksPanel() {
       }
       metrics={
         <section className="grid items-stretch gap-3 grid-cols-2 lg:grid-cols-5">
-          <MetricCard icon={ListChecks} title="Total" value={String(taskMetrics.total)} variant="info" layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('ALL')} />
-          <MetricCard icon={Play} title="Em andamento" value={String(taskMetrics.inProgress)} variant="info" layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('EM_ANDAMENTO')} />
-          <MetricCard icon={CheckCircle2} title="Concluídas" value={String(taskMetrics.completed)} variant="success" layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('CONCLUIDA')} />
-          <MetricCard icon={AlertCircle} title="Vencidas" value={String(taskMetrics.overdue)} variant="warning" layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('ALL')} />
-          <MetricCard icon={Pause} title="Bloqueadas" value={String(taskMetrics.blocked)} variant="danger" layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('BLOQUEADA')} />
+          <MetricCard icon={ListChecks} title="Total" value={String(taskMetrics.total)} variant="info" caption="Tarefas cadastradas" layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('ALL')} />
+          <MetricCard icon={Play} title="Em andamento" value={String(taskMetrics.inProgress)} variant="info" caption="Sendo executadas agora" layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('EM_ANDAMENTO')} />
+          <MetricCard icon={CheckCircle2} title="Concluídas" value={String(taskMetrics.completed)} variant="success" caption={`${Math.round((taskMetrics.completed / Math.max(taskMetrics.total, 1)) * 100)}% do total`} layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('CONCLUIDA')} />
+          <MetricCard icon={AlertCircle} title="Vencidas" value={String(taskMetrics.overdue)} variant="warning" caption={taskMetrics.overdue > 0 ? 'Fora do prazo' : 'Tudo no prazo'} layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('ALL')} />
+          <MetricCard icon={Pause} title="Bloqueadas" value={String(taskMetrics.blocked)} variant="danger" caption={taskMetrics.blocked > 0 ? 'Com impedimento' : 'Sem bloqueios'} layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('BLOQUEADA')} />
         </section>
       }
     >
@@ -859,38 +834,12 @@ export function JapDailyTasksPanel() {
       )}
 
       {viewMode === 'kanban' ? (
-        <div className="overflow-x-auto -mx-1 px-1 pb-2">
-          <div className="flex gap-3 min-w-max">
-            {KANBAN_COLUMNS.map(col => {
-              const colTasks = tasks.filter(t => t.status === col.key);
-              return (
-                <div key={col.key} className={clsx('w-72 shrink-0 rounded-xl border border-japhub-gray-medium/15 bg-japhub-gray-light/30 border-t-4', col.color)}>
-                  <div className="flex items-center justify-between px-3 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className={clsx('h-2 w-2 rounded-full', col.dotColor)} />
-                      <span className="text-xs font-semibold text-japhub-gray-dark uppercase tracking-wide">{col.label}</span>
-                    </div>
-                    <span className="rounded-md bg-white px-1.5 py-0.5 text-xs font-bold text-japhub-gray-dark tabular-nums border border-japhub-gray-medium/15">{colTasks.length}</span>
-                  </div>
-                  <div className="px-2 pb-2 space-y-2 max-h-[calc(100vh-320px)] overflow-y-auto">
-                    {colTasks.length === 0 ? (
-                      <div className="rounded-lg border border-dashed border-japhub-gray-medium/20 bg-white/50 p-4 text-center">
-                        <p className="text-xs text-japhub-gray-medium">Nenhuma tarefa</p>
-                      </div>
-                    ) : colTasks.map(task => (
-                      <TaskCardCompact key={task.id} task={task} onStatusChange={handleStatusChange} onClick={() => setSelectedTask(task)} />
-                    ))}
-                    {col.key === 'ABERTA' && (
-                      <button onClick={() => setShowNewTask(true)} className="w-full rounded-lg border border-dashed border-japhub-gray-medium/25 bg-white/60 p-2 text-xs text-japhub-gray-medium hover:border-japhub-gray-medium/40 hover:bg-white hover:text-japhub-gray-dark transition-colors flex items-center justify-center gap-1">
-                        <Plus className="h-3 w-3" /> Nova tarefa
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <KanbanBoard
+          tasks={tasks}
+          onStatusChange={async (taskId, newStatus) => { await handleStatusChange(taskId, newStatus); }}
+          onOpenDetail={task => setSelectedTask(task)}
+          onAddTask={() => setShowNewTask(true)}
+        />
       ) : (
         <>
           {tasks.length === 0 ? <EmptyState icon={ListChecks} message="Nenhuma tarefa encontrada." /> : (
@@ -1012,7 +961,7 @@ export function JapDailyMeetingsPanel() {
   return (
     <JappayPageScaffold
       toolbar={<PageToolbar filters={meetingFilters} activeFilter={meetingFilter} onFilterChange={setMeetingFilter} onSearchChange={setSearch} searchValue={search} searchPlaceholder="Buscar reunião..." showPrimaryAction primaryActionLabel="Nova reunião" onPrimaryAction={() => setShowNewMeeting(v => !v)} rightActions={<div className="flex items-center gap-1"><button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><ListChecks className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Tarefas</span></button><button onClick={() => nav('board')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Gavel className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Diretoria</span></button></div>} />}
-      metrics={<section className={jappayMetricGrid4}><MetricCard icon={Mic} title="Reuniões" value={String(allMeetings.length)} variant="info" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('all')} /><MetricCard icon={FileText} title="Atas geradas" value={String(atasCount)} variant="success" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('concluida')} /><MetricCard icon={ListChecks} title="Tarefas criadas" value={String(tasksCreatedCount)} variant="info" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} /><MetricCard icon={CalendarClock} title="Próximas" value={String(upcoming.length)} variant="warning" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('agendada')} /></section>}
+      metrics={<section className={jappayMetricGrid4}><MetricCard icon={Mic} title="Reuniões" value={String(allMeetings.length)} variant="info" caption="Total registradas" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('all')} /><MetricCard icon={FileText} title="Atas geradas" value={String(atasCount)} variant="success" caption="Documentação pronta" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('concluida')} /><MetricCard icon={ListChecks} title="Tarefas criadas" value={String(tasksCreatedCount)} variant="info" caption="Originadas de reuniões" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} /><MetricCard icon={CalendarClock} title="Próximas" value={String(upcoming.length)} variant="warning" caption="Agendadas para breve" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('agendada')} /></section>}
     >
       {showNewMeeting && (
         <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 border-l-4 border-l-japhub-gray-dark animate-fade-in')}>
@@ -1117,7 +1066,7 @@ export function JapDailyBoardPanel() {
   return (
     <JappayPageScaffold
       toolbar={<PageToolbar filters={filters} activeFilter={filter} onFilterChange={setFilter} onSearchChange={setSearch} searchValue={search} searchPlaceholder="Buscar deliberação..." rightActions={<div className="flex items-center gap-1"><button onClick={() => nav('meetings')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Mic className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Reuniões</span></button><button onClick={() => nav('executive')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><BarChart3 className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Executiva</span></button></div>} />}
-      metrics={<section className={jappayMetricGrid4}><MetricCard icon={Gavel} title="Deliberações" value={String(summary.total)} variant="info" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilter('all')} /><MetricCard icon={Vote} title="Em votação" value={String(summary.emVotacao)} variant="info" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilter('em_votacao')} /><MetricCard icon={Activity} title="Em execução" value={String(summary.emExecucao)} variant="warning" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilter('em_execucao')} /><MetricCard icon={CheckCircle2} title="Concluídas" value={String(summary.concluidas)} variant="success" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilter('concluida')} /></section>}
+      metrics={<section className={jappayMetricGrid4}><MetricCard icon={Gavel} title="Deliberações" value={String(summary.total)} variant="info" caption="Pautas registradas" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilter('all')} /><MetricCard icon={Vote} title="Em votação" value={String(summary.emVotacao)} variant="info" caption="Aguardando votos" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilter('em_votacao')} /><MetricCard icon={Activity} title="Em execução" value={String(summary.emExecucao)} variant="warning" caption="Decisões em andamento" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilter('em_execucao')} /><MetricCard icon={CheckCircle2} title="Concluídas" value={String(summary.concluidas)} variant="success" caption="Finalizadas e arquivadas" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilter('concluida')} /></section>}
     >
       {(deliberations ?? []).length === 0 ? <EmptyState icon={Gavel} message="Nenhuma deliberação encontrada." /> : (
         <div className="space-y-2">
@@ -1209,7 +1158,7 @@ export function JapDailyAlertsPanel() {
   return (
     <JappayPageScaffold
       toolbar={<PageToolbar filters={severityFilters} activeFilter={filterSeverity} onFilterChange={setFilterSeverity} onSearchChange={setSearch} searchValue={search} searchPlaceholder="Buscar alerta, área ou pessoa..." rightActions={<div className="flex items-center gap-1"><button onClick={() => nav('executive')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><BarChart3 className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Executiva</span></button><button onClick={() => nav('team')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Users className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Meu time</span></button></div>} />}
-      metrics={<section className={jappayMetricGrid3}><MetricCard icon={AlertCircle} title="Alertas ativos" value={String(grouped.active.length)} variant={grouped.active.length > 3 ? 'danger' : 'warning'} layout="compact" className={jappayMetricCardClass} onActivate={() => setFilterSeverity('all')} /><MetricCard icon={BellOff} title="Silenciados" value={String(grouped.silenced.length)} variant="info" caption="Log visível p/ COO (5 dias)" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilterSeverity('all')} /><MetricCard icon={XCircle} title="Críticos" value={String(grouped.active.filter(a => a.severity === 'CRITICAL').length)} variant="danger" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilterSeverity('critical')} /></section>}
+      metrics={<section className={jappayMetricGrid3}><MetricCard icon={AlertCircle} title="Alertas ativos" value={String(grouped.active.length)} variant={grouped.active.length > 3 ? 'danger' : 'warning'} caption="Pendentes de resolução" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilterSeverity('all')} /><MetricCard icon={BellOff} title="Silenciados" value={String(grouped.silenced.length)} variant="info" caption="Log visível p/ COO (5 dias)" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilterSeverity('all')} /><MetricCard icon={XCircle} title="Críticos" value={String(grouped.active.filter(a => a.severity === 'CRITICAL').length)} variant="danger" caption="Ação imediata necessária" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilterSeverity('critical')} /></section>}
     >
       {grouped.active.length === 0 ? <EmptyState icon={CheckCircle2} message="Nenhum alerta encontrado." /> : (
         <div className="space-y-2">
@@ -1375,12 +1324,12 @@ export function JapDailyAreaDetailPanel() {
           </div>
 
           <section className="grid items-stretch gap-3 grid-cols-2 lg:grid-cols-6">
-            <MetricCard icon={ListChecks} title="Total" value={String(metrics.totalTasks)} variant="info" layout="compact" className={jappayMetricCardClass} onActivate={() => setViewMode('tasks')} />
-            <MetricCard icon={Play} title="Em andamento" value={String(metrics.inProgress)} variant="info" layout="compact" className={jappayMetricCardClass} onActivate={() => { setViewMode('tasks'); setTaskFilter('EM_ANDAMENTO'); }} />
-            <MetricCard icon={CheckCircle2} title="Concluídas" value={String(metrics.completed)} variant="success" layout="compact" className={jappayMetricCardClass} onActivate={() => { setViewMode('tasks'); setTaskFilter('CONCLUIDA'); }} />
-            <MetricCard icon={AlertCircle} title="Vencidas" value={String(metrics.overdue)} variant="warning" layout="compact" className={jappayMetricCardClass} onActivate={() => { setViewMode('tasks'); setTaskFilter('ALL'); }} />
-            <MetricCard icon={Pause} title="Bloqueadas" value={String(metrics.blocked)} variant="danger" layout="compact" className={jappayMetricCardClass} onActivate={() => { setViewMode('tasks'); setTaskFilter('BLOQUEADA'); }} />
-            <MetricCard icon={Bell} title="Alertas" value={String(metrics.alertCount)} variant="info" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('alerts')} />
+            <MetricCard icon={ListChecks} title="Total" value={String(metrics.totalTasks)} variant="info" caption="Tarefas do setor" layout="compact" className={jappayMetricCardClass} onActivate={() => setViewMode('tasks')} />
+            <MetricCard icon={Play} title="Em andamento" value={String(metrics.inProgress)} variant="info" caption="Sendo executadas" layout="compact" className={jappayMetricCardClass} onActivate={() => { setViewMode('tasks'); setTaskFilter('EM_ANDAMENTO'); }} />
+            <MetricCard icon={CheckCircle2} title="Concluídas" value={String(metrics.completed)} variant="success" caption={`${Math.round((metrics.completed / Math.max(metrics.totalTasks, 1)) * 100)}% do total`} layout="compact" className={jappayMetricCardClass} onActivate={() => { setViewMode('tasks'); setTaskFilter('CONCLUIDA'); }} />
+            <MetricCard icon={AlertCircle} title="Vencidas" value={String(metrics.overdue)} variant="warning" caption={metrics.overdue > 0 ? 'Fora do prazo' : 'Tudo no prazo'} layout="compact" className={jappayMetricCardClass} onActivate={() => { setViewMode('tasks'); setTaskFilter('ALL'); }} />
+            <MetricCard icon={Pause} title="Bloqueadas" value={String(metrics.blocked)} variant="danger" caption={metrics.blocked > 0 ? 'Com impedimento' : 'Sem bloqueios'} layout="compact" className={jappayMetricCardClass} onActivate={() => { setViewMode('tasks'); setTaskFilter('BLOQUEADA'); }} />
+            <MetricCard icon={Bell} title="Alertas" value={String(metrics.alertCount)} variant="info" caption="Pendentes nesta área" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('alerts')} />
           </section>
         </div>
       }
@@ -1528,33 +1477,11 @@ export function JapDailyAreaDetailPanel() {
 
       {/* ── VIEW: KANBAN ── */}
       {viewMode === 'kanban' && (
-        <div className="overflow-x-auto -mx-1 px-1 pb-2">
-          <div className="flex gap-3 min-w-max">
-            {KANBAN_COLUMNS.map(col => {
-              const colTasks = tasks.filter(t => t.status === col.key);
-              return (
-                <div key={col.key} className={clsx('w-72 shrink-0 rounded-xl border border-japhub-gray-medium/15 bg-japhub-gray-light/30 border-t-4', col.color)}>
-                  <div className="flex items-center justify-between px-3 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className={clsx('h-2 w-2 rounded-full', col.dotColor)} />
-                      <span className="text-xs font-semibold text-japhub-gray-dark uppercase tracking-wide">{col.label}</span>
-                    </div>
-                    <span className="rounded-md bg-white px-1.5 py-0.5 text-xs font-bold text-japhub-gray-dark tabular-nums border border-japhub-gray-medium/15">{colTasks.length}</span>
-                  </div>
-                  <div className="px-2 pb-2 space-y-2 max-h-[calc(100vh-380px)] overflow-y-auto">
-                    {colTasks.length === 0 ? (
-                      <div className="rounded-lg border border-dashed border-japhub-gray-medium/20 bg-white/50 p-4 text-center">
-                        <p className="text-xs text-japhub-gray-medium">Nenhuma tarefa</p>
-                      </div>
-                    ) : colTasks.map(task => (
-                      <TaskCardCompact key={task.id} task={task} onStatusChange={handleStatusChange} onClick={() => setSelectedTask(task)} />
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <KanbanBoard
+          tasks={tasks}
+          onStatusChange={async (taskId, newStatus) => { await handleStatusChange(taskId, newStatus); }}
+          onOpenDetail={task => setSelectedTask(task)}
+        />
       )}
 
       {/* ── ALERTAS DA ÁREA ── */}
