@@ -29,6 +29,7 @@ import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { PageToolbar, DesignTokens } from '@japhub/shared';
 import { jappayToolbarIconClass } from '../../jappay/jappayUi';
 import { CHART_COLORS, CHART_PALETTE } from '../utils/statusColors';
+import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 
 const INPUT_CLS =
   'h-9 rounded-lg border border-japhub-gray-medium/20 bg-white px-3 text-sm text-japhub-black placeholder:text-japhub-gray-medium/60 focus-visible:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15';
@@ -41,16 +42,19 @@ const formatMoney = (n: number) =>
 const formatCompact = (n: number) =>
   n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1_000 ? `${(n / 1_000).toFixed(0)}k` : String(n);
 
-const RECEB_PIE_DATA = [
-  { name: 'Cartão', value: 35 },
-  { name: 'Boleto/Pix', value: 40 },
-  { name: 'Crédito Fornecedor', value: 15 },
-  { name: 'Transferência', value: 10 },
-].map((d, i) => ({
-  ...d,
-  id: `receb-pie-${i}`,
-  color: CHART_PALETTE[i % CHART_PALETTE.length],
-}));
+function deriveTipo(tipoDocumento?: string): Receivable['tipo'] {
+  if (!tipoDocumento) return 'Transferência/Depósito';
+  const upper = tipoDocumento.toUpperCase();
+  if (upper.includes('DUP')) return 'Boleto/Pix';
+  if (upper.includes('NP')) return 'Crédito Fornecedor';
+  return 'Transferência/Depósito';
+}
+
+function deriveStatus(saldo: number, diasAtraso?: number | null): Receivable['status'] {
+  if (saldo === 0) return 'Recebido';
+  if (diasAtraso != null && diasAtraso > 0) return 'Atrasado';
+  return 'Previsto';
+}
 
 interface Receivable {
   id: number;
@@ -80,216 +84,6 @@ interface Receivable {
   telefone?: string;
   email?: string;
 }
-
-const mockReceivablesDetailed = [
-  { 
-    id: 1, 
-    tipo: 'Boleto/Pix', 
-    descricao: 'Pagamento Bemol - Fatura 001234', 
-    valor: 45000, 
-    dataPrevisao: '03/03/2026', 
-    banco: 'Bradesco', 
-    txid: 'E12345678901234567890123456789012', 
-    status: 'Previsto',
-    empresa: 'JAPURA',
-    estabelecimento: 'Matriz',
-    tipoDoc: 'DUP',
-    nmTitulo: '3341/1',
-    sitCobranca: 'NORMAL',
-    vlNominal: 45000,
-    vlTitulo: 45000,
-    saldoTitulo: 45000,
-    doc: '04.149.079/0001-34',
-    tipoPessoa: 'Jurídica',
-    razaoSocial: 'Bemol Comércio e Indústria LTDA',
-    endereco: 'Av. Torquato Tapajós, 7950',
-    bairro: 'Flores',
-    cep: '69058-830',
-    telefone: '(92) 3655-3000',
-    email: 'financeiro@bemol.com.br'
-  },
-  { 
-    id: 2, 
-    tipo: 'Cartão', 
-    descricao: 'Parcela 2/12 - Magazine Luiza', 
-    valor: 6575, 
-    dataPrevisao: '05/03/2026', 
-    banco: 'Stone', 
-    nsu: '123456789012', 
-    status: 'Previsto',
-    empresa: 'MSM',
-    estabelecimento: 'Loja 01',
-    tipoDoc: 'DUP SEMREG',
-    nmTitulo: '4512/2',
-    sitCobranca: 'NORMAL',
-    vlNominal: 6575,
-    vlTitulo: 6575,
-    saldoTitulo: 6575,
-    doc: '47.960.950/0001-21',
-    tipoPessoa: 'Jurídica',
-    razaoSocial: 'Magazine Luiza S/A',
-    endereco: 'Rua Arnulfo de Lima, 2385',
-    bairro: 'Vila Santa Cruz',
-    cep: '14403-471',
-    telefone: '(16) 3509-9000',
-    email: 'cobranca@magazineluiza.com.br'
-  },
-  { 
-    id: 3, 
-    tipo: 'Transferência/Depósito', 
-    descricao: 'Acordo Carrefour - Entrada', 
-    valor: 25000, 
-    dataPrevisao: '04/03/2026', 
-    banco: 'Itaú', 
-    status: 'Previsto',
-    empresa: 'JAPURA',
-    estabelecimento: 'Filial 03',
-    tipoDoc: 'DUP',
-    nmTitulo: '8821/1',
-    sitCobranca: 'SPC',
-    vlNominal: 25000,
-    vlTitulo: 25000,
-    saldoTitulo: 25000,
-    doc: '45.543.915/0001-81',
-    tipoPessoa: 'Jurídica',
-    razaoSocial: 'Carrefour Comércio e Indústria LTDA',
-    endereco: 'Av. Via Anhanguera, 4500',
-    bairro: 'Km 21.5',
-    cep: '05276-000',
-    telefone: '(11) 3779-8000',
-    email: 'acordos@carrefour.com.br'
-  },
-  { 
-    id: 4, 
-    tipo: 'Crédito Fornecedor', 
-    descricao: 'Rebate Ambev - Q1 2026', 
-    valor: 15000, 
-    dataPrevisao: '10/03/2026', 
-    banco: 'Santander', 
-    status: 'Previsto',
-    empresa: 'MSM',
-    estabelecimento: 'CD Central',
-    tipoDoc: 'NP',
-    nmTitulo: '1145/1',
-    sitCobranca: 'NORMAL',
-    vlNominal: 15000,
-    vlTitulo: 15000,
-    saldoTitulo: 15000,
-    doc: '02.808.708/0001-07',
-    tipoPessoa: 'Jurídica',
-    razaoSocial: 'Ambev S/A',
-    endereco: 'Rua Dr. Renato Paes de Barros, 1017',
-    bairro: 'Itaim Bibi',
-    cep: '04530-001',
-    telefone: '(11) 2122-1200',
-    email: 'rebates@ambev.com.br'
-  },
-  { 
-    id: 5, 
-    tipo: 'Boleto/Pix', 
-    descricao: 'Riachuelo - Boleto 002456', 
-    valor: 32500, 
-    dataPrevisao: '28/02/2026', 
-    banco: 'Bradesco', 
-    nossoNumero: '000012345678', 
-    status: 'Recebido',
-    empresa: 'JAPURA',
-    estabelecimento: 'Matriz',
-    tipoDoc: 'DUP',
-    nmTitulo: '7723/3',
-    sitCobranca: 'SERASA',
-    vlNominal: 32500,
-    vlTitulo: 32500,
-    saldoTitulo: 0,
-    doc: '33.200.056/0001-57',
-    tipoPessoa: 'Jurídica',
-    razaoSocial: 'Riachuelo S/A',
-    endereco: 'Av. Eng. Eusébio Stevaux, 2365',
-    bairro: 'Santo Amaro',
-    cep: '04696-000',
-    telefone: '(11) 5643-4000',
-    email: 'financeiro@riachuelo.com.br'
-  },
-  {
-    id: 6,
-    tipo: 'Boleto/Pix',
-    descricao: 'Lojas Americanas - Fatura 003789',
-    valor: 58200,
-    dataPrevisao: '07/03/2026',
-    banco: 'Banco do Brasil',
-    nossoNumero: '000098765432',
-    status: 'Previsto',
-    empresa: 'JAPURA',
-    estabelecimento: 'Filial 01',
-    tipoDoc: 'DUP',
-    nmTitulo: '5590/1',
-    sitCobranca: 'NORMAL',
-    vlNominal: 58200,
-    vlTitulo: 58200,
-    saldoTitulo: 58200,
-    doc: '33.014.556/0001-96',
-    tipoPessoa: 'Jurídica',
-    razaoSocial: 'B2W Companhia Digital',
-    endereco: 'Rua Sacadura Cabral, 102',
-    bairro: 'Gamboa',
-    cep: '20081-902',
-    telefone: '(21) 3037-5820',
-    email: 'financeiro@americanas.com.br'
-  },
-  {
-    id: 7,
-    tipo: 'Cartão',
-    descricao: 'Parcela 5/10 - Casas Bahia',
-    valor: 12350,
-    dataPrevisao: '05/03/2026',
-    banco: 'Cielo',
-    nsu: '987654321098',
-    status: 'Atrasado',
-    empresa: 'MSM',
-    estabelecimento: 'Loja 03',
-    tipoDoc: 'DUP',
-    nmTitulo: '6677/5',
-    sitCobranca: 'NORMAL',
-    vlNominal: 12350,
-    vlTitulo: 12350,
-    saldoTitulo: 12350,
-    doc: '59.291.534/0001-67',
-    tipoPessoa: 'Jurídica',
-    razaoSocial: 'Via Varejo S/A',
-    endereco: 'Rua João Pessoa, 83',
-    bairro: 'Centro',
-    cep: '09520-010',
-    telefone: '(11) 4003-4688',
-    email: 'cobranca@viavarejo.com.br'
-  },
-  {
-    id: 8,
-    tipo: 'Transferência/Depósito',
-    descricao: 'Natura Cosméticos - TED acordo',
-    valor: 41000,
-    dataPrevisao: '06/03/2026',
-    banco: 'Itaú',
-    status: 'Conciliado',
-    empresa: 'JAPURA',
-    estabelecimento: 'Matriz',
-    tipoDoc: 'NP',
-    nmTitulo: '9102/1',
-    sitCobranca: 'NORMAL',
-    vlNominal: 41000,
-    vlTitulo: 41000,
-    saldoTitulo: 0,
-    doc: '71.673.990/0001-77',
-    tipoPessoa: 'Jurídica',
-    razaoSocial: 'Natura Cosméticos S/A',
-    endereco: 'Rodovia Anhanguera, Km 30.5',
-    bairro: 'Cajamar',
-    cep: '07750-000',
-    telefone: '(11) 4446-2000',
-    email: 'financeiro@natura.com.br'
-  },
-];
-
-const mockReceivables = mockReceivablesDetailed as Receivable[];
 
 function parseDataPrevisaoRecebivel(s: string): Date | null {
   const d = parse(s.trim(), 'dd/MM/yyyy', new Date());
@@ -355,6 +149,68 @@ export function RecebiveisPanel() {
   const [naoIdentSearch, setNaoIdentSearch] = useState('');
   const [listPage, setListPage] = useState(1);
   const [compactTable, setCompactTable] = useState(false);
+  const [receivables, setReceivables] = useState<Receivable[]>([]);
+  const [loadingReceivables, setLoadingReceivables] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingReceivables(true);
+    japreceiveApi
+      .getTitulos({ pageSize: 100 })
+      .then(({ items }) => {
+        if (cancelled) return;
+        const mapped: Receivable[] = items.map((item, idx) => {
+          const tipo = deriveTipo(item.tipoDocumento);
+          const vencDate = item.vencimento ? new Date(item.vencimento) : null;
+          const dataPrevisao = vencDate && isValid(vencDate) ? format(vencDate, 'dd/MM/yyyy') : '—';
+          return {
+            id: idx,
+            tipo,
+            descricao: `${item.cliente?.nome ?? '—'} - ${item.numeroDocumento || item.tipoDocumento || ''}`,
+            valor: item.valor,
+            dataPrevisao,
+            banco: item.nomeEmpresa || '—',
+            status: deriveStatus(item.saldo, item.diasAtraso),
+            empresa: item.nomeEmpresa || '—',
+            estabelecimento: item.estabelecimento || '—',
+            tipoDoc: item.tipoDocumento || '—',
+            nmTitulo: item.numeroDocumento || '—',
+            sitCobranca: item.situacaoCobranca || 'NORMAL',
+            vlNominal: item.valor,
+            vlTitulo: item.valor,
+            saldoTitulo: item.saldo,
+            doc: item.cliente?.doc || item.doc || '—',
+            tipoPessoa: 'Jurídica',
+            razaoSocial: item.cliente?.nome || '—',
+            telefone: item.contato?.telefone || '—',
+            email: item.contato?.email || '—',
+          };
+        });
+        setReceivables(mapped);
+      })
+      .catch(() => {
+        if (!cancelled) setReceivables([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingReceivables(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  const recebPieData = useMemo(() => {
+    if (receivables.length === 0) return [];
+    const counts = new Map<string, number>();
+    for (const r of receivables) {
+      counts.set(r.tipo, (counts.get(r.tipo) ?? 0) + 1);
+    }
+    const total = receivables.length;
+    return Array.from(counts.entries()).map(([name, count], i) => ({
+      name,
+      value: Math.round((count / total) * 100),
+      id: `receb-pie-${i}`,
+      color: CHART_PALETTE[i % CHART_PALETTE.length],
+    }));
+  }, [receivables]);
 
   const isRecebiveisLista = naoIdentificadosView === 'main';
 
@@ -372,7 +228,7 @@ export function RecebiveisPanel() {
   };
 
   const filteredReceivables = useMemo(() => {
-    let items = mockReceivables;
+    let items = receivables;
     if (searchTerm.trim()) {
       const term = searchTerm.toLowerCase();
       items = items.filter(r =>
@@ -392,7 +248,7 @@ export function RecebiveisPanel() {
       items = items.filter(r => r.status === filterStatus);
     }
     return items;
-  }, [searchTerm, filterType, filterStatus]);
+  }, [receivables, searchTerm, filterType, filterStatus]);
 
   useEffect(() => {
     setListPage(1);
@@ -694,6 +550,12 @@ export function RecebiveisPanel() {
     >
       {isRecebiveisLista ? (
         <>
+      {loadingReceivables ? (
+        <div className="flex items-center justify-center gap-3 rounded-xl border border-zinc-300 bg-white py-20 shadow-sm">
+          <div className="h-5 w-5 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-700" />
+          <span className="text-sm text-zinc-600">Carregando recebíveis…</span>
+        </div>
+      ) : (
       <div className={recebPageShell}>
       {/* Info Tipos de Recebíveis */}
       {showTypesInfo && (
@@ -966,7 +828,7 @@ export function RecebiveisPanel() {
             <ResponsiveContainer width="55%" height={200}>
               <RePieChart>
                 <Pie
-                  data={RECEB_PIE_DATA}
+                  data={recebPieData}
                   cx="50%"
                   cy="50%"
                   outerRadius={80}
@@ -976,7 +838,7 @@ export function RecebiveisPanel() {
                   stroke="none"
                   isAnimationActive={false}
                 >
-                  {RECEB_PIE_DATA.map((entry) => (
+                  {recebPieData.map((entry) => (
                     <Cell key={entry.id} fill={entry.color} />
                   ))}
                 </Pie>
@@ -984,7 +846,7 @@ export function RecebiveisPanel() {
               </RePieChart>
             </ResponsiveContainer>
             <div className="min-w-0 flex-1 space-y-2">
-              {RECEB_PIE_DATA.map((item) => (
+              {recebPieData.map((item) => (
                 <div key={item.id} className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2">
                     <div className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
@@ -998,6 +860,7 @@ export function RecebiveisPanel() {
         </div>
       </div>
       </div>
+      )}
 
       {/* Modal de Detalhes do Título */}
       {showDetailsModal && selectedReceivable && (
