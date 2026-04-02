@@ -1,4 +1,6 @@
 import React from 'react'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 import { Clock, MapPin, User, Check } from 'lucide-react'
 import type { SlotData } from '../../services/wellnessApi'
 
@@ -20,66 +22,103 @@ export const SlotCard: React.FC<SlotCardProps> = ({ slot, onClick }) => {
 
   return (
     <button
+      type="button"
       onClick={isAvailable ? onClick : undefined}
       disabled={!isAvailable}
-      className={`
-        w-full text-left rounded-xl border px-3 py-2.5 transition-all duration-200
-        ${isAvailable
-          ? 'border-emerald-200 bg-emerald-50 hover:bg-emerald-100 hover:border-emerald-300 hover:shadow-md cursor-pointer'
-          : isBookedByUser
-            ? 'border-blue-200 bg-blue-50 cursor-default'
-            : isUnavailable
-              ? 'border-gray-100 bg-gray-50/50 cursor-not-allowed opacity-40'
-              : 'border-gray-200 bg-gray-50 cursor-not-allowed opacity-70'
-        }
-      `}
+      className={clsx(
+        'group relative flex w-full flex-col overflow-hidden rounded-2xl text-left transition-all duration-200',
+        'min-h-[6.25rem] border shadow-md sm:min-h-[6.5rem]',
+        isAvailable &&
+          'cursor-pointer border-emerald-200/90 bg-emerald-50/90 ring-1 ring-emerald-200/80 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg hover:ring-emerald-400/50',
+        isBookedByUser &&
+          'cursor-default border-emerald-300 bg-emerald-100/90 ring-1 ring-emerald-300/70',
+        isBooked &&
+          'cursor-not-allowed border-red-200/90 bg-red-50/95 opacity-95 ring-1 ring-red-200/80',
+        isUnavailable &&
+          'cursor-not-allowed border-red-100 bg-red-50/60 opacity-75 ring-1 ring-red-100',
+      )}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-xs font-semibold">
-          <Clock className="w-3.5 h-3.5 flex-shrink-0" />
-          <span>{slot.startTime} - {slot.endTime}</span>
+      {isAvailable && (
+        <span
+          className="absolute left-0 top-0 h-full w-1 rounded-l-2xl bg-emerald-600"
+          aria-hidden
+        />
+      )}
+      {(isBooked || isUnavailable) && (
+        <span
+          className="absolute left-0 top-0 h-full w-1 rounded-l-2xl bg-red-600"
+          aria-hidden
+        />
+      )}
+      {isBookedByUser && (
+        <span
+          className="absolute left-0 top-0 h-full w-1 rounded-l-2xl bg-emerald-700"
+          aria-hidden
+        />
+      )}
+
+      <div className="flex flex-1 flex-col justify-between gap-2 pl-3.5 pr-3 py-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span
+              className={clsx(
+                'flex h-9 w-9 items-center justify-center rounded-lg',
+                isAvailable && 'bg-emerald-100 text-emerald-800',
+                isBookedByUser && 'bg-emerald-200/80 text-emerald-900',
+                (isBooked || isUnavailable) && 'bg-red-100 text-red-800',
+              )}
+            >
+              <Clock className="h-4 w-4" strokeWidth={2} />
+            </span>
+            <div>
+              <p className={clsx(DesignTokens.typography.label, 'tabular-nums text-sm font-semibold leading-tight text-zinc-900')}>
+                {slot.startTime} – {slot.endTime}
+              </p>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 text-zinc-600')}>
+                {slot.durationMinutes} min · {SERVICE_LABELS[slot.serviceType] ?? slot.serviceType}
+              </p>
+            </div>
+          </div>
+          {isAvailable && (
+            <span className="shrink-0 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+              Livre
+            </span>
+          )}
+          {isBookedByUser && (
+            <span className="flex shrink-0 items-center gap-1 rounded-full bg-emerald-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+              <Check className="h-3 w-3" strokeWidth={2.5} /> Você
+            </span>
+          )}
+          {isBooked && (
+            <span className="shrink-0 rounded-full bg-red-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+              Ocupado
+            </span>
+          )}
+          {isUnavailable && (
+            <span className="shrink-0 rounded-full bg-red-500/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+              Indisponível
+            </span>
+          )}
         </div>
-        {isAvailable && (
-          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-100 px-1.5 py-0.5 rounded">
-            Disponível
-          </span>
-        )}
-        {isBookedByUser && (
-          <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-100 px-1.5 py-0.5 rounded">
-            <Check className="w-3 h-3" /> Seu
-          </span>
-        )}
-        {isBooked && (
-          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 bg-gray-200 px-1.5 py-0.5 rounded">
-            Ocupado
-          </span>
-        )}
-        {isUnavailable && (
-          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
-            Indisponível
-          </span>
-        )}
-      </div>
-      <div className="mt-1.5 flex items-center gap-3 text-[11px] text-gray-600">
-        <span className="font-medium">{SERVICE_LABELS[slot.serviceType] ?? slot.serviceType}</span>
-        <span className="flex items-center gap-1">
-          <MapPin className="w-3 h-3" />
+
+        <div className={clsx(DesignTokens.typography.bodySmall, 'flex items-center gap-1.5 text-zinc-600')}>
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-zinc-500" strokeWidth={2} />
           {slot.location}
-        </span>
-        <span>{slot.durationMinutes}min</span>
+        </div>
+
+        {isBooked && slot.booking && (
+          <div className={clsx(DesignTokens.typography.bodySmall, 'flex items-center gap-1 border-t border-red-200/70 pt-2 text-zinc-700')}>
+            <User className="h-3.5 w-3.5 text-red-600/80" strokeWidth={2} />
+            <span className="truncate">{slot.booking.userName}</span>
+          </div>
+        )}
+        {isBookedByUser && slot.booking && (
+          <div className={clsx(DesignTokens.typography.bodySmall, 'flex items-center gap-1 border-t border-emerald-300/60 pt-2 font-medium text-emerald-950')}>
+            <User className="h-3.5 w-3.5 text-emerald-800" strokeWidth={2} />
+            Seu agendamento
+          </div>
+        )}
       </div>
-      {isBooked && slot.booking && (
-        <div className="mt-1 flex items-center gap-1 text-[11px] text-gray-500">
-          <User className="w-3 h-3" />
-          <span>{slot.booking.userName}</span>
-        </div>
-      )}
-      {isBookedByUser && slot.booking && (
-        <div className="mt-1 flex items-center gap-1 text-[11px] text-blue-600">
-          <User className="w-3 h-3" />
-          <span>Agendado por você</span>
-        </div>
-      )}
     </button>
   )
 }

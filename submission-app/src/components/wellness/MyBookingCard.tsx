@@ -1,5 +1,7 @@
 import React, { useState } from 'react'
-import { Calendar, Clock, MapPin, Sparkles, CheckCircle, XCircle } from 'lucide-react'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
+import { Calendar, Clock, MapPin, Sparkles, CheckCircle2, X } from 'lucide-react'
 import type { BookingData } from '../../services/wellnessApi'
 
 interface MyBookingCardProps {
@@ -12,14 +14,14 @@ const SERVICE_LABELS: Record<string, string> = {
   relaxamento: 'Relaxamento',
 }
 
-function formatDateLabel(dateStr: string): string {
+function formatDateShort(dateStr: string): string {
   const raw = dateStr.includes('T') ? dateStr.split('T')[0]! : dateStr
   const [y, m, d] = raw.split('-').map(Number)
   const date = new Date(y!, m! - 1, d)
   return date.toLocaleDateString('pt-BR', {
-    weekday: 'long',
+    weekday: 'short',
     day: 'numeric',
-    month: 'long',
+    month: 'short',
   })
 }
 
@@ -46,76 +48,98 @@ export const MyBookingCard: React.FC<MyBookingCardProps> = ({ booking, onCancel 
   }
 
   return (
-    <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-5 shadow-sm">
-      <div className="flex items-center justify-between mb-4">
+    <section
+      className={clsx(
+        'overflow-hidden rounded-2xl bg-white shadow-dashboard-container ring-1 ring-zinc-900/5',
+      )}
+    >
+      <div className="flex flex-col gap-4 border-b border-zinc-100 bg-zinc-50/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
-            <CheckCircle className="w-5 h-5 text-blue-600" />
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-zinc-900 ring-2 ring-zinc-900/10">
+            <CheckCircle2 className="h-5 w-5" strokeWidth={2} />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-gray-900">Seu agendamento desta semana</h3>
-            <p className="text-xs text-gray-500">Você já possui um horário reservado</p>
+            <p className={DesignTokens.typography.cardTitle}>Sua reserva nesta semana</p>
+            <p className={clsx(DesignTokens.typography.cardSubtitle, 'mt-0.5')}>
+              {SERVICE_LABELS[booking.serviceType] ?? booking.serviceType} · Unidade {booking.location}
+            </p>
           </div>
         </div>
         {canCancel && !showConfirm && (
           <button
+            type="button"
             onClick={() => setShowConfirm(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+            className={clsx(
+              DesignTokens.button.secondary,
+              '!min-h-[2.5rem] self-start sm:self-center !text-red-600 hover:!bg-red-50',
+            )}
           >
-            <XCircle className="w-3.5 h-3.5" />
-            Cancelar
+            <X className="h-4 w-4" />
+            Cancelar reserva
           </button>
         )}
       </div>
 
       {showConfirm && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-3 mb-4 flex items-center justify-between gap-3">
-          <p className="text-xs text-red-700 font-medium">
-            Tem certeza que deseja cancelar este agendamento?
+        <div className="flex flex-col gap-3 border-b border-red-100 bg-red-50/90 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium !text-red-800')}>
+            Cancelar este agendamento? Esta ação não pode ser desfeita aqui.
           </p>
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex shrink-0 gap-2">
             <button
+              type="button"
               onClick={() => setShowConfirm(false)}
               disabled={cancelling}
-              className="px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-white rounded-lg transition-colors"
+              className={clsx(DesignTokens.button.secondary, '!min-h-10')}
             >
-              Não
+              Voltar
             </button>
             <button
+              type="button"
               onClick={handleCancel}
               disabled={cancelling}
-              className="px-3 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors disabled:opacity-50"
+              className={clsx(DesignTokens.button.danger, '!min-h-10 disabled:opacity-50')}
             >
-              {cancelling ? 'Cancelando...' : 'Sim, cancelar'}
+              {cancelling ? 'Cancelando…' : 'Confirmar cancelamento'}
             </button>
           </div>
         </div>
       )}
 
-      <div className="bg-white/70 rounded-xl p-4 space-y-2.5">
-        <div className="flex items-center gap-3">
-          <Calendar className="w-4 h-4 text-blue-500" />
-          <span className="text-sm font-medium text-gray-800 capitalize">
-            {formatDateLabel(booking.date)}
-          </span>
+      <div className="grid gap-4 px-5 py-5 sm:grid-cols-3">
+        <div className="flex items-start gap-3">
+          <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
+          <div>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500')}>Data</p>
+            <p className={clsx(DesignTokens.typography.label, 'capitalize')}>{formatDateShort(booking.date)}</p>
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <Clock className="w-4 h-4 text-blue-500" />
-          <span className="text-sm text-gray-800">
-            {booking.startTime} – {booking.endTime} ({booking.durationMinutes} min)
-          </span>
+        <div className="flex items-start gap-3">
+          <Clock className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
+          <div>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500')}>Horário</p>
+            <p className={DesignTokens.typography.label}>
+              {booking.startTime} – {booking.endTime}
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <MapPin className="w-4 h-4 text-blue-500" />
-          <span className="text-sm text-gray-800">Unidade {booking.location}</span>
+        <div className="flex items-start gap-3">
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
+          <div>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500')}>Local</p>
+            <p className={DesignTokens.typography.label}>{booking.location}</p>
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <Sparkles className="w-4 h-4 text-blue-500" />
-          <span className="text-sm font-medium text-gray-800">
-            {SERVICE_LABELS[booking.serviceType] ?? booking.serviceType}
-          </span>
+        <div className="flex items-start gap-3 sm:col-span-3">
+          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
+          <div>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500')}>Modalidade</p>
+            <p className={DesignTokens.typography.label}>
+              {SERVICE_LABELS[booking.serviceType] ?? booking.serviceType} · {booking.durationMinutes} min
+            </p>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   )
 }

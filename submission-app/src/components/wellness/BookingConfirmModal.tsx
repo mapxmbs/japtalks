@@ -1,4 +1,6 @@
 import React from 'react'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 import { X, Calendar, Clock, MapPin, Sparkles } from 'lucide-react'
 import type { SlotData } from '../../services/wellnessApi'
 
@@ -31,79 +33,99 @@ export const BookingConfirmModal: React.FC<BookingConfirmModalProps> = ({
   onCancel,
 }) => {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onCancel} />
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        <div className="bg-gradient-to-r from-emerald-500 to-teal-500 px-6 py-5">
-          <button
-            onClick={onCancel}
-            className="absolute top-4 right-4 p-1 rounded-full bg-white/20 hover:bg-white/30 transition-colors"
-          >
-            <X className="w-4 h-4 text-white" />
-          </button>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-white">Confirmar Agendamento</h2>
-              <p className="text-sm text-white/80">Espaço Bem Estar</p>
-            </div>
+    <div className={DesignTokens.modal.overlay} onClick={onCancel}>
+      <div
+        className={clsx(DesignTokens.modal.container, '!max-w-lg overflow-hidden')}
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="wellness-confirm-title"
+      >
+        <div className={clsx(DesignTokens.modal.header, 'relative flex items-start justify-between gap-4')}>
+          <div className="min-w-0 pr-8">
+            <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'text-zinc-500')}>
+              Confirmação
+            </p>
+            <h2 id="wellness-confirm-title" className={clsx(DesignTokens.typography.modalTitle, 'mt-2')}>
+              Revisar horário
+            </h2>
+            <p className={clsx(DesignTokens.typography.bodySecondary, 'mt-2 max-w-md')}>
+              Ao confirmar, a reserva é criada e sincronizada com o seu Google Calendar.
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            className={clsx(DesignTokens.button.icon, 'absolute right-4 top-4 shrink-0')}
+            aria-label="Fechar"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
-        <div className="px-6 py-5 space-y-4">
-          <div className="bg-gray-50 rounded-xl p-4 space-y-3">
-            <div className="flex items-center gap-3">
-              <Calendar className="w-4 h-4 text-gray-500" />
-              <span className="text-sm font-medium text-gray-800 capitalize">
-                {formatDateLabel(slot.date)}
-              </span>
+        <div className={DesignTokens.modal.body}>
+          <div className="space-y-0 divide-y divide-zinc-100 rounded-xl border border-zinc-100 bg-white">
+            <div className="flex items-center gap-3 px-4 py-3">
+              <Calendar className="h-4 w-4 shrink-0 text-zinc-400" />
+              <div>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500')}>Dia</p>
+                <p className={clsx(DesignTokens.typography.label, 'capitalize')}>{formatDateLabel(slot.date)}</p>
+              </div>
             </div>
-            <div className="flex items-center gap-3">
-              <Clock className="w-4 h-4 text-gray-500" />
-              <span className="text-sm text-gray-800">
-                {slot.startTime} – {slot.endTime} ({slot.durationMinutes} min)
-              </span>
+            <div className="flex items-center gap-3 px-4 py-3">
+              <Clock className="h-4 w-4 shrink-0 text-zinc-400" />
+              <div>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500')}>Horário</p>
+                <p className={DesignTokens.typography.label}>
+                  {slot.startTime} – {slot.endTime} ({slot.durationMinutes} min)
+                </p>
+              </div>
             </div>
-            <div className="flex items-center gap-3">
-              <MapPin className="w-4 h-4 text-gray-500" />
-              <span className="text-sm text-gray-800">Unidade {slot.location}</span>
+            <div className="flex items-center gap-3 px-4 py-3">
+              <MapPin className="h-4 w-4 shrink-0 text-zinc-400" />
+              <div>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500')}>Unidade</p>
+                <p className={DesignTokens.typography.label}>{slot.location}</p>
+              </div>
             </div>
-            <div className="flex items-center gap-3">
-              <Sparkles className="w-4 h-4 text-gray-500" />
-              <span className="text-sm font-medium text-gray-800">
-                {SERVICE_LABELS[slot.serviceType] ?? slot.serviceType}
-              </span>
+            <div className="flex items-center gap-3 px-4 py-3">
+              <Sparkles className="h-4 w-4 shrink-0 text-zinc-400" />
+              <div>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500')}>Tipo</p>
+                <p className={DesignTokens.typography.label}>
+                  {SERVICE_LABELS[slot.serviceType] ?? slot.serviceType}
+                </p>
+              </div>
             </div>
           </div>
 
-          <p className="text-xs text-gray-500 leading-relaxed">
-            Ao confirmar, o horário será reservado para você e um evento será criado no seu Google Calendar.
-            Limite: 1 agendamento por semana.
+          <p className={clsx(DesignTokens.typography.body, 'mt-4 rounded-lg bg-zinc-50 px-3 py-2 !text-zinc-600')}>
+            Limite: <strong className="font-semibold text-zinc-800">1 agendamento por semana</strong> por colaborador.
           </p>
         </div>
 
-        <div className="px-6 pb-5 flex gap-3">
+        <div className={DesignTokens.modal.footer}>
           <button
+            type="button"
             onClick={onCancel}
             disabled={loading}
-            className="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+            className={clsx(DesignTokens.button.secondary, 'flex-1 disabled:opacity-50')}
           >
-            Cancelar
+            Voltar
           </button>
           <button
+            type="button"
             onClick={onConfirm}
             disabled={loading}
-            className="flex-1 px-4 py-2.5 rounded-xl bg-emerald-600 text-sm font-medium text-white hover:bg-emerald-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+            className={clsx(DesignTokens.button.primary, 'flex-1 disabled:opacity-50')}
           >
             {loading ? (
               <>
-                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Agendando...
+                <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                Reservando…
               </>
             ) : (
-              'Confirmar'
+              'Confirmar reserva'
             )}
           </button>
         </div>
