@@ -482,17 +482,14 @@ router.get('/department-stats', async (req: AuthenticatedRequest, res: Response)
       const statuses = statusByDept.get(dept.id) || {};
       const methods = methodByDept.get(dept.id) || {};
 
-      const paid = statuses['PAID'] || { count: 0, amount: 0 };
-      const closed = statuses['CLOSED'] || { count: 0, amount: 0 };
-      const scheduled = statuses['SCHEDULED'] || { count: 0, amount: 0 };
-      const awaitingScheduling = statuses['AWAITING_SCHEDULING'] || { count: 0, amount: 0 };
-      const canceled = statuses['CANCELED'] || { count: 0, amount: 0 };
-      const submitted = statuses['SUBMITTED'] || { count: 0, amount: 0 };
-      const compliancePending = statuses['COMPLIANCE_PENDING'] || { count: 0, amount: 0 };
-      const budgetApproved = statuses['BUDGET_APPROVED'] || { count: 0, amount: 0 };
+      const s = (key: string) => statuses[key] || { count: 0, amount: 0 };
+      const sum = (...keys: string[]) => keys.reduce(
+        (acc, k) => ({ count: acc.count + s(k).count, amount: acc.amount + s(k).amount }),
+        { count: 0, amount: 0 },
+      );
 
-      const totalRequests = Object.values(statuses).reduce((s, v) => s + v.count, 0);
-      const totalAmount = Object.values(statuses).reduce((s, v) => s + v.amount, 0);
+      const totalRequests = Object.values(statuses).reduce((a, v) => a + v.count, 0);
+      const totalAmount = Object.values(statuses).reduce((a, v) => a + v.amount, 0);
 
       return {
         departmentId: dept.id,
@@ -502,10 +499,11 @@ router.get('/department-stats', async (req: AuthenticatedRequest, res: Response)
         summary: {
           totalRequests,
           totalAmount,
-          pago: { count: paid.count + closed.count, amount: paid.amount + closed.amount },
-          programado: { count: scheduled.count + awaitingScheduling.count, amount: scheduled.amount + awaitingScheduling.amount },
-          emAprovacao: { count: submitted.count + compliancePending.count + budgetApproved.count, amount: submitted.amount + compliancePending.amount + budgetApproved.amount },
-          cancelado: canceled,
+          pago: sum('PAID', 'CLOSED'),
+          programado: sum('SCHEDULED', 'AWAITING_SCHEDULING', 'COMPLIANCE_APPROVED'),
+          emAprovacao: sum('SUBMITTED', 'COMPLIANCE_PENDING', 'BUDGET_APPROVED', 'BUDGET_WARNING'),
+          rejeitado: sum('BUDGET_REJECTED', 'COMPLIANCE_REJECTED'),
+          cancelado: s('CANCELED'),
         },
         byMethod: Object.entries(methods).map(([method, val]) => ({ method, ...val })),
         byStatus: Object.entries(statuses).map(([status, val]) => ({ status, ...val })),

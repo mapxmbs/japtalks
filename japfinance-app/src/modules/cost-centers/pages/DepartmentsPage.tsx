@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   XCircle,
+  Ban,
   CreditCard,
   Wallet,
   Receipt,
@@ -170,8 +171,10 @@ export const DepartmentsPage = () => {
 };
 
 function DepartmentCard({ dept }: { dept: DepartmentStats }) {
-  const usagePct = dept.budget.total > 0 ? (dept.budget.spent / dept.budget.total) * 100 : 0;
-  const isOver = dept.budget.available < 0;
+  const totalGasto = dept.summary.totalAmount;
+  const usagePct = dept.budget.total > 0 ? (totalGasto / dept.budget.total) * 100 : 0;
+  const saldo = dept.budget.total - totalGasto;
+  const isOver = saldo < 0;
   const isWarning = usagePct >= 80 && !isOver;
   const barVariant = isOver ? 'danger' : isWarning ? 'warning' : 'success';
 
@@ -228,23 +231,24 @@ function DepartmentCard({ dept }: { dept: DepartmentStats }) {
               <ProgressBar pct={usagePct} variant={barVariant} />
               <div className="flex items-center justify-between mt-1.5">
                 <span className="text-sm text-japhub-gray-medium">
-                  Gasto: <span className="font-semibold text-japhub-gray-dark tabular-nums">{formatCurrencyCompact(dept.budget.spent)}</span>
+                  Gasto: <span className="font-semibold text-japhub-gray-dark tabular-nums">{formatCurrencyCompact(totalGasto)}</span>
                 </span>
                 <span className={clsx(
                   'text-sm font-semibold tabular-nums',
                   isOver ? 'text-error-600' : 'text-success-600',
                 )}>
-                  Saldo: {formatCurrencyCompact(dept.budget.available)}
+                  Saldo: {formatCurrencyCompact(saldo)}
                 </span>
               </div>
             </div>
           )}
 
           {/* Summary grid */}
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-5 gap-2">
             <SummaryTile icon={CheckCircle2} label="Pago" count={dept.summary.pago.count} amount={dept.summary.pago.amount} accent="success" />
             <SummaryTile icon={Clock} label="Programado" count={dept.summary.programado.count} amount={dept.summary.programado.amount} accent="info" />
             <SummaryTile icon={Receipt} label="Aprovação" count={dept.summary.emAprovacao.count} amount={dept.summary.emAprovacao.amount} accent="warning" />
+            <SummaryTile icon={Ban} label="Rejeitado" count={dept.summary.rejeitado.count} amount={dept.summary.rejeitado.amount} accent="danger" />
             <SummaryTile icon={XCircle} label="Cancelado" count={dept.summary.cancelado.count} amount={dept.summary.cancelado.amount} accent="danger" />
           </div>
 

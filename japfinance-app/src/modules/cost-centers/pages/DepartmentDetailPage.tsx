@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   Clock,
   XCircle,
+  Ban,
   FileCheck,
 } from 'lucide-react';
 import { PageToolbar } from '@japhub/shared';
@@ -227,12 +228,13 @@ export const DepartmentDetailPage = () => {
 
   const metrics = useMemo(() => {
     if (deptStats) {
+      const totalGasto = deptStats.summary.totalAmount;
       return {
         totalBudget: deptStats.budget.total,
-        totalAvailable: deptStats.budget.available,
+        totalAvailable: deptStats.budget.total - totalGasto,
         totalCommitted: deptStats.budget.committed,
-        totalSpent: deptStats.budget.spent,
-        hasNegativeBalance: deptStats.budget.available < 0,
+        totalSpent: totalGasto,
+        hasNegativeBalance: (deptStats.budget.total - totalGasto) < 0,
       };
     }
     if (!department?.costCenters) return { totalBudget: 0, totalAvailable: 0, totalCommitted: 0, totalSpent: 0, hasNegativeBalance: false };
@@ -403,7 +405,7 @@ export const DepartmentDetailPage = () => {
             </div>
             <div className="px-4 py-3 space-y-4">
               {/* Status de Pagamento */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 <SummaryTile
                   label="Pago"
                   count={deptStats.summary.pago.count}
@@ -424,6 +426,13 @@ export const DepartmentDetailPage = () => {
                   amount={deptStats.summary.emAprovacao.amount}
                   accentColor="border-l-warning-500"
                   icon={FileCheck}
+                />
+                <SummaryTile
+                  label="Rejeitado"
+                  count={deptStats.summary.rejeitado.count}
+                  amount={deptStats.summary.rejeitado.amount}
+                  accentColor="border-l-danger-500"
+                  icon={Ban}
                 />
                 <SummaryTile
                   label="Cancelado"

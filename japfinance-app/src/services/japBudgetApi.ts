@@ -144,6 +144,7 @@ export interface DepartmentStats {
     pago: DepartmentStatsEntry;
     programado: DepartmentStatsEntry;
     emAprovacao: DepartmentStatsEntry;
+    rejeitado: DepartmentStatsEntry;
     cancelado: DepartmentStatsEntry;
   };
   byMethod: Array<{ method: string; count: number; amount: number }>;
