@@ -67,18 +67,15 @@ export class WellnessService {
       bookingMap.set(key, b);
     }
 
-    const days = dates
-      .map((date) => {
+    const days: WeekSlotsResponse['days'] = dates.map((date) => {
         const dayOfWeek = date.getDay();
         const configSlots = getSlotsForDayOfWeek(dayOfWeek);
-        if (configSlots.length === 0) return null;
-
         const dateStr = this.formatDate(date);
+
         const slots: SlotWithStatus[] = configSlots.map((slot) => {
           const key = `${dateStr}_${slot.startTime}_${slot.location}`;
           const booking = bookingMap.get(key);
 
-          // Slots anteriores a 01/05/2026 ficam indisponíveis
           if (date < MIN_BOOKING_DATE) {
             return {
               ...slot,
@@ -117,8 +114,7 @@ export class WellnessService {
           dayLabel: DAY_LABELS[dayOfWeek] ?? `Dia ${dayOfWeek}`,
           slots,
         };
-      })
-      .filter(Boolean) as WeekSlotsResponse['days'];
+      });
 
     return {
       weekStart: this.formatDate(weekStart),
