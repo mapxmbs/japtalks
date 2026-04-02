@@ -1,7 +1,9 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { CheckCircle, FileText, Download, Eye, X, Bot, Hand, Split, AlertCircle, Clock } from 'lucide-react';
+import { format } from 'date-fns';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { PageToolbar } from '@japhub/shared';
+import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 
 interface TituloBaixa {
   id: number;
@@ -18,134 +20,6 @@ interface TituloBaixa {
   observacoes?: string;
 }
 
-const mockTitulos: TituloBaixa[] = [
-  {
-    id: 1,
-    cliente: 'Bemol Comércio e Indústria',
-    doc: '04.149.079/0001-34',
-    valorOriginal: 45000,
-    valorPago: 45000,
-    vencimento: '09/02/2026',
-    dataPagamento: '09/02/2026',
-    tipoBaixa: 'Automática',
-    status: 'Aguardando Validação',
-    motivo: 'Boleto pago via PIX'
-  },
-  {
-    id: 2,
-    cliente: 'Riachuelo S/A',
-    doc: '33.200.056/0001-12',
-    valorOriginal: 32500,
-    valorPago: 32500,
-    vencimento: '14/02/2026',
-    dataPagamento: '14/02/2026',
-    tipoBaixa: 'Automática',
-    status: 'Baixado',
-    motivo: 'Pagamento via cartão identificado'
-  },
-  {
-    id: 3,
-    cliente: 'Magazine Luiza S/A',
-    doc: '47.960.950/0001-21',
-    valorOriginal: 78900,
-    valorPago: 70000,
-    vencimento: '04/02/2026',
-    dataPagamento: '10/02/2026',
-    tipoBaixa: 'Manual',
-    status: 'Aguardando Validação',
-    motivo: 'Acordo especial com desconto',
-    responsavel: 'João Silva'
-  },
-  {
-    id: 4,
-    cliente: 'Carrefour Comércio e Indústria',
-    doc: '45.543.915/0001-81',
-    valorOriginal: 98500,
-    valorPago: 30000,
-    vencimento: '10/02/2026',
-    dataPagamento: '15/02/2026',
-    tipoBaixa: 'Parcial',
-    status: 'Aguardando Validação',
-    motivo: 'Entrada de acordo parcelado',
-    responsavel: 'Maria Santos'
-  },
-  {
-    id: 5,
-    cliente: 'Natura Cosméticos S/A',
-    doc: '71.673.990/0001-77',
-    valorOriginal: 67200,
-    valorPago: 67200,
-    vencimento: '18/02/2026',
-    dataPagamento: '18/02/2026',
-    tipoBaixa: 'Automática',
-    status: 'Baixado',
-    motivo: 'Boleto identificado via CNAB'
-  },
-  {
-    id: 6,
-    cliente: 'Lojas Americanas',
-    doc: '33.014.556/0001-96',
-    valorOriginal: 54300,
-    valorPago: 54300,
-    vencimento: '20/02/2026',
-    dataPagamento: '21/02/2026',
-    tipoBaixa: 'Automática',
-    status: 'Aprovado',
-    motivo: 'PIX recebido e conciliado'
-  },
-  {
-    id: 7,
-    cliente: 'Via Varejo (Casas Bahia)',
-    doc: '59.291.534/0001-67',
-    valorOriginal: 112000,
-    valorPago: 40000,
-    vencimento: '12/02/2026',
-    dataPagamento: '22/02/2026',
-    tipoBaixa: 'Parcial',
-    status: 'Aprovado',
-    motivo: '1ª parcela de renegociação',
-    responsavel: 'Carlos Almeida'
-  },
-  {
-    id: 8,
-    cliente: 'Ambev S/A',
-    doc: '02.808.708/0001-07',
-    valorOriginal: 89500,
-    valorPago: 89500,
-    vencimento: '25/02/2026',
-    dataPagamento: '25/02/2026',
-    tipoBaixa: 'Manual',
-    status: 'Baixado',
-    motivo: 'Crédito de rebate compensado',
-    responsavel: 'Ana Costa'
-  },
-  {
-    id: 9,
-    cliente: 'Grupo Boticário',
-    doc: '04.566.821/0001-42',
-    valorOriginal: 28750,
-    valorPago: 28750,
-    vencimento: '27/02/2026',
-    dataPagamento: '28/02/2026',
-    tipoBaixa: 'Automática',
-    status: 'Aguardando Validação',
-    motivo: 'TED recebido com 1 dia de atraso'
-  },
-  {
-    id: 10,
-    cliente: 'Havan Lojas de Departamento',
-    doc: '01.532.882/0001-30',
-    valorOriginal: 73400,
-    valorPago: 25000,
-    vencimento: '01/03/2026',
-    dataPagamento: '03/03/2026',
-    tipoBaixa: 'Parcial',
-    status: 'Aguardando Validação',
-    motivo: 'Pagamento parcial aguardando saldo',
-    responsavel: 'Pedro Mendes'
-  },
-];
-
 const statusFilters = [
   { id: 'todos', label: 'Todos' },
   { id: 'Aguardando Validação', label: 'Aguardando' },
@@ -154,12 +28,49 @@ const statusFilters = [
 ];
 
 export function BaixasPanel() {
-  const [titulos, setTitulos] = useState<TituloBaixa[]>(mockTitulos);
+  const [titulos, setTitulos] = useState<TituloBaixa[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedTitulo, setSelectedTitulo] = useState<TituloBaixa | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showBaixaModal, setShowBaixaModal] = useState(false);
   const [search, setSearch] = useState('');
   const [activeStatusFilter, setActiveStatusFilter] = useState('todos');
+
+  const fetchTitulos = useCallback(async () => {
+    try {
+      setLoading(true);
+      const { items } = await japreceiveApi.getTitulos({ pageSize: 100 });
+      const mapped: TituloBaixa[] = items.map((item, idx) => {
+        const valorPago = item.valor - item.saldo;
+        const vencFormatado = format(new Date(item.vencimento), 'dd/MM/yyyy');
+        let tipoBaixa: TituloBaixa['tipoBaixa'] = 'Manual';
+        if (item.saldo === 0) tipoBaixa = 'Automática';
+        else if (item.saldo > 0 && item.saldo < item.valor) tipoBaixa = 'Parcial';
+
+        return {
+          id: idx + 1,
+          cliente: item.cliente?.nome || '—',
+          doc: item.cliente?.doc || item.doc || undefined,
+          valorOriginal: item.valor,
+          valorPago,
+          vencimento: vencFormatado,
+          dataPagamento: vencFormatado,
+          tipoBaixa,
+          status: item.saldo === 0 ? 'Baixado' : 'Aguardando Validação',
+          motivo: item.situacaoCobranca || 'Pagamento identificado',
+        };
+      });
+      setTitulos(mapped);
+    } catch (err) {
+      console.error('Erro ao buscar títulos para baixas:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchTitulos();
+  }, [fetchTitulos]);
 
   const filteredBaixas = useMemo(() => {
     let items = titulos;
@@ -307,6 +218,11 @@ export function BaixasPanel() {
         </div>
       }
     >
+      {loading ? (
+        <div className="flex items-center justify-center py-20">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-japhub-gray-dark" />
+        </div>
+      ) : <>
       {/* Tipos de Baixa */}
       <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-4">
         <h2 className="text-base font-bold text-japhub-black mb-3">Tipos de Baixa</h2>
@@ -604,6 +520,7 @@ export function BaixasPanel() {
           </div>
         </div>
       )}
+      </>}
     </JappayPageScaffold>
   );
 }
