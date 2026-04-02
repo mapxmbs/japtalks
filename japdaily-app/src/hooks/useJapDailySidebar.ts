@@ -27,6 +27,7 @@ const JAPDAILY_MODULE: Module = {
     { to: '/?section=meetings', label: 'JapMeeting', description: 'Reuniões, transcrição e atas.', requiredPermission: 'canAccessJapDailyMeetings' },
     { to: '/?section=board', label: 'JapBoard', description: 'Deliberações e votações restritas.', requiredPermission: 'canAccessJapDailyBoard' },
     { to: '/?section=alerts', label: 'Alerts', description: 'Central de alertas e silenciamentos (gestor/COO).' },
+    { to: '/?section=settings', label: 'Settings', description: 'Configurações pessoais e perfil.' },
   ],
 };
 

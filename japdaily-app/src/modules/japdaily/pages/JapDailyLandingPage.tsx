@@ -14,6 +14,7 @@ import {
   JapDailyBoardPanel,
   JapDailyAlertsPanel,
   JapDailyAreasReference,
+  JapDailySettingsPanel,
 } from '../components/JapDailyPanels';
 
 const SECTION_ORDER = [
@@ -25,6 +26,7 @@ const SECTION_ORDER = [
   'meetings',
   'board',
   'alerts',
+  'settings',
 ] as const;
 
 type SectionId = (typeof SECTION_ORDER)[number];
@@ -43,7 +45,7 @@ export function JapDailyLandingPage() {
     const ids: SectionId[] = [];
     if (japdaily.canAccessJapDailyExecutive) { ids.push('executive'); ids.push('area-detail'); }
     if (japdaily.canAccessJapDailyTeam) ids.push('team');
-    ids.push('my-day', 'tasks', 'alerts');
+    ids.push('my-day', 'tasks', 'alerts', 'settings');
     if (japdaily.canAccessJapDailyMeetings) ids.push('meetings');
     if (japdaily.canAccessJapDailyBoard) ids.push('board');
     return ids;
@@ -103,6 +105,8 @@ export function JapDailyLandingPage() {
         return <JapDailyBoardPanel />;
       case 'alerts':
         return <JapDailyAlertsPanel />;
+      case 'settings':
+        return <JapDailySettingsPanel />;
       default:
         return <AccessDenied message="Seção inválida." />;
     }

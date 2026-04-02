@@ -278,6 +278,160 @@ export function JapDailyExecutivePanel() {
 // 2. MEU TIME (GESTOR)
 // ---------------------------------------------------------------------------
 
+// ── Team Member enriched profile (extends API data with UI-only mock fields) ──
+interface TeamMemberProfile {
+  id: string;
+  name: string;
+  role: string;
+  avatar: string;
+  score: number;
+  weekTrend: number;
+  totalTasks: number;
+  completed: number;
+  inProgress: number;
+  overdue: number;
+  blocked: number;
+  area: string;
+  areaId: string;
+  isManager: boolean;
+  bio: string;
+  workDays: string;
+  workHours: string;
+  joinedAt: string;
+  email: string;
+}
+
+const TEAM_MOCK_EXTRA: Record<string, Partial<TeamMemberProfile>> = {
+  default: { bio: '', workDays: 'Seg–Sex', workHours: '09:00–18:00', joinedAt: '2024-03-01', email: '', isManager: false },
+};
+
+function enrichMember(m: any, areaLabel: string, idx: number): TeamMemberProfile {
+  const bios = [
+    '"Disciplina é a ponte entre metas e conquistas."',
+    '"Entregar com qualidade é meu padrão."',
+    '"A organização vence o caos."',
+    '"Produtividade com propósito."',
+    '"Cada tarefa concluída é um passo a mais."',
+    '"O detalhe faz a diferença."',
+    '"Crescer junto com o time."',
+    '"Eficiência e criatividade caminham juntas."',
+  ];
+  const schedules = ['Seg–Sex', 'Seg–Sáb', 'Ter–Sáb', 'Seg–Sex'];
+  const hours = ['08:00–17:00', '09:00–18:00', '10:00–19:00', '08:30–17:30'];
+  const joinDates = ['2023-01-15', '2023-06-20', '2024-02-10', '2024-08-01', '2022-11-05', '2025-01-08'];
+
+  return {
+    id: m.id,
+    name: m.name,
+    role: m.role,
+    avatar: m.avatar,
+    score: m.score,
+    weekTrend: m.weekTrend,
+    totalTasks: m.totalTasks,
+    completed: m.completed,
+    inProgress: m.inProgress,
+    overdue: m.overdue,
+    blocked: m.blocked,
+    area: areaLabel || (m as any).area || 'Geral',
+    areaId: (m as any).areaId || '',
+    isManager: idx === 0,
+    bio: bios[idx % bios.length]!,
+    workDays: schedules[idx % schedules.length]!,
+    workHours: hours[idx % hours.length]!,
+    joinedAt: joinDates[idx % joinDates.length]!,
+    email: `${m.name.split(' ')[0]?.toLowerCase() ?? 'user'}@japhub.com`,
+  };
+}
+
+// ── Member Detail Modal ──
+function MemberDetailModal({ member, onClose }: { member: TeamMemberProfile; onClose: () => void }) {
+  const cls = getScoreClassification(member.score);
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[8vh] bg-black/50 backdrop-blur-sm animate-fade-in overflow-y-auto pb-10" onClick={onClose}>
+      <div className="relative w-full max-w-lg mx-4 rounded-2xl bg-white shadow-2xl border border-zinc-200" onClick={e => e.stopPropagation()}>
+        {/* Color top bar based on score */}
+        <div className={clsx('h-24 rounded-t-2xl relative', cls.tone === 'text-success-700' ? 'bg-gradient-to-r from-emerald-500 to-teal-500' : cls.tone === 'text-info-700' ? 'bg-gradient-to-r from-blue-500 to-indigo-500' : cls.tone === 'text-warning-700' ? 'bg-gradient-to-r from-amber-500 to-orange-500' : 'bg-gradient-to-r from-red-500 to-pink-500')}>
+          <button onClick={onClose} className="absolute top-3 right-3 p-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white transition-colors"><X className="h-4 w-4" /></button>
+        </div>
+
+        {/* Avatar floating */}
+        <div className="flex justify-center -mt-10">
+          <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-zinc-800 text-white text-2xl font-bold border-4 border-white shadow-lg">
+            {member.avatar}
+          </div>
+        </div>
+
+        <div className="px-6 pt-3 pb-6 space-y-5">
+          {/* Name, role, bio */}
+          <div className="text-center">
+            <h3 className="text-xl font-bold text-zinc-900">{member.name}</h3>
+            <div className="flex items-center justify-center gap-2 mt-1">
+              <span className="text-sm text-zinc-500">{member.role}</span>
+              {member.isManager && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 uppercase tracking-wide">Gerente</span>}
+            </div>
+            {member.bio && <p className="text-sm text-zinc-400 italic mt-2 max-w-xs mx-auto">{member.bio}</p>}
+          </div>
+
+          {/* Score ring */}
+          <div className="flex justify-center">
+            <div className="flex flex-col items-center">
+              <div className={clsx('w-16 h-16 rounded-full flex items-center justify-center border-4', cls.tone === 'text-success-700' ? 'border-emerald-200' : cls.tone === 'text-info-700' ? 'border-blue-200' : cls.tone === 'text-warning-700' ? 'border-amber-200' : 'border-red-200')}>
+                <span className={clsx('text-2xl font-bold tabular-nums', cls.tone)}>{member.score}</span>
+              </div>
+              <span className={clsx('text-xs font-medium mt-1', cls.tone)}>{cls.text}</span>
+              <TrendBadge value={member.weekTrend} />
+            </div>
+          </div>
+
+          {/* Info grid */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-3">
+              <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-1">Área</p>
+              <p className="text-sm font-semibold text-zinc-800">{member.area}</p>
+            </div>
+            <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-3">
+              <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-1">E-mail</p>
+              <p className="text-sm font-medium text-zinc-700 truncate">{member.email}</p>
+            </div>
+            <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-3">
+              <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-1">Dias</p>
+              <p className="text-sm font-semibold text-zinc-800">{member.workDays}</p>
+            </div>
+            <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-3">
+              <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-1">Horário</p>
+              <p className="text-sm font-semibold text-zinc-800">{member.workHours}</p>
+            </div>
+            <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-3 col-span-2">
+              <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-1">Desde</p>
+              <p className="text-sm font-semibold text-zinc-800">{new Date(member.joinedAt).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</p>
+            </div>
+          </div>
+
+          {/* Task stats */}
+          <div>
+            <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-2">Desempenho</p>
+            <div className="grid grid-cols-5 gap-1.5">
+              {[
+                { l: 'Total', v: member.totalTasks, c: 'text-zinc-800 bg-zinc-100 border-zinc-200' },
+                { l: 'Feitas', v: member.completed, c: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
+                { l: 'Andamento', v: member.inProgress, c: 'text-blue-700 bg-blue-50 border-blue-200' },
+                { l: 'Vencidas', v: member.overdue, c: 'text-red-700 bg-red-50 border-red-200' },
+                { l: 'Bloq.', v: member.blocked, c: 'text-amber-700 bg-amber-50 border-amber-200' },
+              ].map(st => (
+                <div key={st.l} className={clsx('rounded-xl border p-2.5 text-center', st.c)}>
+                  <p className="text-lg font-bold tabular-nums">{st.v}</p>
+                  <p className="text-[10px] font-medium opacity-70">{st.l}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-2"><ScoreBar score={member.score} /></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function JapDailyTeamPanel() {
   const nav = useNav();
   const { data: members, loading } = useTeamDashboard();
@@ -285,82 +439,104 @@ export function JapDailyTeamPanel() {
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [perfFilter, setPerfFilter] = useState('all');
+  const [selectedMember, setSelectedMember] = useState<TeamMemberProfile | null>(null);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+
+  const enrichedMembers: TeamMemberProfile[] = useMemo(() => {
+    if (!members) return [];
+    const areaMap = new Map<string, string>();
+    execMetrics?.forEach(a => areaMap.set(a.areaId, a.area));
+    return members.map((m, i) => {
+      const areaId = (m as any).areaId || '';
+      return enrichMember(m, areaMap.get(areaId) ?? (m as any).area ?? 'Geral', i);
+    });
+  }, [members, execMetrics]);
 
   const teamSummary = useMemo(() => {
-    if (!members?.length) return { avg: 0, totalOverdue: 0, totalBlocked: 0, completionRate: 0, attention: 0, highlight: 0, overloaded: 0 };
-    const avg = Math.round(members.reduce((s, m) => s + m.score, 0) / members.length);
-    const totalOverdue = members.reduce((s, m) => s + m.overdue, 0);
-    const totalBlocked = members.reduce((s, m) => s + m.blocked, 0);
-    const completionRate = Math.round((members.reduce((s, m) => s + m.completed, 0) / Math.max(members.reduce((s, m) => s + m.totalTasks, 0), 1)) * 100);
-    return { avg, totalOverdue, totalBlocked, completionRate, attention: members.filter(m => m.score < 60).length, highlight: members.filter(m => m.score >= 80).length, overloaded: members.filter(m => m.overdue >= 3 || m.blocked >= 2).length };
-  }, [members]);
+    if (!enrichedMembers.length) return { avg: 0, totalOverdue: 0, totalBlocked: 0, completionRate: 0, attention: 0, highlight: 0, total: 0, managers: 0 };
+    const avg = Math.round(enrichedMembers.reduce((s, m) => s + m.score, 0) / enrichedMembers.length);
+    const totalOverdue = enrichedMembers.reduce((s, m) => s + m.overdue, 0);
+    const totalBlocked = enrichedMembers.reduce((s, m) => s + m.blocked, 0);
+    const completionRate = Math.round((enrichedMembers.reduce((s, m) => s + m.completed, 0) / Math.max(enrichedMembers.reduce((s, m) => s + m.totalTasks, 0), 1)) * 100);
+    return { avg, totalOverdue, totalBlocked, completionRate, attention: enrichedMembers.filter(m => m.score < 60).length, highlight: enrichedMembers.filter(m => m.score >= 80).length, total: enrichedMembers.length, managers: enrichedMembers.filter(m => m.isManager).length };
+  }, [enrichedMembers]);
 
   const sectorRows: SectorRow[] = useMemo(() => {
     if (!execMetrics) return [];
-    return execMetrics.map(a => ({
-      id: a.areaId,
-      label: a.area,
-      score: a.score,
-      trend: a.weekTrend,
-      metrics: { members: 0, total: a.totalTasks, completed: a.completed, overdue: a.overdue, blocked: a.blocked },
-    }));
-  }, [execMetrics]);
+    const areaMembers = new Map<string, TeamMemberProfile[]>();
+    enrichedMembers.forEach(m => {
+      const key = m.areaId || m.area;
+      if (!areaMembers.has(key)) areaMembers.set(key, []);
+      areaMembers.get(key)!.push(m);
+    });
+
+    return execMetrics.map(a => {
+      const ms = areaMembers.get(a.areaId) ?? areaMembers.get(a.area) ?? [];
+      const avgScore = ms.length ? Math.round(ms.reduce((s, m) => s + m.score, 0) / ms.length) : 0;
+      return {
+        id: a.areaId,
+        label: a.area,
+        score: avgScore,
+        trend: a.weekTrend,
+        metrics: { membros: ms.length, destaques: ms.filter(m => m.score >= 80).length, atencao: ms.filter(m => m.score < 60).length, concluidas: ms.reduce((s, m) => s + m.completed, 0) },
+      };
+    });
+  }, [execMetrics, enrichedMembers]);
 
   const sectorColumns: SectorMetric[] = [
-    { key: 'total', label: 'Tarefas', color: 'text-japhub-black', bg: 'bg-japhub-gray-light', barColor: 'bg-info-500' },
-    { key: 'completed', label: 'Feitas', color: 'text-success-700', bg: 'bg-success-50', barColor: 'bg-success-500' },
-    { key: 'overdue', label: 'Vencidas', color: 'text-error-700', bg: 'bg-error-50', barColor: 'bg-error-500' },
-    { key: 'blocked', label: 'Bloqueadas', color: 'text-warning-700', bg: 'bg-warning-50', barColor: 'bg-warning-500' },
+    { key: 'membros', label: 'Membros', color: 'text-zinc-800', bg: 'bg-zinc-100', barColor: 'bg-indigo-500' },
+    { key: 'destaques', label: 'Destaques', color: 'text-emerald-700', bg: 'bg-emerald-50', barColor: 'bg-emerald-500' },
+    { key: 'atencao', label: 'Atenção', color: 'text-red-700', bg: 'bg-red-50', barColor: 'bg-red-500' },
+    { key: 'concluidas', label: 'Concluídas', color: 'text-blue-700', bg: 'bg-blue-50', barColor: 'bg-blue-500' },
   ];
 
   const sectorSummary: SectorSummaryCard[] = [
-    { icon: Users, title: 'Colaboradores', value: String(members?.length ?? 0), variant: 'info', caption: 'Total no time' },
+    { icon: Users, title: 'Colaboradores', value: String(teamSummary.total), variant: 'info', caption: `${teamSummary.managers} gerente(s)` },
+    { icon: TrendingUp, title: 'Destaques', value: String(teamSummary.highlight), variant: 'success', caption: 'Score ≥ 80' },
+    { icon: AlertTriangle, title: 'Atenção', value: String(teamSummary.attention), variant: 'danger', caption: 'Score < 60' },
     { icon: BarChart3, title: 'Score médio', value: String(teamSummary.avg), variant: teamSummary.avg >= 70 ? 'success' : 'warning', caption: getScoreClassification(teamSummary.avg).text },
-    { icon: CheckCircle2, title: 'Conclusão', value: `${teamSummary.completionRate}%`, variant: teamSummary.completionRate >= 70 ? 'success' : 'warning', caption: 'Taxa de entrega no prazo' },
-    { icon: AlertCircle, title: 'Vencidas', value: String(teamSummary.totalOverdue), variant: 'warning', caption: teamSummary.totalOverdue > 0 ? 'Precisam de ação' : 'Tudo em dia' },
-    { icon: Pause, title: 'Bloqueadas', value: String(teamSummary.totalBlocked), variant: 'danger', caption: teamSummary.totalBlocked > 0 ? 'Impedimentos ativos' : 'Fluxo livre' },
+    { icon: CheckCircle2, title: 'Conclusão', value: `${teamSummary.completionRate}%`, variant: teamSummary.completionRate >= 70 ? 'success' : 'warning', caption: 'Taxa de entrega' },
   ];
 
   const perfFilters = useMemo(() => [
-    { id: 'all', label: `Todos ${members?.length ?? 0}`, icon: Users },
+    { id: 'all', label: `Todos ${enrichedMembers.length}`, icon: Users },
+    { id: 'highlight', label: `Destaques ${teamSummary.highlight}`, icon: TrendingUp },
     { id: 'attention', label: `Atenção ${teamSummary.attention}`, icon: AlertTriangle },
-    { id: 'highlight', label: `Destaque ${teamSummary.highlight}`, icon: TrendingUp },
-    { id: 'overloaded', label: `Sobrecarga ${teamSummary.overloaded}`, icon: AlertCircle },
-  ], [members, teamSummary]);
+    { id: 'managers', label: `Gerentes ${teamSummary.managers}`, icon: Shield },
+  ], [enrichedMembers, teamSummary]);
 
   const selectedAreaLabel = useMemo(() => sectorRows.find(s => s.id === selectedArea)?.label ?? '', [sectorRows, selectedArea]);
 
   const filtered = useMemo(() => {
-    if (!members) return [];
-    let arr = [...members];
-    if (selectedArea) arr = arr.filter(m => (m as any).areaId === selectedArea || (m as any).area === selectedAreaLabel);
-    if (search) { const q = search.toLowerCase(); arr = arr.filter(m => m.name.toLowerCase().includes(q) || m.role.toLowerCase().includes(q)); }
+    let arr = [...enrichedMembers];
+    if (selectedArea) arr = arr.filter(m => m.areaId === selectedArea || m.area === selectedAreaLabel);
+    if (search) { const q = search.toLowerCase(); arr = arr.filter(m => m.name.toLowerCase().includes(q) || m.role.toLowerCase().includes(q) || m.email.toLowerCase().includes(q)); }
     if (perfFilter === 'attention') arr = arr.filter(m => m.score < 60);
     else if (perfFilter === 'highlight') arr = arr.filter(m => m.score >= 80);
-    else if (perfFilter === 'overloaded') arr = arr.filter(m => m.overdue >= 3 || m.blocked >= 2);
+    else if (perfFilter === 'managers') arr = arr.filter(m => m.isManager);
+    arr.sort((a, b) => b.score - a.score);
     return arr;
-  }, [search, perfFilter, members, selectedArea, selectedAreaLabel]);
+  }, [search, perfFilter, enrichedMembers, selectedArea, selectedAreaLabel]);
+
+  const manager = useMemo(() => filtered.find(m => m.isManager), [filtered]);
 
   if (loading) return <LoadingState />;
 
   if (!selectedArea) {
     return (
       <SectorOverview
-        title="Meu Time"
+        title="JapTeam — Times & Desempenho"
         sectors={sectorRows}
         columns={sectorColumns}
         summaryCards={sectorSummary}
-        chartMetric="total"
-        chartLabel="Tarefas"
+        chartMetric="membros"
+        chartLabel="Membros"
         onSelectSector={setSelectedArea}
         showScore
         toolbarRightActions={
           <div className="flex items-center gap-1">
-            <button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
-              <ListChecks className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Tarefas</span>
-            </button>
-            <button onClick={() => nav('alerts')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
-              <Bell className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Alertas</span>
+            <button onClick={() => nav('settings')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+              <Edit3 className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Meu perfil</span>
             </button>
           </div>
         }
@@ -370,35 +546,155 @@ export function JapDailyTeamPanel() {
 
   return (
     <JappayPageScaffold
-      toolbar={<PageToolbar filters={perfFilters} activeFilter={perfFilter} onFilterChange={setPerfFilter} onSearchChange={setSearch} searchValue={search} searchPlaceholder="Buscar colaborador..." rightActions={<div className="flex items-center gap-1"><button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><ListChecks className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Tarefas</span></button><button onClick={() => nav('alerts')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Bell className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Alertas</span></button></div>} />}
-      metrics={<section className={jappayMetricGrid4}><MetricCard icon={BarChart3} title="Score do time" value={String(teamSummary.avg)} variant={teamSummary.avg >= 70 ? 'success' : 'warning'} caption={getScoreClassification(teamSummary.avg).text} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('executive')} /><MetricCard icon={CheckCircle2} title="Conclusão no prazo" value={`${teamSummary.completionRate}%`} variant={teamSummary.completionRate >= 70 ? 'success' : 'warning'} caption="Taxa de entrega no prazo" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} /><MetricCard icon={AlertCircle} title="Tarefas vencidas" value={String(teamSummary.totalOverdue)} variant="warning" caption={teamSummary.totalOverdue > 0 ? 'Precisam de ação' : 'Nenhuma pendência'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} /><MetricCard icon={Pause} title="Bloqueadas" value={String(teamSummary.totalBlocked)} variant="danger" caption={teamSummary.totalBlocked > 0 ? 'Impedimentos ativos' : 'Fluxo livre'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} /></section>}
+      toolbar={
+        <PageToolbar
+          filters={perfFilters} activeFilter={perfFilter} onFilterChange={setPerfFilter}
+          onSearchChange={setSearch} searchValue={search} searchPlaceholder="Buscar por nome, função ou e-mail..."
+          rightActions={
+            <div className="flex items-center gap-1">
+              <button onClick={() => setViewMode('grid')} className={clsx(DesignTokens.projectTab.pill, viewMode === 'grid' ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive)} title="Grade"><Users className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Grade</span></button>
+              <button onClick={() => setViewMode('list')} className={clsx(DesignTokens.projectTab.pill, viewMode === 'list' ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive)} title="Lista"><LayoutList className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Lista</span></button>
+              <span className="w-px h-5 bg-japhub-gray-medium/20 mx-1" />
+              <button onClick={() => nav('settings')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Edit3 className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Meu perfil</span></button>
+            </div>
+          }
+        />
+      }
+      metrics={
+        <section className="grid items-stretch gap-3 grid-cols-2 lg:grid-cols-5">
+          <MetricCard icon={Users} title="Membros" value={String(filtered.length)} variant="info" caption={`${filtered.filter(m => m.isManager).length} gerente(s)`} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={TrendingUp} title="Destaques" value={String(filtered.filter(m => m.score >= 80).length)} variant="success" caption="Score ≥ 80" layout="compact" className={jappayMetricCardClass} onActivate={() => setPerfFilter('highlight')} />
+          <MetricCard icon={AlertTriangle} title="Atenção" value={String(filtered.filter(m => m.score < 60).length)} variant="danger" caption="Score < 60" layout="compact" className={jappayMetricCardClass} onActivate={() => setPerfFilter('attention')} />
+          <MetricCard icon={BarChart3} title="Score médio" value={String(filtered.length ? Math.round(filtered.reduce((s, m) => s + m.score, 0) / filtered.length) : 0)} variant={filtered.length && Math.round(filtered.reduce((s, m) => s + m.score, 0) / filtered.length) >= 70 ? 'success' : 'warning'} caption={getScoreClassification(filtered.length ? Math.round(filtered.reduce((s, m) => s + m.score, 0) / filtered.length) : 0).text} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={CheckCircle2} title="Conclusão" value={`${filtered.length ? Math.round(filtered.reduce((s, m) => s + m.completed, 0) / Math.max(filtered.reduce((s, m) => s + m.totalTasks, 0), 1) * 100) : 0}%`} variant="info" caption="Taxa de entrega" layout="compact" className={jappayMetricCardClass} />
+        </section>
+      }
     >
       <SectorBackButton label="visão por setores" onClick={() => setSelectedArea(null)} />
-      <h2 className="text-lg font-bold text-japhub-gray-dark mb-3">{selectedAreaLabel}</h2>
-      <section className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
-        <div className="divide-y divide-japhub-gray-medium/8">
-          {filtered.length === 0 ? <EmptyState icon={Users} message="Nenhum colaborador encontrado neste setor." /> : filtered.map(member => {
+      <h2 className="text-lg font-bold text-zinc-800 mb-1">{selectedAreaLabel}</h2>
+
+      {/* Manager spotlight */}
+      {manager && (
+        <div onClick={() => setSelectedMember(manager)} className="rounded-2xl bg-gradient-to-r from-zinc-800 to-zinc-700 text-white p-5 mb-4 cursor-pointer hover:shadow-xl transition-shadow">
+          <div className="flex items-center gap-4">
+            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-white/10 text-xl font-bold">{manager.avatar}</div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-0.5">
+                <span className="text-base font-bold truncate">{manager.name}</span>
+                <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-zinc-900 uppercase tracking-wide">Gerente</span>
+                <TrendBadge value={manager.weekTrend} />
+              </div>
+              <p className="text-sm text-white/70">{manager.role}</p>
+              {manager.bio && <p className="text-xs text-white/50 italic mt-1">{manager.bio}</p>}
+            </div>
+            <div className="text-right shrink-0">
+              <div className={clsx('w-12 h-12 rounded-full flex items-center justify-center border-2', manager.score >= 80 ? 'border-emerald-400' : manager.score >= 60 ? 'border-amber-400' : 'border-red-400')}>
+                <span className="text-lg font-bold tabular-nums">{manager.score}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Members */}
+      {filtered.length === 0 ? <EmptyState icon={Users} message="Nenhum colaborador encontrado." /> : viewMode === 'grid' ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.filter(m => !m.isManager || !manager).concat(manager && filtered.includes(manager) ? [] : []).map(member => {
             const cls = getScoreClassification(member.score);
             return (
-              <div key={member.id} className="px-4 py-3.5 hover:bg-japhub-gray-light/30 transition-colors">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-japhub-gray-dark text-white text-sm font-bold">{member.avatar}</div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-0.5"><span className={clsx(DesignTokens.typography.label, '!text-japhub-black truncate')}>{member.name}</span><TrendBadge value={member.weekTrend} /></div>
-                    <span className={DesignTokens.typography.bodySmall}>{member.role}</span>
+              <div key={member.id} onClick={() => setSelectedMember(member)} className="rounded-2xl bg-white border border-zinc-200 shadow-lg hover:shadow-xl transition-all cursor-pointer overflow-hidden group">
+                <div className={clsx('h-1.5', cls.tone === 'text-success-700' ? 'bg-emerald-500' : cls.tone === 'text-info-700' ? 'bg-blue-500' : cls.tone === 'text-warning-700' ? 'bg-amber-500' : 'bg-red-500')} />
+                <div className="p-4">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-zinc-800 text-white text-lg font-bold shrink-0">{member.avatar}</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm font-bold text-zinc-900 truncate">{member.name}</span>
+                        {member.isManager && <Shield className="h-3.5 w-3.5 text-amber-500 shrink-0" />}
+                      </div>
+                      <p className="text-xs text-zinc-500 truncate">{member.role}</p>
+                      {member.bio && <p className="text-[11px] text-zinc-400 italic mt-1 line-clamp-1">{member.bio}</p>}
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className={clsx('text-lg font-bold tabular-nums', cls.tone)}>{member.score}</span>
+                      <div className="mt-0.5"><TrendBadge value={member.weekTrend} /></div>
+                    </div>
                   </div>
-                  <div className="text-right shrink-0 w-20"><div className="flex items-center justify-end gap-1.5 mb-1"><span className={clsx('text-lg font-bold tabular-nums', cls.tone)}>{member.score}</span></div><ScoreBar score={member.score} size="sm" /></div>
-                  <div className="hidden sm:flex items-center gap-3 shrink-0 ml-2">
-                    {[{ l: 'Total', v: member.totalTasks, c: 'text-japhub-black' }, { l: 'Feitas', v: member.completed, c: 'text-success-700' }, ...(member.overdue > 0 ? [{ l: 'Vencidas', v: member.overdue, c: 'text-error-700' }] : []), ...(member.blocked > 0 ? [{ l: 'Bloq.', v: member.blocked, c: 'text-warning-700' }] : [])].map(st => (
-                      <div key={st.l} className="text-center min-w-[3rem]"><p className={DesignTokens.typography.bodySmall}>{st.l}</p><p className={clsx('text-sm font-semibold tabular-nums', st.c)}>{st.v}</p></div>
+
+                  <div className="mt-3 flex items-center gap-2 text-[11px] text-zinc-500">
+                    <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{member.workHours}</span>
+                    <span className="text-zinc-300">·</span>
+                    <span>{member.workDays}</span>
+                  </div>
+
+                  <div className="mt-2.5 grid grid-cols-4 gap-1">
+                    {[
+                      { l: 'Total', v: member.totalTasks, c: 'bg-zinc-100 text-zinc-700' },
+                      { l: 'Feitas', v: member.completed, c: 'bg-emerald-50 text-emerald-700' },
+                      { l: 'Vencidas', v: member.overdue, c: member.overdue > 0 ? 'bg-red-50 text-red-700' : 'bg-zinc-50 text-zinc-400' },
+                      { l: 'Bloq.', v: member.blocked, c: member.blocked > 0 ? 'bg-amber-50 text-amber-700' : 'bg-zinc-50 text-zinc-400' },
+                    ].map(st => (
+                      <div key={st.l} className={clsx('rounded-lg p-1.5 text-center', st.c)}>
+                        <p className="text-sm font-bold tabular-nums">{st.v}</p>
+                        <p className="text-[9px] font-medium opacity-70">{st.l}</p>
+                      </div>
                     ))}
                   </div>
+
+                  <div className="mt-2"><ScoreBar score={member.score} size="sm" /></div>
                 </div>
               </div>
             );
           })}
         </div>
-      </section>
+      ) : (
+        <section className="rounded-2xl bg-white border border-zinc-200 shadow-lg overflow-hidden">
+          <div className="divide-y divide-zinc-100">
+            {filtered.map(member => {
+              const cls = getScoreClassification(member.score);
+              return (
+                <div key={member.id} onClick={() => setSelectedMember(member)} className="px-5 py-4 hover:bg-zinc-50 transition-colors cursor-pointer group">
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-white text-sm font-bold">{member.avatar}</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-0.5">
+                        <span className="text-sm font-bold text-zinc-900 truncate">{member.name}</span>
+                        {member.isManager && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">Gerente</span>}
+                        <TrendBadge value={member.weekTrend} />
+                      </div>
+                      <div className="flex items-center gap-3 text-xs text-zinc-500">
+                        <span>{member.role}</span>
+                        <span className="text-zinc-300">·</span>
+                        <span>{member.workDays} {member.workHours}</span>
+                      </div>
+                      {member.bio && <p className="text-[11px] text-zinc-400 italic mt-0.5">{member.bio}</p>}
+                    </div>
+                    <div className="text-right shrink-0 w-16">
+                      <span className={clsx('text-xl font-bold tabular-nums', cls.tone)}>{member.score}</span>
+                      <ScoreBar score={member.score} size="sm" />
+                    </div>
+                    <div className="hidden md:flex items-center gap-2 shrink-0 ml-2">
+                      {[
+                        { l: 'Total', v: member.totalTasks, c: 'text-zinc-800' },
+                        { l: 'Feitas', v: member.completed, c: 'text-emerald-700' },
+                        { l: 'Vencidas', v: member.overdue, c: member.overdue > 0 ? 'text-red-600' : 'text-zinc-400' },
+                        { l: 'Bloq.', v: member.blocked, c: member.blocked > 0 ? 'text-amber-600' : 'text-zinc-400' },
+                      ].map(st => (
+                        <div key={st.l} className="text-center min-w-[3rem]">
+                          <p className="text-[10px] text-zinc-400">{st.l}</p>
+                          <p className={clsx('text-sm font-bold tabular-nums', st.c)}>{st.v}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {selectedMember && <MemberDetailModal member={selectedMember} onClose={() => setSelectedMember(null)} />}
     </JappayPageScaffold>
   );
 }
@@ -1682,6 +1978,141 @@ export function JapDailyAreaDetailPanel() {
 
 // ---------------------------------------------------------------------------
 // REFERÊNCIA: Áreas do MVP
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// CONFIGURAÇÕES / PERFIL
+// ---------------------------------------------------------------------------
+
+const PROFILE_STORAGE_KEY = 'japdaily-profile';
+
+interface UserProfile {
+  bio: string;
+  workDays: string;
+  workHours: string;
+  phone: string;
+  notifyEmail: boolean;
+  notifyPush: boolean;
+  theme: 'light' | 'dark' | 'auto';
+}
+
+function loadProfile(): UserProfile {
+  try {
+    const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch { /* ignore */ }
+  return { bio: '', workDays: 'Seg–Sex', workHours: '09:00–18:00', phone: '', notifyEmail: true, notifyPush: true, theme: 'light' };
+}
+
+function saveProfile(p: UserProfile) {
+  localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(p));
+}
+
+export function JapDailySettingsPanel() {
+  const nav = useNav();
+  const { data: myDay } = useMyDay();
+  const score = myDay?.score ?? 0;
+  const cls = getScoreClassification(score);
+  const [profile, setProfile] = useState<UserProfile>(loadProfile);
+  const [saved, setSaved] = useState(false);
+
+  function handleSave() {
+    saveProfile(profile);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  }
+
+  function update(patch: Partial<UserProfile>) {
+    setProfile(p => ({ ...p, ...patch }));
+    setSaved(false);
+  }
+
+  return (
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          rightActions={
+            <div className="flex items-center gap-1">
+              <button onClick={() => nav('team')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+                <Users className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">JapTeam</span>
+              </button>
+              <button onClick={() => nav('my-day')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+                <CalendarClock className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">My Day</span>
+              </button>
+            </div>
+          }
+        />
+      }
+    >
+      <div className="max-w-2xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="rounded-2xl bg-gradient-to-r from-zinc-800 to-zinc-700 text-white p-6">
+          <div className="flex items-center gap-5">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 text-2xl font-bold">
+              {(myDay as any)?.user?.name?.[0] ?? 'U'}
+            </div>
+            <div className="flex-1">
+              <h2 className="text-xl font-bold">{(myDay as any)?.user?.name ?? 'Seu perfil'}</h2>
+              <p className="text-sm text-white/70">{(myDay as any)?.user?.email ?? ''}</p>
+              {profile.bio && <p className="text-xs text-white/50 italic mt-1">{profile.bio}</p>}
+            </div>
+            <div className="text-right">
+              <div className={clsx('w-14 h-14 rounded-full flex items-center justify-center border-2', score >= 80 ? 'border-emerald-400' : score >= 60 ? 'border-amber-400' : 'border-red-400')}>
+                <span className="text-lg font-bold tabular-nums">{score}</span>
+              </div>
+              <span className="text-[10px] text-white/50 mt-0.5 block">{cls.text}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Bio */}
+        <section className="rounded-2xl bg-white border border-zinc-200 shadow-lg p-6 space-y-4">
+          <h3 className="text-sm font-bold text-zinc-800 uppercase tracking-wide flex items-center gap-2"><Edit3 className="h-4 w-4 text-zinc-400" /> Sobre você</h3>
+          <div>
+            <label className="text-xs text-zinc-500 mb-1 block">Frase pessoal / bio</label>
+            <textarea value={profile.bio} onChange={e => update({ bio: e.target.value })} placeholder='"Sua frase que te define..."' className="w-full min-h-[60px] rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm text-zinc-700 outline-none focus:ring-2 focus:ring-zinc-300 resize-y placeholder:text-zinc-400" />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="text-xs text-zinc-500 mb-1 block">Dias de trabalho</label>
+              <input type="text" value={profile.workDays} onChange={e => update({ workDays: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300" />
+            </div>
+            <div>
+              <label className="text-xs text-zinc-500 mb-1 block">Horário</label>
+              <input type="text" value={profile.workHours} onChange={e => update({ workHours: e.target.value })} className="w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300" />
+            </div>
+          </div>
+          <div>
+            <label className="text-xs text-zinc-500 mb-1 block">Telefone / WhatsApp</label>
+            <input type="tel" value={profile.phone} onChange={e => update({ phone: e.target.value })} placeholder="(11) 99999-0000" className="w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400" />
+          </div>
+        </section>
+
+        {/* Notifications */}
+        <section className="rounded-2xl bg-white border border-zinc-200 shadow-lg p-6 space-y-4">
+          <h3 className="text-sm font-bold text-zinc-800 uppercase tracking-wide flex items-center gap-2"><Bell className="h-4 w-4 text-zinc-400" /> Notificações</h3>
+          <label className="flex items-center gap-3 cursor-pointer">
+            <input type="checkbox" checked={profile.notifyEmail} onChange={e => update({ notifyEmail: e.target.checked })} className="h-4 w-4 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-300" />
+            <span className="text-sm text-zinc-700">Receber alertas por e-mail</span>
+          </label>
+          <label className="flex items-center gap-3 cursor-pointer">
+            <input type="checkbox" checked={profile.notifyPush} onChange={e => update({ notifyPush: e.target.checked })} className="h-4 w-4 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-300" />
+            <span className="text-sm text-zinc-700">Notificações push no navegador</span>
+          </label>
+        </section>
+
+        {/* Save */}
+        <div className="flex items-center justify-end gap-3">
+          {saved && <span className="text-sm font-medium text-emerald-600 flex items-center gap-1"><CheckCircle2 className="h-4 w-4" /> Salvo!</span>}
+          <button onClick={handleSave} className="rounded-xl bg-zinc-900 px-6 py-3 text-sm font-semibold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 transition-all">Salvar alterações</button>
+        </div>
+      </div>
+    </JappayPageScaffold>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// REFERÊNCIA: ÁREAS DO MVP
 // ---------------------------------------------------------------------------
 
 export function JapDailyAreasReference() {
