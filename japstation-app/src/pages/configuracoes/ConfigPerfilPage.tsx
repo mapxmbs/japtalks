@@ -6,6 +6,7 @@ import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
 import { teamService } from '@/services/team.service';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Avatar } from '@/components/ui/Avatar';
 import clsx from 'clsx';
 
 interface PersonalInfo {
@@ -116,9 +117,13 @@ export function ConfigPerfilPage() {
         {/* Header */}
         <div className="px-6 sm:px-8 pt-6 pb-4">
           <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600">
-              <span className={DesignTokens.typography.label}>{initials}</span>
-            </div>
+            <Avatar
+              size="lg"
+              className="!h-12 !w-12 !rounded-xl bg-zinc-100 text-zinc-600"
+              src={(user as { picture?: string | null } | null | undefined)?.picture}
+              initials={initials}
+              alt={user?.name ?? ''}
+            />
             <div className="min-w-0 flex-1">
               <h2 className={DesignTokens.typography.pageTitle}>{user?.name || 'Usuário'}</h2>
               <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary, 'mt-0.5')}>

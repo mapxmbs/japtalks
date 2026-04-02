@@ -57,7 +57,14 @@ const PRIORITY_CONFIG: Record<string, { label: string; color: string }> = {
 export const TarefasPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const viewFromUrl = searchParams.get('view') as TabId | null;
-  const initialTab: TabId = viewFromUrl && TABS.some((t) => t.id === viewFromUrl) ? viewFromUrl : 'minhas';
+  const urlTodasAbertasDashboard =
+    searchParams.get('filter') === 'abertas' && searchParams.get('all') === 'true';
+  const initialTab: TabId =
+    viewFromUrl && TABS.some((t) => t.id === viewFromUrl)
+      ? viewFromUrl
+      : urlTodasAbertasDashboard
+        ? 'todas'
+        : 'minhas';
   const [tab, setTab] = useState<TabId>(initialTab);
   const [selectedTask, setSelectedTask] = useState<TaskListItem | null>(null);
   const [tasks, setTasks] = useState<TaskListItem[]>([]);
@@ -94,15 +101,12 @@ export const TarefasPage = () => {
   
   useEffect(() => {
     const v = searchParams.get('view') as TabId | null;
-    if (v && TABS.some((t) => t.id === v)) setTab(v);
-  }, [searchParams]);
-
-  // Detectar parâmetro filter=abertas da URL e aplicar filtro automaticamente
-  useEffect(() => {
-    const filterParam = searchParams.get('filter');
-    if (filterParam === 'abertas') {
-      // O filtro será aplicado no useMemo de listToShow
-      // Não precisamos fazer nada aqui, apenas garantir que o parâmetro seja detectado
+    if (v && TABS.some((t) => t.id === v)) {
+      setTab(v);
+      return;
+    }
+    if (searchParams.get('filter') === 'abertas' && searchParams.get('all') === 'true') {
+      setTab('todas');
     }
   }, [searchParams]);
 

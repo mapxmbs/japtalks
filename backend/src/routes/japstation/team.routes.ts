@@ -42,6 +42,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
             id: true,
             name: true,
             email: true,
+            picture: true,
             apelido: true,
             dataAniversario: true,
             dataInicioEmpresa: true,
@@ -61,6 +62,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       id: string;
       name: string;
       email: string | null;
+      picture: string | null;
       activeTasks: number;
       projectCount: number;
       role: string;
@@ -76,6 +78,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
           id: u.id,
           name: u.name,
           email: u.email,
+          picture: u.picture ?? null,
           activeTasks: 0,
           projectCount: 0,
           role: japRoleMap.get(u.id) ?? 'MEMBRO',
@@ -139,12 +142,12 @@ router.get('/workload', async (req: AuthRequest, res: Response) => {
 
     const members = await prisma.japProjectMember.findMany({
       where: { projetoId: { in: projectIds } },
-      include: { user: { select: { id: true, name: true } } },
+      include: { user: { select: { id: true, name: true, picture: true } } },
     });
-    const uniqueUsers = new Map<string, { userId: string; name: string }>();
+    const uniqueUsers = new Map<string, { userId: string; name: string; picture: string | null }>();
     for (const m of members) {
       if (!uniqueUsers.has(m.userId)) {
-        uniqueUsers.set(m.userId, { userId: m.userId, name: m.user.name ?? 'Membro' });
+        uniqueUsers.set(m.userId, { userId: m.userId, name: m.user.name ?? 'Membro', picture: m.user.picture ?? null });
       }
     }
 
@@ -228,6 +231,7 @@ type DirectoryUserRow = {
   id: string;
   name: string;
   email: string | null;
+  picture: string | null;
   activeTasks: number;
   projectCount: number;
   role: string;
@@ -255,6 +259,7 @@ router.get('/directory', async (_req: AuthRequest, res: Response) => {
             id: true,
             name: true,
             email: true,
+            picture: true,
             role: true,
             apelido: true,
             dataAniversario: true,
@@ -271,6 +276,7 @@ router.get('/directory', async (_req: AuthRequest, res: Response) => {
           id: u.id,
           name: u.name,
           email: u.email,
+          picture: u.picture ?? null,
           activeTasks: 0,
           projectCount: 0,
           role: u.role ?? 'user',
@@ -288,6 +294,7 @@ router.get('/directory', async (_req: AuthRequest, res: Response) => {
         id: true,
         name: true,
         email: true,
+        picture: true,
         role: true,
         apelido: true,
         dataAniversario: true,
@@ -302,6 +309,7 @@ router.get('/directory', async (_req: AuthRequest, res: Response) => {
         id: u.id,
         name: u.name,
         email: u.email,
+        picture: u.picture ?? null,
         activeTasks: 0,
         projectCount: 0,
         role: u.role ?? 'user',
@@ -336,6 +344,7 @@ router.get('/profile', async (req: AuthRequest, res: Response) => {
         id: true,
         name: true,
         email: true,
+        picture: true,
         apelido: true,
         dataAniversario: true,
         dataInicioEmpresa: true,
@@ -366,6 +375,7 @@ router.patch('/profile', async (req: AuthRequest, res: Response) => {
         id: true,
         name: true,
         email: true,
+        picture: true,
         apelido: true,
         dataAniversario: true,
         dataInicioEmpresa: true,
@@ -390,7 +400,7 @@ router.get('/access/candidates', requireJapStationAdmin, async (_req: AuthReques
           },
         },
       },
-      select: { id: true, name: true, email: true, role: true },
+      select: { id: true, name: true, email: true, role: true, picture: true },
       orderBy: { name: 'asc' },
     });
     return res.json({ success: true, data: users });
@@ -406,7 +416,7 @@ router.get('/access', async (_req: AuthRequest, res: Response) => {
       where: { appName: 'japstation' },
       include: {
         user: {
-          select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true },
+          select: { id: true, name: true, email: true, role: true, picture: true, isActive: true, createdAt: true },
         },
       },
       orderBy: { createdAt: 'asc' },
@@ -483,7 +493,7 @@ router.post('/access', requireJapStationAdmin, async (req: AuthRequest, res: Res
       prisma.user.update({
         where: { id: user.id },
         data: { role: nextRole },
-        select: { id: true, name: true, email: true, role: true, isActive: true },
+        select: { id: true, name: true, email: true, role: true, picture: true, isActive: true },
       }),
     ]);
     return res.status(201).json({
@@ -553,6 +563,7 @@ router.get('/:userId/profile', async (req: AuthRequest, res: Response) => {
         id: true,
         name: true,
         email: true,
+        picture: true,
         apelido: true,
         dataAniversario: true,
         dataInicioEmpresa: true,

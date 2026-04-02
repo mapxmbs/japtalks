@@ -531,6 +531,7 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
               >
                 <div className={clsx('flex items-start gap-3')}>
                   <Avatar
+                    src={m.user?.picture}
                     initials={m.user?.name?.slice(0, 2).toUpperCase() ?? '?'}
                     size="lg"
                     className="flex-shrink-0"
@@ -658,7 +659,7 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
                           onChange={() => setSelectedUserId(u.id)}
                           className="w-4 h-4 text-zinc-900 focus:ring-zinc-500"
                         />
-                        <Avatar initials={u.name.slice(0, 2).toUpperCase()} size="sm" />
+                        <Avatar src={u.picture} initials={u.name.slice(0, 2).toUpperCase()} size="sm" />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium text-zinc-900 truncate">{u.name}</p>
                           {u.email && <p className="text-xs text-zinc-500 truncate">{u.email}</p>}
@@ -752,7 +753,7 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
           <div className={clsx(DesignTokens.bg.primary, DesignTokens.border.radiusLarge, 'shadow-2xl w-full max-w-md')}>
             <div className={clsx('flex items-center justify-between p-6 bg-zinc-50/80')}>
               <div className="flex items-center gap-3">
-                <Avatar initials={editTarget.user?.name?.slice(0, 2).toUpperCase() ?? '?'} size="sm" />
+                <Avatar src={editTarget.user?.picture} initials={editTarget.user?.name?.slice(0, 2).toUpperCase() ?? '?'} size="sm" />
                 <div>
                   <h2 className={clsx(DesignTokens.typography.modalTitle, DesignTokens.text.primary)}>Editar Membro</h2>
                   <p className="text-xs text-zinc-500 mt-0.5">{editTarget.user?.name ?? 'Membro'}</p>
@@ -853,6 +854,7 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
               <div className="flex items-center justify-between p-4 bg-zinc-50/90 rounded-t-2xl">
               <div className="flex items-center gap-3">
                 <Avatar
+                  src={selectedMemberProfile.member.user?.picture}
                   initials={selectedMemberProfile.member.user?.name?.slice(0, 2).toUpperCase() ?? '?'}
                   size="md"
                 />

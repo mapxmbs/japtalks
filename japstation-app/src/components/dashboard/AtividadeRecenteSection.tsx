@@ -158,7 +158,13 @@ export function AtividadeRecenteSection({ items, loading, maxItems = 6 }: Ativid
               {groupItems.slice(0, maxItems).map((item) => (
                 <li key={item.id}>
                   <div className="flex items-start gap-3 rounded-3xl bg-white/95 backdrop-blur-sm border border-zinc-200/80 p-3.5 shadow-dashboard-card">
-                    <Avatar size="sm" className="bg-zinc-200 text-zinc-700 flex-shrink-0" initials={item.autor?.name?.slice(0, 2).toUpperCase() ?? '?'} />
+                    <Avatar
+                      size="sm"
+                      className="bg-zinc-200 text-zinc-700 flex-shrink-0"
+                      src={(item.autor as { picture?: string | null } | undefined)?.picture}
+                      initials={item.autor?.name?.slice(0, 2).toUpperCase() ?? '?'}
+                      alt={item.autor?.name ?? ''}
+                    />
                     <div className="min-w-0 flex-1">
                       {(() => {
                         const desc = actionDescription(item);

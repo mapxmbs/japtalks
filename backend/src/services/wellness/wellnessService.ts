@@ -67,26 +67,15 @@ export class WellnessService {
       bookingMap.set(key, b);
     }
 
-    /** Sempre 5 dias (seg–sex); dias sem grade na config retornam slots vazios para o front exibir os 5. */
-    const days = dates.map((date) => {
-      const dayOfWeek = date.getDay();
-      const configSlots = getSlotsForDayOfWeek(dayOfWeek);
-      const dateStr = this.formatDate(date);
+    const days: WeekSlotsResponse['days'] = dates.map((date) => {
+        const dayOfWeek = date.getDay();
+        const configSlots = getSlotsForDayOfWeek(dayOfWeek);
+        const dateStr = this.formatDate(date);
 
-      if (configSlots.length === 0) {
-        return {
-          date: dateStr,
-          dayOfWeek,
-          dayLabel: DAY_LABELS[dayOfWeek as keyof typeof DAY_LABELS] ?? `Dia ${dayOfWeek}`,
-          slots: [] as SlotWithStatus[],
-        };
-      }
-
-      const slots: SlotWithStatus[] = configSlots.map((slot) => {
+        const slots: SlotWithStatus[] = configSlots.map((slot) => {
           const key = `${dateStr}_${slot.startTime}_${slot.location}`;
           const booking = bookingMap.get(key);
 
-          // Slots anteriores a 01/05/2026 ficam indisponíveis
           if (date < MIN_BOOKING_DATE) {
             return {
               ...slot,
@@ -119,13 +108,13 @@ export class WellnessService {
           };
         });
 
-      return {
-        date: dateStr,
-        dayOfWeek,
-        dayLabel: DAY_LABELS[dayOfWeek as keyof typeof DAY_LABELS] ?? `Dia ${dayOfWeek}`,
-        slots,
-      };
-    }) as WeekSlotsResponse['days'];
+        return {
+          date: dateStr,
+          dayOfWeek,
+          dayLabel: DAY_LABELS[dayOfWeek] ?? `Dia ${dayOfWeek}`,
+          slots,
+        };
+      });
 
     return {
       weekStart: this.formatDate(weekStart),
@@ -338,6 +327,36 @@ export class WellnessService {
       where,
       include: { user: { select: { id: true, name: true, email: true } } },
       orderBy: [{ date: 'asc' }, { startTime: 'asc' }],
+    });
+  }
+
+  /**
+   * Conta bookings sem sync no calendário.
+   */
+  static async getBookingsMissingCalendarSync() {
+    const totalConfirmed = await prisma.wellnessBooking.count({
+      where: { status: 'confirmed' },
+    });
+    const professional = await prisma.wellnessBooking.count({
+      where: { status: 'confirmed', professionalCalendarEventId: null },
+    });
+    const user = await prisma.wellnessBooking.count({
+      where: { status: 'confirmed', calendarEventId: null },
+    });
+    return { totalConfirmed, professional, user };
+  }
+
+  /**
+   * Retorna bookings confirmados sem evento no calendário da profissional.
+   */
+  static async getConfirmedBookingsWithoutProfessionalSync() {
+    return prisma.wellnessBooking.findMany({
+      where: {
+        status: 'confirmed',
+        professionalCalendarEventId: null,
+      },
+      include: { user: { select: { id: true, name: true, email: true } } },
+      orderBy: { date: 'asc' },
     });
   }
 

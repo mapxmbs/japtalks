@@ -253,20 +253,22 @@ export function Projetos() {
       return list.filter((p) => Boolean(p.ehProjetoMacro));
     }
 
-    /** Fora da aba Macros, projetos macro não entram na lista — só na aba Macros. */
+    /** Todos / Meus: lista completa de raiz (inclui linhas macro). Outras abas: sem o card “agrupador” macro para não duplicar com a aba Macros. */
     const semProjetoMacro = list.filter((p) => !p.ehProjetoMacro);
+    const base =
+      filterFromUrl === 'todos' || filterFromUrl === 'meus' ? list : semProjetoMacro;
 
     if (filterFromUrl === 'atrasados') {
       const now = new Date();
-      return semProjetoMacro.filter(
+      return base.filter(
         (p) => p.atrasado === true || (p.prazoHard && (parseDateSafe(p.prazoHard) ?? new Date()) < now)
       );
     }
-    if (filterFromUrl === 'arquivo') return semProjetoMacro.filter((p) => p.arquivado);
+    if (filterFromUrl === 'arquivo') return base.filter((p) => p.arquivado);
     if (filterFromUrl === 'favoritos') {
-      return semProjetoMacro.filter((p) => p.favorito ?? false);
+      return base.filter((p) => p.favorito ?? false);
     }
-    return semProjetoMacro.filter((p) => !p.arquivado);
+    return base.filter((p) => !p.arquivado);
   }, [projectsTopLevel, filterFromUrl, macroIdFromUrl]);
 
   const filteredBySearch = useMemo(() => {
@@ -355,7 +357,11 @@ export function Projetos() {
   };
 
   const navigateToCard = (p: ProjectWithCount) => {
-    if (filterFromUrl === 'macros' && !macroIdFromUrl && p.ehProjetoMacro) {
+    const abreLinhaMacro =
+      !macroIdFromUrl &&
+      p.ehProjetoMacro &&
+      (filterFromUrl === 'macros' || filterFromUrl === 'todos' || filterFromUrl === 'meus');
+    if (abreLinhaMacro) {
       setSearchParams((sp) => {
         sp.set('filter', 'macros');
         sp.set('macro', p.id);
@@ -441,7 +447,7 @@ export function Projetos() {
               ? 'Nenhum projeto macro cadastrado. Apenas admin ou head podem criar.'
               : filterFromUrl === 'macros' && macroIdFromUrl
                 ? 'Nenhum projeto nesta linha ainda. Crie um projeto vinculado a este macro.'
-                : 'Crie um projeto ou ajuste os filtros. Em Todos aparecem só projetos pai (incluindo os de uma linha macro); os agrupadores macro ficam só na aba Macros.'
+                : 'Crie um projeto ou ajuste os filtros. Em Todos e Meus aparecem todos os projetos raiz, inclusive linhas macro; a aba Macros serve para ver só agrupadores ou os projetos de uma linha.'
           }
           action={
             showToolbarPrimary ? (
@@ -515,7 +521,7 @@ export function Projetos() {
                     Macro: {p.projetoMacro.nome}
                   </span>
                 ) : null}
-                {filterFromUrl === 'macros' && !macroIdFromUrl && p.ehProjetoMacro ? (
+                {!macroIdFromUrl && p.ehProjetoMacro ? (
                   <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary)}>
                     Clique para ver os projetos desta linha
                   </span>
@@ -526,7 +532,7 @@ export function Projetos() {
               </div>
               <div className={clsx('mt-3 flex flex-wrap items-center', DesignTokens.spacing.gapSmall)}>
                 <Avatar
-                  src={null}
+                  src={p.pm?.picture}
                   initials={p.pm?.name?.slice(0, 2).toUpperCase() ?? '?'}
                   size="sm"
                   className="flex-shrink-0"

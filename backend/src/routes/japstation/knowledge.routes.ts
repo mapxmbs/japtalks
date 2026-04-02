@@ -20,7 +20,7 @@ const materialSelect = {
   tags: true,
   criadoEm: true,
   atualizadoEm: true,
-  criadoPor: { select: { id: true, name: true } },
+  criadoPor: { select: { id: true, name: true, picture: true } },
 };
 
 // GET /api/japstation/knowledge

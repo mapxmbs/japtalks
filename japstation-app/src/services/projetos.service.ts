@@ -94,5 +94,5 @@ export interface JapActivityLogItem {
   valorNovo: Record<string, unknown> | null;
   projetoId: string | null;
   criadoEm: string;
-  autor?: { id: string; name: string | null; email: string | null };
+  autor?: { id: string; name: string | null; email: string | null; picture?: string | null };
 }

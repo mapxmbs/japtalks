@@ -6,6 +6,8 @@ import {
   CheckCircle2,
   Ban,
   RotateCcw,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
@@ -66,6 +68,20 @@ function mondayDateFromWeek(weekStr: string): Date {
   return monday
 }
 
+function shiftWeek(weekStr: string, delta: number): string {
+  const mon = mondayDateFromWeek(weekStr)
+  mon.setDate(mon.getDate() + delta * 7)
+  return getISOWeekString(mon)
+}
+
+function formatWeekRange(weekStr: string): string {
+  const mon = mondayDateFromWeek(weekStr)
+  const fri = new Date(mon)
+  fri.setDate(mon.getDate() + 4)
+  const fmt = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+  return `${fmt(mon)} – ${fmt(fri)}`
+}
+
 /** Quarta-feira da semana ISO — para alinhar o seletor de mês ao mês “visível” na agenda */
 function monthKeyFromWeek(weekStr: string): string {
   const mon = mondayDateFromWeek(weekStr)
@@ -93,6 +109,31 @@ function computeWeekStats(days: DayData[] | undefined, todayStr: string): { sche
   }
   return { scheduled, attended }
 }
+
+const DOW_LABELS: Record<number, string> = { 1: 'Segunda', 2: 'Terça', 3: 'Quarta', 4: 'Quinta', 5: 'Sexta' }
+
+function fmtDate(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function ensureAllWeekdays(weekStr: string, apiDays: DayData[]): DayData[] {
+  const monday = mondayDateFromWeek(weekStr)
+  const result: DayData[] = []
+  for (let i = 0; i < 5; i++) {
+    const d = new Date(monday)
+    d.setDate(d.getDate() + i)
+    const dateStr = fmtDate(d)
+    const existing = apiDays.find((day) => day.date === dateStr)
+    if (existing) {
+      result.push(existing)
+    } else {
+      const dow = d.getDay()
+      result.push({ date: dateStr, dayOfWeek: dow, dayLabel: DOW_LABELS[dow] ?? `Dia ${dow}`, slots: [] })
+    }
+  }
+  return result
+}
+
 
 /** Primeira semana ISO que cobre o mês (usa o dia 15 para ficar dentro do mês) */
 function weekForCalendarMonth(year: number, monthIndex: number): string {
@@ -234,9 +275,14 @@ export const WellnessBooking: React.FC = () => {
     locationFilter === 'all' &&
     serviceFilter === 'all'
 
+  const fullWeekDays = useMemo(
+    () => ensureAllWeekdays(selectedWeek, weekData?.days ?? []),
+    [selectedWeek, weekData?.days],
+  )
+
   const weekStats = useMemo(
-    () => computeWeekStats(weekData?.days, todayYyyyMmDd()),
-    [weekData?.days],
+    () => computeWeekStats(fullWeekDays, todayYyyyMmDd()),
+    [fullWeekDays],
   )
 
   const monthSelectValue = monthKeyFromWeek(selectedWeek)
@@ -249,8 +295,6 @@ export const WellnessBooking: React.FC = () => {
       <div className="mx-auto w-full max-w-6xl space-y-6 pb-2">
         <div className="space-y-4">
           <PageToolbar
-            className="gap-3 pb-2"
-            searchExpandedClassName="bg-white ring-1 ring-zinc-200/90"
             customActions={
               <>
                 <button
@@ -391,27 +435,53 @@ export const WellnessBooking: React.FC = () => {
                   <span className="hidden text-zinc-900 sm:inline">Limpar filtros</span>
                 </button>
 
-                <div className="relative flex shrink-0 items-center">
-                  <CalendarRange
-                    className="pointer-events-none absolute left-2.5 top-1/2 z-[1] h-4 w-4 -translate-y-1/2 text-zinc-400"
-                    strokeWidth={2}
-                  />
-                  <select
-                    id="wellness-month-filter"
-                    aria-label="Filtrar por mês"
-                    className="h-11 min-h-[2.75rem] max-w-[11rem] cursor-pointer appearance-none rounded-lg border border-zinc-200 bg-white py-0 pl-9 pr-8 text-sm font-medium text-zinc-900 shadow-sm sm:max-w-[14rem]"
-                    value={monthSelectValue}
-                    onChange={(e) => {
-                      const [y, m] = e.target.value.split('-').map(Number)
-                      setSelectedWeek(weekForCalendarMonth(y!, m!))
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const prev = shiftWeek(selectedWeek, -1)
+                      if (prev >= MIN_BOOKING_WEEK) setSelectedWeek(prev)
                     }}
+                    disabled={shiftWeek(selectedWeek, -1) < MIN_BOOKING_WEEK}
+                    className="flex h-11 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 shadow-sm hover:bg-zinc-50 disabled:pointer-events-none disabled:opacity-40"
+                    title="Semana anterior"
+                    aria-label="Semana anterior"
                   >
-                    {MONTH_SELECT_OPTIONS.map((opt) => (
-                      <option key={opt.key} value={opt.key}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                    <ChevronLeft className="h-4 w-4" strokeWidth={2} />
+                  </button>
+
+                  <div className="relative flex shrink-0 items-center">
+                    <CalendarRange
+                      className="pointer-events-none absolute left-2.5 top-1/2 z-[1] h-4 w-4 -translate-y-1/2 text-zinc-400"
+                      strokeWidth={2}
+                    />
+                    <select
+                      id="wellness-month-filter"
+                      aria-label="Filtrar por mês"
+                      className="h-11 min-h-[2.75rem] max-w-[11rem] cursor-pointer appearance-none rounded-lg border border-zinc-200 bg-white py-0 pl-9 pr-8 text-sm font-medium text-zinc-900 shadow-sm sm:max-w-[14rem]"
+                      value={monthSelectValue}
+                      onChange={(e) => {
+                        const [y, m] = e.target.value.split('-').map(Number)
+                        setSelectedWeek(weekForCalendarMonth(y!, m!))
+                      }}
+                    >
+                      {MONTH_SELECT_OPTIONS.map((opt) => (
+                        <option key={opt.key} value={opt.key}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedWeek(shiftWeek(selectedWeek, 1))}
+                    className="flex h-11 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 shadow-sm hover:bg-zinc-50"
+                    title="Próxima semana"
+                    aria-label="Próxima semana"
+                  >
+                    <ChevronRight className="h-4 w-4" strokeWidth={2} />
+                  </button>
                 </div>
               </>
             }
@@ -419,6 +489,22 @@ export const WellnessBooking: React.FC = () => {
             searchValue={slotSearchQuery}
             onSearchChange={setSlotSearchQuery}
           />
+
+          <div className="flex items-center justify-between rounded-lg bg-zinc-100/80 px-4 py-2">
+            <p className="text-sm font-medium text-zinc-700">
+              Semana: <span className="font-semibold text-zinc-900">{formatWeekRange(selectedWeek)}</span>
+            </p>
+            {selectedWeek !== initialWeek && (
+              <button
+                type="button"
+                onClick={() => setSelectedWeek(initialWeek)}
+                className="text-xs font-medium text-zinc-500 hover:text-zinc-800 underline underline-offset-2"
+              >
+                Ir para semana atual
+              </button>
+            )}
+          </div>
+
 
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3.5 shadow-sm sm:px-5 sm:py-4">
@@ -527,7 +613,7 @@ export const WellnessBooking: React.FC = () => {
         ) : (
           <WeeklyCalendar
             weekKey={selectedWeek}
-            days={weekData?.days ?? []}
+            days={fullWeekDays}
             searchQuery={slotSearchQuery}
             locationFilter={locationFilter}
             serviceFilter={serviceFilter}

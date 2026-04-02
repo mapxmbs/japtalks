@@ -1270,7 +1270,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
         <td className="py-3.5 px-4">
           {task.responsavel ? (
             <div className="flex items-center gap-2">
-              <Avatar initials={task.responsavel.name.slice(0, 2).toUpperCase()} alt={task.responsavel.name} size="sm" />
+              <Avatar src={(task.responsavel as { picture?: string | null }).picture} initials={task.responsavel.name.slice(0, 2).toUpperCase()} alt={task.responsavel.name} size="sm" />
               <span className="text-sm text-zinc-700 font-medium">{task.responsavel.name}</span>
             </div>
           ) : (
@@ -1367,7 +1367,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
         <div className="flex items-center justify-between mb-3">
           <Badge variant={priorityConfig.variant} className="text-xs">{priorityConfig.label}</Badge>
           {task.responsavel && (
-            <Avatar initials={task.responsavel.name.slice(0, 2).toUpperCase()} size="sm" />
+            <Avatar src={(task.responsavel as { picture?: string | null }).picture} initials={task.responsavel.name.slice(0, 2).toUpperCase()} size="sm" />
           )}
         </div>
         {task.prazo && (
@@ -1602,7 +1602,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                         <div className="flex items-center gap-3">
                           {selectedTask.responsavel ? (
                             <>
-                              <Avatar initials={selectedTask.responsavel.name.slice(0, 2).toUpperCase()} alt={selectedTask.responsavel.name} size="md" />
+                              <Avatar src={(selectedTask.responsavel as { picture?: string | null }).picture} initials={selectedTask.responsavel.name.slice(0, 2).toUpperCase()} alt={selectedTask.responsavel.name} size="md" />
                               <div>
                                 <p className={STYLES.label}>Responsável</p>
                                 <p className="font-medium text-zinc-900">{selectedTask.responsavel.name}</p>
@@ -1648,7 +1648,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
             {detailTab === 'notas' && (
               <div className="space-y-4">
                 <div className="flex items-start gap-3">
-                  <Avatar initials="V" alt="Você" size="sm" />
+                  <Avatar src={user?.picture} initials="V" alt="Você" size="sm" />
                   <div className="flex-1 space-y-3">
                     <textarea
                       value={newNote}
@@ -1717,7 +1717,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                       
                       return (
                         <div key={note.id} className="flex items-start gap-3">
-                          <Avatar initials={note.author.slice(0, 2).toUpperCase()} alt={note.author} size="sm" />
+                          <Avatar src={(note as { picture?: string | null }).picture} initials={note.author.slice(0, 2).toUpperCase()} alt={note.author} size="sm" />
                           <div className={clsx('flex-1 rounded-xl p-4 border-2', getRelevanciaColor(note.relevancia))}>
                             <div className="flex items-center justify-between mb-2">
                               <div className="flex items-center gap-2">
@@ -1886,7 +1886,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                             onClick={() => handleAddMember(person.id)}
                             className="w-full flex items-center gap-3 px-4 py-2 hover:bg-zinc-50 transition-colors"
                           >
-                            <Avatar initials={person.name.slice(0, 2).toUpperCase()} alt={person.name} size="sm" />
+                            <Avatar src={members.find((m) => m.userId === person.id)?.user?.picture} initials={person.name.slice(0, 2).toUpperCase()} alt={person.name} size="sm" />
                             <span className="text-sm text-zinc-700">{person.name}</span>
                           </button>
                         ))}
@@ -1903,7 +1903,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                     {selectedTask.membros.map((member) => (
                       <div key={member.id} className="flex items-center justify-between p-3 bg-zinc-50 rounded-xl">
                         <div className="flex items-center gap-3">
-                          <Avatar initials={member.name.slice(0, 2).toUpperCase()} alt={member.name} size="md" />
+                          <Avatar src={(member as TaskMember & { picture?: string | null }).picture} initials={member.name.slice(0, 2).toUpperCase()} alt={member.name} size="md" />
                           <div>
                             <p className="font-medium text-zinc-900 text-sm">{member.name}</p>
                             <p className={STYLES.small}>{member.role}</p>

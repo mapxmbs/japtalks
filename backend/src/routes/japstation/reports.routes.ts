@@ -95,7 +95,7 @@ router.get('/executive', async (req: AuthRequest, res: Response) => {
         ...(accessibleIds ? { id: { in: accessibleIds } } : {}),
       },
       include: {
-        pm: { select: { id: true, name: true } },
+        pm: { select: { id: true, name: true, picture: true } },
         _count: { select: { tarefas: true, milestones: true } },
       },
     });
@@ -221,7 +221,7 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
         ],
       },
       include: {
-        responsavel: { select: { id: true, name: true } },
+        responsavel: { select: { id: true, name: true, picture: true } },
       },
     });
     const toDateOnly = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
