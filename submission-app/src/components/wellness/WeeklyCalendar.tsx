@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo } from 'react'
 import clsx from 'clsx'
 import { DesignTokens } from '@japhub/shared'
-import { LayoutList } from 'lucide-react'
 import { SlotCard } from './SlotCard'
 import type { DayData, SlotData } from '../../services/wellnessApi'
 
@@ -35,8 +34,6 @@ interface WeeklyCalendarProps {
   onViewModeChange: (mode: WellnessAgendaViewMode) => void
   activeDayIndex: number
   onActiveDayIndexChange: (index: number) => void
-  /** “Todos”: semana completa e zera filtros (unidade, tipo, busca, disponibilidade) */
-  onTodosClick: () => void
 }
 
 function formatColumnDate(dateStr: string): string {
@@ -148,7 +145,6 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
   onViewModeChange,
   activeDayIndex: activeIndex,
   onActiveDayIndexChange: setActiveIndex,
-  onTodosClick,
 }) => {
   useEffect(() => {
     if (activeIndex >= days.length && days.length > 0) {
@@ -231,7 +227,7 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
                 ? hasFilters
                   ? 'Semana em ordem de data e horário. Filtros ativos abaixo da lista.'
                   : 'Todas as datas da semana, todos os status. Toque só nos horários em verde (livres) para agendar.'
-                : 'Escolha o dia ou use “Todos” para a semana inteira sem filtros. Use “Só livres” na barra para ver só vagas livres em qualquer dia.'}
+                : 'Escolha o dia. Na barra acima: Todos (semana inteira), Só livres ou Só indisponíveis.'}
             </p>
           </div>
           <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2 shrink-0 text-zinc-500 sm:mt-0')}>
@@ -263,28 +259,6 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
           </p>
         </div>
       </header>
-
-      <div className="mb-3">
-        <p className={clsx(DesignTokens.typography.label, 'mb-2 text-zinc-500')}>Visualização</p>
-        <div className="flex flex-wrap items-stretch gap-2">
-          <button
-            type="button"
-            onClick={() => onTodosClick()}
-            className={clsx(
-              DesignTokens.projectTab.pill,
-              '!h-11 min-h-[2.75rem] px-3.5',
-              viewMode === 'week' ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive,
-            )}
-            title="Mostra todas as datas da semana e remove filtros de unidade, tipo, busca e disponibilidade"
-          >
-            <LayoutList
-              className={clsx('h-4 w-4 shrink-0', viewMode === 'week' ? 'text-white' : 'text-zinc-600')}
-              strokeWidth={2}
-            />
-            <span className={clsx(viewMode === 'week' ? 'text-white' : 'text-zinc-900')}>Todos</span>
-          </button>
-        </div>
-      </div>
 
       <p className={clsx(DesignTokens.typography.label, 'mb-2 text-zinc-500')}>Dia</p>
       <div className="grid grid-cols-5 gap-1.5 sm:gap-2">

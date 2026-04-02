@@ -3,8 +3,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Filter,
-  ArrowDownWideNarrow,
-  ArrowUpWideNarrow,
+  LayoutList,
   CalendarRange,
   CheckCircle2,
   Ban,
@@ -164,7 +163,7 @@ export const WellnessBooking: React.FC = () => {
   const [slotSearchQuery, setSlotSearchQuery] = useState('')
   const [locationFilter, setLocationFilter] = useState<WellnessLocationFilter>('all')
   const [serviceFilter, setServiceFilter] = useState<WellnessServiceFilter>('all')
-  const [sortOrder, setSortOrder] = useState<WellnessSlotSort>('asc')
+  const sortOrder: WellnessSlotSort = 'asc'
   const [availabilityFilter, setAvailabilityFilter] = useState<WellnessAvailabilityFilter>('all')
   const [agendaView, setAgendaView] = useState<WellnessAgendaViewMode>('day')
   const [activeDayIndex, setActiveDayIndex] = useState(0)
@@ -258,7 +257,12 @@ export const WellnessBooking: React.FC = () => {
 
   const prevDisabled = addWeeks(selectedWeek, -1) < MIN_BOOKING_WEEK
 
-  const toggleSort = () => setSortOrder((o) => (o === 'asc' ? 'desc' : 'asc'))
+  const isTodosToolbarActive =
+    agendaView === 'week' &&
+    availabilityFilter === 'all' &&
+    slotSearchQuery.trim() === '' &&
+    locationFilter === 'all' &&
+    serviceFilter === 'all'
 
   const weekStats = useMemo(
     () => computeWeekStats(weekData?.days, todayYyyyMmDd()),
@@ -281,67 +285,31 @@ export const WellnessBooking: React.FC = () => {
               <>
                 <button
                   type="button"
-                  onClick={() => setShowFilters((v) => !v)}
+                  onClick={handleTodosClick}
                   className={clsx(
                     DesignTokens.projectTab.pill,
                     '!h-11 min-h-[2.75rem] px-3.5',
-                    showFilters ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive,
+                    isTodosToolbarActive
+                      ? DesignTokens.projectTab.pillActive
+                      : DesignTokens.projectTab.pillInactive,
                   )}
-                  title="Filtros"
+                  title="Semana completa; remove filtros de unidade, tipo, busca e disponibilidade"
                 >
-                  <Filter
-                    className={clsx('h-4 w-4 shrink-0', showFilters ? 'text-white' : 'text-zinc-600')}
+                  <LayoutList
+                    className={clsx(
+                      'h-4 w-4 shrink-0',
+                      isTodosToolbarActive ? 'text-white' : 'text-zinc-600',
+                    )}
                     strokeWidth={2}
                   />
-                  <span className={clsx('hidden sm:inline truncate', showFilters ? 'text-white' : 'text-zinc-900')}>
-                    Filtro
+                  <span
+                    className={clsx(
+                      'hidden truncate sm:inline',
+                      isTodosToolbarActive ? 'text-white' : 'text-zinc-900',
+                    )}
+                  >
+                    Todos
                   </span>
-                </button>
-
-                <div
-                  className="flex h-11 min-h-[2.75rem] min-w-0 flex-1 items-stretch overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm sm:max-w-[min(100%,24rem)]"
-                  title={`Período — ${selectedWeek === currentWeek ? 'Semana atual' : `Ref. ${selectedWeek}`}`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSelectedWeek(addWeeks(selectedWeek, -1))}
-                    disabled={prevDisabled}
-                    className={clsx(segmentBtn, 'rounded-l-xl')}
-                    aria-label="Semana anterior"
-                  >
-                    <ChevronLeft className="h-5 w-5" strokeWidth={2} />
-                  </button>
-                  <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center border-x border-zinc-100 px-2 sm:px-3">
-                    <span className="truncate text-sm font-semibold capitalize text-zinc-900">
-                      {weekLabel(selectedWeek)}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedWeek(addWeeks(selectedWeek, 1))}
-                    className={clsx(segmentBtn, 'rounded-r-xl')}
-                    aria-label="Próxima semana"
-                  >
-                    <ChevronRight className="h-5 w-5" strokeWidth={2} />
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={toggleSort}
-                  className={clsx(
-                    DesignTokens.projectTab.pill,
-                    DesignTokens.projectTab.pillInactive,
-                    '!h-11 min-h-[2.75rem] px-3.5',
-                  )}
-                  title={sortOrder === 'asc' ? 'Horário: mais cedo primeiro' : 'Horário: mais tarde primeiro'}
-                >
-                  {sortOrder === 'asc' ? (
-                    <ArrowDownWideNarrow className="h-4 w-4 shrink-0 text-zinc-600" strokeWidth={2} />
-                  ) : (
-                    <ArrowUpWideNarrow className="h-4 w-4 shrink-0 text-zinc-600" strokeWidth={2} />
-                  )}
-                  <span className="hidden truncate text-zinc-900 sm:inline">Ordem</span>
                 </button>
 
                 <button
@@ -415,6 +383,56 @@ export const WellnessBooking: React.FC = () => {
                     Só indisponíveis
                   </span>
                 </button>
+              </>
+            }
+            rightActions={
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowFilters((v) => !v)}
+                  className={clsx(
+                    DesignTokens.projectTab.pill,
+                    '!h-11 min-h-[2.75rem] px-3.5',
+                    showFilters ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive,
+                  )}
+                  title="Filtros"
+                >
+                  <Filter
+                    className={clsx('h-4 w-4 shrink-0', showFilters ? 'text-white' : 'text-zinc-600')}
+                    strokeWidth={2}
+                  />
+                  <span className={clsx('hidden sm:inline truncate', showFilters ? 'text-white' : 'text-zinc-900')}>
+                    Filtro
+                  </span>
+                </button>
+
+                <div
+                  className="flex h-11 min-h-[2.75rem] w-[min(100vw-10rem,18rem)] shrink-0 items-stretch overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm sm:w-auto sm:min-w-[12rem] sm:max-w-[24rem]"
+                  title={`Período — ${selectedWeek === currentWeek ? 'Semana atual' : `Ref. ${selectedWeek}`}`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSelectedWeek(addWeeks(selectedWeek, -1))}
+                    disabled={prevDisabled}
+                    className={clsx(segmentBtn, 'rounded-l-xl')}
+                    aria-label="Semana anterior"
+                  >
+                    <ChevronLeft className="h-5 w-5" strokeWidth={2} />
+                  </button>
+                  <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center border-x border-zinc-100 px-2 sm:px-3">
+                    <span className="truncate text-sm font-semibold capitalize text-zinc-900">
+                      {weekLabel(selectedWeek)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedWeek(addWeeks(selectedWeek, 1))}
+                    className={clsx(segmentBtn, 'rounded-r-xl')}
+                    aria-label="Próxima semana"
+                  >
+                    <ChevronRight className="h-5 w-5" strokeWidth={2} />
+                  </button>
+                </div>
 
                 <button
                   type="button"
@@ -430,28 +448,30 @@ export const WellnessBooking: React.FC = () => {
                   <RotateCcw className="h-4 w-4 shrink-0 text-zinc-600" strokeWidth={2} />
                   <span className="hidden text-zinc-900 sm:inline">Limpar filtros</span>
                 </button>
+
+                <div className="relative flex shrink-0 items-center">
+                  <CalendarRange
+                    className="pointer-events-none absolute left-2.5 top-1/2 z-[1] h-4 w-4 -translate-y-1/2 text-zinc-400"
+                    strokeWidth={2}
+                  />
+                  <select
+                    id="wellness-month-filter"
+                    aria-label="Filtrar por mês"
+                    className="h-11 min-h-[2.75rem] max-w-[11rem] cursor-pointer appearance-none rounded-lg border border-zinc-200 bg-white py-0 pl-9 pr-8 text-sm font-medium text-zinc-900 shadow-sm sm:max-w-[14rem]"
+                    value={monthSelectValue}
+                    onChange={(e) => {
+                      const [y, m] = e.target.value.split('-').map(Number)
+                      setSelectedWeek(weekForCalendarMonth(y!, m!))
+                    }}
+                  >
+                    {MONTH_SELECT_OPTIONS.map((opt) => (
+                      <option key={opt.key} value={opt.key}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </>
-            }
-            rightActions={
-              <div className="relative flex items-center">
-                <CalendarRange className="pointer-events-none absolute left-2.5 top-1/2 z-[1] h-4 w-4 -translate-y-1/2 text-zinc-400" strokeWidth={2} />
-                <select
-                  id="wellness-month-filter"
-                  aria-label="Filtrar por mês"
-                  className="h-11 min-h-[2.75rem] max-w-[11rem] cursor-pointer appearance-none rounded-lg border border-zinc-200 bg-white py-0 pl-9 pr-8 text-sm font-medium text-zinc-900 shadow-sm sm:max-w-[14rem]"
-                  value={monthSelectValue}
-                  onChange={(e) => {
-                    const [y, m] = e.target.value.split('-').map(Number)
-                    setSelectedWeek(weekForCalendarMonth(y!, m!))
-                  }}
-                >
-                  {MONTH_SELECT_OPTIONS.map((opt) => (
-                    <option key={opt.key} value={opt.key}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
             }
             searchPlaceholder="Buscar horário…"
             searchValue={slotSearchQuery}
@@ -575,7 +595,6 @@ export const WellnessBooking: React.FC = () => {
             onViewModeChange={setAgendaView}
             activeDayIndex={activeDayIndex}
             onActiveDayIndexChange={setActiveDayIndex}
-            onTodosClick={handleTodosClick}
             onSlotClick={(slot) => {
               if (currentWeekBooking) {
                 toast.error('Você já possui um agendamento nesta semana.')
