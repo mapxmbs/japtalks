@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CheckSquare, ListTodo, AlertTriangle, Calendar, FolderKanban, X, Flag, Users, Tag, UserPlus, Send, Edit, CheckCircle2, Search, ChevronDown, Filter, CheckCircle, Trash2, ArrowRightLeft, Check } from 'lucide-react';
+import { CheckSquare, ListTodo, AlertTriangle, Calendar, FolderKanban, X, Flag, Users, Tag, UserPlus, Send, Edit, CheckCircle2, Search, ChevronDown, Filter, Trash2, ArrowRightLeft, Check } from 'lucide-react';
 import clsx from 'clsx';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
@@ -19,7 +19,6 @@ const TABS = [
   { id: 'vencidas', label: 'Prazos vencidos', icon: AlertTriangle },
   { id: 'sem-responsavel', label: 'Sem responsável', icon: UserPlus },
   { id: 'atribuidas', label: 'Atribuídas a outros', icon: Send },
-  { id: 'concluidas', label: 'Concluídas', icon: CheckCircle },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -41,6 +40,8 @@ const STATUS_FILTERS: { id: StatusFilterId; label: string; dot?: string }[] = [
   { id: 'EM_ANDAMENTO', label: 'Em Andamento', dot: 'bg-blue-500' },
   { id: 'EM_REVISAO', label: 'Em Revisão', dot: 'bg-amber-500' },
   { id: 'BLOQUEADA', label: 'Bloqueada', dot: 'bg-red-500' },
+  { id: 'CONCLUIDA', label: 'Concluída', dot: 'bg-emerald-500' },
+  { id: 'CANCELADA', label: 'Cancelada', dot: 'bg-zinc-300' },
 ];
 
 const PRIORITY_CONFIG: Record<string, { label: string; color: string }> = {
@@ -169,12 +170,10 @@ export const TarefasPage = () => {
   const atribuidasBase = useMemo(() => tasks.filter((t) => t.responsavelId !== null && t.responsavelId !== userId), [tasks, userId]);
   const atribuidas = useMemo(() => applyStatusFilter(atribuidasBase), [atribuidasBase, applyStatusFilter]);
   
-  const concluidas = useMemo(() => tasks.filter((t) => t.status === 'CONCLUIDA'), [tasks]);
-
   const setTabAndUrl = (id: TabId) => {
     setTab(id);
     setSelectedIds(new Set());
-    setStatusFilter(id === 'concluidas' ? 'CONCLUIDA' : 'ATIVAS');
+    setStatusFilter('ATIVAS');
     if (id === 'minhas') setSearchParams({});
     else setSearchParams({ view: id });
   };
@@ -196,7 +195,6 @@ export const TarefasPage = () => {
       case 'vencidas': return 'Prazos vencidos';
       case 'sem-responsavel': return 'Sem responsável';
       case 'atribuidas': return 'Atribuídas a outros';
-      case 'concluidas': return 'Tarefas concluídas';
       default: return 'Tarefas';
     }
   };
@@ -224,7 +222,6 @@ export const TarefasPage = () => {
       case 'vencidas': return vencidas;
       case 'sem-responsavel': return semResponsavel;
       case 'atribuidas': return atribuidas;
-      case 'concluidas': return concluidas;
       default: return [];
     }
   };
@@ -245,7 +242,7 @@ export const TarefasPage = () => {
       );
     }
     
-    if (filterParam === 'abertas' && tab !== 'concluidas' && allParam !== 'true' && !statusParam) {
+    if (filterParam === 'abertas' && allParam !== 'true' && !statusParam) {
       filtered = filtered.filter(t => t.status !== 'CONCLUIDA');
     }
     
