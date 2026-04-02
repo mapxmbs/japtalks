@@ -62,7 +62,9 @@ router.get('/summary', async (req: AuthenticatedRequest, res: Response) => {
           _sum: { grossAmount: true },
         });
         grouped.forEach((g) => {
-          spentByCC[g.costCenterId] = Number(g._sum.grossAmount ?? 0);
+          if (g.costCenterId) {
+            spentByCC[g.costCenterId] = Number(g._sum.grossAmount ?? 0);
+          }
         });
       }
     }
