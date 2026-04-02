@@ -107,9 +107,25 @@ router.post('/', async (req: AuthRequest, res: Response) => {
   }
 });
 
-router.patch('/:id', async (req: AuthRequest, res: Response) => {
+router.patch('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const id = req.params['id']!;
+    const isAdm = req.user!.role === 'admin';
+
+    if (!isAdm) {
+      const meeting = await prisma.dailyMeeting.findUnique({
+        where: { id },
+        select: { createdById: true, areaId: true, participants: { select: { userId: true } } },
+      });
+      if (!meeting) { res.status(404).json({ success: false, message: 'Reunião não encontrada.' }); return; }
+      const isCreator = meeting.createdById === req.user!.id;
+      const managedAreas = await prisma.dailyArea.findMany({ where: { managerId: req.user!.id }, select: { id: true } });
+      const isManager = managedAreas.some(a => a.id === meeting.areaId);
+      if (!isCreator && !isManager) {
+        res.status(403).json({ success: false, message: 'Sem permissão para editar esta reunião.' }); return;
+      }
+    }
+
     const { title, date, time, duration, status, recordingUrl, transcriptionText, ataContent } = req.body;
     const data: any = {};
     if (title !== undefined) data.title = title;
@@ -136,34 +152,59 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
   }
 });
 
-router.post('/:id/participants', async (req: AuthRequest, res: Response) => {
+router.post('/:id/participants', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const id = req.params['id']!;
-    const { userIds } = req.body;
-    if (!userIds?.length) {
-      res.status(400).json({ success: false, message: 'userIds é obrigatório.' });
-      return;
+    const isAdm = req.user!.role === 'admin';
+
+    if (!isAdm) {
+      const meeting = await prisma.dailyMeeting.findUnique({
+        where: { id },
+        select: { createdById: true, areaId: true },
+      });
+      if (!meeting) { res.status(404).json({ success: false, message: 'Reunião não encontrada.' }); return; }
+      const isCreator = meeting.createdById === req.user!.id;
+      const managedAreas = await prisma.dailyArea.findMany({ where: { managerId: req.user!.id }, select: { id: true } });
+      const isManager = managedAreas.some(a => a.id === meeting.areaId);
+      if (!isCreator && !isManager) {
+        res.status(403).json({ success: false, message: 'Sem permissão para adicionar participantes.' }); return;
+      }
     }
+
+    const { userIds } = req.body;
+    if (!userIds?.length) { res.status(400).json({ success: false, message: 'userIds é obrigatório.' }); return; }
 
     await prisma.dailyMeetingParticipant.createMany({
       data: userIds.map((uid: string) => ({ meetingId: id, userId: uid })),
       skipDuplicates: true,
     });
 
-    const meeting = await prisma.dailyMeeting.findUnique({
-      where: { id },
-      include: MEETING_INCLUDE,
-    });
-
+    const meeting = await prisma.dailyMeeting.findUnique({ where: { id }, include: MEETING_INCLUDE });
     res.json({ success: true, data: meeting });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
-router.delete('/:id', async (req: AuthRequest, res: Response) => {
+router.delete('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const id = req.params['id']!;
+    const isAdm = req.user!.role === 'admin';
+
+    if (!isAdm) {
+      const meeting = await prisma.dailyMeeting.findUnique({
+        where: { id },
+        select: { createdById: true, areaId: true },
+      });
+      if (!meeting) { res.status(404).json({ success: false, message: 'Reunião não encontrada.' }); return; }
+      const isCreator = meeting.createdById === req.user!.id;
+      const managedAreas = await prisma.dailyArea.findMany({ where: { managerId: req.user!.id }, select: { id: true } });
+      const isManager = managedAreas.some(a => a.id === meeting.areaId);
+      if (!isCreator && !isManager) {
+        res.status(403).json({ success: false, message: 'Sem permissão para excluir esta reunião.' }); return;
+      }
+    }
+
     await prisma.dailyMeeting.delete({ where: { id } });
     res.json({ success: true, message: 'Reunião removida.' });
   } catch (err: any) {

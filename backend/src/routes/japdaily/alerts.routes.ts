@@ -177,34 +177,64 @@ router.post('/', async (req: AuthRequest, res: Response): Promise<void> => {
   }
 });
 
-router.patch('/:id/silence', async (req: AuthRequest, res: Response) => {
+router.patch('/:id/silence', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const id = req.params['id']!;
-    const alert = await prisma.dailyAlert.update({
+    const isAdm = req.user!.role === 'admin';
+    if (!isAdm) {
+      const alert = await prisma.dailyAlert.findUnique({ where: { id }, select: { personId: true, areaId: true } });
+      if (!alert) { res.status(404).json({ success: false, message: 'Alerta não encontrado.' }); return; }
+      const isOwner = alert.personId === req.user!.id;
+      const managedAreas = await prisma.dailyArea.findMany({ where: { managerId: req.user!.id }, select: { id: true } });
+      const isManager = managedAreas.some(a => a.id === alert.areaId);
+      if (!isOwner && !isManager) { res.status(403).json({ success: false, message: 'Sem permissão para silenciar este alerta.' }); return; }
+    }
+    const updated = await prisma.dailyAlert.update({
       where: { id },
-      data: {
-        status: 'SILENCIADO',
-        silencedById: req.user!.id,
-        silencedAt: new Date(),
-      },
+      data: { status: 'SILENCIADO', silencedById: req.user!.id, silencedAt: new Date() },
     });
-    res.json({ success: true, data: alert });
+    res.json({ success: true, data: updated });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
-router.patch('/:id/resolve', async (req: AuthRequest, res: Response) => {
+router.patch('/:id/resolve', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const id = req.params['id']!;
-    const alert = await prisma.dailyAlert.update({
+    const isAdm = req.user!.role === 'admin';
+    if (!isAdm) {
+      const alert = await prisma.dailyAlert.findUnique({ where: { id }, select: { personId: true, areaId: true } });
+      if (!alert) { res.status(404).json({ success: false, message: 'Alerta não encontrado.' }); return; }
+      const isOwner = alert.personId === req.user!.id;
+      const managedAreas = await prisma.dailyArea.findMany({ where: { managerId: req.user!.id }, select: { id: true } });
+      const isManager = managedAreas.some(a => a.id === alert.areaId);
+      if (!isOwner && !isManager) { res.status(403).json({ success: false, message: 'Sem permissão para resolver este alerta.' }); return; }
+    }
+    const updated = await prisma.dailyAlert.update({
       where: { id },
-      data: {
-        status: 'RESOLVIDO',
-        resolvedAt: new Date(),
-      },
+      data: { status: 'RESOLVIDO', resolvedAt: new Date() },
     });
-    res.json({ success: true, data: alert });
+    res.json({ success: true, data: updated });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.delete('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const id = req.params['id']!;
+    const isAdm = req.user!.role === 'admin';
+    if (!isAdm) {
+      const alert = await prisma.dailyAlert.findUnique({ where: { id }, select: { createdById: true, areaId: true } });
+      if (!alert) { res.status(404).json({ success: false, message: 'Alerta não encontrado.' }); return; }
+      const isCreator = alert.createdById === req.user!.id;
+      const managedAreas = await prisma.dailyArea.findMany({ where: { managerId: req.user!.id }, select: { id: true } });
+      const isManager = managedAreas.some(a => a.id === alert.areaId);
+      if (!isCreator && !isManager) { res.status(403).json({ success: false, message: 'Sem permissão para excluir este alerta.' }); return; }
+    }
+    await prisma.dailyAlert.delete({ where: { id } });
+    res.json({ success: true, message: 'Alerta excluído.' });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }

@@ -249,9 +249,24 @@ export interface OrgBoardData {
   memberCount?: number;
 }
 
+export interface OrgJoinRequestData {
+  id: string;
+  boardId: string;
+  userId: string;
+  message: string | null;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+  reviewedById: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  user: { id: string; name: string; email: string };
+  reviewedBy?: { id: string; name: string } | null;
+  board?: { id: string; name: string };
+}
+
 export interface OrgBoardDetailData extends OrgBoardData {
   lists: OrgListData[];
   labels: OrgLabelData[];
+  joinRequests?: OrgJoinRequestData[];
 }
 
 // ── API ──────────────────────────────────────────────────────────────────────
@@ -424,6 +439,10 @@ export const japdailyApi = {
     return data.data;
   },
 
+  async deleteAlert(id: string): Promise<void> {
+    await axios.delete(apiUrl.build(`/japdaily/alerts/${id}`), { headers: authHeaders(), timeout: TIMEOUT });
+  },
+
   // Organizer (Boards)
   async getOrganizerBoards(): Promise<OrgBoardData[]> {
     const { data } = await axios.get(apiUrl.build('/japdaily/organizer/boards'), { headers: authHeaders(), timeout: TIMEOUT });
@@ -456,6 +475,24 @@ export const japdailyApi = {
 
   async removeBoardMember(boardId: string, userId: string): Promise<void> {
     await axios.delete(apiUrl.build(`/japdaily/organizer/boards/${boardId}/members/${userId}`), { headers: authHeaders(), timeout: TIMEOUT });
+  },
+
+  async updateMemberRole(boardId: string, userId: string, role: 'ADMIN' | 'MEMBER'): Promise<void> {
+    await axios.patch(apiUrl.build(`/japdaily/organizer/boards/${boardId}/members/${userId}/role`), { role }, { headers: authHeaders(), timeout: TIMEOUT });
+  },
+
+  async requestBoardJoin(boardId: string, message?: string): Promise<OrgJoinRequestData> {
+    const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/boards/${boardId}/join-request`), { message }, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async getBoardJoinRequests(boardId: string): Promise<OrgJoinRequestData[]> {
+    const { data } = await axios.get(apiUrl.build(`/japdaily/organizer/boards/${boardId}/join-requests`), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async reviewJoinRequest(requestId: string, action: 'accept' | 'reject'): Promise<void> {
+    await axios.patch(apiUrl.build(`/japdaily/organizer/join-requests/${requestId}`), { action }, { headers: authHeaders(), timeout: TIMEOUT });
   },
 
   // Organizer (Lists)

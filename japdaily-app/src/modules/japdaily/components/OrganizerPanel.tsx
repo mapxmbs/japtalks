@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import clsx from 'clsx';
-import { DesignTokens, PageToolbar } from '@japhub/shared';
+import { DesignTokens, PageToolbar, getUser } from '@japhub/shared';
 import toast from 'react-hot-toast';
 import {
   DndContext,
@@ -45,6 +45,12 @@ import {
   UserPlus,
   Users,
   X,
+  Shield,
+  ShieldCheck,
+  UserCheck,
+  UserX,
+  Bell,
+  LogIn,
 } from 'lucide-react';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { jappayToolbarIconClass } from '../../jappay/jappayUi';
@@ -60,6 +66,7 @@ import {
   type OrgChecklistData,
   type OrgCommentData,
   type OrgLabelData,
+  type OrgJoinRequestData,
 } from '../../../services/japdailyApi';
 import { useAreas } from '../../../hooks/useJapDailyData';
 
@@ -739,7 +746,15 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   const [memberModal, setMemberModal] = useState(false);
   const [memberFilter, setMemberFilter] = useState('');
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [showJoinRequests, setShowJoinRequests] = useState(false);
+  const [showMemberManager, setShowMemberManager] = useState(false);
   const listEndRef = useRef<HTMLDivElement>(null);
+
+  const currentUser = getUser();
+  const userIsAdmin = currentUser?.role === 'admin';
+  const userBoardRole = board?.members?.find(m => m.userId === currentUser?.id)?.role;
+  const canManageBoard = userIsAdmin || userBoardRole === 'ADMIN';
+  const isMember = !!userBoardRole;
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -811,6 +826,52 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     toast.success('Membros adicionados!');
   };
 
+  const handleReviewJoinRequest = async (requestId: string, action: 'accept' | 'reject') => {
+    try {
+      await japdailyApi.reviewJoinRequest(requestId, action);
+      toast.success(action === 'accept' ? 'Solicitação aceita!' : 'Solicitação rejeitada.');
+      await reload();
+    } catch { toast.error('Erro ao processar solicitação.'); }
+  };
+
+  const handleRemoveMember = async (userId: string) => {
+    if (!board) return;
+    if (!window.confirm('Remover este membro do quadro?')) return;
+    try {
+      await japdailyApi.removeBoardMember(board.id, userId);
+      toast.success('Membro removido.');
+      await reload();
+    } catch { toast.error('Erro ao remover membro.'); }
+  };
+
+  const handleChangeMemberRole = async (userId: string, newRole: 'ADMIN' | 'MEMBER') => {
+    if (!board) return;
+    try {
+      await japdailyApi.updateMemberRole(board.id, userId, newRole);
+      toast.success(`Permissão alterada para ${newRole === 'ADMIN' ? 'Administrador' : 'Membro'}.`);
+      await reload();
+    } catch { toast.error('Erro ao alterar permissão.'); }
+  };
+
+  const handleRequestJoin = async () => {
+    if (!board) return;
+    try {
+      await japdailyApi.requestBoardJoin(board.id);
+      toast.success('Solicitação enviada!');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Erro ao enviar solicitação.');
+    }
+  };
+
+  const handleDeleteList = async (listId: string) => {
+    if (!window.confirm('Excluir esta lista e todos os cards?')) return;
+    try {
+      await japdailyApi.deleteOrganizerList(listId);
+      toast.success('Lista excluída.');
+      await reload();
+    } catch { toast.error('Erro ao excluir lista.'); }
+  };
+
   if (loading || !board) return <LoadingView />;
 
   const draggedCard = activeId ? allCards.find(c => c.id === activeId) : null;
@@ -837,14 +898,45 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
           </select>
           <div className="flex -space-x-2 ml-2">
             {board.members?.slice(0, 6).map(m => (
-              <div key={m.id} className="h-7 w-7 rounded-full bg-zinc-200 text-zinc-700 text-xs font-bold flex items-center justify-center border-2 border-white" title={m.user.name}>
+              <div key={m.id} className="h-7 w-7 rounded-full bg-zinc-200 text-zinc-700 text-xs font-bold flex items-center justify-center border-2 border-white" title={`${m.user.name} (${m.role})`}>
                 {m.user.name?.charAt(0).toUpperCase()}
               </div>
             ))}
           </div>
-          <button onClick={() => setMemberModal(true)} className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50">
-            <UserPlus className="h-3.5 w-3.5" /> Membro
-          </button>
+
+          {canManageBoard && (
+            <>
+              <button onClick={() => setShowMemberManager(true)} className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50">
+                <Shield className="h-3.5 w-3.5" /> Gerenciar
+              </button>
+              {(board.joinRequests?.length ?? 0) > 0 && (
+                <button onClick={() => setShowJoinRequests(true)} className="relative flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-zinc-900 rounded-lg hover:bg-zinc-800">
+                  <Bell className="h-3.5 w-3.5" /> Solicitações
+                  <span className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                    {board.joinRequests?.length}
+                  </span>
+                </button>
+              )}
+            </>
+          )}
+
+          {canManageBoard && (
+            <button onClick={() => setMemberModal(true)} className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50">
+              <UserPlus className="h-3.5 w-3.5" /> Membro
+            </button>
+          )}
+
+          {!isMember && !userIsAdmin && (
+            <button onClick={handleRequestJoin} className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-zinc-900 rounded-lg hover:bg-zinc-800">
+              <LogIn className="h-3.5 w-3.5" /> Solicitar acesso
+            </button>
+          )}
+
+          {userIsAdmin && (
+            <span className="flex items-center gap-1 px-2 py-1 text-[10px] font-bold bg-emerald-100 text-emerald-700 rounded-md">
+              <ShieldCheck className="h-3 w-3" /> Admin
+            </span>
+          )}
         </PageToolbar.Right>
       </PageToolbar>
 
@@ -908,6 +1000,97 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
           onClose={() => setMemberModal(false)}
           onAdd={handleAddMembers}
         />
+      )}
+
+      {showJoinRequests && board.joinRequests && (
+        <div className={DesignTokens.modal.overlay} onClick={() => setShowJoinRequests(false)}>
+          <div className={clsx(DesignTokens.modal.container, 'max-w-md')} onClick={e => e.stopPropagation()}>
+            <div className={DesignTokens.modal.header}>
+              <div className="flex items-center justify-between">
+                <h2 className={DesignTokens.typography.modalTitle}>Solicitações de acesso</h2>
+                <button onClick={() => setShowJoinRequests(false)} className={DesignTokens.button.icon}><X className="h-5 w-5" /></button>
+              </div>
+            </div>
+            <div className={clsx(DesignTokens.modal.body, 'space-y-3')}>
+              {board.joinRequests.length === 0 ? (
+                <p className="text-sm text-zinc-500 text-center py-6">Nenhuma solicitação pendente.</p>
+              ) : (
+                board.joinRequests.map(jr => (
+                  <div key={jr.id} className="flex items-center gap-3 rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3">
+                    <div className="h-9 w-9 rounded-full bg-zinc-200 text-zinc-700 text-sm font-bold flex items-center justify-center">
+                      {jr.user.name?.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-zinc-800 truncate">{jr.user.name}</p>
+                      <p className="text-xs text-zinc-500">{jr.user.email}</p>
+                      {jr.message && <p className="text-xs text-zinc-400 mt-0.5 italic">"{jr.message}"</p>}
+                    </div>
+                    <div className="flex gap-1.5 shrink-0">
+                      <button onClick={() => handleReviewJoinRequest(jr.id, 'accept')}
+                        className="rounded-lg bg-emerald-100 text-emerald-700 px-2.5 py-1.5 text-xs font-bold hover:bg-emerald-200 transition flex items-center gap-1">
+                        <UserCheck className="h-3 w-3" /> Aceitar
+                      </button>
+                      <button onClick={() => handleReviewJoinRequest(jr.id, 'reject')}
+                        className="rounded-lg bg-red-50 text-red-600 px-2.5 py-1.5 text-xs font-bold hover:bg-red-100 transition flex items-center gap-1">
+                        <UserX className="h-3 w-3" /> Rejeitar
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showMemberManager && board.members && (
+        <div className={DesignTokens.modal.overlay} onClick={() => setShowMemberManager(false)}>
+          <div className={clsx(DesignTokens.modal.container, 'max-w-lg')} onClick={e => e.stopPropagation()}>
+            <div className={DesignTokens.modal.header}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className={DesignTokens.typography.modalTitle}>Gerenciar membros</h2>
+                  <p className={DesignTokens.typography.bodySmall}>{board.members.length} membros no quadro</p>
+                </div>
+                <button onClick={() => setShowMemberManager(false)} className={DesignTokens.button.icon}><X className="h-5 w-5" /></button>
+              </div>
+            </div>
+            <div className={clsx(DesignTokens.modal.body, 'space-y-2')}>
+              {board.members.map(m => (
+                <div key={m.id} className="flex items-center gap-3 rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3">
+                  <div className="h-9 w-9 rounded-full bg-zinc-200 text-zinc-700 text-sm font-bold flex items-center justify-center">
+                    {m.user.name?.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-bold text-zinc-800 truncate">{m.user.name}</p>
+                    <p className="text-xs text-zinc-500">{m.user.email}</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <select
+                      value={m.role}
+                      onChange={e => handleChangeMemberRole(m.userId, e.target.value as 'ADMIN' | 'MEMBER')}
+                      className="rounded-lg border border-zinc-300 px-2 py-1 text-xs font-medium outline-none"
+                      disabled={m.userId === board.createdById && !userIsAdmin}
+                    >
+                      <option value="ADMIN">Admin</option>
+                      <option value="MEMBER">Membro</option>
+                    </select>
+                    {(m.userId !== board.createdById || userIsAdmin) && (
+                      <button onClick={() => handleRemoveMember(m.userId)}
+                        className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 transition" title="Remover membro">
+                        <UserX className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+              <button onClick={() => { setShowMemberManager(false); setMemberModal(true); }}
+                className="w-full flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 py-3 text-sm text-zinc-500 hover:text-zinc-700 hover:border-zinc-400 transition mt-2">
+                <UserPlus className="h-4 w-4" /> Adicionar membro
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </JappayPageScaffold>
   );

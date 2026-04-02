@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import clsx from 'clsx';
-import { DesignTokens, PageToolbar } from '@japhub/shared';
+import { DesignTokens, PageToolbar, getUser } from '@japhub/shared';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { KanbanBoard } from './KanbanBoard';
@@ -1828,6 +1828,8 @@ export function JapDailyBoardPanel() {
 
 export function JapDailyAlertsPanel() {
   const nav = useNav();
+  const currentUser = getUser();
+  const userIsAdmin = currentUser?.role === 'admin';
   const [activeTab, setActiveTab] = useState<string>('all');
   const [filterSeverity, setFilterSeverity] = useState<string>('all');
   const [search, setSearch] = useState('');
@@ -1861,6 +1863,12 @@ export function JapDailyAlertsPanel() {
   async function handleResolve(alertId: string) {
     try { await japdailyApi.resolveAlert(alertId); toast.success('Alerta resolvido.'); reload(); }
     catch (err: any) { toast.error(err?.response?.data?.message || 'Erro ao resolver alerta.'); }
+  }
+
+  async function handleDeleteAlert(alertId: string) {
+    if (!window.confirm('Tem certeza que deseja excluir este alerta permanentemente?')) return;
+    try { await japdailyApi.deleteAlert(alertId); toast.success('Alerta excluído.'); reload(); }
+    catch (err: any) { toast.error(err?.response?.data?.message || 'Erro ao excluir alerta.'); }
   }
 
   function formatAlertTime(ts: string) { const d = Date.now() - new Date(ts).getTime(); const m = Math.floor(d / 60000); if (m < 60) return `${m}min`; const h = Math.floor(m / 60); if (h < 24) return `${h}h`; return `${Math.floor(h / 24)}d`; }
@@ -1966,6 +1974,9 @@ export function JapDailyAlertsPanel() {
                     <div className="flex items-center gap-2 mt-2">
                       <button onClick={() => handleSilence(alert.id)} className="rounded-md bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-200 transition-colors flex items-center gap-1"><BellOff className="h-3 w-3" /> Silenciar</button>
                       <button onClick={() => handleResolve(alert.id)} className="rounded-md bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700 hover:bg-green-100 transition-colors flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Resolver</button>
+                      {userIsAdmin && (
+                        <button onClick={() => handleDeleteAlert(alert.id)} className="rounded-md bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 transition-colors flex items-center gap-1 ml-auto"><Trash2 className="h-3 w-3" /> Excluir</button>
+                      )}
                     </div>
                   </div>
                 </div>
