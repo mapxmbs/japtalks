@@ -78,10 +78,10 @@ router.get('/boards', async (req: AuthRequest, res: Response) => {
   }
 });
 
-router.post('/boards', async (req: AuthRequest, res: Response) => {
+router.post('/boards', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { name, description, coverImage, areaId } = req.body;
-    if (!name || !areaId) return res.status(400).json({ success: false, message: 'name and areaId are required.' });
+    if (!name || !areaId) { res.status(400).json({ success: false, message: 'name and areaId are required.' }); return; }
 
     const board = await prisma.organizerBoard.create({
       data: {
@@ -101,17 +101,17 @@ router.post('/boards', async (req: AuthRequest, res: Response) => {
   }
 });
 
-router.get('/boards/:id', async (req: AuthRequest, res: Response) => {
+router.get('/boards/:id', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const board = await prisma.organizerBoard.findUnique({
       where: { id: req.params['id']! },
       include: BOARD_DETAIL_INCLUDE,
     });
-    if (!board) return res.status(404).json({ success: false, message: 'Board not found.' });
+    if (!board) { res.status(404).json({ success: false, message: 'Board not found.' }); return; }
 
     const isAdmin = req.user!.role === 'admin';
     const isMember = board.members.some(m => m.userId === req.user!.id);
-    if (!isAdmin && !isMember) return res.status(403).json({ success: false, message: 'Access denied.' });
+    if (!isAdmin && !isMember) { res.status(403).json({ success: false, message: 'Access denied.' }); return; }
 
     res.json({ success: true, data: board });
   } catch (err: any) {
@@ -149,11 +149,11 @@ router.delete('/boards/:id', async (req: AuthRequest, res: Response) => {
 
 // ── Members ──────────────────────────────────────────────────────────────────
 
-router.post('/boards/:id/members', async (req: AuthRequest, res: Response) => {
+router.post('/boards/:id/members', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const boardId = req.params['id']!;
     const { userIds, role } = req.body;
-    if (!userIds?.length) return res.status(400).json({ success: false, message: 'userIds required.' });
+    if (!userIds?.length) { res.status(400).json({ success: false, message: 'userIds required.' }); return; }
 
     const creates = (userIds as string[]).map(userId =>
       prisma.organizerBoardMember.upsert({
@@ -187,11 +187,11 @@ router.delete('/boards/:id/members/:userId', async (req: AuthRequest, res: Respo
 
 // ── Lists ────────────────────────────────────────────────────────────────────
 
-router.post('/boards/:boardId/lists', async (req: AuthRequest, res: Response) => {
+router.post('/boards/:boardId/lists', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const boardId = req.params['boardId']!;
     const { name, color, description } = req.body;
-    if (!name) return res.status(400).json({ success: false, message: 'name required.' });
+    if (!name) { res.status(400).json({ success: false, message: 'name required.' }); return; }
 
     const maxPos = await prisma.organizerList.aggregate({ where: { boardId }, _max: { position: true } });
     const list = await prisma.organizerList.create({
@@ -234,11 +234,11 @@ router.delete('/lists/:id', async (req: AuthRequest, res: Response) => {
 
 // ── Cards ────────────────────────────────────────────────────────────────────
 
-router.post('/lists/:listId/cards', async (req: AuthRequest, res: Response) => {
+router.post('/lists/:listId/cards', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const listId = req.params['listId']!;
     const { title, description, cardColor, assignedToId, dueDate, startDate } = req.body;
-    if (!title) return res.status(400).json({ success: false, message: 'title required.' });
+    if (!title) { res.status(400).json({ success: false, message: 'title required.' }); return; }
 
     const maxPos = await prisma.organizerCard.aggregate({ where: { listId }, _max: { position: true } });
     const card = await prisma.organizerCard.create({
@@ -365,11 +365,11 @@ router.delete('/checklists/:id', async (req: AuthRequest, res: Response) => {
   }
 });
 
-router.post('/checklists/:id/items', async (req: AuthRequest, res: Response) => {
+router.post('/checklists/:id/items', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const checklistId = req.params['id']!;
     const { text, dueDate } = req.body;
-    if (!text) return res.status(400).json({ success: false, message: 'text required.' });
+    if (!text) { res.status(400).json({ success: false, message: 'text required.' }); return; }
     const maxPos = await prisma.organizerChecklistItem.aggregate({ where: { checklistId }, _max: { position: true } });
     const item = await prisma.organizerChecklistItem.create({
       data: { checklistId, text, dueDate: dueDate ? new Date(dueDate) : null, position: (maxPos._max.position ?? -1) + 1 },
@@ -409,10 +409,10 @@ router.delete('/checklist-items/:id', async (req: AuthRequest, res: Response) =>
 
 // ── Comments ─────────────────────────────────────────────────────────────────
 
-router.post('/cards/:cardId/comments', async (req: AuthRequest, res: Response) => {
+router.post('/cards/:cardId/comments', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { text } = req.body;
-    if (!text) return res.status(400).json({ success: false, message: 'text required.' });
+    if (!text) { res.status(400).json({ success: false, message: 'text required.' }); return; }
     const comment = await prisma.organizerComment.create({
       data: { cardId: req.params['cardId']!, userId: req.user!.id, text },
       include: { user: { select: { id: true, name: true } } },
@@ -425,10 +425,10 @@ router.post('/cards/:cardId/comments', async (req: AuthRequest, res: Response) =
 
 // ── Labels ───────────────────────────────────────────────────────────────────
 
-router.post('/boards/:boardId/labels', async (req: AuthRequest, res: Response) => {
+router.post('/boards/:boardId/labels', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { name, color } = req.body;
-    if (!name || !color) return res.status(400).json({ success: false, message: 'name and color required.' });
+    if (!name || !color) { res.status(400).json({ success: false, message: 'name and color required.' }); return; }
     const label = await prisma.organizerLabel.create({
       data: { boardId: req.params['boardId']!, name, color },
     });

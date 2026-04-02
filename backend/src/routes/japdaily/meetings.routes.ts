@@ -38,7 +38,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       const managedAreaIds = managedAreas.map(a => a.id);
 
       const perm = await prisma.modulePermission.findFirst({
-        where: { userId, module: 'japdaily' },
+        where: { userId, moduleName: 'japdaily' },
       });
       const isDirector = perm?.canAccessJapDailyExecutive ?? false;
 
@@ -74,7 +74,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 
 router.post('/', async (req: AuthRequest, res: Response) => {
   try {
-    const { title, areaId, date, time, duration, participantIds, description } = req.body;
+    const { title, areaId, date, time, duration, participantIds } = req.body;
     if (!title || !areaId || !date || !time || !duration) {
       res.status(400).json({ success: false, message: 'Campos obrigatórios: title, areaId, date, time, duration.' });
       return;

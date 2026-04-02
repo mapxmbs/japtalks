@@ -95,10 +95,10 @@ router.get('/my-alerts', async (req: AuthRequest, res: Response) => {
   }
 });
 
-router.post('/', async (req: AuthRequest, res: Response) => {
+router.post('/', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { title, description, severity, targetType, personId, areaId, targetUserIds } = req.body;
-    if (!title || !areaId) return res.status(400).json({ success: false, message: 'title and areaId are required.' });
+    if (!title || !areaId) { res.status(400).json({ success: false, message: 'title and areaId are required.' }); return; }
 
     const userId = req.user!.id;
     const isAdmin = req.user!.role === 'admin';
@@ -106,7 +106,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     if (!isAdmin) {
       const area = await prisma.dailyArea.findUnique({ where: { id: areaId } });
       if (!area || area.managerId !== userId) {
-        return res.status(403).json({ success: false, message: 'Gestores só podem criar alertas para seu próprio setor.' });
+        res.status(403).json({ success: false, message: 'Gestores só podem criar alertas para seu próprio setor.' }); return;
       }
     }
 
@@ -168,7 +168,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
       });
       created.push(alert);
     } else {
-      return res.status(400).json({ success: false, message: 'personId, targetUserIds or targetType=AREA required.' });
+      res.status(400).json({ success: false, message: 'personId, targetUserIds or targetType=AREA required.' }); return;
     }
 
     res.status(201).json({ success: true, data: created, count: created.length });
