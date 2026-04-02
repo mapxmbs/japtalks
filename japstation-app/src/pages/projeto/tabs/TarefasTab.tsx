@@ -777,13 +777,12 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
     }
 
     try {
-      const res = await tasksService.adicionarColaborador(selectedTask.id, memberId);
-      const row = (res.data as { data?: { userId: string; user?: { id: string; name: string | null; picture: string | null } } })?.data;
+      const row = await tasksService.adicionarColaborador(selectedTask.id, memberId);
       const newMember: TaskMember = {
-        id: row?.userId ?? member.id,
-        name: row?.user?.name ?? member.name,
+        id: row.userId,
+        name: row.user?.name ?? member.name,
         role: 'Colaborador',
-        picture: row?.user?.picture ?? undefined,
+        picture: row.user?.picture ?? undefined,
       };
       const updatedTask = {
         ...selectedTask,

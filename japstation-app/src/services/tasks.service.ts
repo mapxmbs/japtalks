@@ -89,14 +89,22 @@ export const tasksService = {
   removeDependency: (id: string, dependeDeId: string) =>
     japApi.delete<{ success: boolean }>(`/tasks/${id}/dependencies/${dependeDeId}`),
 
-  adicionarColaborador: (taskId: string, userId: string) =>
-    japApi.post<{ success: boolean; data: { userId: string; user?: { id: string; name: string | null; picture: string | null } } }>(
-      `/tasks/${taskId}/collaborators`,
-      { userId }
-    ),
+  adicionarColaborador: async (taskId: string, userId: string) => {
+    const { data: envelope } = await japApi.post<{
+      success: boolean;
+      message?: string;
+      data: { userId: string; user?: { id: string; name: string | null; picture: string | null } };
+    }>(`/tasks/${encodeURIComponent(taskId)}/collaborators`, { userId });
+    if (!envelope?.success || !envelope.data) {
+      throw new Error(envelope?.message ?? 'Falha ao adicionar colaborador');
+    }
+    return envelope.data;
+  },
 
   removerColaborador: (taskId: string, userId: string) =>
-    japApi.delete<{ success: boolean }>(`/tasks/${taskId}/collaborators/${userId}`),
+    japApi.delete<{ success: boolean; message?: string }>(
+      `/tasks/${encodeURIComponent(taskId)}/collaborators/${encodeURIComponent(userId)}`
+    ),
 
   deletar: (id: string) =>
     japApi.delete<{ success: boolean; message: string }>(`/tasks/${id}`),

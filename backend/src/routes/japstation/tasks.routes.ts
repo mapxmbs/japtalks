@@ -2,7 +2,11 @@ import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess, isJapStationElevatedRole } from './japstationAuth';
-import { userCanAccessJapProject, collectAccessibleProjectIdsForUser } from '../../utils/japstationProjectAccess';
+import {
+  userCanAccessJapProject,
+  collectAccessibleProjectIdsForUser,
+  userIsPmOrMemberOfProjectOrAncestor,
+} from '../../utils/japstationProjectAccess';
 import {
   validateStatusTransition,
   JapStationRulesError,
@@ -32,20 +36,6 @@ async function ensureTaskProjectAccess(
     return null;
   }
   return { projetoId: task.projetoId };
-}
-
-/** Só PM ou membro explícito do projeto podem ser colaboradores da tarefa */
-async function userBelongsToProject(projetoId: string, userId: string): Promise<boolean> {
-  const project = await prisma.japProject.findUnique({
-    where: { id: projetoId },
-    select: {
-      pmId: true,
-      membros: { where: { userId }, select: { userId: true } },
-    },
-  });
-  if (!project) return false;
-  if (project.pmId === userId) return true;
-  return project.membros.length > 0;
 }
 
 // In-memory active timers: userId -> { taskId, startedAt }
@@ -408,10 +398,10 @@ router.post('/:id/collaborators', async (req: AuthRequest, res: Response) => {
     if (!userIdToAdd || typeof userIdToAdd !== 'string') {
       return res.status(400).json({ success: false, message: 'userId é obrigatório' });
     }
-    if (!(await userBelongsToProject(taskCtx.projetoId, userIdToAdd))) {
+    if (!(await userIsPmOrMemberOfProjectOrAncestor(taskCtx.projetoId, userIdToAdd))) {
       return res.status(400).json({
         success: false,
-        message: 'Apenas membros do projeto (ou PM) podem ser adicionados como colaboradores.',
+        message: 'Apenas membros do projeto (ou PM), incluindo no projeto pai, podem ser colaboradores.',
       });
     }
     const task = await prisma.japTask.findUnique({

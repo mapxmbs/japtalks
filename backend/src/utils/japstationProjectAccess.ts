@@ -2,24 +2,18 @@ import { prisma } from '../lib/prisma';
 import { isJapStationElevatedRole } from '../routes/japstation/japstationAuth';
 
 /**
- * Acesso a um projeto/módulo: PM ou membro deste nó, ou de qualquer ancestral na cadeia projetoPaiId.
- * Admin/head de plataforma vê tudo.
+ * PM ou membro explícito deste projeto ou de qualquer ancestral (projetoPaiId).
+ * Usado para colaboradores de tarefa e alinhado à visão de “time do projeto” em módulos.
  */
-export async function userCanAccessJapProject(
-  userId: string,
-  platformRole: string | null | undefined,
-  projectId: string
-): Promise<boolean> {
-  if (isJapStationElevatedRole(platformRole)) return true;
+export async function userIsPmOrMemberOfProjectOrAncestor(projectId: string, userId: string): Promise<boolean> {
   let currentId: string | null = projectId;
   const visited = new Set<string>();
   for (let depth = 0; depth < 24 && currentId && !visited.has(currentId); depth++) {
     visited.add(currentId);
-    const p: { id: string; pmId: string | null; projetoPaiId: string | null } | null =
-      await prisma.japProject.findUnique({
-        where: { id: currentId },
-        select: { id: true, pmId: true, projetoPaiId: true },
-      });
+    const p = await prisma.japProject.findUnique({
+      where: { id: currentId },
+      select: { id: true, pmId: true, projetoPaiId: true },
+    });
     if (!p) return false;
     if (p.pmId === userId) return true;
     const mem = await prisma.japProjectMember.findUnique({
@@ -29,6 +23,19 @@ export async function userCanAccessJapProject(
     currentId = p.projetoPaiId;
   }
   return false;
+}
+
+/**
+ * Acesso a um projeto/módulo: PM ou membro deste nó, ou de qualquer ancestral na cadeia projetoPaiId.
+ * Admin/head de plataforma vê tudo.
+ */
+export async function userCanAccessJapProject(
+  userId: string,
+  platformRole: string | null | undefined,
+  projectId: string
+): Promise<boolean> {
+  if (isJapStationElevatedRole(platformRole)) return true;
+  return userIsPmOrMemberOfProjectOrAncestor(projectId, userId);
 }
 
 /** PM ou membro deste projeto (sem herdar do pai). */
