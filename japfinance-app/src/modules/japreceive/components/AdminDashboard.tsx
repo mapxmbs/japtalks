@@ -46,47 +46,6 @@ const formatCompact = (n: number) =>
 
 const TOOLTIP_STYLE = { borderRadius: '8px', border: '1px solid #E8E8E8', fontSize: '13px' };
 
-const MOCK_STATS: JapReceiveDashboardStats = {
-  totalTitulosAbertos: 847,
-  totalVencido: 1250000,
-  previsaoEntrada: 3450000,
-  emCobrancaAtiva: 890000,
-  emSerasa: 320000,
-  totalNegativados: 23,
-  cobrancasPendentes: 156,
-  totalCobrancas: 312,
-  emJuridicoValor: 580000,
-  totalJuridico: 15,
-  tarefasPendentes: 34,
-  ligacoesReativasPendentes: 12,
-  totalTitulosPagos: 423,
-};
-
-const MOCK_CHARTS: JapReceiveDashboardCharts = {
-  aging: [
-    { name: '0-30 dias', valor: 450000 },
-    { name: '31-60 dias', valor: 280000 },
-    { name: '61-90 dias', valor: 180000 },
-    { name: '90+ dias', valor: 340000 },
-  ],
-  recuperacao: [
-    { name: 'Sem 1', previsto: 320000, realizado: 285000 },
-    { name: 'Sem 2', previsto: 350000, realizado: 310000 },
-    { name: 'Sem 3', previsto: 280000, realizado: 295000 },
-    { name: 'Sem 4', previsto: 300000, realizado: 190000 },
-  ],
-  promessas: { cumpridas: 67, quebradas: 23, taxa: 74 },
-};
-
-const MOCK_COBRADORES: CobradorResumoItem[] = [
-  { id: '1', name: 'Roberto Almeida', email: 'roberto.almeida@mock.local', avatar: 'RA', performance: 95, performanceLevel: 'Excelente', meta: 160000, collected: 152000, totalCalls: 278, successRate: 82, pendingTitles: 8, notes: '', metaCumprida: false },
-  { id: '2', name: 'Maria Santos', email: 'maria.santos@mock.local', avatar: 'MS', performance: 92, performanceLevel: 'Excelente', meta: 150000, collected: 138000, totalCalls: 245, successRate: 78, pendingTitles: 12, notes: '', metaCumprida: false },
-  { id: '3', name: 'João Pereira', email: 'joao.pereira@mock.local', avatar: 'JP', performance: 85, performanceLevel: 'Ótimo', meta: 120000, collected: 102000, totalCalls: 198, successRate: 72, pendingTitles: 18, notes: '', metaCumprida: false },
-  { id: '4', name: 'Ana Costa', email: 'ana.costa@mock.local', avatar: 'AC', performance: 76, performanceLevel: 'Bom', meta: 100000, collected: 76000, totalCalls: 167, successRate: 65, pendingTitles: 24, notes: '', metaCumprida: false },
-  { id: '5', name: 'Carlos Mendes', email: 'carlos.mendes@mock.local', avatar: 'CM', performance: 68, performanceLevel: 'Bom', meta: 130000, collected: 88400, totalCalls: 210, successRate: 60, pendingTitles: 31, notes: '', metaCumprida: false },
-  { id: '6', name: 'Fernanda Lopes', email: 'fernanda.lopes@mock.local', avatar: 'FL', performance: 45, performanceLevel: 'Ruim', meta: 110000, collected: 49500, totalCalls: 134, successRate: 42, pendingTitles: 45, notes: '', metaCumprida: false },
-];
-
 function ChartSkeleton() {
   return <LoadingView inline />;
 }
@@ -107,21 +66,21 @@ export function AdminDashboard() {
     setLoadingCharts(true);
 
     japreceiveApi.getDashboardStats()
-      .then((d) => setStats(d ?? MOCK_STATS))
-      .catch(() => setStats(MOCK_STATS))
+      .then((d) => setStats(d ?? null))
+      .catch(() => setStats(null))
       .finally(() => setLoadingStats(false));
 
     japreceiveApi.getDashboardCharts()
-      .then((d) => setCharts(d ?? MOCK_CHARTS))
-      .catch(() => setCharts(MOCK_CHARTS))
+      .then((d) => setCharts(d ?? null))
+      .catch(() => setCharts(null))
       .finally(() => setLoadingCharts(false));
 
     japreceiveApi.getCobradoresResumo()
       .then((d) => {
         const arr = Array.isArray(d) ? d : [];
-        setCobradores(arr.length === 0 ? MOCK_COBRADORES : arr);
+        setCobradores(arr);
       })
-      .catch(() => setCobradores(MOCK_COBRADORES));
+      .catch(() => setCobradores([]));
   }, []);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);

@@ -96,76 +96,6 @@ function resumoToCollectorData(r: import('../../../services/japreceive/types').C
   };
 }
 
-const MOCK_COLLECTORS: CollectorData[] = [
-  {
-    id: 'mock-c1', name: 'Ricardo Almeida', avatar: 'RA',
-    meta: 85000, collected: 62350.80, lastUpdate: '31/03, 14:22',
-    focoDia: { tipoCobranca: 'Proativa', metaLigacoes: 25, revisitasPendentes: 4, acordosConfirmar: 3 },
-    agendaDia: [
-      { horario: '08:30', atividade: 'Ligações prioritárias — vencidos > 30 dias' },
-      { horario: '10:00', atividade: 'Revisita: Distribuidora Central Sul' },
-      { horario: '14:00', atividade: 'Confirmar acordo: Auto Peças Norte' },
-    ],
-    pontosAtencao: 'Cliente JR Materiais com 3 títulos protestados; entrar em contato com jurídico.',
-    acoesAmanha: 'Revisitar clientes com acordos vencendo na semana.',
-  },
-  {
-    id: 'mock-c2', name: 'Carla Mendes', avatar: 'CM',
-    meta: 120000, collected: 118750, lastUpdate: '31/03, 15:10',
-    focoDia: { tipoCobranca: 'Receptiva', metaLigacoes: 18, revisitasPendentes: 2, acordosConfirmar: 5 },
-    agendaDia: [
-      { horario: '09:00', atividade: 'Retorno de e-mails pendentes' },
-      { horario: '11:00', atividade: 'Acordo com Construtora Horizonte' },
-      { horario: '15:00', atividade: 'Conferência de baixas do dia anterior' },
-    ],
-    pontosAtencao: 'Meta quase batida — foco em confirmação de acordos pendentes.',
-    acoesAmanha: 'Iniciar régua D+5 dos vencidos da semana anterior.',
-  },
-  {
-    id: 'mock-c3', name: 'Fernando Costa', avatar: 'FC',
-    meta: 95000, collected: 41200, lastUpdate: '31/03, 11:45',
-    focoDia: { tipoCobranca: 'Proativa', metaLigacoes: 30, revisitasPendentes: 7, acordosConfirmar: 1 },
-    agendaDia: [
-      { horario: '08:00', atividade: 'Ligar para inadimplentes > 60 dias' },
-      { horario: '13:30', atividade: 'Visita externa: Supermercados Ideal' },
-    ],
-    pontosAtencao: 'Meta com desempenho abaixo do esperado — reforçar volume de ligações.',
-    acoesAmanha: 'Focar em clientes com saldo > R$ 5.000.',
-  },
-  {
-    id: 'mock-c4', name: 'Juliana Rocha', avatar: 'JR',
-    meta: 75000, collected: 75000, lastUpdate: '31/03, 16:02',
-    focoDia: { tipoCobranca: 'Mista', metaLigacoes: 15, revisitasPendentes: 0, acordosConfirmar: 2 },
-    agendaDia: [
-      { horario: '09:30', atividade: 'Confirmar baixas bancárias' },
-      { horario: '14:30', atividade: 'Negociação: Eletro Solar LTDA' },
-    ],
-    pontosAtencao: 'Meta atingida — manter acompanhamento de acordos existentes.',
-    acoesAmanha: 'Preparar relatório mensal de desempenho.',
-  },
-  {
-    id: 'mock-c5', name: 'Bruno Tavares', avatar: 'BT',
-    meta: 110000, collected: 89400, lastUpdate: '31/03, 13:08',
-    focoDia: { tipoCobranca: 'Proativa', metaLigacoes: 22, revisitasPendentes: 5, acordosConfirmar: 4 },
-    agendaDia: [
-      { horario: '08:00', atividade: 'Régua D+10 — envio automático de boletos' },
-      { horario: '10:30', atividade: 'Ligar para acordos próximos do vencimento' },
-      { horario: '14:00', atividade: 'Atualizar SPC de clientes irregulares' },
-      { horario: '16:00', atividade: 'Revisita: Farmácias Popular' },
-    ],
-    pontosAtencao: 'Aguardando retorno do financeiro da Construtora Delta sobre parcelamento.',
-    acoesAmanha: 'Fechar pelo menos 3 acordos pendentes.',
-  },
-  {
-    id: 'mock-c6', name: 'Patrícia Lima', avatar: 'PL',
-    meta: 60000, collected: 23800, lastUpdate: '30/03, 17:30',
-    focoDia: { tipoCobranca: 'Receptiva', metaLigacoes: 12, revisitasPendentes: 8, acordosConfirmar: 0 },
-    agendaDia: [],
-    pontosAtencao: 'Muitos retornos pendentes sem data. Priorizar contatos antigos.',
-    acoesAmanha: 'Atualizar base de contatos dos clientes inativos.',
-  },
-];
-
 const REGUA_SUB_IDS: ReguaSubTab[] = ['cobrancas-semanais', 'ligacoes-reativas', 'regua-automatica', 'historicos', 'revisitas'];
 
 export function AdminCollectionPanel() {
@@ -202,11 +132,11 @@ export function AdminCollectionPanel() {
     try {
       const data = await japreceiveApi.getCobradoresResumo(signal);
       const mapped = data.map(resumoToCollectorData);
-      setCollectors(mapped.length > 0 ? mapped : MOCK_COLLECTORS);
+      setCollectors(mapped);
       setError(null);
     } catch (e: any) {
       if (e?.name === 'CanceledError' || e?.name === 'AbortError') return;
-      setCollectors(MOCK_COLLECTORS);
+      setCollectors([]);
       setError(null);
     } finally {
       setLoading(false);
