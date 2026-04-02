@@ -48,6 +48,7 @@ import {
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { jappayMetricGrid3, jappayMetricGrid4, jappayMetricCardClass, jappayToolbarIconClass } from '../../jappay/jappayUi';
 import { MetricCard } from '../../../components/ui/MetricCard';
+import { LoadingView } from '../../../components/ui/LoadingView';
 import {
   JAPDAILY_AREAS,
   STATUS_CONFIG,
@@ -118,11 +119,7 @@ function EmptyState({ icon: Icon, message }: { icon: React.ElementType; message:
 }
 
 function LoadingState() {
-  return (
-    <div className="flex items-center justify-center py-16">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-zinc-200 border-t-zinc-600" />
-    </div>
-  );
+  return <LoadingView inline />;
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
