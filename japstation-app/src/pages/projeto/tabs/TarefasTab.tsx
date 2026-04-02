@@ -729,8 +729,13 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
       }
       toast.success(list.length > 1 ? 'Arquivos enviados.' : 'Arquivo enviado.');
       await refreshTaskAttachments(taskId);
-    } catch {
-      toast.error('Erro ao enviar arquivo(s). Verifique tipo e tamanho (máx. 50 MB).');
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(
+        typeof msg === 'string' && msg.trim()
+          ? msg
+          : 'Erro ao enviar arquivo(s). Em produção é necessário Supabase (URL + service role) e bucket "files" no projeto.'
+      );
     } finally {
       uploadAttachmentsLockRef.current = false;
       setTaskAttachmentsUploading(false);
