@@ -1,11 +1,24 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { ChevronLeft, ChevronRight, RefreshCw, CalendarClock } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
+  Filter,
+  Search,
+  ArrowDownWideNarrow,
+  ArrowUpWideNarrow,
+} from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { DesignTokens } from '@japhub/shared'
 import { useAuth } from '../contexts/AuthContext'
 import { AppLayout } from '../components/layout/AppLayout'
-import { WeeklyCalendar } from '../components/wellness/WeeklyCalendar'
+import {
+  WeeklyCalendar,
+  type WellnessLocationFilter,
+  type WellnessServiceFilter,
+  type WellnessSlotSort,
+} from '../components/wellness/WeeklyCalendar'
 import { BookingConfirmModal } from '../components/wellness/BookingConfirmModal'
 import { MyBookingCard } from '../components/wellness/MyBookingCard'
 import {
@@ -25,8 +38,6 @@ import {
 
 /** Primeira semana ISO com datas a partir de 01/05/2026 (semana 18 — Seg 27/Abr a Dom 03/Mai) */
 const MIN_BOOKING_WEEK = '2026-W18'
-/** Data mínima para agendamento: 01 de maio de 2026 */
-const MIN_BOOKING_DATE = new Date(2026, 4, 1)
 
 function getISOWeekString(date: Date): string {
   const d = new Date(date)
@@ -69,11 +80,17 @@ function weekLabel(weekStr: string): string {
   return `${fmt(monday)} – ${fmt(friday)} · ${year}`
 }
 
+const filterChip = (active: boolean) =>
+  clsx(
+    'rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors',
+    active
+      ? 'border-zinc-900 bg-zinc-900 text-white'
+      : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50',
+  )
+
 export const WellnessBooking: React.FC = () => {
   useAuth()
   const currentWeek = getISOWeekString(new Date())
-  const today = new Date()
-  const bookingsOpenInFuture = today < MIN_BOOKING_DATE
   const initialWeek = currentWeek < MIN_BOOKING_WEEK ? MIN_BOOKING_WEEK : currentWeek
   const [selectedWeek, setSelectedWeek] = useState(initialWeek)
   const [weekData, setWeekData] = useState<WeekSlotsResponse | null>(null)
@@ -81,6 +98,12 @@ export const WellnessBooking: React.FC = () => {
   const [loading, setLoading] = useState(true)
   const [bookingLoading, setBookingLoading] = useState(false)
   const [selectedSlot, setSelectedSlot] = useState<SlotData | null>(null)
+
+  const [showFilters, setShowFilters] = useState(false)
+  const [slotSearchQuery, setSlotSearchQuery] = useState('')
+  const [locationFilter, setLocationFilter] = useState<WellnessLocationFilter>('all')
+  const [serviceFilter, setServiceFilter] = useState<WellnessServiceFilter>('all')
+  const [sortOrder, setSortOrder] = useState<WellnessSlotSort>('asc')
 
   const fetchData = useCallback(async () => {
     setLoading(true)
@@ -143,108 +166,192 @@ export const WellnessBooking: React.FC = () => {
 
   const prevDisabled = addWeeks(selectedWeek, -1) < MIN_BOOKING_WEEK
 
+  const toggleSort = () => setSortOrder((o) => (o === 'asc' ? 'desc' : 'asc'))
+
   return (
     <AppLayout headerTitle="Espaço Bem Estar" headerSubtitle="">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 pb-2 lg:flex-row lg:items-start lg:gap-10">
-        {/* Coluna esquerda: regras + período (sem repetir título do header) */}
-        <aside className="w-full shrink-0 space-y-5 lg:sticky lg:top-2 lg:w-72 xl:w-80">
-          <div>
-            <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'text-zinc-500')}>
-              Como funciona
-            </p>
-            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2 leading-relaxed')}>
-              Relaxamento ou fisioterapia. <strong className="font-semibold text-zinc-800">Uma sessão por semana</strong>.
-              Confirmação no Google Calendar. Unidades DJALMA e MATRIZ.
-            </p>
+      <div className="mx-auto w-full max-w-6xl space-y-6 pb-2">
+        {/* Barra de ferramentas (padrão histórico / projeto): filtro, período, ordem, busca à direita */}
+        <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, 'rounded-2xl border border-zinc-200/80 shadow-sm ring-1 ring-zinc-950/[0.03]')}>
+          <div className={clsx(DesignTokens.projectTab.toolbarWrap, 'items-stretch pb-0 sm:items-center')}>
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowFilters((v) => !v)}
+                className={clsx(
+                  'inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors',
+                  showFilters
+                    ? 'border-zinc-900 bg-zinc-900 text-white'
+                    : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50',
+                )}
+                title="Filtros"
+              >
+                <Filter className="h-4 w-4 shrink-0 opacity-90" strokeWidth={2} />
+                <span>Filtro</span>
+              </button>
+
+              <div
+                className={clsx(
+                  DesignTokens.projectTab.viewSegment,
+                  'flex min-w-0 max-w-full flex-1 items-stretch sm:flex-initial sm:max-w-none',
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={() => setSelectedWeek(addWeeks(selectedWeek, -1))}
+                  disabled={prevDisabled}
+                  className={clsx(DesignTokens.projectTab.viewSegmentBtn, DesignTokens.projectTab.viewSegmentBtnIdle, 'px-2 disabled:opacity-30')}
+                  aria-label="Semana anterior"
+                >
+                  <ChevronLeft className="mx-auto h-5 w-5" />
+                </button>
+                <div
+                  className="flex min-w-0 flex-1 flex-col items-center justify-center px-2 py-1 text-center sm:min-w-[11rem] sm:flex-none sm:px-3"
+                  title="Período"
+                >
+                  <span className={clsx(DesignTokens.typography.label, 'text-[0.65rem] uppercase tracking-wide text-zinc-500')}>
+                    Período
+                  </span>
+                  <span className="truncate text-xs font-semibold capitalize leading-tight text-zinc-900 sm:text-sm">
+                    {weekLabel(selectedWeek)}
+                  </span>
+                  <span className="text-[0.65rem] text-zinc-400">{selectedWeek === currentWeek ? 'Semana atual' : `Ref. ${selectedWeek}`}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedWeek(addWeeks(selectedWeek, 1))}
+                  className={clsx(DesignTokens.projectTab.viewSegmentBtn, DesignTokens.projectTab.viewSegmentBtnIdle, 'px-2')}
+                  aria-label="Próxima semana"
+                >
+                  <ChevronRight className="mx-auto h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fetchData()}
+                  className={clsx(DesignTokens.projectTab.viewSegmentBtn, DesignTokens.projectTab.viewSegmentBtnIdle, 'border-l border-zinc-200/80 px-2')}
+                  title="Atualizar agenda"
+                  aria-label="Atualizar agenda"
+                >
+                  <RefreshCw className={clsx('mx-auto h-4 w-4', loading && 'animate-spin')} />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={toggleSort}
+                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50"
+                title={sortOrder === 'asc' ? 'Horário: mais cedo primeiro' : 'Horário: mais tarde primeiro'}
+              >
+                {sortOrder === 'asc' ? (
+                  <ArrowDownWideNarrow className="h-4 w-4 text-zinc-600" strokeWidth={2} />
+                ) : (
+                  <ArrowUpWideNarrow className="h-4 w-4 text-zinc-600" strokeWidth={2} />
+                )}
+                <span className="hidden sm:inline">Ordem</span>
+              </button>
+            </div>
+
+            <div className={clsx(DesignTokens.projectTab.trailCluster, 'w-full border-t border-zinc-100 pt-3 sm:w-auto sm:border-l sm:border-t-0 sm:pt-0')}>
+              <div className={clsx(DesignTokens.projectTab.searchWrap, 'w-full min-w-[12rem] flex-1 sm:w-52 sm:flex-initial')}>
+                <input
+                  type="search"
+                  value={slotSearchQuery}
+                  onChange={(e) => setSlotSearchQuery(e.target.value)}
+                  placeholder="Buscar horário…"
+                  className={clsx(DesignTokens.projectTab.toolbarSearchInput, '!pl-3 !pr-10')}
+                  aria-label="Buscar na grade"
+                />
+                <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" strokeWidth={2} />
+              </div>
+            </div>
           </div>
 
-          {bookingsOpenInFuture && (
-            <div
-              role="status"
-              className="rounded-xl border border-amber-200/80 bg-amber-50/90 px-4 py-3"
-            >
-              <div className="flex gap-3">
-                <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-                <div>
-                  <p className={clsx(DesignTokens.typography.sectionSubtitle, '!text-amber-900')}>
-                    Abertura em maio/2026
-                  </p>
-                  <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 !text-amber-800/95')}>
-                    Visualize horários; confirmações válidas a partir de <strong>01/05/2026</strong>.
-                  </p>
-                </div>
+          {showFilters && (
+            <div className="mt-4 border-t border-zinc-100 pt-4 animate-fade-in">
+              <p className={clsx(DesignTokens.typography.label, 'mb-2 text-zinc-500')}>Unidade</p>
+              <div className="mb-4 flex flex-wrap gap-2">
+                {(['all', 'DJALMA', 'MATRIZ'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setLocationFilter(v)}
+                    className={filterChip(locationFilter === v)}
+                  >
+                    {v === 'all' ? 'Todas' : v}
+                  </button>
+                ))}
+              </div>
+              <p className={clsx(DesignTokens.typography.label, 'mb-2 text-zinc-500')}>Tipo</p>
+              <div className="flex flex-wrap gap-2">
+                {(['all', 'relaxamento', 'fisioterapia'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setServiceFilter(v)}
+                    className={filterChip(serviceFilter === v)}
+                  >
+                    {v === 'all' ? 'Todos' : v === 'relaxamento' ? 'Relaxamento' : 'Fisioterapia'}
+                  </button>
+                ))}
               </div>
             </div>
           )}
-
-          <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding)}>
-            <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'text-zinc-500')}>
-              Período
-            </p>
-            <p className={clsx(DesignTokens.typography.valueSmall, 'mt-3 capitalize leading-tight')}>
-              {weekLabel(selectedWeek)}
-            </p>
-            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2')}>
-              {selectedWeek === currentWeek ? 'Semana atual' : `Ref. ${selectedWeek}`}
-            </p>
-            <div className="mt-5 flex items-center justify-center gap-2 border-t border-zinc-100 pt-5">
-              <button
-                type="button"
-                onClick={() => setSelectedWeek(addWeeks(selectedWeek, -1))}
-                disabled={prevDisabled}
-                className={clsx(DesignTokens.projectTab.iconBtn, 'disabled:pointer-events-none disabled:opacity-30')}
-                aria-label="Semana anterior"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => fetchData()}
-                className={clsx(DesignTokens.projectTab.iconBtn)}
-                title="Atualizar agenda"
-                aria-label="Atualizar agenda"
-              >
-                <RefreshCw className={clsx('h-4 w-4', loading && 'animate-spin')} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedWeek(addWeeks(selectedWeek, 1))}
-                className={clsx(DesignTokens.projectTab.iconBtn)}
-                aria-label="Próxima semana"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
-            </div>
-          </div>
-        </aside>
-
-        {/* Área principal: reserva + grade */}
-        <div className="min-w-0 flex-1 space-y-6">
-          {currentWeekBooking && (
-            <MyBookingCard booking={currentWeekBooking} onCancel={handleCancelBooking} />
-          )}
-
-          {isPastWeek ? (
-            <div className={clsx(DesignTokens.card.base, DesignTokens.card.paddingLarge, 'text-center')}>
-              <p className={DesignTokens.typography.bodySecondary}>
-                Não é possível visualizar semanas passadas.
-              </p>
-            </div>
-          ) : (
-            <WeeklyCalendar
-              weekKey={selectedWeek}
-              days={weekData?.days ?? []}
-              onSlotClick={(slot) => {
-                if (currentWeekBooking) {
-                  toast.error('Você já possui um agendamento nesta semana.')
-                  return
-                }
-                setSelectedSlot(slot)
-              }}
-              loading={loading}
-            />
-          )}
         </div>
+
+        {/* Como funciona — container em tons de cinza */}
+        <div
+          className={clsx(
+            'rounded-2xl border border-zinc-200/80 bg-zinc-50/80 px-4 py-4 shadow-sm ring-1 ring-zinc-950/[0.02] sm:px-5 sm:py-5',
+          )}
+        >
+          <p
+            className={clsx(
+              DesignTokens.typography.mainHeaderSubtitle,
+              'text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-zinc-500',
+            )}
+          >
+            Como funciona
+          </p>
+          <p
+            className={clsx(
+              DesignTokens.typography.body,
+              'mt-3 leading-relaxed text-zinc-600',
+            )}
+          >
+            Relaxamento ou fisioterapia.{' '}
+            <strong className="font-semibold text-zinc-800">Uma sessão por semana</strong>.
+            Confirmação no Google Calendar. Unidades DJALMA e MATRIZ.
+          </p>
+        </div>
+
+        {currentWeekBooking && (
+          <MyBookingCard booking={currentWeekBooking} onCancel={handleCancelBooking} />
+        )}
+
+        {isPastWeek ? (
+          <div className={clsx(DesignTokens.card.base, DesignTokens.card.paddingLarge, 'text-center')}>
+            <p className={DesignTokens.typography.bodySecondary}>
+              Não é possível visualizar semanas passadas.
+            </p>
+          </div>
+        ) : (
+          <WeeklyCalendar
+            weekKey={selectedWeek}
+            days={weekData?.days ?? []}
+            searchQuery={slotSearchQuery}
+            locationFilter={locationFilter}
+            serviceFilter={serviceFilter}
+            sortOrder={sortOrder}
+            onSlotClick={(slot) => {
+              if (currentWeekBooking) {
+                toast.error('Você já possui um agendamento nesta semana.')
+                return
+              }
+              setSelectedSlot(slot)
+            }}
+            loading={loading}
+          />
+        )}
       </div>
 
       {selectedSlot && (

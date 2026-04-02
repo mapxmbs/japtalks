@@ -67,14 +67,22 @@ export class WellnessService {
       bookingMap.set(key, b);
     }
 
-    const days = dates
-      .map((date) => {
-        const dayOfWeek = date.getDay();
-        const configSlots = getSlotsForDayOfWeek(dayOfWeek);
-        if (configSlots.length === 0) return null;
+    /** Sempre 5 dias (seg–sex); dias sem grade na config retornam slots vazios para o front exibir os 5. */
+    const days = dates.map((date) => {
+      const dayOfWeek = date.getDay();
+      const configSlots = getSlotsForDayOfWeek(dayOfWeek);
+      const dateStr = this.formatDate(date);
 
-        const dateStr = this.formatDate(date);
-        const slots: SlotWithStatus[] = configSlots.map((slot) => {
+      if (configSlots.length === 0) {
+        return {
+          date: dateStr,
+          dayOfWeek,
+          dayLabel: DAY_LABELS[dayOfWeek as keyof typeof DAY_LABELS] ?? `Dia ${dayOfWeek}`,
+          slots: [] as SlotWithStatus[],
+        };
+      }
+
+      const slots: SlotWithStatus[] = configSlots.map((slot) => {
           const key = `${dateStr}_${slot.startTime}_${slot.location}`;
           const booking = bookingMap.get(key);
 
@@ -111,14 +119,13 @@ export class WellnessService {
           };
         });
 
-        return {
-          date: dateStr,
-          dayOfWeek,
-          dayLabel: DAY_LABELS[dayOfWeek] ?? `Dia ${dayOfWeek}`,
-          slots,
-        };
-      })
-      .filter(Boolean) as WeekSlotsResponse['days'];
+      return {
+        date: dateStr,
+        dayOfWeek,
+        dayLabel: DAY_LABELS[dayOfWeek as keyof typeof DAY_LABELS] ?? `Dia ${dayOfWeek}`,
+        slots,
+      };
+    }) as WeekSlotsResponse['days'];
 
     return {
       weekStart: this.formatDate(weekStart),
