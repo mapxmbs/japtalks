@@ -159,9 +159,10 @@ export const useModuleSidebar = () => {
     return MODULES.map((module) => {
       let hasAccess = false;
 
-      // JAPBudget bloqueado — módulo ainda não está pronto
       if (module.id === 'cost-centers') {
-        hasAccess = false;
+        const user = getUser();
+        const isAdmin = user?.role === 'admin';
+        hasAccess = isAdmin || (jappay.canAccessModule());
       } else if (module.requiredPermission) {
         // Para outros módulos com requiredPermission
         if (module.id === 'jappay') {

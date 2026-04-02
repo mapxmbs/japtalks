@@ -24,9 +24,8 @@ import japFinanceRoutes from './routes/japFinance';
 import { japStationRoutes } from './routes/japstation';
 import japreceiveRoutes from './routes/japreceive';
 import japreceiveWebhooksRoutes from './routes/japreceiveWebhooks';
-// JAPBudget imports removidos — módulo bloqueado
-// import costCentersRoutes from './routes/costCenters';
-// import budgetRoutes from './routes/budget';
+import costCentersRoutes from './routes/costCenters';
+import budgetRoutes from './routes/budget';
 import filesRoutes from './routes/files';
 import governanceRoutes from './routes/governance';
 import notificationsRoutes from './routes/notifications';
@@ -290,9 +289,8 @@ app.use('/api/japfinance', japFinanceRoutes); // JAPFinance
 app.use('/api/japstation', japStationRoutes); // JapStation (projetos / tarefas)
 app.use('/api/japreceive', japreceiveRoutes); // JAPReceive (Cobrança)
 app.use('/api/japreceive-webhooks', japreceiveWebhooksRoutes); // Webhooks MC/GoTo (sem auth)
-// JAPBudget bloqueado — módulo ainda não está pronto
-app.use('/api/cost-centers', (_req, res) => res.status(403).json({ error: 'JAPBudget is not available yet' }));
-app.use('/api/budget', (_req, res) => res.status(403).json({ error: 'JAPBudget is not available yet' }));
+app.use('/api/cost-centers', costCentersRoutes);
+app.use('/api/budget', budgetRoutes);
 app.use('/api/files', filesRoutes); // File Uploads
 app.use('/api/governance', governanceRoutes); // Governance & Audit
 app.use('/api/notifications', notificationsRoutes); // Notifications
