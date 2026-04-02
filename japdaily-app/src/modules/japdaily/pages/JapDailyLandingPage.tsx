@@ -9,22 +9,22 @@ import {
   JapDailyAreaDetailPanel,
   JapDailyTeamPanel,
   JapDailyMyDayPanel,
-  JapDailyTasksPanel,
   JapDailyMeetingsPanel,
   JapDailyBoardPanel,
   JapDailyAlertsPanel,
   JapDailyAreasReference,
   JapDailySettingsPanel,
 } from '../components/JapDailyPanels';
+import { OrganizerPanel } from '../components/OrganizerPanel';
 
 const SECTION_ORDER = [
   'executive',
   'area-detail',
-  'team',
   'my-day',
-  'tasks',
-  'meetings',
+  'organizer',
+  'team',
   'board',
+  'meetings',
   'alerts',
   'settings',
 ] as const;
@@ -45,7 +45,8 @@ export function JapDailyLandingPage() {
     const ids: SectionId[] = [];
     if (japdaily.canAccessJapDailyExecutive) { ids.push('executive'); ids.push('area-detail'); }
     if (japdaily.canAccessJapDailyTeam) ids.push('team');
-    ids.push('my-day', 'tasks', 'alerts', 'settings');
+    ids.push('my-day', 'organizer', 'settings');
+    if (japdaily.canAccessJapDailyTeam) ids.push('alerts');
     if (japdaily.canAccessJapDailyMeetings) ids.push('meetings');
     if (japdaily.canAccessJapDailyBoard) ids.push('board');
     return ids;
@@ -97,8 +98,8 @@ export function JapDailyLandingPage() {
             <JapDailyAreasReference />
           </>
         );
-      case 'tasks':
-        return <JapDailyTasksPanel />;
+      case 'organizer':
+        return <OrganizerPanel />;
       case 'meetings':
         return <JapDailyMeetingsPanel />;
       case 'board':

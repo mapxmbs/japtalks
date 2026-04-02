@@ -140,6 +140,119 @@ export interface MyDayData {
   areaScores: { areaId: string; areaLabel: string; score: number }[];
 }
 
+// ── Organizer Types ─────────────────────────────────────────────────────────
+
+export interface OrgBoardMemberData {
+  id: string;
+  boardId: string;
+  userId: string;
+  role: 'ADMIN' | 'MEMBER';
+  addedAt: string;
+  user: { id: string; name: string; email?: string };
+}
+
+export interface OrgLabelData {
+  id: string;
+  boardId: string;
+  name: string;
+  color: string;
+}
+
+export interface OrgChecklistItemData {
+  id: string;
+  checklistId: string;
+  text: string;
+  checked: boolean;
+  dueDate: string | null;
+  position: number;
+}
+
+export interface OrgChecklistData {
+  id: string;
+  cardId: string;
+  title: string;
+  position: number;
+  items: OrgChecklistItemData[];
+}
+
+export interface OrgCommentData {
+  id: string;
+  cardId: string;
+  userId: string;
+  text: string;
+  createdAt: string;
+  user: { id: string; name: string };
+}
+
+export interface OrgAttachmentData {
+  id: string;
+  cardId: string;
+  fileName: string;
+  fileUrl: string;
+  fileSize: number | null;
+  uploadedById: string;
+  createdAt: string;
+  uploadedBy?: { id: string; name: string };
+}
+
+export interface OrgCardData {
+  id: string;
+  listId: string;
+  title: string;
+  description: string | null;
+  coverImage: string | null;
+  cardColor: string | null;
+  position: number;
+  startDate: string | null;
+  dueDate: string | null;
+  assignedToId: string | null;
+  createdById: string;
+  completed: boolean;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  assignedTo: { id: string; name: string; email: string } | null;
+  createdBy: { id: string; name: string };
+  labels: { label: OrgLabelData }[];
+  checklists: OrgChecklistData[];
+  comments: OrgCommentData[];
+  attachments: OrgAttachmentData[];
+}
+
+export interface OrgListData {
+  id: string;
+  boardId: string;
+  name: string;
+  color: string;
+  description: string | null;
+  coverImage: string | null;
+  position: number;
+  cards: OrgCardData[];
+}
+
+export interface OrgBoardData {
+  id: string;
+  name: string;
+  description: string | null;
+  coverImage: string | null;
+  areaId: string;
+  createdById: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  area: { id: string; label: string };
+  createdBy: { id: string; name: string };
+  members: OrgBoardMemberData[];
+  cardCount?: number;
+  listCount?: number;
+  memberCount?: number;
+}
+
+export interface OrgBoardDetailData extends OrgBoardData {
+  lists: OrgListData[];
+  labels: OrgLabelData[];
+}
+
 // ── API ──────────────────────────────────────────────────────────────────────
 
 export const japdailyApi = {
@@ -282,6 +395,24 @@ export const japdailyApi = {
     return data.data;
   },
 
+  async getMyAlerts(): Promise<AlertData[]> {
+    const { data } = await axios.get(apiUrl.build('/japdaily/alerts/my-alerts'), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async createAlert(body: {
+    title: string;
+    description?: string;
+    severity: string;
+    targetType: 'PERSON' | 'AREA';
+    personId?: string;
+    areaId: string;
+    targetUserIds?: string[];
+  }): Promise<{ data: AlertData[]; count: number }> {
+    const { data } = await axios.post(apiUrl.build('/japdaily/alerts'), body, { headers: authHeaders(), timeout: TIMEOUT });
+    return data;
+  },
+
   async silenceAlert(id: string): Promise<AlertData> {
     const { data } = await axios.patch(apiUrl.build(`/japdaily/alerts/${id}/silence`), {}, { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
@@ -290,6 +421,118 @@ export const japdailyApi = {
   async resolveAlert(id: string): Promise<AlertData> {
     const { data } = await axios.patch(apiUrl.build(`/japdaily/alerts/${id}/resolve`), {}, { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
+  },
+
+  // Organizer (Boards)
+  async getOrganizerBoards(): Promise<OrgBoardData[]> {
+    const { data } = await axios.get(apiUrl.build('/japdaily/organizer/boards'), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async getOrganizerBoard(id: string): Promise<OrgBoardDetailData> {
+    const { data } = await axios.get(apiUrl.build(`/japdaily/organizer/boards/${id}`), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async createOrganizerBoard(body: { name: string; areaId: string; description?: string; coverImage?: string }): Promise<OrgBoardDetailData> {
+    const { data } = await axios.post(apiUrl.build('/japdaily/organizer/boards'), body, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async updateOrganizerBoard(id: string, body: Record<string, unknown>): Promise<OrgBoardDetailData> {
+    const { data } = await axios.patch(apiUrl.build(`/japdaily/organizer/boards/${id}`), body, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async deleteOrganizerBoard(id: string): Promise<void> {
+    await axios.delete(apiUrl.build(`/japdaily/organizer/boards/${id}`), { headers: authHeaders(), timeout: TIMEOUT });
+  },
+
+  async addBoardMembers(boardId: string, userIds: string[], role?: string): Promise<OrgBoardDetailData> {
+    const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/boards/${boardId}/members`), { userIds, role }, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async removeBoardMember(boardId: string, userId: string): Promise<void> {
+    await axios.delete(apiUrl.build(`/japdaily/organizer/boards/${boardId}/members/${userId}`), { headers: authHeaders(), timeout: TIMEOUT });
+  },
+
+  // Organizer (Lists)
+  async createOrganizerList(boardId: string, body: { name: string; color?: string; description?: string }): Promise<OrgListData> {
+    const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/boards/${boardId}/lists`), body, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async updateOrganizerList(id: string, body: Record<string, unknown>): Promise<OrgListData> {
+    const { data } = await axios.patch(apiUrl.build(`/japdaily/organizer/lists/${id}`), body, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async deleteOrganizerList(id: string): Promise<void> {
+    await axios.delete(apiUrl.build(`/japdaily/organizer/lists/${id}`), { headers: authHeaders(), timeout: TIMEOUT });
+  },
+
+  // Organizer (Cards)
+  async createOrganizerCard(listId: string, body: { title: string; description?: string; cardColor?: string; assignedToId?: string; dueDate?: string; startDate?: string }): Promise<OrgCardData> {
+    const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/lists/${listId}/cards`), body, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async updateOrganizerCard(id: string, body: Record<string, unknown>): Promise<OrgCardData> {
+    const { data } = await axios.patch(apiUrl.build(`/japdaily/organizer/cards/${id}`), body, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async moveOrganizerCard(id: string, listId: string, position: number): Promise<void> {
+    await axios.patch(apiUrl.build(`/japdaily/organizer/cards/${id}/move`), { listId, position }, { headers: authHeaders(), timeout: TIMEOUT });
+  },
+
+  async deleteOrganizerCard(id: string): Promise<void> {
+    await axios.delete(apiUrl.build(`/japdaily/organizer/cards/${id}`), { headers: authHeaders(), timeout: TIMEOUT });
+  },
+
+  // Organizer (Checklists)
+  async createOrganizerChecklist(cardId: string, title: string): Promise<OrgChecklistData> {
+    const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/cards/${cardId}/checklists`), { title }, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async deleteOrganizerChecklist(id: string): Promise<void> {
+    await axios.delete(apiUrl.build(`/japdaily/organizer/checklists/${id}`), { headers: authHeaders(), timeout: TIMEOUT });
+  },
+
+  async addChecklistItem(checklistId: string, text: string, dueDate?: string): Promise<OrgChecklistItemData> {
+    const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/checklists/${checklistId}/items`), { text, dueDate }, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async updateChecklistItem(id: string, body: Record<string, unknown>): Promise<OrgChecklistItemData> {
+    const { data } = await axios.patch(apiUrl.build(`/japdaily/organizer/checklist-items/${id}`), body, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async deleteChecklistItem(id: string): Promise<void> {
+    await axios.delete(apiUrl.build(`/japdaily/organizer/checklist-items/${id}`), { headers: authHeaders(), timeout: TIMEOUT });
+  },
+
+  // Organizer (Comments)
+  async addOrganizerComment(cardId: string, text: string): Promise<OrgCommentData> {
+    const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/cards/${cardId}/comments`), { text }, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  // Organizer (Labels)
+  async createBoardLabel(boardId: string, name: string, color: string): Promise<OrgLabelData> {
+    const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/boards/${boardId}/labels`), { name, color }, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async addCardLabel(cardId: string, labelId: string): Promise<void> {
+    await axios.post(apiUrl.build(`/japdaily/organizer/cards/${cardId}/labels/${labelId}`), {}, { headers: authHeaders(), timeout: TIMEOUT });
+  },
+
+  async removeCardLabel(cardId: string, labelId: string): Promise<void> {
+    await axios.delete(apiUrl.build(`/japdaily/organizer/cards/${cardId}/labels/${labelId}`), { headers: authHeaders(), timeout: TIMEOUT });
   },
 
   // Users (for autocomplete)

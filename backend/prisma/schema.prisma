@@ -110,8 +110,16 @@ model User {
   dailyVotes                 DailyVote[]               @relation("DailyVoteVoter")
   dailyAlertsTarget          DailyAlert[]              @relation("DailyAlertTarget")
   dailyAlertsSilencedBy      DailyAlert[]              @relation("DailyAlertSilencer")
+  dailyAlertsCreated         DailyAlert[]              @relation("DailyAlertCreator")
   dailyAreasManagedBy        DailyArea[]               @relation("DailyAreaManager")
   dailyTasksCoResponsible    DailyTask[]               @relation("DailyTaskCoResponsible")
+  // JAPOrganizer
+  organizerBoardsCreated     OrganizerBoard[]          @relation("OrgBoardCreator")
+  organizerBoardMembers      OrganizerBoardMember[]
+  organizerCardsCreated      OrganizerCard[]           @relation("OrgCardCreator")
+  organizerCardsAssigned     OrganizerCard[]           @relation("OrgCardAssignee")
+  organizerComments          OrganizerComment[]        @relation("OrgCommentAuthor")
+  organizerAttachments       OrganizerAttachment[]     @relation("OrgAttachmentUploader")
 
   @@map("users")
 }
@@ -2963,6 +2971,12 @@ enum DailyAlertType {
   NO_DEADLINE
   APPROVAL_PENDING
   SCORE_CRITICAL
+  MANUAL
+}
+
+enum DailyAlertTargetType {
+  PERSON
+  AREA
 }
 
 enum DailyAlertStatus {
@@ -2988,7 +3002,8 @@ model DailyArea {
   scores        DailyScore[]
   meetings      DailyMeeting[]
   deliberations DailyDeliberation[]
-  alerts        DailyAlert[]
+  alerts            DailyAlert[]
+  organizerBoards   OrganizerBoard[]
 
   @@map("daily_areas")
 }
@@ -3150,28 +3165,206 @@ model DailyVote {
 }
 
 model DailyAlert {
-  id            String             @id @default(uuid())
+  id            String               @id @default(uuid())
   type          DailyAlertType
   severity      DailyAlertSeverity
   title         String
   description   String?
-  personId      String             @map("person_id")
-  areaId        String             @map("area_id")
-  taskId        String?            @map("task_id")
-  status        DailyAlertStatus   @default(ATIVO)
-  silencedById  String?            @map("silenced_by_id")
-  silencedAt    DateTime?          @map("silenced_at")
-  resolvedAt    DateTime?          @map("resolved_at")
-  createdAt     DateTime           @default(now()) @map("created_at")
+  personId      String               @map("person_id")
+  areaId        String               @map("area_id")
+  taskId        String?              @map("task_id")
+  status        DailyAlertStatus     @default(ATIVO)
+  targetType    DailyAlertTargetType @default(PERSON) @map("target_type")
+  createdById   String?              @map("created_by_id")
+  silencedById  String?              @map("silenced_by_id")
+  silencedAt    DateTime?            @map("silenced_at")
+  resolvedAt    DateTime?            @map("resolved_at")
+  createdAt     DateTime             @default(now()) @map("created_at")
 
   person     User      @relation("DailyAlertTarget", fields: [personId], references: [id])
   area       DailyArea @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  createdBy  User?     @relation("DailyAlertCreator", fields: [createdById], references: [id])
   silencedBy User?     @relation("DailyAlertSilencer", fields: [silencedById], references: [id])
 
   @@index([areaId])
   @@index([status])
   @@index([personId])
+  @@index([createdById])
   @@map("daily_alerts")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// JAPOrganizer — Boards, Lists, Cards (estilo Trello)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+enum OrgBoardMemberRole {
+  ADMIN
+  MEMBER
+}
+
+model OrganizerBoard {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  coverImage  String?  @map("cover_image")
+  areaId      String   @map("area_id")
+  createdById String   @map("created_by_id")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  area      DailyArea              @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  createdBy User                   @relation("OrgBoardCreator", fields: [createdById], references: [id])
+  members   OrganizerBoardMember[]
+  lists     OrganizerList[]
+  labels    OrganizerLabel[]
+
+  @@index([areaId])
+  @@index([createdById])
+  @@map("organizer_boards")
+}
+
+model OrganizerBoardMember {
+  id      String             @id @default(uuid())
+  boardId String             @map("board_id")
+  userId  String             @map("user_id")
+  role    OrgBoardMemberRole @default(MEMBER)
+  addedAt DateTime           @default(now()) @map("added_at")
+
+  board OrganizerBoard @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([boardId, userId])
+  @@index([boardId])
+  @@index([userId])
+  @@map("organizer_board_members")
+}
+
+model OrganizerList {
+  id          String  @id @default(uuid())
+  boardId     String  @map("board_id")
+  name        String
+  color       String  @default("#6366f1")
+  description String?
+  coverImage  String? @map("cover_image")
+  position    Int     @default(0)
+
+  board OrganizerBoard @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  cards OrganizerCard[]
+
+  @@index([boardId])
+  @@map("organizer_lists")
+}
+
+model OrganizerCard {
+  id           String    @id @default(uuid())
+  listId       String    @map("list_id")
+  title        String
+  description  String?
+  coverImage   String?   @map("cover_image")
+  cardColor    String?   @map("card_color")
+  position     Int       @default(0)
+  startDate    DateTime? @map("start_date")
+  dueDate      DateTime? @map("due_date")
+  assignedToId String?   @map("assigned_to_id")
+  createdById  String    @map("created_by_id")
+  completed    Boolean   @default(false)
+  completedAt  DateTime? @map("completed_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  list        OrganizerList          @relation(fields: [listId], references: [id], onDelete: Cascade)
+  assignedTo  User?                  @relation("OrgCardAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy   User                   @relation("OrgCardCreator", fields: [createdById], references: [id])
+  labels      OrganizerCardLabel[]
+  checklists  OrganizerChecklist[]
+  comments    OrganizerComment[]
+  attachments OrganizerAttachment[]
+
+  @@index([listId])
+  @@index([assignedToId])
+  @@map("organizer_cards")
+}
+
+model OrganizerLabel {
+  id      String @id @default(uuid())
+  boardId String @map("board_id")
+  name    String
+  color   String
+
+  board OrganizerBoard       @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  cards OrganizerCardLabel[]
+
+  @@index([boardId])
+  @@map("organizer_labels")
+}
+
+model OrganizerCardLabel {
+  cardId  String @map("card_id")
+  labelId String @map("label_id")
+
+  card  OrganizerCard  @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  label OrganizerLabel @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([cardId, labelId])
+  @@map("organizer_card_labels")
+}
+
+model OrganizerChecklist {
+  id       String @id @default(uuid())
+  cardId   String @map("card_id")
+  title    String
+  position Int    @default(0)
+
+  card  OrganizerCard            @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  items OrganizerChecklistItem[]
+
+  @@index([cardId])
+  @@map("organizer_checklists")
+}
+
+model OrganizerChecklistItem {
+  id          String    @id @default(uuid())
+  checklistId String    @map("checklist_id")
+  text        String
+  checked     Boolean   @default(false)
+  dueDate     DateTime? @map("due_date")
+  position    Int       @default(0)
+
+  checklist OrganizerChecklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+
+  @@index([checklistId])
+  @@map("organizer_checklist_items")
+}
+
+model OrganizerComment {
+  id        String   @id @default(uuid())
+  cardId    String   @map("card_id")
+  userId    String   @map("user_id")
+  text      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  card OrganizerCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  user User          @relation("OrgCommentAuthor", fields: [userId], references: [id])
+
+  @@index([cardId])
+  @@map("organizer_comments")
+}
+
+model OrganizerAttachment {
+  id           String   @id @default(uuid())
+  cardId       String   @map("card_id")
+  fileName     String   @map("file_name")
+  fileUrl      String   @map("file_url")
+  fileSize     Int?     @map("file_size")
+  uploadedById String   @map("uploaded_by_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  card       OrganizerCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  uploadedBy User          @relation("OrgAttachmentUploader", fields: [uploadedById], references: [id])
+
+  @@index([cardId])
+  @@map("organizer_attachments")
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

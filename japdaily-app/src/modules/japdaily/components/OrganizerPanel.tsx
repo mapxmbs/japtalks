@@ -1,0 +1,852 @@
+import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
+import clsx from 'clsx';
+import { DesignTokens, PageToolbar } from '@japhub/shared';
+import toast from 'react-hot-toast';
+import {
+  DndContext,
+  DragOverlay,
+  closestCorners,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragStartEvent,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  horizontalListSortingStrategy,
+  verticalListSortingStrategy,
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import {
+  ArrowLeft,
+  Calendar,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  FileText,
+  Filter,
+  Grip,
+  LayoutDashboard,
+  MessageSquare,
+  MoreHorizontal,
+  Palette,
+  Paperclip,
+  Plus,
+  Search,
+  Settings,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { jappayToolbarIconClass } from '../../jappay/jappayUi';
+import { MetricCard } from '../../../components/ui/MetricCard';
+import { LoadingView } from '../../../components/ui/LoadingView';
+import { useOrganizerBoards, useOrganizerBoardDetail } from '../../../hooks/useJapDailyData';
+import {
+  japdailyApi,
+  type OrgBoardData,
+  type OrgBoardDetailData,
+  type OrgListData,
+  type OrgCardData,
+  type OrgChecklistData,
+  type OrgCommentData,
+  type OrgLabelData,
+} from '../../../services/japdailyApi';
+import { useAreas } from '../../../hooks/useJapDailyData';
+
+// ─── Card Colors ─────────────────────────────────────────────────────────────
+
+const CARD_COLORS = [
+  '#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4',
+  '#3b82f6', '#8b5cf6', '#ec4899', '#6b7280', '#1e293b',
+];
+
+// ─── Board Gallery ───────────────────────────────────────────────────────────
+
+function BoardGalleryCard({ board, onClick }: { board: OrgBoardData; onClick: () => void }) {
+  const gradient = board.coverImage
+    ? undefined
+    : 'linear-gradient(135deg, #6366f1, #8b5cf6, #a78bfa)';
+
+  return (
+    <button
+      onClick={onClick}
+      className="group relative overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-md hover:shadow-xl transition-all duration-300 text-left"
+    >
+      <div className="h-28 w-full" style={{
+        background: board.coverImage ? `url(${board.coverImage}) center/cover` : gradient,
+      }}>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+        <div className="absolute bottom-3 left-3 right-3">
+          <h3 className="text-white font-bold text-base truncate drop-shadow">{board.name}</h3>
+          <p className="text-white/80 text-xs mt-0.5">{board.area?.label}</p>
+        </div>
+      </div>
+      <div className="px-3 py-2.5 flex items-center justify-between">
+        <div className="flex -space-x-2">
+          {board.members?.slice(0, 5).map(m => (
+            <div key={m.id} className="h-6 w-6 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center border-2 border-white" title={m.user.name}>
+              {m.user.name?.charAt(0).toUpperCase()}
+            </div>
+          ))}
+          {(board.memberCount ?? 0) > 5 && (
+            <div className="h-6 w-6 rounded-full bg-zinc-100 text-zinc-500 text-[10px] font-bold flex items-center justify-center border-2 border-white">
+              +{(board.memberCount ?? 0) - 5}
+            </div>
+          )}
+        </div>
+        <span className="text-xs text-zinc-400">{board.cardCount ?? 0} cards</span>
+      </div>
+    </button>
+  );
+}
+
+function CreateBoardModal({ areas, onClose, onCreate }: {
+  areas: { id: string; label: string }[];
+  onClose: () => void;
+  onCreate: (data: { name: string; areaId: string; description?: string }) => Promise<void>;
+}) {
+  const [name, setName] = useState('');
+  const [areaId, setAreaId] = useState(areas[0]?.id ?? '');
+  const [description, setDescription] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async () => {
+    if (!name.trim()) return toast.error('Nome é obrigatório.');
+    setSaving(true);
+    try { await onCreate({ name: name.trim(), areaId, description: description.trim() || undefined }); }
+    finally { setSaving(false); }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-bold text-zinc-800">Novo Quadro</h2>
+          <button onClick={onClose} className="text-zinc-400 hover:text-zinc-600"><X className="h-5 w-5" /></button>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <label className="block text-xs font-semibold text-zinc-600 mb-1">Nome do Quadro</label>
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="Ex: Financeiro Q2" className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none" />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-zinc-600 mb-1">Setor</label>
+            <select value={areaId} onChange={e => setAreaId(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none">
+              {areas.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-zinc-600 mb-1">Descrição (opcional)</label>
+            <textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none resize-none" />
+          </div>
+        </div>
+        <div className="flex justify-end gap-2 mt-5">
+          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 rounded-lg">Cancelar</button>
+          <button onClick={handleSubmit} disabled={saving} className="px-4 py-2 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg disabled:opacity-50">
+            {saving ? 'Criando...' : 'Criar Quadro'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Sortable Kanban Card ────────────────────────────────────────────────────
+
+function KanbanCard({ card, onClick }: { card: OrgCardData; onClick: () => void }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 };
+  const overdue = card.dueDate && !card.completed && new Date(card.dueDate) < new Date();
+  const totalItems = card.checklists?.reduce((s, cl) => s + cl.items.length, 0) ?? 0;
+  const doneItems = card.checklists?.reduce((s, cl) => s + cl.items.filter(i => i.checked).length, 0) ?? 0;
+
+  return (
+    <div ref={setNodeRef} style={style} {...attributes} {...listeners}
+      className={clsx('bg-white rounded-lg border shadow-sm hover:shadow-md cursor-pointer transition-all', card.completed ? 'border-green-200' : overdue ? 'border-red-300' : 'border-zinc-200')}
+      onClick={onClick}
+    >
+      {card.coverImage && (
+        <img src={card.coverImage} alt="" className="w-full h-24 object-cover rounded-t-lg" />
+      )}
+      {card.cardColor && !card.coverImage && (
+        <div className="h-2 rounded-t-lg" style={{ backgroundColor: card.cardColor }} />
+      )}
+      <div className="p-3">
+        <p className={clsx('text-sm font-medium', card.completed ? 'line-through text-zinc-400' : 'text-zinc-800')}>{card.title}</p>
+        <div className="flex items-center gap-2 mt-2 flex-wrap">
+          {card.labels?.map(cl => (
+            <span key={cl.label.id} className="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style={{ backgroundColor: cl.label.color }}>
+              {cl.label.name}
+            </span>
+          ))}
+        </div>
+        <div className="flex items-center gap-3 mt-2 text-xs text-zinc-400">
+          {card.dueDate && (
+            <span className={clsx('flex items-center gap-1', overdue ? 'text-red-500 font-semibold' : '')}>
+              <Clock className="h-3 w-3" />
+              {new Date(card.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
+            </span>
+          )}
+          {totalItems > 0 && (
+            <span className="flex items-center gap-1">
+              <CheckCircle2 className="h-3 w-3" />
+              {doneItems}/{totalItems}
+            </span>
+          )}
+          {(card.comments?.length ?? 0) > 0 && (
+            <span className="flex items-center gap-1"><MessageSquare className="h-3 w-3" />{card.comments.length}</span>
+          )}
+          {(card.attachments?.length ?? 0) > 0 && (
+            <span className="flex items-center gap-1"><Paperclip className="h-3 w-3" />{card.attachments.length}</span>
+          )}
+        </div>
+        {card.assignedTo && (
+          <div className="flex items-center gap-1.5 mt-2">
+            <div className="h-5 w-5 rounded-full bg-indigo-100 text-indigo-700 text-[9px] font-bold flex items-center justify-center">
+              {card.assignedTo.name.charAt(0).toUpperCase()}
+            </div>
+            <span className="text-[11px] text-zinc-500">{card.assignedTo.name.split(' ')[0]}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Kanban Column ───────────────────────────────────────────────────────────
+
+function KanbanColumn({ list, onCardClick, onAddCard }: {
+  list: OrgListData;
+  onCardClick: (card: OrgCardData) => void;
+  onAddCard: (listId: string, title: string) => void;
+}) {
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => { if (adding) inputRef.current?.focus(); }, [adding]);
+
+  const handleAdd = () => {
+    if (!title.trim()) return;
+    onAddCard(list.id, title.trim());
+    setTitle('');
+  };
+
+  return (
+    <div className="bg-zinc-50 rounded-xl border border-zinc-200 min-w-[280px] max-w-[300px] flex flex-col max-h-full">
+      <div className="px-3 py-2.5 flex items-center gap-2 border-b border-zinc-200">
+        <div className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: list.color }} />
+        <h3 className="text-sm font-bold text-zinc-700 truncate flex-1">{list.name}</h3>
+        <span className="text-xs text-zinc-400">{list.cards?.length ?? 0}</span>
+      </div>
+      <div className="flex-1 overflow-y-auto p-2 space-y-2">
+        <SortableContext items={list.cards?.map(c => c.id) ?? []} strategy={verticalListSortingStrategy}>
+          {list.cards?.map(card => (
+            <KanbanCard key={card.id} card={card} onClick={() => onCardClick(card)} />
+          ))}
+        </SortableContext>
+      </div>
+      <div className="px-2 pb-2">
+        {adding ? (
+          <div className="space-y-1.5">
+            <input ref={inputRef} value={title} onChange={e => setTitle(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleAdd(); if (e.key === 'Escape') { setAdding(false); setTitle(''); } }}
+              placeholder="Título do card..." className="w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-indigo-400 outline-none" />
+            <div className="flex gap-1">
+              <button onClick={handleAdd} className="px-3 py-1 text-xs font-bold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">Adicionar</button>
+              <button onClick={() => { setAdding(false); setTitle(''); }} className="px-2 py-1 text-xs text-zinc-500 hover:text-zinc-700"><X className="h-3.5 w-3.5" /></button>
+            </div>
+          </div>
+        ) : (
+          <button onClick={() => setAdding(true)} className="flex items-center gap-1.5 text-xs text-zinc-500 hover:text-indigo-600 w-full px-2 py-1.5 rounded-lg hover:bg-zinc-100 transition">
+            <Plus className="h-3.5 w-3.5" /> Adicionar card
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Card Detail Modal ───────────────────────────────────────────────────────
+
+function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate, onDelete }: {
+  card: OrgCardData;
+  boardLabels: OrgLabelData[];
+  boardMembers: { id: string; name: string }[];
+  onClose: () => void;
+  onUpdate: (id: string, data: Record<string, unknown>) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+}) {
+  const [title, setTitle] = useState(card.title);
+  const [description, setDescription] = useState(card.description ?? '');
+  const [dueDate, setDueDate] = useState(card.dueDate ? card.dueDate.split('T')[0] : '');
+  const [startDate, setStartDate] = useState(card.startDate ? card.startDate.split('T')[0] : '');
+  const [cardColor, setCardColor] = useState(card.cardColor ?? '');
+  const [assignedToId, setAssignedToId] = useState(card.assignedToId ?? '');
+  const [completed, setCompleted] = useState(card.completed);
+  const [checklists, setChecklists] = useState<OrgChecklistData[]>(card.checklists ?? []);
+  const [comments, setComments] = useState<OrgCommentData[]>(card.comments ?? []);
+  const [newComment, setNewComment] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [newChecklistTitle, setNewChecklistTitle] = useState('');
+  const [addingChecklist, setAddingChecklist] = useState(false);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await onUpdate(card.id, {
+        title, description: description || null, dueDate: dueDate || null,
+        startDate: startDate || null, cardColor: cardColor || null,
+        assignedToId: assignedToId || null, completed,
+      });
+      toast.success('Card atualizado!');
+      onClose();
+    } catch { toast.error('Erro ao salvar.'); }
+    finally { setSaving(false); }
+  };
+
+  const handleAddChecklist = async () => {
+    if (!newChecklistTitle.trim()) return;
+    try {
+      const cl = await japdailyApi.createOrganizerChecklist(card.id, newChecklistTitle.trim());
+      setChecklists(prev => [...prev, cl]);
+      setNewChecklistTitle('');
+      setAddingChecklist(false);
+    } catch { toast.error('Erro ao criar checklist.'); }
+  };
+
+  const handleToggleItem = async (checklistIdx: number, itemIdx: number) => {
+    const cl = checklists[checklistIdx];
+    const item = cl.items[itemIdx];
+    try {
+      const updated = await japdailyApi.updateChecklistItem(item.id, { checked: !item.checked });
+      setChecklists(prev => prev.map((c, ci) => ci !== checklistIdx ? c : {
+        ...c, items: c.items.map((it, ii) => ii !== itemIdx ? it : { ...it, checked: updated.checked }),
+      }));
+    } catch { toast.error('Erro ao atualizar item.'); }
+  };
+
+  const handleAddItem = async (checklistIdx: number, text: string) => {
+    const cl = checklists[checklistIdx];
+    try {
+      const item = await japdailyApi.addChecklistItem(cl.id, text);
+      setChecklists(prev => prev.map((c, ci) => ci !== checklistIdx ? c : { ...c, items: [...c.items, item] }));
+    } catch { toast.error('Erro ao adicionar item.'); }
+  };
+
+  const handleAddComment = async () => {
+    if (!newComment.trim()) return;
+    try {
+      const comment = await japdailyApi.addOrganizerComment(card.id, newComment.trim());
+      setComments(prev => [comment, ...prev]);
+      setNewComment('');
+    } catch { toast.error('Erro ao adicionar comentário.'); }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-10 bg-black/40 overflow-y-auto" onClick={onClose}>
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl mb-10" onClick={e => e.stopPropagation()}>
+        {card.coverImage && <img src={card.coverImage} alt="" className="w-full h-40 object-cover rounded-t-xl" />}
+        {cardColor && !card.coverImage && <div className="h-3 rounded-t-xl" style={{ backgroundColor: cardColor }} />}
+
+        <div className="p-6">
+          <div className="flex items-start justify-between mb-4">
+            <input value={title} onChange={e => setTitle(e.target.value)}
+              className="text-xl font-bold text-zinc-800 bg-transparent border-b border-transparent hover:border-zinc-300 focus:border-indigo-500 outline-none flex-1 mr-4" />
+            <button onClick={onClose} className="text-zinc-400 hover:text-zinc-600"><X className="h-5 w-5" /></button>
+          </div>
+
+          {/* Labels */}
+          {card.labels?.length > 0 && (
+            <div className="flex gap-1.5 mb-4 flex-wrap">
+              {card.labels.map(cl => (
+                <span key={cl.label.id} className="px-2 py-0.5 rounded text-[11px] font-bold text-white" style={{ backgroundColor: cl.label.color }}>
+                  {cl.label.name}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3 mb-4">
+            <div>
+              <label className="block text-xs font-semibold text-zinc-600 mb-1">Data Início</label>
+              <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-600 mb-1">Prazo Final</label>
+              <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 mb-4">
+            <div>
+              <label className="block text-xs font-semibold text-zinc-600 mb-1">Responsável</label>
+              <select value={assignedToId} onChange={e => setAssignedToId(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400">
+                <option value="">Nenhum</option>
+                {boardMembers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-600 mb-1">Cor do Card</label>
+              <div className="flex gap-1 flex-wrap">
+                <button onClick={() => setCardColor('')} className={clsx('h-6 w-6 rounded-full border-2 flex items-center justify-center', !cardColor ? 'border-zinc-500' : 'border-zinc-200')}>
+                  <X className="h-3 w-3 text-zinc-400" />
+                </button>
+                {CARD_COLORS.map(c => (
+                  <button key={c} onClick={() => setCardColor(c)} className={clsx('h-6 w-6 rounded-full border-2', cardColor === c ? 'border-zinc-700 ring-2 ring-offset-1 ring-zinc-400' : 'border-zinc-200')} style={{ backgroundColor: c }} />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-zinc-600 mb-1">Descrição</label>
+            <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3}
+              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-400 resize-none" placeholder="Adicione uma descrição..." />
+          </div>
+
+          <div className="flex items-center gap-2 mb-4">
+            <input type="checkbox" checked={completed} onChange={e => setCompleted(e.target.checked)} className="h-4 w-4 rounded border-zinc-300 accent-green-600" />
+            <span className="text-sm font-medium text-zinc-700">Concluído</span>
+          </div>
+
+          {/* Checklists */}
+          <div className="mb-4">
+            <h4 className="text-xs font-bold text-zinc-600 mb-2 uppercase tracking-wide">Checklists</h4>
+            {checklists.map((cl, clIdx) => (
+              <ChecklistSection key={cl.id} checklist={cl} onToggle={(ii) => handleToggleItem(clIdx, ii)} onAddItem={(text) => handleAddItem(clIdx, text)} />
+            ))}
+            {addingChecklist ? (
+              <div className="flex gap-2 mt-2">
+                <input value={newChecklistTitle} onChange={e => setNewChecklistTitle(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddChecklist()}
+                  placeholder="Nome do checklist..." className="flex-1 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400" autoFocus />
+                <button onClick={handleAddChecklist} className="px-3 py-1.5 text-xs font-bold text-white bg-indigo-600 rounded-lg">Criar</button>
+                <button onClick={() => setAddingChecklist(false)} className="text-zinc-400"><X className="h-4 w-4" /></button>
+              </div>
+            ) : (
+              <button onClick={() => setAddingChecklist(true)} className="flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 mt-1">
+                <Plus className="h-3.5 w-3.5" /> Novo Checklist
+              </button>
+            )}
+          </div>
+
+          {/* Comments */}
+          <div className="mb-4">
+            <h4 className="text-xs font-bold text-zinc-600 mb-2 uppercase tracking-wide">Comentários</h4>
+            <div className="flex gap-2 mb-3">
+              <input value={newComment} onChange={e => setNewComment(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddComment()}
+                placeholder="Escreva um comentário..." className="flex-1 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400" />
+              <button onClick={handleAddComment} className="px-3 py-1.5 text-xs font-bold text-white bg-indigo-600 rounded-lg">Enviar</button>
+            </div>
+            {comments.map(c => (
+              <div key={c.id} className="flex gap-2 mb-2">
+                <div className="h-6 w-6 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                  {c.user.name.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <p className="text-xs"><span className="font-semibold text-zinc-700">{c.user.name}</span> <span className="text-zinc-400">{new Date(c.createdAt).toLocaleDateString('pt-BR')}</span></p>
+                  <p className="text-sm text-zinc-600">{c.text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Actions */}
+          <div className="flex items-center justify-between pt-3 border-t border-zinc-100">
+            <button onClick={async () => { await onDelete(card.id); onClose(); }} className="flex items-center gap-1 text-xs text-red-500 hover:text-red-700">
+              <Trash2 className="h-3.5 w-3.5" /> Excluir card
+            </button>
+            <div className="flex gap-2">
+              <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-600 hover:bg-zinc-100 rounded-lg">Cancelar</button>
+              <button onClick={handleSave} disabled={saving} className="px-4 py-2 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg disabled:opacity-50">
+                {saving ? 'Salvando...' : 'Salvar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ChecklistSection({ checklist, onToggle, onAddItem }: {
+  checklist: OrgChecklistData;
+  onToggle: (idx: number) => void;
+  onAddItem: (text: string) => void;
+}) {
+  const [adding, setAdding] = useState(false);
+  const [text, setText] = useState('');
+  const done = checklist.items.filter(i => i.checked).length;
+  const total = checklist.items.length;
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+  return (
+    <div className="mb-3 bg-zinc-50 rounded-lg p-3 border border-zinc-100">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-xs font-bold text-zinc-600">{checklist.title}</span>
+        <span className="text-[10px] text-zinc-400">{done}/{total}</span>
+      </div>
+      <div className="w-full h-1.5 rounded-full bg-zinc-200 mb-2">
+        <div className="h-full rounded-full bg-indigo-500 transition-all" style={{ width: `${pct}%` }} />
+      </div>
+      {checklist.items.map((item, idx) => {
+        const overdue = item.dueDate && !item.checked && new Date(item.dueDate) < new Date();
+        return (
+          <label key={item.id} className="flex items-center gap-2 py-0.5 cursor-pointer">
+            <input type="checkbox" checked={item.checked} onChange={() => onToggle(idx)} className="h-3.5 w-3.5 rounded border-zinc-300 accent-indigo-600" />
+            <span className={clsx('text-sm flex-1', item.checked ? 'line-through text-zinc-400' : 'text-zinc-700')}>{item.text}</span>
+            {item.dueDate && (
+              <span className={clsx('text-[10px]', overdue ? 'text-red-500 font-semibold' : 'text-zinc-400')}>
+                {new Date(item.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
+              </span>
+            )}
+          </label>
+        );
+      })}
+      {adding ? (
+        <div className="flex gap-1 mt-1">
+          <input value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && text.trim()) { onAddItem(text.trim()); setText(''); } if (e.key === 'Escape') { setAdding(false); setText(''); } }}
+            className="flex-1 rounded border border-zinc-300 px-2 py-1 text-xs outline-none focus:ring-1 focus:ring-indigo-400" autoFocus placeholder="Novo item..." />
+          <button onClick={() => { if (text.trim()) { onAddItem(text.trim()); setText(''); } }} className="text-xs text-indigo-600 font-bold">+</button>
+        </div>
+      ) : (
+        <button onClick={() => setAdding(true)} className="text-[11px] text-zinc-400 hover:text-indigo-600 mt-1">+ Adicionar item</button>
+      )}
+    </div>
+  );
+}
+
+// ─── Add Member Modal ────────────────────────────────────────────────────────
+
+function AddMemberModal({ currentMemberIds, onClose, onAdd }: {
+  currentMemberIds: string[];
+  onClose: () => void;
+  onAdd: (userIds: string[]) => Promise<void>;
+}) {
+  const [allUsers, setAllUsers] = useState<{ id: string; name: string; email: string }[]>([]);
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    japdailyApi.getUsers().then(setAllUsers).catch(() => {});
+  }, []);
+
+  const filtered = allUsers.filter(u =>
+    !currentMemberIds.includes(u.id) &&
+    (u.name.toLowerCase().includes(search.toLowerCase()) || u.email.toLowerCase().includes(search.toLowerCase()))
+  );
+
+  const handleAdd = async () => {
+    if (!selected.length) return;
+    setSaving(true);
+    try { await onAdd(selected); onClose(); }
+    finally { setSaving(false); }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-bold text-zinc-800">Adicionar Membros</h2>
+          <button onClick={onClose} className="text-zinc-400 hover:text-zinc-600"><X className="h-5 w-5" /></button>
+        </div>
+        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por nome ou email..."
+          className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm mb-3 outline-none focus:ring-2 focus:ring-indigo-400" />
+        <div className="max-h-60 overflow-y-auto space-y-1">
+          {filtered.map(u => (
+            <label key={u.id} className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-50 cursor-pointer">
+              <input type="checkbox" checked={selected.includes(u.id)} onChange={() => setSelected(prev => prev.includes(u.id) ? prev.filter(i => i !== u.id) : [...prev, u.id])}
+                className="h-4 w-4 rounded border-zinc-300 accent-indigo-600" />
+              <div>
+                <p className="text-sm font-medium text-zinc-700">{u.name}</p>
+                <p className="text-xs text-zinc-400">{u.email}</p>
+              </div>
+            </label>
+          ))}
+          {filtered.length === 0 && <p className="text-xs text-zinc-400 text-center py-4">Nenhum usuário encontrado.</p>}
+        </div>
+        <div className="flex justify-end gap-2 mt-4">
+          <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-600 hover:bg-zinc-100 rounded-lg">Cancelar</button>
+          <button onClick={handleAdd} disabled={saving || !selected.length} className="px-4 py-2 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg disabled:opacity-50">
+            {saving ? 'Adicionando...' : `Adicionar (${selected.length})`}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Board Detail (Kanban) ───────────────────────────────────────────────────
+
+function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void }) {
+  const { data: board, loading, reload } = useOrganizerBoardDetail(boardId);
+  const [selectedCard, setSelectedCard] = useState<OrgCardData | null>(null);
+  const [addingList, setAddingList] = useState(false);
+  const [newListName, setNewListName] = useState('');
+  const [newListColor, setNewListColor] = useState('#6366f1');
+  const [memberModal, setMemberModal] = useState(false);
+  const [memberFilter, setMemberFilter] = useState('');
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const listEndRef = useRef<HTMLDivElement>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor),
+  );
+
+  const allCards = useMemo(() => board?.lists?.flatMap(l => l.cards) ?? [], [board]);
+  const memberOptions = useMemo(() => board?.members?.map(m => ({ id: m.userId, name: m.user.name })) ?? [], [board]);
+
+  const filteredLists = useMemo(() => {
+    if (!board?.lists) return [];
+    if (!memberFilter) return board.lists;
+    return board.lists.map(l => ({
+      ...l,
+      cards: l.cards.filter(c => c.assignedToId === memberFilter || c.createdById === memberFilter),
+    }));
+  }, [board, memberFilter]);
+
+  const handleDragStart = (e: DragStartEvent) => setActiveId(e.active.id as string);
+
+  const handleDragEnd = async (e: DragEndEvent) => {
+    setActiveId(null);
+    const { active, over } = e;
+    if (!over || active.id === over.id) return;
+
+    const cardId = active.id as string;
+    const overListId = board?.lists?.find(l => l.cards.some(c => c.id === over.id))?.id || (over.id as string);
+    const targetList = board?.lists?.find(l => l.id === overListId);
+    if (!targetList) return;
+
+    try {
+      await japdailyApi.moveOrganizerCard(cardId, overListId, targetList.cards.length);
+      await reload();
+    } catch { toast.error('Erro ao mover card.'); }
+  };
+
+  const handleAddCard = async (listId: string, title: string) => {
+    try {
+      await japdailyApi.createOrganizerCard(listId, { title });
+      await reload();
+    } catch { toast.error('Erro ao criar card.'); }
+  };
+
+  const handleAddList = async () => {
+    if (!newListName.trim() || !board) return;
+    try {
+      await japdailyApi.createOrganizerList(board.id, { name: newListName.trim(), color: newListColor });
+      setNewListName('');
+      setAddingList(false);
+      await reload();
+      setTimeout(() => listEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+    } catch { toast.error('Erro ao criar lista.'); }
+  };
+
+  const handleUpdateCard = async (id: string, data: Record<string, unknown>) => {
+    await japdailyApi.updateOrganizerCard(id, data);
+    await reload();
+  };
+
+  const handleDeleteCard = async (id: string) => {
+    await japdailyApi.deleteOrganizerCard(id);
+    await reload();
+  };
+
+  const handleAddMembers = async (userIds: string[]) => {
+    if (!board) return;
+    await japdailyApi.addBoardMembers(board.id, userIds);
+    await reload();
+    toast.success('Membros adicionados!');
+  };
+
+  if (loading || !board) return <LoadingView />;
+
+  const draggedCard = activeId ? allCards.find(c => c.id === activeId) : null;
+
+  const totalCards = board.lists?.reduce((s, l) => s + l.cards.length, 0) ?? 0;
+  const completedCards = board.lists?.reduce((s, l) => s + l.cards.filter(c => c.completed).length, 0) ?? 0;
+  const overdueCards = board.lists?.reduce((s, l) => s + l.cards.filter(c => c.dueDate && !c.completed && new Date(c.dueDate) < new Date()).length, 0) ?? 0;
+
+  return (
+    <JappayPageScaffold>
+      <PageToolbar>
+        <PageToolbar.Left>
+          <button onClick={onBack} className="flex items-center gap-1.5 text-sm font-medium text-zinc-600 hover:text-indigo-600">
+            <ArrowLeft className="h-4 w-4" /> Voltar
+          </button>
+          <div className="h-5 w-px bg-zinc-200 mx-2" />
+          <h2 className="text-sm font-bold text-zinc-800">{board.name}</h2>
+          <span className="text-xs text-zinc-400 ml-1">({board.area?.label})</span>
+        </PageToolbar.Left>
+        <PageToolbar.Right>
+          <select value={memberFilter} onChange={e => setMemberFilter(e.target.value)} className="rounded-lg border border-zinc-300 px-2 py-1 text-xs outline-none">
+            <option value="">Todos os membros</option>
+            {memberOptions.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+          </select>
+          <div className="flex -space-x-2 ml-2">
+            {board.members?.slice(0, 6).map(m => (
+              <div key={m.id} className="h-7 w-7 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center border-2 border-white" title={m.user.name}>
+                {m.user.name?.charAt(0).toUpperCase()}
+              </div>
+            ))}
+          </div>
+          <button onClick={() => setMemberModal(true)} className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-indigo-600 border border-indigo-200 rounded-lg hover:bg-indigo-50">
+            <UserPlus className="h-3.5 w-3.5" /> Membro
+          </button>
+        </PageToolbar.Right>
+      </PageToolbar>
+
+      <div className="grid grid-cols-3 gap-3 mb-4">
+        <MetricCard icon={LayoutDashboard} title="Cards" value={totalCards} variant="purple" caption="Total no quadro" />
+        <MetricCard icon={CheckCircle2} title="Concluídos" value={completedCards} variant="green" caption={`${totalCards > 0 ? Math.round((completedCards / totalCards) * 100) : 0}% do total`} />
+        <MetricCard icon={Clock} title="Vencidos" value={overdueCards} variant="red" caption="Precisam de atenção" />
+      </div>
+
+      <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+        <div className="flex gap-4 overflow-x-auto pb-4 items-start" style={{ minHeight: 'calc(100vh - 300px)' }}>
+          {filteredLists.map(list => (
+            <KanbanColumn key={list.id} list={list} onCardClick={setSelectedCard} onAddCard={handleAddCard} />
+          ))}
+
+          {addingList ? (
+            <div className="bg-zinc-50 rounded-xl border border-zinc-200 min-w-[280px] p-3 space-y-2">
+              <input value={newListName} onChange={e => setNewListName(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddList()}
+                placeholder="Nome da lista..." className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400" autoFocus />
+              <div className="flex gap-1">
+                {['#6366f1','#ef4444','#22c55e','#eab308','#06b6d4','#ec4899','#8b5cf6','#f97316'].map(c => (
+                  <button key={c} onClick={() => setNewListColor(c)} className={clsx('h-5 w-5 rounded-full border-2', newListColor === c ? 'border-zinc-700 ring-1 ring-offset-1 ring-zinc-400' : 'border-transparent')} style={{ backgroundColor: c }} />
+                ))}
+              </div>
+              <div className="flex gap-1.5">
+                <button onClick={handleAddList} className="px-3 py-1 text-xs font-bold text-white bg-indigo-600 rounded-lg">Criar</button>
+                <button onClick={() => { setAddingList(false); setNewListName(''); }} className="text-zinc-400"><X className="h-4 w-4" /></button>
+              </div>
+            </div>
+          ) : (
+            <button onClick={() => setAddingList(true)} className="flex items-center gap-1.5 min-w-[220px] px-4 py-3 rounded-xl border-2 border-dashed border-zinc-300 text-sm text-zinc-500 hover:text-indigo-600 hover:border-indigo-400 transition bg-zinc-50/50">
+              <Plus className="h-4 w-4" /> Adicionar lista
+            </button>
+          )}
+          <div ref={listEndRef} />
+        </div>
+
+        <DragOverlay>
+          {draggedCard && (
+            <div className="bg-white rounded-lg border border-indigo-300 shadow-xl p-3 max-w-[280px] rotate-2">
+              <p className="text-sm font-medium text-zinc-800">{draggedCard.title}</p>
+            </div>
+          )}
+        </DragOverlay>
+      </DndContext>
+
+      {selectedCard && (
+        <OrgCardDetailModal
+          card={selectedCard}
+          boardLabels={board.labels ?? []}
+          boardMembers={memberOptions}
+          onClose={() => setSelectedCard(null)}
+          onUpdate={handleUpdateCard}
+          onDelete={handleDeleteCard}
+        />
+      )}
+
+      {memberModal && (
+        <AddMemberModal
+          currentMemberIds={board.members?.map(m => m.userId) ?? []}
+          onClose={() => setMemberModal(false)}
+          onAdd={handleAddMembers}
+        />
+      )}
+    </JappayPageScaffold>
+  );
+}
+
+// ─── Main Panel ──────────────────────────────────────────────────────────────
+
+export function OrganizerPanel() {
+  const { data: boards, loading, reload } = useOrganizerBoards();
+  const { data: areas } = useAreas();
+  const [selectedBoardId, setSelectedBoardId] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [createModal, setCreateModal] = useState(false);
+  const [filter, setFilter] = useState<'all' | 'mine'>('all');
+
+  const filteredBoards = useMemo(() => {
+    if (!boards) return [];
+    let list = boards;
+    if (search) list = list.filter(b => b.name.toLowerCase().includes(search.toLowerCase()) || b.area?.label?.toLowerCase().includes(search.toLowerCase()));
+    return list;
+  }, [boards, search, filter]);
+
+  const handleCreateBoard = async (data: { name: string; areaId: string; description?: string }) => {
+    await japdailyApi.createOrganizerBoard(data);
+    await reload();
+    setCreateModal(false);
+    toast.success('Quadro criado!');
+  };
+
+  if (selectedBoardId) {
+    return <BoardDetail boardId={selectedBoardId} onBack={() => { setSelectedBoardId(null); reload(); }} />;
+  }
+
+  if (loading) return <LoadingView />;
+
+  return (
+    <JappayPageScaffold>
+      <PageToolbar>
+        <PageToolbar.Left>
+          <div className="relative">
+            <Search className={clsx(jappayToolbarIconClass, 'absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400')} />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar quadro..."
+              className="pl-8 pr-3 py-1.5 rounded-lg border border-zinc-300 text-sm w-56 outline-none focus:ring-2 focus:ring-indigo-400" />
+          </div>
+        </PageToolbar.Left>
+        <PageToolbar.Right>
+          <button onClick={() => setCreateModal(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow">
+            <Plus className="h-4 w-4" /> Novo Quadro
+          </button>
+        </PageToolbar.Right>
+      </PageToolbar>
+
+      <div className="grid grid-cols-4 gap-3 mb-6">
+        <MetricCard icon={LayoutDashboard} title="Quadros" value={boards?.length ?? 0} variant="purple" caption="Total de boards" />
+        <MetricCard icon={Users} title="Membros Ativos" value={boards?.reduce((s, b) => s + (b.memberCount ?? 0), 0) ?? 0} variant="blue" caption="Em todos os quadros" />
+        <MetricCard icon={FileText} title="Cards" value={boards?.reduce((s, b) => s + (b.cardCount ?? 0), 0) ?? 0} variant="amber" caption="Total de atividades" />
+        <MetricCard icon={CheckCircle2} title="Setores" value={new Set(boards?.map(b => b.areaId)).size} variant="green" caption="Com quadros ativos" />
+      </div>
+
+      {filteredBoards.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <LayoutDashboard className="h-12 w-12 text-zinc-300 mb-3" />
+          <h3 className="text-lg font-bold text-zinc-600">Nenhum quadro encontrado</h3>
+          <p className="text-sm text-zinc-400 mt-1">Crie um novo quadro para começar a organizar as tarefas do setor.</p>
+          <button onClick={() => setCreateModal(true)} className="mt-4 px-4 py-2 text-sm font-bold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">
+            <Plus className="h-4 w-4 inline mr-1" /> Criar Quadro
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {filteredBoards.map(board => (
+            <BoardGalleryCard key={board.id} board={board} onClick={() => setSelectedBoardId(board.id)} />
+          ))}
+        </div>
+      )}
+
+      {createModal && areas && (
+        <CreateBoardModal
+          areas={areas.map(a => ({ id: a.id, label: a.label }))}
+          onClose={() => setCreateModal(false)}
+          onCreate={handleCreateBoard}
+        />
+      )}
+    </JappayPageScaffold>
+  );
+}

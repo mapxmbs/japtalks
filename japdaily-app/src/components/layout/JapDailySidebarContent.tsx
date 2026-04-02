@@ -1,6 +1,17 @@
 import { useCallback } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { FileText } from 'lucide-react';
+import {
+  BarChart3,
+  Bell,
+  FileText,
+  Gavel,
+  LayoutDashboard,
+  Mic,
+  Settings,
+  Sun,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import clsx from 'clsx';
 import {
   redirectTo,
@@ -16,6 +27,17 @@ import { Skeleton } from '../ui/Skeleton';
 import { icons } from '../../config/icons';
 import { isSidebarRouteActive } from '../../utils/sidebarRoutes';
 
+const SIDEBAR_ICONS: Record<string, LucideIcon> = {
+  BarChart3,
+  Sun,
+  LayoutDashboard,
+  Users,
+  Gavel,
+  Mic,
+  Bell,
+  Settings,
+};
+
 interface JapDailySidebarContentProps {
   collapsed: boolean;
   currentModule: Module | null;
@@ -24,6 +46,7 @@ interface JapDailySidebarContentProps {
     to: string;
     label: string;
     description: string;
+    icon?: string;
     requiredPermission?: string;
     hasAccess?: boolean;
   }>;
@@ -107,7 +130,7 @@ export const JapDailySidebarContent = ({
                     )}
                     aria-current={isActive ? 'page' : undefined}
                   >
-                    <FileText className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
+                    {(() => { const Icon = (route as any).icon ? SIDEBAR_ICONS[(route as any).icon] || FileText : FileText; return <Icon className="w-5 h-5 flex-shrink-0" strokeWidth={2} />; })()}
                     {!collapsed && <span className="truncate">{route.label}</span>}
                   </NavLink>
                 </HubSidebarNavItemTooltip>

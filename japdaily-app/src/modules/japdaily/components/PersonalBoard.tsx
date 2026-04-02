@@ -20,6 +20,7 @@ import {
   Plus,
   Square,
   Tag,
+  Bell,
   Trash2,
   X,
 } from 'lucide-react';
@@ -39,6 +40,8 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useMyAlerts } from '../../../hooks/useJapDailyData';
+import type { AlertData } from '../../../services/japdailyApi';
 
 // ── Data Model ──
 
@@ -695,6 +698,7 @@ function ListContextMenu({ list, isOpen, onToggle, onRename, onChangeColor, onDe
 // ── Main PersonalBoard ──
 
 export function PersonalBoard() {
+  const { data: pendingAlerts } = useMyAlerts();
   const [board, setBoard] = useState<BoardData>(loadBoard);
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('kanban');
   const [showNewList, setShowNewList] = useState(false);
@@ -824,6 +828,26 @@ export function PersonalBoard() {
         </button>
         <span className="text-[11px] text-zinc-400 ml-auto">{board.lists.length} lista(s) · {board.cards.length} card(s)</span>
       </div>
+
+      {/* Pending Alerts Banner */}
+      {(pendingAlerts?.length ?? 0) > 0 && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 mb-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Bell className="h-4 w-4 text-amber-600" />
+            <h4 className="text-[13px] font-bold text-amber-800">Você tem {pendingAlerts!.length} alerta{pendingAlerts!.length > 1 ? 's' : ''} pendente{pendingAlerts!.length > 1 ? 's' : ''}</h4>
+          </div>
+          <div className="space-y-1.5">
+            {pendingAlerts!.slice(0, 5).map(a => (
+              <div key={a.id} className="flex items-center gap-2 text-sm">
+                <span className={clsx('h-2 w-2 rounded-full shrink-0', a.severity === 'CRITICAL' ? 'bg-red-500' : a.severity === 'WARNING' ? 'bg-amber-500' : 'bg-blue-500')} />
+                <span className="text-amber-900 truncate flex-1">{a.title}</span>
+                <span className="text-[10px] text-amber-500">{a.area.label}</span>
+              </div>
+            ))}
+            {pendingAlerts!.length > 5 && <p className="text-[11px] text-amber-600">e mais {pendingAlerts!.length - 5}...</p>}
+          </div>
+        </div>
+      )}
 
       {/* Empty */}
       {sortedLists.length === 0 && (

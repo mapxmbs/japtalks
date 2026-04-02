@@ -10,6 +10,8 @@ import {
   type AlertData,
   type MyDayData,
   type DailyAreaData,
+  type OrgBoardData,
+  type OrgBoardDetailData,
 } from '../services/japdailyApi';
 
 function useApiData<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
@@ -79,4 +81,19 @@ export function useJapDailyDeliberations(params?: Record<string, string>) {
 export function useJapDailyAlerts(params?: Record<string, string>) {
   const key = params ? JSON.stringify(params) : '';
   return useApiData<AlertData[]>(() => japdailyApi.getAlerts(params), [key]);
+}
+
+export function useMyAlerts() {
+  return useApiData<AlertData[]>(() => japdailyApi.getMyAlerts());
+}
+
+export function useOrganizerBoards() {
+  return useApiData<OrgBoardData[]>(() => japdailyApi.getOrganizerBoards());
+}
+
+export function useOrganizerBoardDetail(boardId: string | null) {
+  return useApiData<OrgBoardDetailData>(
+    () => boardId ? japdailyApi.getOrganizerBoard(boardId) : Promise.reject('no boardId'),
+    [boardId],
+  );
 }

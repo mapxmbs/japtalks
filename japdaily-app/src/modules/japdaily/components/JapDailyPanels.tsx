@@ -72,6 +72,7 @@ import {
   useJapDailyMeetings,
   useJapDailyDeliberations,
   useJapDailyAlerts,
+  useMyAlerts,
   useAreas,
 } from '../../../hooks/useJapDailyData';
 
@@ -142,6 +143,7 @@ const COMPLEXITY_OPTIONS: TaskComplexity[] = ['SIMPLES', 'MEDIA', 'ESTRATEGICA']
 export function JapDailyExecutivePanel() {
   const nav = useNav();
   const { data: metrics, loading } = useExecutiveDashboard();
+  const { data: myAlerts } = useMyAlerts();
   const [search, setSearch] = useState('');
   const [areaFilter, setAreaFilter] = useState('all');
   const [sortBy, setSortBy] = useState<'score' | 'overdue' | 'area'>('score');
@@ -200,7 +202,7 @@ export function JapDailyExecutivePanel() {
           searchPlaceholder="Buscar área..."
           rightActions={
             <div className="flex items-center gap-1">
-              <button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Vencidas hoje">
+              <button onClick={() => nav('organizer')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Vencidas hoje">
                 <AlertCircle className={jappayToolbarIconClass} strokeWidth={2} />
                 <span className="hidden sm:inline">Vencidas</span>
                 {summary.totalOverdue > 0 && <span className="rounded bg-error-100 text-error-700 px-1 text-xs font-bold tabular-nums">{summary.totalOverdue}</span>}
@@ -217,9 +219,9 @@ export function JapDailyExecutivePanel() {
       metrics={
         <section className="grid items-stretch gap-3 grid-cols-2 lg:grid-cols-5">
           <MetricCard icon={BarChart3} title="Score médio" value={String(summary.avgScore)} variant={summary.avgScore >= 70 ? 'success' : summary.avgScore >= 50 ? 'warning' : 'danger'} caption={avgCls.text} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('team')} />
-          <MetricCard icon={CheckCircle2} title="Concluídas" value={`${summary.totalCompleted}/${summary.totalTasks}`} variant="success" caption={`${Math.round((summary.totalCompleted / Math.max(summary.totalTasks, 1)) * 100)}% de conclusão`} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} />
-          <MetricCard icon={AlertCircle} title="Vencidas" value={String(summary.totalOverdue)} variant="warning" caption={summary.totalOverdue > 0 ? 'Requerem atenção imediata' : 'Tudo em dia'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} />
-          <MetricCard icon={Pause} title="Bloqueadas" value={String(summary.totalBlocked)} variant="danger" caption={summary.totalBlocked > 0 ? 'Aguardando desbloqueio' : 'Nenhum impedimento'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} />
+          <MetricCard icon={CheckCircle2} title="Concluídas" value={`${summary.totalCompleted}/${summary.totalTasks}`} variant="success" caption={`${Math.round((summary.totalCompleted / Math.max(summary.totalTasks, 1)) * 100)}% de conclusão`} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('organizer')} />
+          <MetricCard icon={AlertCircle} title="Vencidas" value={String(summary.totalOverdue)} variant="warning" caption={summary.totalOverdue > 0 ? 'Requerem atenção imediata' : 'Tudo em dia'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('organizer')} />
+          <MetricCard icon={Pause} title="Bloqueadas" value={String(summary.totalBlocked)} variant="danger" caption={summary.totalBlocked > 0 ? 'Aguardando desbloqueio' : 'Nenhum impedimento'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('organizer')} />
           <MetricCard icon={Bell} title="Alertas ativos" value={String(summary.totalAlerts)} variant="info" caption={`${summary.areasAttention} área(s) em atenção`} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('alerts')} />
         </section>
       }
@@ -235,6 +237,22 @@ export function JapDailyExecutivePanel() {
         </div>
       }
     >
+      {(myAlerts?.length ?? 0) > 0 && (
+        <button
+          onClick={() => nav('my-day')}
+          className="w-full flex items-center gap-3 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 mb-4 hover:bg-indigo-100 transition-colors text-left"
+        >
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600 text-white shrink-0">
+            <Bell className="h-5 w-5" />
+          </div>
+          <div className="flex-1">
+            <p className="text-sm font-bold text-indigo-900">Você tem {myAlerts!.length} alerta{myAlerts!.length > 1 ? 's' : ''} pendente{myAlerts!.length > 1 ? 's' : ''}</p>
+            <p className="text-xs text-indigo-600">Clique para ver no My Day</p>
+          </div>
+          <ArrowRight className="h-4 w-4 text-indigo-400" />
+        </button>
+      )}
+
       <section className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
         <div className="overflow-x-auto">
           <table className="min-w-full">
@@ -1261,7 +1279,7 @@ export function JapDailyMeetingsPanel() {
         onSelectSector={setSelectedArea}
         toolbarRightActions={
           <div className="flex items-center gap-1">
-            <button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><ListChecks className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Tarefas</span></button>
+            <button onClick={() => nav('organizer')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><ListChecks className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Tarefas</span></button>
             <button onClick={() => nav('board')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Gavel className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Diretoria</span></button>
           </div>
         }
@@ -1271,8 +1289,8 @@ export function JapDailyMeetingsPanel() {
 
   return (
     <JappayPageScaffold
-      toolbar={<PageToolbar filters={meetingFilters} activeFilter={meetingFilter} onFilterChange={setMeetingFilter} onSearchChange={setSearch} searchValue={search} searchPlaceholder="Buscar reunião..." showPrimaryAction primaryActionLabel="Nova reunião" onPrimaryAction={() => setShowNewMeeting(v => !v)} rightActions={<div className="flex items-center gap-1"><button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><ListChecks className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Tarefas</span></button><button onClick={() => nav('board')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Gavel className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Diretoria</span></button></div>} />}
-      metrics={<section className={jappayMetricGrid4}><MetricCard icon={Mic} title="Reuniões" value={String(visibleMeetings.length)} variant="info" caption="Total registradas" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('all')} /><MetricCard icon={FileText} title="Atas geradas" value={String(atasCount)} variant="success" caption="Documentação pronta" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('concluida')} /><MetricCard icon={ListChecks} title="Tarefas criadas" value={String(tasksCreatedCount)} variant="info" caption="Originadas de reuniões" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} /><MetricCard icon={CalendarClock} title="Próximas" value={String(visibleMeetings.filter(m => m.status === 'AGENDADA').length)} variant="warning" caption="Agendadas para breve" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('agendada')} /></section>}
+      toolbar={<PageToolbar filters={meetingFilters} activeFilter={meetingFilter} onFilterChange={setMeetingFilter} onSearchChange={setSearch} searchValue={search} searchPlaceholder="Buscar reunião..." showPrimaryAction primaryActionLabel="Nova reunião" onPrimaryAction={() => setShowNewMeeting(v => !v)} rightActions={<div className="flex items-center gap-1"><button onClick={() => nav('organizer')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><ListChecks className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Tarefas</span></button><button onClick={() => nav('board')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Gavel className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Diretoria</span></button></div>} />}
+      metrics={<section className={jappayMetricGrid4}><MetricCard icon={Mic} title="Reuniões" value={String(visibleMeetings.length)} variant="info" caption="Total registradas" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('all')} /><MetricCard icon={FileText} title="Atas geradas" value={String(atasCount)} variant="success" caption="Documentação pronta" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('concluida')} /><MetricCard icon={ListChecks} title="Tarefas criadas" value={String(tasksCreatedCount)} variant="info" caption="Originadas de reuniões" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('organizer')} /><MetricCard icon={CalendarClock} title="Próximas" value={String(visibleMeetings.filter(m => m.status === 'AGENDADA').length)} variant="warning" caption="Agendadas para breve" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('agendada')} /></section>}
     >
       <SectorBackButton label="visão por setores" onClick={() => setSelectedArea(null)} />
       <h2 className="text-lg font-bold text-japhub-gray-dark mb-3">{selectedAreaLabel}</h2>
@@ -1490,114 +1508,120 @@ export function JapDailyBoardPanel() {
 
 export function JapDailyAlertsPanel() {
   const nav = useNav();
+  const [activeTab, setActiveTab] = useState<string>('all');
   const [filterSeverity, setFilterSeverity] = useState<string>('all');
   const [search, setSearch] = useState('');
-  const [selectedArea, setSelectedArea] = useState<string | null>(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
 
   const alertParams = useMemo(() => {
     const p: Record<string, string> = {};
     if (filterSeverity !== 'all') p.severity = filterSeverity.toUpperCase();
     if (search) p.search = search;
+    if (activeTab === 'created-by-me') p.scope = 'created-by-me';
+    else if (activeTab === 'assigned-to-me') p.scope = 'assigned-to-me';
+    else if (activeTab === 'my-area') p.scope = 'my-area';
+    else if (activeTab === 'my-team') p.scope = 'my-team';
     return p;
-  }, [filterSeverity, search]);
+  }, [filterSeverity, search, activeTab]);
 
   const { data: alerts, loading, reload } = useJapDailyAlerts(alertParams);
+  const { data: areas } = useAreas();
 
   const grouped = useMemo(() => ({
     active: (alerts ?? []).filter(a => a.status === 'ATIVO'),
     silenced: (alerts ?? []).filter(a => a.status === 'SILENCIADO'),
+    resolved: (alerts ?? []).filter(a => a.status === 'RESOLVIDO'),
   }), [alerts]);
 
-  const severityFilters = useMemo(() => [
-    { id: 'all', label: `Todos ${grouped.active.length}`, icon: Bell },
-    { id: 'critical', label: `Críticos ${grouped.active.filter(a => a.severity === 'CRITICAL').length}`, icon: XCircle },
-    { id: 'warning', label: `Atenção ${grouped.active.filter(a => a.severity === 'WARNING').length}`, icon: AlertTriangle },
-    { id: 'info', label: `Info ${grouped.active.filter(a => a.severity === 'INFO').length}`, icon: AlertCircle },
-  ], [grouped.active]);
-
   async function handleSilence(alertId: string) {
-    try {
-      await japdailyApi.silenceAlert(alertId);
-      toast.success('Alerta silenciado.');
-      reload();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Erro ao silenciar alerta.');
-    }
+    try { await japdailyApi.silenceAlert(alertId); toast.success('Alerta silenciado.'); reload(); }
+    catch (err: any) { toast.error(err?.response?.data?.message || 'Erro ao silenciar alerta.'); }
+  }
+
+  async function handleResolve(alertId: string) {
+    try { await japdailyApi.resolveAlert(alertId); toast.success('Alerta resolvido.'); reload(); }
+    catch (err: any) { toast.error(err?.response?.data?.message || 'Erro ao resolver alerta.'); }
   }
 
   function formatAlertTime(ts: string) { const d = Date.now() - new Date(ts).getTime(); const m = Math.floor(d / 60000); if (m < 60) return `${m}min`; const h = Math.floor(m / 60); if (h < 24) return `${h}h`; return `${Math.floor(h / 24)}d`; }
 
-  const alertSectorRows: SectorRow[] = useMemo(() => {
-    const byArea = new Map<string, { id: string; label: string; total: number; critical: number; warning: number; info: number }>();
-    for (const a of grouped.active) {
-      const key = a.area.id ?? a.area.label;
-      if (!byArea.has(key)) byArea.set(key, { id: key, label: a.area.label, total: 0, critical: 0, warning: 0, info: 0 });
-      const r = byArea.get(key)!;
-      r.total++;
-      if (a.severity === 'CRITICAL') r.critical++;
-      else if (a.severity === 'WARNING') r.warning++;
-      else r.info++;
-    }
-    return Array.from(byArea.values()).map(r => ({
-      id: r.id,
-      label: r.label,
-      metrics: { total: r.total, critical: r.critical, warning: r.warning, info: r.info },
-    }));
-  }, [grouped.active]);
+  const tabs = [
+    { id: 'all', label: 'Todos', icon: Bell },
+    { id: 'created-by-me', label: 'Criados por mim', icon: Edit3 },
+    { id: 'assigned-to-me', label: 'Atribuídos a mim', icon: Users },
+    { id: 'my-area', label: 'Por setor', icon: BarChart3 },
+    { id: 'my-team', label: 'Por time', icon: Activity },
+  ];
 
-  const visibleAlerts = useMemo(() => {
-    if (!selectedArea) return grouped.active;
-    return grouped.active.filter(a => (a.area.id ?? a.area.label) === selectedArea);
-  }, [grouped.active, selectedArea]);
+  const severityFilters = useMemo(() => [
+    { id: 'all', label: `Todos ${alerts?.length ?? 0}`, icon: Bell },
+    { id: 'critical', label: `Críticos`, icon: XCircle },
+    { id: 'warning', label: `Atenção`, icon: AlertTriangle },
+    { id: 'info', label: `Info`, icon: AlertCircle },
+  ], [alerts]);
 
-  const visibleSilenced = useMemo(() => {
-    if (!selectedArea) return grouped.silenced;
-    return grouped.silenced.filter(a => (a.area.id ?? a.area.label) === selectedArea);
-  }, [grouped.silenced, selectedArea]);
-
-  const selectedAreaLabel = alertSectorRows.find(s => s.id === selectedArea)?.label ?? '';
-
-  if (loading) return <LoadingState />;
-
-  if (!selectedArea) {
-    return (
-      <SectorOverview
-        title="Alertas"
-        sectors={alertSectorRows}
-        columns={[
-          { key: 'total', label: 'Total', color: 'text-japhub-black', bg: 'bg-japhub-gray-light', barColor: 'bg-warning-500' },
-          { key: 'critical', label: 'Críticos', color: 'text-error-700', bg: 'bg-error-50', barColor: 'bg-error-500' },
-          { key: 'warning', label: 'Atenção', color: 'text-warning-700', bg: 'bg-warning-50', barColor: 'bg-warning-400' },
-          { key: 'info', label: 'Info', color: 'text-info-700', bg: 'bg-info-50', barColor: 'bg-info-400' },
-        ]}
-        summaryCards={[
-          { icon: AlertCircle, title: 'Alertas ativos', value: String(grouped.active.length), variant: grouped.active.length > 3 ? 'danger' : 'warning', caption: 'Pendentes de resolução' },
-          { icon: BellOff, title: 'Silenciados', value: String(grouped.silenced.length), variant: 'info', caption: 'Log visível p/ COO (5 dias)' },
-          { icon: XCircle, title: 'Críticos', value: String(grouped.active.filter(a => a.severity === 'CRITICAL').length), variant: 'danger', caption: 'Ação imediata necessária' },
-        ]}
-        chartMetric="total"
-        chartLabel="Alertas"
-        onSelectSector={setSelectedArea}
-        toolbarRightActions={
-          <div className="flex items-center gap-1">
-            <button onClick={() => nav('executive')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><BarChart3 className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Executiva</span></button>
-            <button onClick={() => nav('team')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Users className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Meu time</span></button>
-          </div>
-        }
-      />
-    );
-  }
+  if (loading) return <LoadingView />;
 
   return (
     <JappayPageScaffold
-      toolbar={<PageToolbar filters={severityFilters} activeFilter={filterSeverity} onFilterChange={setFilterSeverity} onSearchChange={setSearch} searchValue={search} searchPlaceholder="Buscar alerta ou pessoa..." rightActions={<div className="flex items-center gap-1"><button onClick={() => nav('executive')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><BarChart3 className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Executiva</span></button><button onClick={() => nav('team')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Users className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Meu time</span></button></div>} />}
-      metrics={<section className={jappayMetricGrid3}><MetricCard icon={AlertCircle} title="Alertas ativos" value={String(visibleAlerts.length)} variant={visibleAlerts.length > 3 ? 'danger' : 'warning'} caption="Pendentes de resolução" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilterSeverity('all')} /><MetricCard icon={BellOff} title="Silenciados" value={String(visibleSilenced.length)} variant="info" caption="Log visível p/ COO (5 dias)" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilterSeverity('all')} /><MetricCard icon={XCircle} title="Críticos" value={String(visibleAlerts.filter(a => a.severity === 'CRITICAL').length)} variant="danger" caption="Ação imediata necessária" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilterSeverity('critical')} /></section>}
+      toolbar={
+        <PageToolbar
+          filters={severityFilters}
+          activeFilter={filterSeverity}
+          onFilterChange={setFilterSeverity}
+          onSearchChange={setSearch}
+          searchValue={search}
+          searchPlaceholder="Buscar alerta ou pessoa..."
+          showPrimaryAction
+          primaryActionLabel="Criar Alerta"
+          onPrimaryAction={() => setShowCreateForm(v => !v)}
+          rightActions={
+            <div className="flex items-center gap-1">
+              <button onClick={() => nav('executive')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><BarChart3 className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Dashboard</span></button>
+            </div>
+          }
+        />
+      }
+      metrics={
+        <section className={jappayMetricGrid4}>
+          <MetricCard icon={AlertCircle} title="Alertas ativos" value={String(grouped.active.length)} variant={grouped.active.length > 3 ? 'danger' : 'warning'} caption="Pendentes de resolução" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilterSeverity('all')} />
+          <MetricCard icon={BellOff} title="Silenciados" value={String(grouped.silenced.length)} variant="info" caption="Temporariamente silenciados" layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={XCircle} title="Críticos" value={String(grouped.active.filter(a => a.severity === 'CRITICAL').length)} variant="danger" caption="Ação imediata necessária" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilterSeverity('critical')} />
+          <MetricCard icon={CheckCircle2} title="Resolvidos" value={String(grouped.resolved.length)} variant="success" caption="Concluídos com sucesso" layout="compact" className={jappayMetricCardClass} />
+        </section>
+      }
     >
-      <SectorBackButton label="visão por setores" onClick={() => setSelectedArea(null)} />
-      <h2 className="text-lg font-bold text-japhub-gray-dark mb-3">{selectedAreaLabel}</h2>
-      {visibleAlerts.length === 0 ? <EmptyState icon={CheckCircle2} message="Nenhum alerta encontrado neste setor." /> : (
+      {/* Tabs */}
+      <div className="flex items-center gap-1 mb-4 overflow-x-auto pb-1">
+        {tabs.map(tab => {
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={clsx(
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap',
+                activeTab === tab.id ? 'bg-indigo-600 text-white shadow' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Create Alert Form */}
+      {showCreateForm && areas && (
+        <AlertCreateForm areas={areas} onClose={() => setShowCreateForm(false)} onCreated={() => { setShowCreateForm(false); reload(); }} />
+      )}
+
+      {/* Alert List */}
+      {grouped.active.length === 0 && grouped.silenced.length === 0 ? (
+        <EmptyState icon={CheckCircle2} message="Nenhum alerta encontrado para esta visualização." />
+      ) : (
         <div className="space-y-2">
-          {visibleAlerts.map(alert => {
+          {grouped.active.map(alert => {
             const sevKey = alert.severity.toLowerCase() as keyof typeof ALERT_SEVERITY_CONFIG;
             const sCfg = ALERT_SEVERITY_CONFIG[sevKey] ?? ALERT_SEVERITY_CONFIG.info;
             return (
@@ -1607,14 +1631,22 @@ export function JapDailyAlertsPanel() {
                     {sevKey === 'critical' ? <AlertCircle className={clsx('h-4 w-4', sCfg.icon)} strokeWidth={2} /> : sevKey === 'warning' ? <AlertTriangle className={clsx('h-4 w-4', sCfg.icon)} strokeWidth={2} /> : <Bell className={clsx('h-4 w-4', sCfg.icon)} strokeWidth={2} />}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-0.5 flex-wrap"><h4 className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>{alert.title}</h4><span className={clsx('rounded px-1.5 py-0.5 text-xs font-medium', sCfg.color, sCfg.bg)}>{sCfg.label}</span></div>
+                    <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                      <h4 className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>{alert.title}</h4>
+                      <span className={clsx('rounded px-1.5 py-0.5 text-xs font-medium', sCfg.color, sCfg.bg)}>{sCfg.label}</span>
+                      {(alert as any).type === 'MANUAL' && <span className="rounded px-1.5 py-0.5 text-[10px] font-bold bg-indigo-100 text-indigo-700">Manual</span>}
+                    </div>
                     {alert.description && <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1.5')}>{alert.description}</p>}
                     <div className={clsx('flex items-center gap-3 flex-wrap', DesignTokens.typography.bodySmall)}>
                       <span className="flex items-center gap-1"><Users className="h-3 w-3" /> {alert.person.name}</span>
                       <span className="flex items-center gap-1"><Hash className="h-3 w-3" /> {alert.area.label}</span>
                       <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {formatAlertTime(alert.createdAt)}</span>
+                      {(alert as any).createdBy && <span className="flex items-center gap-1 text-indigo-500"><Edit3 className="h-3 w-3" /> {(alert as any).createdBy.name}</span>}
                     </div>
-                    <button onClick={() => handleSilence(alert.id)} className="mt-2 rounded-md bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-200 transition-colors flex items-center gap-1"><BellOff className="h-3 w-3" /> Silenciar</button>
+                    <div className="flex items-center gap-2 mt-2">
+                      <button onClick={() => handleSilence(alert.id)} className="rounded-md bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-200 transition-colors flex items-center gap-1"><BellOff className="h-3 w-3" /> Silenciar</button>
+                      <button onClick={() => handleResolve(alert.id)} className="rounded-md bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700 hover:bg-green-100 transition-colors flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Resolver</button>
+                    </div>
                   </div>
                 </div>
               </div>);
@@ -1622,14 +1654,113 @@ export function JapDailyAlertsPanel() {
         </div>
       )}
 
-      {visibleSilenced.length > 0 && (
-        <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
+      {grouped.silenced.length > 0 && (
+        <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4 mt-4')}>
           <div className="flex items-center gap-2 mb-3"><BellOff className="h-3.5 w-3.5 text-japhub-gray-medium" /><SectionLabel>Alertas silenciados</SectionLabel></div>
-          <div className="space-y-2">{visibleSilenced.map(a => <div key={a.id} className="flex items-center gap-2 rounded-lg bg-japhub-gray-light/50 px-3 py-2 opacity-60"><AlertTriangle className="h-3.5 w-3.5 text-japhub-gray-medium shrink-0" /><span className="text-sm text-japhub-gray-dark truncate">{a.title}</span><span className="text-xs text-japhub-gray-medium ml-auto shrink-0">{a.area.label}</span></div>)}</div>
-          <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2')}>Silenciamentos são registrados e visíveis para COO por 5 dias úteis.</p>
+          <div className="space-y-2">{grouped.silenced.map(a => <div key={a.id} className="flex items-center gap-2 rounded-lg bg-japhub-gray-light/50 px-3 py-2 opacity-60"><AlertTriangle className="h-3.5 w-3.5 text-japhub-gray-medium shrink-0" /><span className="text-sm text-japhub-gray-dark truncate">{a.title}</span><span className="text-xs text-japhub-gray-medium ml-auto shrink-0">{a.area.label}</span></div>)}</div>
         </section>
       )}
     </JappayPageScaffold>
+  );
+}
+
+function AlertCreateForm({ areas, onClose, onCreated }: { areas: { id: string; label: string }[]; onClose: () => void; onCreated: () => void }) {
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [severity, setSeverity] = useState('INFO');
+  const [targetType, setTargetType] = useState<'PERSON' | 'AREA'>('PERSON');
+  const [areaId, setAreaId] = useState(areas[0]?.id ?? '');
+  const [targetUserIds, setTargetUserIds] = useState<string[]>([]);
+  const [allUsers, setAllUsers] = useState<{ id: string; name: string; email: string }[]>([]);
+  const [userSearch, setUserSearch] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useMemo(() => { japdailyApi.getUsers().then(setAllUsers).catch(() => {}); }, []);
+
+  const filteredUsers = allUsers.filter(u =>
+    u.name.toLowerCase().includes(userSearch.toLowerCase()) || u.email.toLowerCase().includes(userSearch.toLowerCase())
+  );
+
+  const handleSubmit = async () => {
+    if (!title.trim()) { toast.error('Título é obrigatório.'); return; }
+    setSaving(true);
+    try {
+      await japdailyApi.createAlert({
+        title: title.trim(),
+        description: description.trim() || undefined,
+        severity,
+        targetType,
+        areaId,
+        targetUserIds: targetType === 'PERSON' ? targetUserIds : undefined,
+      });
+      toast.success('Alerta(s) criado(s)!');
+      onCreated();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Erro ao criar alerta.');
+    } finally { setSaving(false); }
+  };
+
+  return (
+    <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 mb-4')}>
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-sm font-bold text-zinc-800">Criar Novo Alerta</h3>
+        <button onClick={onClose} className="text-zinc-400 hover:text-zinc-600"><X className="h-4 w-4" /></button>
+      </div>
+      <div className="grid grid-cols-2 gap-3 mb-3">
+        <div>
+          <label className="block text-xs font-semibold text-zinc-600 mb-1">Título</label>
+          <input value={title} onChange={e => setTitle(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400" placeholder="Título do alerta..." />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-zinc-600 mb-1">Severidade</label>
+          <select value={severity} onChange={e => setSeverity(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400">
+            <option value="INFO">Informativo</option>
+            <option value="WARNING">Atenção</option>
+            <option value="CRITICAL">Crítico</option>
+          </select>
+        </div>
+      </div>
+      <div className="mb-3">
+        <label className="block text-xs font-semibold text-zinc-600 mb-1">Descrição (opcional)</label>
+        <textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-400 resize-none" />
+      </div>
+      <div className="grid grid-cols-2 gap-3 mb-3">
+        <div>
+          <label className="block text-xs font-semibold text-zinc-600 mb-1">Setor</label>
+          <select value={areaId} onChange={e => setAreaId(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400">
+            {areas.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-zinc-600 mb-1">Destino</label>
+          <select value={targetType} onChange={e => setTargetType(e.target.value as 'PERSON' | 'AREA')} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400">
+            <option value="PERSON">Pessoas específicas</option>
+            <option value="AREA">Setor inteiro</option>
+          </select>
+        </div>
+      </div>
+      {targetType === 'PERSON' && (
+        <div className="mb-3">
+          <label className="block text-xs font-semibold text-zinc-600 mb-1">Destinatários</label>
+          <input value={userSearch} onChange={e => setUserSearch(e.target.value)} placeholder="Buscar pessoa..." className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400 mb-2" />
+          <div className="max-h-32 overflow-y-auto space-y-1">
+            {filteredUsers.slice(0, 15).map(u => (
+              <label key={u.id} className="flex items-center gap-2 px-2 py-1 rounded hover:bg-zinc-50 cursor-pointer text-sm">
+                <input type="checkbox" checked={targetUserIds.includes(u.id)} onChange={() => setTargetUserIds(prev => prev.includes(u.id) ? prev.filter(i => i !== u.id) : [...prev, u.id])} className="h-3.5 w-3.5 rounded accent-indigo-600" />
+                {u.name} <span className="text-zinc-400 text-xs">({u.email})</span>
+              </label>
+            ))}
+          </div>
+          {targetUserIds.length > 0 && <p className="text-xs text-indigo-600 mt-1">{targetUserIds.length} pessoa(s) selecionada(s)</p>}
+        </div>
+      )}
+      <div className="flex justify-end gap-2">
+        <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-600 hover:bg-zinc-100 rounded-lg">Cancelar</button>
+        <button onClick={handleSubmit} disabled={saving} className="px-4 py-2 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg disabled:opacity-50">
+          {saving ? 'Criando...' : 'Criar Alerta'}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -1723,7 +1854,7 @@ export function JapDailyAreaDetailPanel() {
                 <ArrowRight className={clsx(jappayToolbarIconClass, 'rotate-180')} strokeWidth={2} />
                 <span className="hidden sm:inline">Voltar</span>
               </button>
-              <button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+              <button onClick={() => nav('organizer')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
                 <ListChecks className={jappayToolbarIconClass} strokeWidth={2} />
                 <span className="hidden sm:inline">Todas tarefas</span>
               </button>
@@ -2090,7 +2221,7 @@ export function JapDailySettingsPanel() {
               <button onClick={() => nav('my-day')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
                 <CalendarClock className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">My Day</span>
               </button>
-              <button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+              <button onClick={() => nav('organizer')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
                 <ListChecks className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">JapTask</span>
               </button>
             </div>

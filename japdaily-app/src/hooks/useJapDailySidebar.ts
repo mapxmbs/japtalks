@@ -10,6 +10,7 @@ export interface Module {
     to: string;
     label: string;
     description: string;
+    icon: string;
     requiredPermission?: string;
     hasAccess?: boolean;
   }>;
@@ -20,14 +21,14 @@ const JAPDAILY_MODULE: Module = {
   id: 'japdaily',
   label: 'JapDaily',
   routes: [
-    { to: '/?section=executive', label: 'Dashboard', description: 'Painel COO — 11 áreas, score e alertas.', requiredPermission: 'canAccessJapDailyExecutive' },
-    { to: '/?section=team', label: 'JapTeam', description: 'Gestor: score e tarefas do time.', requiredPermission: 'canAccessJapDailyTeam' },
-    { to: '/?section=my-day', label: 'My Day', description: 'Colaborador: prioridades e score pessoal.' },
-    { to: '/?section=tasks', label: 'JapTask', description: 'Lista e fluxo de status (MVP).' },
-    { to: '/?section=meetings', label: 'JapMeeting', description: 'Reuniões, transcrição e atas.', requiredPermission: 'canAccessJapDailyMeetings' },
-    { to: '/?section=board', label: 'JapBoard', description: 'Deliberações e votações restritas.', requiredPermission: 'canAccessJapDailyBoard' },
-    { to: '/?section=alerts', label: 'Alerts', description: 'Central de alertas e silenciamentos (gestor/COO).' },
-    { to: '/?section=settings', label: 'Settings', description: 'Configurações pessoais e perfil.' },
+    { to: '/?section=executive', label: 'Dashboard', description: 'Painel COO — 11 áreas, score e alertas.', icon: 'BarChart3', requiredPermission: 'canAccessJapDailyExecutive' },
+    { to: '/?section=my-day', label: 'My Day', description: 'Colaborador: prioridades e score pessoal.', icon: 'Sun' },
+    { to: '/?section=organizer', label: 'JAPOrganizer', description: 'Boards de tarefas por setor e equipe.', icon: 'LayoutDashboard' },
+    { to: '/?section=team', label: 'JapTeam', description: 'Gestor: score e tarefas do time.', icon: 'Users', requiredPermission: 'canAccessJapDailyTeam' },
+    { to: '/?section=board', label: 'JapBoard', description: 'Deliberações e votações restritas.', icon: 'Gavel', requiredPermission: 'canAccessJapDailyBoard' },
+    { to: '/?section=meetings', label: 'JapMeeting', description: 'Reuniões, transcrição e atas.', icon: 'Mic', requiredPermission: 'canAccessJapDailyMeetings' },
+    { to: '/?section=alerts', label: 'Alerts', description: 'Central de alertas e silenciamentos.', icon: 'Bell', requiredPermission: 'canAccessJapDailyTeam' },
+    { to: '/?section=settings', label: 'Settings', description: 'Configurações pessoais e perfil.', icon: 'Settings' },
   ],
 };
 
