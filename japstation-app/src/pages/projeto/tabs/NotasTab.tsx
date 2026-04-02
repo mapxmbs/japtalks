@@ -566,7 +566,7 @@ export function NotasTab({ projectId, onShowHistory }: NotasTabProps) {
             </div>
             <div className="flex items-center justify-between p-6 bg-zinc-50/80">
               <div className="flex items-center gap-3">
-                <Avatar initials={selectedNote.autor.name.slice(0, 2).toUpperCase()} size="sm" />
+                <Avatar src={selectedNote.autor.picture} initials={selectedNote.autor.name.slice(0, 2).toUpperCase()} size="sm" />
                 <div>
                   <p className="text-sm font-medium text-zinc-900">{selectedNote.autor.name}</p>
                   <p className="text-xs text-zinc-500">
@@ -730,7 +730,7 @@ function NoteCard({ note, onTogglePin, onEdit, onDelete, onClick }: NoteCardProp
       </div>
       <div className={clsx('flex items-center justify-between mt-auto pt-3', DesignTokens.typography.bodySmall, DesignTokens.text.secondary)}>
         <div className={clsx('flex items-center', DesignTokens.spacing.gapSmall)}>
-          <Avatar initials={note.autor.name.slice(0, 2).toUpperCase()} size="sm" />
+          <Avatar src={note.autor.picture} initials={note.autor.name.slice(0, 2).toUpperCase()} size="sm" />
           <span className="font-medium">{note.autor.name}</span>
         </div>
         <div className={clsx('flex items-center', DesignTokens.spacing.gapSmall)}>

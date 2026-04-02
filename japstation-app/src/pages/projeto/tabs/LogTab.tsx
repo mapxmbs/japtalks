@@ -317,6 +317,7 @@ export function LogTab({ projectId, onShowHistory }: LogTabProps) {
                         <div className="min-w-0 flex-1">
                           <div className={clsx('flex items-center flex-wrap', DesignTokens.spacing.gapSmall)}>
                             <Avatar
+                              src={item.autor?.picture}
                               initials={item.autor?.name?.slice(0, 2).toUpperCase() ?? '?'}
                               size="sm"
                             />

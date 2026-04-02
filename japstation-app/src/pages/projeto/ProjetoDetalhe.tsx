@@ -600,6 +600,7 @@ export default function ProjetoDetalhe() {
             {membros.slice(0, 5).map((m) => (
               <Avatar
                 key={m.userId}
+                src={m.user?.picture}
                 initials={m.user?.name?.slice(0, 2).toUpperCase() ?? '?'}
                 size="sm"
                 className="border-2 border-white shadow-sm ring-1 ring-zinc-200/80"

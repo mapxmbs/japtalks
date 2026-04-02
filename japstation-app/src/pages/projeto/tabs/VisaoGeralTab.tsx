@@ -159,7 +159,7 @@ export function VisaoGeralTab({ project, canCreateModulo, onCriarModulo, onShowH
                   </div>
                   <div className={clsx('mt-3 flex flex-wrap items-center', DesignTokens.spacing.gapSmall)}>
                     <Avatar
-                      src={null}
+                      src={m.pm?.picture}
                       initials={m.pm?.name?.slice(0, 2).toUpperCase() ?? '?'}
                       size="sm"
                       className="flex-shrink-0"

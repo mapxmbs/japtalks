@@ -532,7 +532,7 @@ export function Projetos() {
               </div>
               <div className={clsx('mt-3 flex flex-wrap items-center', DesignTokens.spacing.gapSmall)}>
                 <Avatar
-                  src={null}
+                  src={p.pm?.picture}
                   initials={p.pm?.name?.slice(0, 2).toUpperCase() ?? '?'}
                   size="sm"
                   className="flex-shrink-0"
