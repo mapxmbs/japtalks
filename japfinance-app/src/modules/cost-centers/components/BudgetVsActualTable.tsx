@@ -167,58 +167,58 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-semibold text-japhub-gray-dark font-sans flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-japhub-gray-dark" />
+          <h3 className={clsx(DesignTokens.typography.sectionSubtitle, 'flex items-center gap-2')}>
+            <BarChart3 className="h-4 w-4" />
             Orçado x Realizado
           </h3>
-          <p className="text-sm text-japhub-gray-medium mt-1">
+          <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1')}>
             Acompanhe o orçamento mensal versus os gastos reais
           </p>
         </div>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
-        <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-4">
-          <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">
+      <div className="grid gap-3 grid-cols-1 sm:grid-cols-3">
+        <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-3">
+          <p className={DesignTokens.japhub.card.sectionLabel}>
             Orçado
           </p>
-          <p className="text-base font-semibold tabular-nums text-japhub-gray-dark mt-1">
+          <p className="text-sm font-semibold tabular-nums text-japhub-gray-dark mt-1">
             {formatCurrencyBRL(grandTotal.budgeted)}
           </p>
         </div>
-        <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-4">
-          <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">
+        <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-3">
+          <p className={DesignTokens.japhub.card.sectionLabel}>
             Realizado
           </p>
-          <p className="text-base font-semibold tabular-nums text-japhub-gray-dark mt-1">
+          <p className="text-sm font-semibold tabular-nums text-japhub-gray-dark mt-1">
             {formatCurrencyBRL(grandTotal.actual)}
           </p>
           {grandTotal.budgeted > 0 && (
-            <p className="text-sm text-japhub-gray-medium mt-0.5">
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5')}>
               {((grandTotal.actual / grandTotal.budgeted) * 100).toFixed(1)}% do orçamento
             </p>
           )}
         </div>
-        <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-4">
-          <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">
+        <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-3">
+          <p className={DesignTokens.japhub.card.sectionLabel}>
             Disponível
           </p>
           <p
             className={clsx(
-              'text-base font-semibold tabular-nums mt-1',
+              'text-sm font-semibold tabular-nums mt-1',
               grandTotal.available >= 0 ? '!text-success-600' : '!text-danger-600',
             )}
           >
             {formatCurrencyBRL(grandTotal.available)}
           </p>
-          <div className="mt-1.5 flex items-center gap-1 text-sm">
+          <div className="mt-1 flex items-center gap-1">
             {grandTotal.available >= 0 ? (
               <TrendingUp className="h-3 w-3 text-success-500" />
             ) : (
               <TrendingDown className="h-3 w-3 text-danger-500" />
             )}
-            <span className={grandTotal.available >= 0 ? 'text-success-600' : 'text-danger-600'}>
+            <span className={clsx('text-sm', grandTotal.available >= 0 ? 'text-success-600' : 'text-danger-600')}>
               {grandTotal.available >= 0 ? 'Dentro do orçamento' : 'Acima do orçamento'}
             </span>
           </div>
@@ -228,28 +228,21 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
       {/* Tabs */}
       <div className="rounded-xl border border-japhub-gray-medium/12 bg-white overflow-hidden">
         <div className="flex border-b border-japhub-gray-medium/12">
-          <button
-            onClick={() => setActiveTab('costCenter')}
-            className={clsx(
-              'text-sm font-medium flex-1 px-4 py-3 transition-colors',
-              activeTab === 'costCenter'
-                ? '!text-info-600 border-b-2 border-info-500 bg-info-50/50'
-                : '!text-japhub-gray-medium hover:!text-japhub-gray-dark hover:bg-japhub-gray-light/50',
-            )}
-          >
-            Por Centro de Custo
-          </button>
-          <button
-            onClick={() => setActiveTab('item')}
-            className={clsx(
-              'text-sm font-medium flex-1 px-4 py-3 transition-colors',
-              activeTab === 'item'
-                ? '!text-info-600 border-b-2 border-info-500 bg-info-50/50'
-                : '!text-japhub-gray-medium hover:!text-japhub-gray-dark hover:bg-japhub-gray-light/50',
-            )}
-          >
-            Por Item
-          </button>
+          {(['costCenter', 'item'] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={(e) => { e.preventDefault(); setActiveTab(tab); }}
+              className={clsx(
+                'text-sm font-medium flex-1 px-4 py-3 transition-colors',
+                activeTab === tab
+                  ? '!text-info-600 border-b-2 border-info-500 bg-info-50/50'
+                  : '!text-japhub-gray-medium hover:!text-japhub-gray-dark hover:bg-japhub-gray-light/50',
+              )}
+            >
+              {tab === 'costCenter' ? 'Por Centro de Custo' : 'Por Item'}
+            </button>
+          ))}
         </div>
 
         {/* Tab Content */}
@@ -299,21 +292,17 @@ function CostCenterView({
       <table className="w-full min-w-[600px] text-sm">
         <thead>
           <tr className="border-b border-japhub-gray-medium/12">
-            <th className="text-sm font-semibold text-japhub-gray-medium px-4 py-3 text-left">
-              Mês
-            </th>
-            <th className="text-sm font-semibold text-japhub-gray-medium px-4 py-3 text-right">
-              Orçado
-            </th>
-            <th className="text-sm font-semibold text-japhub-gray-medium px-4 py-3 text-right">
-              Realizado
-            </th>
-            <th className="text-sm font-semibold text-japhub-gray-medium px-4 py-3 text-right">
-              Disponível
-            </th>
-            <th className="text-sm font-semibold text-japhub-gray-medium px-4 py-3 text-right w-32">
-              % Utilizado
-            </th>
+            {[
+              { label: 'Mês', align: 'text-left' },
+              { label: 'Orçado', align: 'text-right' },
+              { label: 'Realizado', align: 'text-right' },
+              { label: 'Disponível', align: 'text-right' },
+              { label: '% Utilizado', align: 'text-right', extra: 'w-32' },
+            ].map((col) => (
+              <th key={col.label} className={clsx(DesignTokens.typography.sectionSubtitle, 'px-4 py-3', col.align, col.extra)}>
+                {col.label}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
@@ -439,18 +428,18 @@ function ItemView({
           <table className="w-full min-w-[900px] text-sm">
             <thead>
               <tr className="border-b border-japhub-gray-medium/12">
-                <th className="text-sm font-semibold text-japhub-gray-medium px-3 py-3 text-left sticky left-0 bg-white z-10 min-w-[200px]">
+                <th className={clsx(DesignTokens.typography.sectionSubtitle, 'px-3 py-3 text-left sticky left-0 bg-white z-10 min-w-[200px]')}>
                   Item
                 </th>
                 {MONTH_LABELS.map((label, i) => (
                   <th
                     key={i}
-                    className="text-sm font-semibold text-japhub-gray-medium px-2 py-3 text-center min-w-[80px]"
+                    className={clsx(DesignTokens.typography.sectionSubtitle, 'px-2 py-3 text-center min-w-[80px]')}
                   >
                     {label}
                   </th>
                 ))}
-                <th className="text-sm font-semibold text-japhub-gray-medium px-3 py-3 text-center min-w-[100px] bg-japhub-gray-light/40">
+                <th className={clsx(DesignTokens.typography.sectionSubtitle, 'px-3 py-3 text-center min-w-[100px] bg-japhub-gray-light/40')}>
                   Total
                 </th>
               </tr>
@@ -777,21 +766,17 @@ function DrillDownModal({
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-japhub-gray-medium/12">
-                      <th className="text-sm font-semibold text-japhub-gray-medium px-4 py-2.5 text-left">
-                        Status
-                      </th>
-                      <th className="text-sm font-semibold text-japhub-gray-medium px-4 py-2.5 text-left">
-                        Fornecedor
-                      </th>
-                      <th className="text-sm font-semibold text-japhub-gray-medium px-4 py-2.5 text-left">
-                        Item
-                      </th>
-                      <th className="text-sm font-semibold text-japhub-gray-medium px-4 py-2.5 text-left">
-                        Vencimento
-                      </th>
-                      <th className="text-sm font-semibold text-japhub-gray-medium px-4 py-2.5 text-right">
-                        Valor
-                      </th>
+                      {[
+                        { label: 'Status', align: 'text-left' },
+                        { label: 'Fornecedor', align: 'text-left' },
+                        { label: 'Item', align: 'text-left' },
+                        { label: 'Vencimento', align: 'text-left' },
+                        { label: 'Valor', align: 'text-right' },
+                      ].map((col) => (
+                        <th key={col.label} className={clsx(DesignTokens.typography.sectionSubtitle, 'px-4 py-2.5', col.align)}>
+                          {col.label}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>

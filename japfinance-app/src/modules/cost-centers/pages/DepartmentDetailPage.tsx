@@ -8,24 +8,32 @@ import {
   AlertTriangle,
   ArrowLeft,
   User,
-  Hash,
-  FileText,
-  Receipt,
-  Bell,
-  Percent,
-  Star,
+  CreditCard,
+  Banknote,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  FileCheck,
 } from 'lucide-react';
 import { PageToolbar } from '@japhub/shared';
+import { DesignTokens } from '@japhub/shared';
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { costCentersApi } from '../../../services/japFinanceApi';
-import { formatCurrencyBRL } from '../../../utils/transformers';
+import { japBudgetApi, type DepartmentStats } from '../../../services/japBudgetApi';
+import { formatCurrencyBRL, formatCurrencyCompact } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
 import { CostCenterExpenses } from '../components/CostCenterExpenses';
 import { BudgetVsActualTable } from '../components/BudgetVsActualTable';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
-import { jappayMetricGrid4, jappayMetricCardClass, jappaySelect } from '../../jappay/jappayUi';
+import {
+  jappayMetricGrid4,
+  jappayMetricCardClass,
+  jappaySelect,
+  jappayCardStack,
+  jappaySurfaceCard,
+} from '../../jappay/jappayUi';
 import { LoadingView } from '../../../components/ui/LoadingView';
 
 interface CostCenter {
@@ -67,20 +75,111 @@ interface Department {
   _count?: { costCenters: number; users: number };
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  SUBMITTED: 'Submetido',
+  BUDGET_APPROVED: 'Orç. Aprovado',
+  BUDGET_WARNING: 'Orç. Alerta',
+  BUDGET_REJECTED: 'Orç. Rejeitado',
+  COMPLIANCE_PENDING: 'Compliance Pend.',
+  COMPLIANCE_APPROVED: 'Compliance Aprov.',
+  COMPLIANCE_REJECTED: 'Compliance Rejeit.',
+  AWAITING_SCHEDULING: 'Aguard. Prog.',
+  SCHEDULED: 'Programado',
+  PAID: 'Pago',
+  CLOSED: 'Fechado',
+  CANCELED: 'Cancelado',
+};
+
+const STATUS_DOT: Record<string, string> = {
+  PAID: 'bg-success-500',
+  CLOSED: 'bg-success-500',
+  SCHEDULED: 'bg-info-500',
+  AWAITING_SCHEDULING: 'bg-info-400',
+  SUBMITTED: 'bg-warning-500',
+  BUDGET_APPROVED: 'bg-success-400',
+  BUDGET_WARNING: 'bg-warning-400',
+  BUDGET_REJECTED: 'bg-danger-400',
+  COMPLIANCE_PENDING: 'bg-warning-400',
+  COMPLIANCE_APPROVED: 'bg-success-400',
+  COMPLIANCE_REJECTED: 'bg-danger-400',
+  CANCELED: 'bg-danger-500',
+};
+
+function SummaryTile({
+  label,
+  count,
+  amount,
+  accentColor,
+  icon: Icon,
+}: {
+  label: string;
+  count: number;
+  amount: number;
+  accentColor: string;
+  icon: React.ElementType;
+}) {
+  return (
+    <div
+      className={clsx(
+        'flex flex-col gap-1 rounded-lg border-l-[3px] bg-japhub-gray-light/60 px-3 py-2',
+        accentColor,
+      )}
+    >
+      <div className="flex items-center gap-1.5">
+        <Icon className="h-3.5 w-3.5 text-japhub-gray-medium" />
+        <span className={DesignTokens.typography.bodySmall}>{label}</span>
+      </div>
+      <span className="text-sm font-semibold tabular-nums text-japhub-gray-dark">
+        {count}
+      </span>
+      <span
+        className="text-sm tabular-nums text-japhub-gray-medium truncate"
+        title={formatCurrencyBRL(amount)}
+      >
+        {formatCurrencyCompact(amount)}
+      </span>
+    </div>
+  );
+}
+
+function ProgressBar({ pct, isOver, isWarning }: { pct: number; isOver: boolean; isWarning: boolean }) {
+  const barColor = isOver ? 'bg-danger-500' : isWarning ? 'bg-warning-500' : 'bg-success-500';
+  return (
+    <div className="flex items-center gap-2">
+      <div className="h-1.5 w-full rounded-full bg-japhub-gray-light overflow-hidden">
+        <div
+          className={clsx('h-full rounded-full transition-all duration-500', barColor)}
+          style={{ width: `${Math.min(pct, 100)}%` }}
+        />
+      </div>
+      <span className="text-sm tabular-nums text-japhub-gray-medium shrink-0 w-10 text-right">
+        {pct.toFixed(0)}%
+      </span>
+    </div>
+  );
+}
+
 export const DepartmentDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [department, setDepartment] = useState<Department | null>(null);
+  const [deptStats, setDeptStats] = useState<DepartmentStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+  const [selectedCostCenterId, setSelectedCostCenterId] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchDepartment = async () => {
       if (!id) return;
       try {
         setIsLoading(true);
-        const data = await costCentersApi.getDepartment(id, 'japfinance');
-        setDepartment(data);
+        const [deptData, allStats] = await Promise.all([
+          costCentersApi.getDepartment(id, 'japfinance'),
+          japBudgetApi.getDepartmentStats({ year: selectedYear }),
+        ]);
+        setDepartment(deptData);
+        const stats = allStats.find((s) => s.departmentId === id) ?? null;
+        setDeptStats(stats);
       } catch (error: any) {
         console.error('Erro ao carregar departamento:', error);
         const errorMessage = error?.response?.data?.message || error?.message || 'Não foi possível carregar o departamento.';
@@ -91,12 +190,19 @@ export const DepartmentDetailPage = () => {
       }
     };
     fetchDepartment();
-  }, [id, navigate]);
+  }, [id, navigate, selectedYear]);
 
   const filteredCostCenters = useMemo(() => {
     if (!department?.costCenters || !Array.isArray(department.costCenters)) return [];
     return department.costCenters.filter((cc) => cc && cc.budgetYear === selectedYear);
   }, [department?.costCenters, selectedYear]);
+
+  const activeCostCenter = useMemo(() => {
+    if (selectedCostCenterId) {
+      return filteredCostCenters.find((cc) => cc.id === selectedCostCenterId) ?? filteredCostCenters[0] ?? null;
+    }
+    return filteredCostCenters[0] ?? null;
+  }, [filteredCostCenters, selectedCostCenterId]);
 
   const availableYears = useMemo(() => {
     if (!department?.costCenters) return [];
@@ -105,6 +211,15 @@ export const DepartmentDetailPage = () => {
   }, [department?.costCenters]);
 
   const metrics = useMemo(() => {
+    if (deptStats) {
+      return {
+        totalBudget: deptStats.budget.total,
+        totalAvailable: deptStats.budget.available,
+        totalCommitted: deptStats.budget.committed,
+        totalSpent: deptStats.budget.spent,
+        hasNegativeBalance: deptStats.budget.available < 0,
+      };
+    }
     if (!department?.costCenters) return { totalBudget: 0, totalAvailable: 0, totalCommitted: 0, totalSpent: 0, hasNegativeBalance: false };
     const costCentersForYear = department.costCenters.filter((cc) => cc.budgetYear === selectedYear);
     return costCentersForYear.reduce(
@@ -121,7 +236,7 @@ export const DepartmentDetailPage = () => {
       },
       { totalBudget: 0, totalAvailable: 0, totalCommitted: 0, totalSpent: 0, hasNegativeBalance: false },
     );
-  }, [department?.costCenters, selectedYear]);
+  }, [department?.costCenters, selectedYear, deptStats]);
 
   if (isLoading) {
     return <LoadingView inline />;
@@ -138,8 +253,9 @@ export const DepartmentDetailPage = () => {
     );
   }
 
-  const costCenter = filteredCostCenters.length > 0 ? filteredCostCenters[0] : null;
-  const balance = costCenter?.balances?.[0];
+  const usagePct = metrics.totalBudget > 0 ? (metrics.totalSpent / metrics.totalBudget) * 100 : 0;
+  const isOver = metrics.totalAvailable < 0;
+  const isWarning = usagePct > 80 && !isOver;
 
   return (
     <JappayPageScaffold
@@ -154,9 +270,9 @@ export const DepartmentDetailPage = () => {
               >
                 <ArrowLeft className="h-4 w-4" />
               </Link>
-              <div className="flex min-w-0 items-center gap-1.5 text-sm">
-                <span className="shrink-0 text-japhub-gray-medium">Departamentos /</span>
-                <span className="min-w-0 max-w-[200px] truncate font-semibold text-japhub-gray-dark">{department.name}</span>
+              <div className="flex min-w-0 items-center gap-1.5">
+                <span className={clsx(DesignTokens.typography.bodySmall, 'shrink-0')}>Departamentos /</span>
+                <span className="min-w-0 max-w-[200px] truncate text-sm font-semibold text-japhub-gray-dark">{department.name}</span>
               </div>
               {metrics.hasNegativeBalance && (
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-danger-100 px-2.5 py-0.5 text-sm font-semibold text-danger-700">
@@ -179,7 +295,7 @@ export const DepartmentDetailPage = () => {
       }
       notice={
         (department.description || department.manager) ? (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-japhub-gray-medium">
+          <div className={clsx('flex flex-wrap items-center gap-x-4 gap-y-1', DesignTokens.typography.bodySmall)}>
             {department.description && <span>{department.description}</span>}
             {department.manager && (
               <span className="flex items-center gap-1">
@@ -192,169 +308,214 @@ export const DepartmentDetailPage = () => {
       }
       metrics={
         <section className={jappayMetricGrid4}>
-          <MetricCard layout="compact" className={jappayMetricCardClass} title="Orçamento Total" value={formatCurrencyBRL(metrics.totalBudget)} caption={`Ano ${selectedYear}`} icon={DollarSign} variant="info" />
-          <MetricCard layout="compact" className={jappayMetricCardClass} title="Disponível" value={formatCurrencyBRL(metrics.totalAvailable)} caption={metrics.totalAvailable < 0 ? 'Saldo negativo' : 'Saldo positivo'} icon={metrics.totalAvailable < 0 ? TrendingDown : TrendingUp} variant={metrics.totalAvailable < 0 ? 'danger' : 'success'} />
-          <MetricCard layout="compact" className={jappayMetricCardClass} title="Comprometido" value={formatCurrencyBRL(metrics.totalCommitted)} caption="Valor em aprovação" icon={AlertTriangle} variant="warning" />
-          <MetricCard layout="compact" className={jappayMetricCardClass} title="Gasto" value={formatCurrencyBRL(metrics.totalSpent)} caption="Valor já pago" icon={TrendingDown} variant="neutral" />
+          <MetricCard
+            layout="compact"
+            className={jappayMetricCardClass}
+            title="Orçamento Total"
+            value={formatCurrencyCompact(metrics.totalBudget)}
+            caption={`Ano ${selectedYear}`}
+            icon={DollarSign}
+            variant="info"
+          />
+          <MetricCard
+            layout="compact"
+            className={jappayMetricCardClass}
+            title="Disponível"
+            value={formatCurrencyCompact(metrics.totalAvailable)}
+            caption={isOver ? 'Saldo negativo' : 'Saldo positivo'}
+            icon={isOver ? TrendingDown : TrendingUp}
+            variant={isOver ? 'danger' : 'success'}
+          />
+          <MetricCard
+            layout="compact"
+            className={jappayMetricCardClass}
+            title="Comprometido"
+            value={formatCurrencyCompact(metrics.totalCommitted)}
+            caption="Valor em aprovação"
+            icon={AlertTriangle}
+            variant="warning"
+          />
+          <MetricCard
+            layout="compact"
+            className={jappayMetricCardClass}
+            title="Gasto"
+            value={formatCurrencyCompact(metrics.totalSpent)}
+            caption="Valor já pago"
+            icon={TrendingDown}
+            variant="neutral"
+          />
         </section>
       }
     >
-      {costCenter ? (
-        <div className="space-y-4">
-          <section className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4">
-            <h3 className="mb-4 text-sm font-semibold text-japhub-gray-dark">Resumo do Centro de Custo</h3>
+      <div className={jappayCardStack}>
+        {/* Uso do Orçamento */}
+        {metrics.totalBudget > 0 && (
+          <section className={jappaySurfaceCard}>
+            <div className="px-4 py-3 border-b border-japhub-gray-medium/8">
+              <h3 className={DesignTokens.typography.sectionSubtitle}>Uso do Orçamento</h3>
+            </div>
+            <div className="px-4 py-3 space-y-3">
+              <ProgressBar pct={usagePct} isOver={isOver} isWarning={isWarning} />
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+                <span className={DesignTokens.typography.bodySmall}>
+                  Orçado: <strong className="text-sm font-semibold text-japhub-gray-dark">{formatCurrencyBRL(metrics.totalBudget)}</strong>
+                </span>
+                <span className={DesignTokens.typography.bodySmall}>
+                  Gasto: <strong className="text-sm font-semibold text-japhub-gray-dark">{formatCurrencyBRL(metrics.totalSpent)}</strong>
+                </span>
+                <span className={DesignTokens.typography.bodySmall}>
+                  Disponível:{' '}
+                  <strong className={clsx('text-sm font-semibold', isOver ? 'text-danger-600' : 'text-success-600')}>
+                    {formatCurrencyBRL(metrics.totalAvailable)}
+                  </strong>
+                </span>
+                <span className={clsx(
+                  'text-sm font-semibold',
+                  isOver ? 'text-danger-600' : isWarning ? 'text-warning-600' : 'text-success-600',
+                )}>
+                  {isOver ? 'Orçamento Excedido' : isWarning ? 'Alerta de Consumo' : 'Dentro do Planejado'}
+                </span>
+              </div>
+            </div>
+          </section>
+        )}
 
-            <div className="grid gap-6 lg:grid-cols-3">
-              <div className="space-y-4">
-                <h4 className="text-sm font-medium uppercase tracking-wide text-japhub-gray-medium">Identificação</h4>
-                <div>
-                  <div className="mb-1 flex items-center gap-2 text-sm text-japhub-gray-medium">
-                    <Hash className="h-3.5 w-3.5" />
-                    <span>Código</span>
-                  </div>
-                  <p className="text-sm font-semibold text-japhub-gray-dark truncate" title={costCenter.code}>{costCenter.code}</p>
-                </div>
-
-                {costCenter.description && (
-                  <div>
-                    <div className="mb-1 flex items-center gap-1.5 text-sm text-japhub-gray-medium">
-                      <FileText className="h-3.5 w-3.5" />
-                      <span>Descrição</span>
-                    </div>
-                    <p className="text-sm text-japhub-gray-dark line-clamp-2" title={costCenter.description}>{costCenter.description}</p>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-3 pt-2">
-                  {costCenter._count && (
-                    <>
-                      <div className="rounded-lg border border-japhub-gray-medium/12 bg-japhub-gray-light p-3">
-                        <div className="mb-0.5 flex items-center gap-1 text-sm text-japhub-gray-medium">
-                          <FileText className="h-3.5 w-3.5" />
-                          <span>Itens</span>
-                        </div>
-                        <div className="text-base font-semibold tabular-nums text-japhub-gray-dark">{costCenter._count.expenseItems || 0}</div>
-                      </div>
-                      <div className="rounded-lg border border-japhub-gray-medium/12 bg-japhub-gray-light p-3">
-                        <div className="mb-0.5 flex items-center gap-1 text-sm text-japhub-gray-medium">
-                          <Receipt className="h-3.5 w-3.5" />
-                          <span>Solicitações</span>
-                        </div>
-                        <div className="text-base font-semibold tabular-nums text-japhub-gray-dark">{costCenter._count.paymentRequests || 0}</div>
-                      </div>
-                    </>
-                  )}
-
-                  {costCenter.tolerancePercentage != null && (
-                    <div className="rounded-lg border border-japhub-gray-medium/12 bg-japhub-gray-light p-3">
-                      <div className="mb-0.5 flex items-center gap-1 text-sm text-japhub-gray-medium">
-                        <Percent className="h-3.5 w-3.5" />
-                        <span>Tolerância</span>
-                      </div>
-                      <div className="text-base font-semibold tabular-nums text-japhub-gray-dark">{(costCenter.tolerancePercentage * 100).toFixed(0)}%</div>
-                    </div>
-                  )}
-
-                  {costCenter.priority && (
-                    <div className="rounded-lg border border-japhub-gray-medium/12 bg-japhub-gray-light p-3">
-                      <div className="mb-0.5 flex items-center gap-1 text-sm text-japhub-gray-medium">
-                        <Star className="h-3.5 w-3.5" />
-                        <span>Prioridade</span>
-                      </div>
-                      <div className="text-base font-semibold tabular-nums text-japhub-gray-dark">{costCenter.priority}</div>
-                    </div>
-                  )}
-
-                  {costCenter._count?.alerts != null && costCenter._count.alerts > 0 && (
-                    <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 col-span-2">
-                      <div className="mb-0.5 flex items-center gap-1 text-sm text-warning-700">
-                        <Bell className="h-3.5 w-3.5" />
-                        <span>Alertas Ativos</span>
-                      </div>
-                      <div className="text-base font-semibold tabular-nums text-warning-700">{costCenter._count.alerts}</div>
-                    </div>
-                  )}
-                </div>
+        {/* Resumo por Status de Pagamento + Método */}
+        {deptStats && (
+          <section className={jappaySurfaceCard}>
+            <div className="px-4 py-3 border-b border-japhub-gray-medium/8">
+              <h3 className={DesignTokens.typography.sectionSubtitle}>Resumo Financeiro</h3>
+            </div>
+            <div className="px-4 py-3 space-y-4">
+              {/* Status de Pagamento */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <SummaryTile
+                  label="Pago"
+                  count={deptStats.summary.pago.count}
+                  amount={deptStats.summary.pago.amount}
+                  accentColor="border-l-success-500"
+                  icon={CheckCircle2}
+                />
+                <SummaryTile
+                  label="Programado"
+                  count={deptStats.summary.programado.count}
+                  amount={deptStats.summary.programado.amount}
+                  accentColor="border-l-info-500"
+                  icon={Clock}
+                />
+                <SummaryTile
+                  label="Em Aprovação"
+                  count={deptStats.summary.emAprovacao.count}
+                  amount={deptStats.summary.emAprovacao.amount}
+                  accentColor="border-l-warning-500"
+                  icon={FileCheck}
+                />
+                <SummaryTile
+                  label="Cancelado"
+                  count={deptStats.summary.cancelado.count}
+                  amount={deptStats.summary.cancelado.amount}
+                  accentColor="border-l-danger-500"
+                  icon={XCircle}
+                />
               </div>
 
-              {balance && (
-                <div className="space-y-4">
-                  <h4 className="text-sm font-medium uppercase tracking-wide text-japhub-gray-medium">Saldos</h4>
-                  <div className="rounded-lg border border-japhub-gray-medium/12 bg-white p-3 space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-japhub-gray-medium">Orçamento Total</span>
-                      <span className="text-sm font-semibold tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(balance.budgetTotal)}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-japhub-gray-medium">Comprometido</span>
-                      <span className="text-sm font-semibold tabular-nums text-warning-600">{formatCurrencyBRL(balance.budgetCommitted)}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-japhub-gray-medium">Gasto</span>
-                      <span className="text-sm font-semibold tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(balance.budgetSpent)}</span>
-                    </div>
-                    <div className="border-t border-japhub-gray-medium/12 pt-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium text-japhub-gray-medium">Disponível</span>
-                        <span className={clsx('text-base font-semibold tabular-nums', balance.budgetAvailable < 0 ? 'text-danger-600' : 'text-success-600')}>
-                          {formatCurrencyBRL(balance.budgetAvailable)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {balance && balance.budgetTotal > 0 && (
-                <div className="space-y-4">
-                  <h4 className="text-sm font-medium uppercase tracking-wide text-japhub-gray-medium">Uso do Orçamento</h4>
-                  <div className="rounded-lg border border-japhub-gray-medium/12 bg-white p-3">
-                    <div className="mb-3 flex items-center justify-between">
-                      <span className="text-sm text-japhub-gray-medium">Percentual Utilizado</span>
-                      <span className="text-xl font-semibold tabular-nums text-japhub-gray-dark">
-                        {((balance.budgetSpent / balance.budgetTotal) * 100).toFixed(1)}%
+              {/* Métodos de Pagamento */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <span className={clsx(DesignTokens.typography.bodySmall, 'shrink-0')}>Métodos:</span>
+                {[
+                  { key: 'cartao' as const, label: 'Cartão', icon: CreditCard },
+                  { key: 'pix' as const, label: 'PIX', icon: Banknote },
+                  { key: 'boleto' as const, label: 'Boleto', icon: Banknote },
+                  { key: 'ted' as const, label: 'TED', icon: Banknote },
+                ].map((m) => {
+                  const entry = deptStats.byMethod[m.key];
+                  if (!entry || entry.count === 0) return null;
+                  return (
+                    <span
+                      key={m.key}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-japhub-gray-light px-2.5 py-1"
+                    >
+                      <m.icon className="h-3.5 w-3.5 text-japhub-gray-medium" />
+                      <span className="text-sm text-japhub-gray-dark">{m.label}</span>
+                      <span className="text-sm font-semibold text-japhub-gray-dark">{entry.count}</span>
+                      <span className="text-sm text-japhub-gray-medium" title={formatCurrencyBRL(entry.amount)}>
+                        {formatCurrencyCompact(entry.amount)}
                       </span>
-                    </div>
-                    <div className="h-4 overflow-hidden rounded-full bg-japhub-gray-light">
-                      <div
-                        className={`h-full transition-all duration-500 ${
-                          balance.budgetAvailable < 0 ? 'bg-danger-500' : (balance.budgetSpent / balance.budgetTotal) * 100 > 80 ? 'bg-warning-500' : 'bg-success-500'
-                        }`}
-                        style={{ width: `${Math.min((balance.budgetSpent / balance.budgetTotal) * 100, 100)}%` }}
-                      />
-                    </div>
-                    <div className="mt-4 pt-4 border-t border-japhub-gray-medium/12 space-y-2">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-japhub-gray-medium">Status:</span>
-                        <span className={`font-semibold ${
-                          balance.budgetAvailable < 0 ? 'text-danger-600' : (balance.budgetSpent / balance.budgetTotal) * 100 > 80 ? 'text-warning-600' : 'text-success-600'
-                        }`}>
-                          {balance.budgetAvailable < 0 ? 'Orçamento Excedido' : (balance.budgetSpent / balance.budgetTotal) * 100 > 80 ? 'Alerta de Consumo' : 'Dentro do Planejado'}
-                        </span>
-                      </div>
-                      {costCenter.createdAt && (
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-japhub-gray-medium">Criado em:</span>
-                          <span className="font-medium text-japhub-gray-dark">{new Date(costCenter.createdAt).toLocaleDateString('pt-BR')}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                    </span>
+                  );
+                })}
+              </div>
+
+              {/* Todos os Status */}
+              {deptStats.byStatus.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  {deptStats.byStatus.map((s) => (
+                    <span
+                      key={s.status}
+                      className="inline-flex items-center gap-1 rounded-full bg-japhub-gray-light px-2 py-0.5"
+                      title={`${STATUS_LABELS[s.status] || s.status}: ${formatCurrencyBRL(s.amount)}`}
+                    >
+                      <span className={clsx('h-1.5 w-1.5 rounded-full', STATUS_DOT[s.status] || 'bg-japhub-gray-medium')} />
+                      <span className="text-sm text-japhub-gray-medium">{STATUS_LABELS[s.status] || s.status}</span>
+                      <span className="text-sm font-semibold text-japhub-gray-dark">{s.count}</span>
+                    </span>
+                  ))}
                 </div>
               )}
             </div>
           </section>
+        )}
 
-          <BudgetVsActualTable costCenterId={costCenter.id} year={selectedYear} />
-          <CostCenterExpenses costCenterId={costCenter.id} year={selectedYear} />
-        </div>
-      ) : (
-        <EmptyState
-          icon={Building2}
-          title="Nenhum centro de custo encontrado"
-          description={`Nenhum centro de custo cadastrado para o ano ${selectedYear}.`}
-        />
-      )}
+        {/* Seletor de Centro de Custo (se mais de 1) */}
+        {filteredCostCenters.length > 1 && (
+          <section className={jappaySurfaceCard}>
+            <div className="px-4 py-3 border-b border-japhub-gray-medium/8">
+              <h3 className={DesignTokens.typography.sectionSubtitle}>Centros de Custo</h3>
+            </div>
+            <div className="px-4 py-3">
+              <div className="flex flex-wrap gap-2">
+                {filteredCostCenters.map((cc) => {
+                  const isActive = cc.id === activeCostCenter?.id;
+                  return (
+                    <button
+                      key={cc.id}
+                      type="button"
+                      onClick={() => setSelectedCostCenterId(cc.id)}
+                      className={clsx(
+                        'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+                        isActive
+                          ? 'bg-japhub-gray-dark text-white'
+                          : 'border border-japhub-gray-medium/15 bg-white text-japhub-gray-dark hover:bg-japhub-gray-light/50',
+                      )}
+                    >
+                      {cc.code}
+                      {cc.description && (
+                        <span className={clsx('ml-1.5', isActive ? 'text-white/70' : 'text-japhub-gray-medium')}>
+                          {cc.description}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Orçado x Realizado + Insights */}
+        {activeCostCenter ? (
+          <>
+            <BudgetVsActualTable costCenterId={activeCostCenter.id} year={selectedYear} />
+            <CostCenterExpenses costCenterId={activeCostCenter.id} year={selectedYear} />
+          </>
+        ) : (
+          <EmptyState
+            icon={Building2}
+            title="Nenhum centro de custo encontrado"
+            description={`Nenhum centro de custo cadastrado para o ano ${selectedYear}.`}
+          />
+        )}
+      </div>
     </JappayPageScaffold>
   );
 };
