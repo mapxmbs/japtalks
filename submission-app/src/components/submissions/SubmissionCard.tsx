@@ -143,26 +143,24 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
 
   const renderCompact = () => (
     <div 
-      className={`group bg-[#ffffff] rounded-2xl border border-gray-200 shadow-card transition-all duration-200 hover:shadow-md cursor-pointer overflow-hidden ${className}`}
+      className={clsx(DesignTokens.card.base, 'group cursor-pointer hover:shadow-lg overflow-hidden', className)}
       onClick={() => onViewDetails?.(submission)}
     >
       <div className="px-5 py-4">
         <div className="flex items-start gap-3">
-          <div 
-            className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 border border-gray-200/80 ${status.bgColor}`}
-          >
-            <StatusIcon className={`w-6 h-6 ${status.textColor}`} />
+          <div className={clsx(DesignTokens.projectOverview.statIconWrap, 'w-12 h-12', status.bgColor)}>
+            <StatusIcon className={clsx('w-6 h-6', status.textColor)} />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2 mb-1">
-              <h3 className={clsx(DesignTokens.typography.pageSubtitle, 'line-clamp-1 leading-snug text-japhub-black')}>
+              <h3 className={clsx(DesignTokens.typography.pageSubtitle, 'line-clamp-1 leading-snug')}>
                 {submission.form?.title ?? `Formulário ${submission.formId}`}
               </h3>
-              <span className={clsx(DesignTokens.typography.label, 'flex-shrink-0 rounded-lg px-2 py-0.5', status.bgColor, status.textColor)}>
+              <span className={clsx('flex-shrink-0 rounded-lg px-2 py-0.5 text-xs font-medium', status.bgColor, status.textColor)}>
                 {status.label}
               </span>
             </div>
-            <div className={clsx(DesignTokens.typography.bodySmall, 'flex items-center gap-4 text-japhub-gray-medium')}>
+            <div className={clsx(DesignTokens.typography.bodySmall, 'flex items-center gap-4')}>
               <div className="flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5" />
                 <span>{formatDate(submission.createdAt)}</span>
@@ -173,7 +171,7 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
               </div>
             </div>
           </div>
-          <ChevronRight className="w-5 h-5 text-japhub-gray-medium flex-shrink-0" />
+          <ChevronRight className="w-5 h-5 text-zinc-400 flex-shrink-0" />
         </div>
       </div>
     </div>
@@ -250,45 +248,37 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
 
   const renderDefault = () => (
     <div 
-      className={`group bg-[#ffffff] rounded-xl border border-gray-200 shadow-card transition-all duration-200 hover:shadow-md overflow-hidden flex ${className}`}
+      className={clsx(DesignTokens.card.base, 'group overflow-hidden flex hover:shadow-lg', className)}
     >
-      {/* Barra lateral de status (estilo aba) */}
       <div 
-        className="w-1 flex-shrink-0"
+        className="w-1 flex-shrink-0 rounded-l-xl"
         style={{ backgroundColor: status.color }}
       />
       
       <div className="flex-1 min-w-0 px-4 py-3">
         <div className="flex flex-wrap items-center gap-3">
-          {/* Ícone compacto */}
-          <div 
-            className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 border border-gray-200/80 ${status.bgColor}`}
-          >
-            <FileText className={`w-5 h-5 ${status.textColor}`} />
+          <div className={clsx(DesignTokens.projectOverview.statIconWrap, 'w-10 h-10', status.bgColor)}>
+            <FileText className={clsx('w-5 h-5', status.textColor)} />
           </div>
           
-          {/* Conteúdo — título + meta */}
           <div className="flex-1 min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-              <h3 className={clsx(DesignTokens.typography.pageSubtitle, 'line-clamp-1 leading-snug text-japhub-text')}>
-                {submission.form?.title ?? `Formulário ${submission.formId}`}
-              </h3>
-            </div>
+            <h3 className={clsx(DesignTokens.typography.pageSubtitle, 'line-clamp-1 leading-snug')}>
+              {submission.form?.title ?? `Formulário ${submission.formId}`}
+            </h3>
             
-            {/* Metadados em linha: data · hora · responsável */}
-            <div className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0 text-japhub-gray-medium')}>
+            <div className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0')}>
               <span className="flex items-center gap-1">
                 <Calendar className="w-3 h-3 flex-shrink-0" />
                 {formatDate(submission.createdAt)}
               </span>
-              <span className="text-gray-300">·</span>
+              <span className="text-zinc-300">·</span>
               <span className="flex items-center gap-1">
                 <Clock className="w-3 h-3 flex-shrink-0" />
                 {formatTime(submission.createdAt)}
               </span>
               {submission.submitter?.name && (
                 <>
-                  <span className="text-gray-300">·</span>
+                  <span className="text-zinc-300">·</span>
                   <span className="flex items-center gap-1 truncate max-w-24">
                     <User className="w-3 h-3 flex-shrink-0" />
                     {submission.submitter.name}
@@ -298,11 +288,9 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
             </div>
           </div>
           
-          {/* Status — centralizado verticalmente na linha */}
           <span
             className={clsx(
-              DesignTokens.typography.label,
-              'inline-flex flex-shrink-0 items-center gap-1 self-center rounded-md px-2.5 py-1',
+              'inline-flex flex-shrink-0 items-center gap-1 self-center rounded-lg px-2.5 py-1 text-xs font-medium',
               status.bgColor,
               status.textColor,
             )}
@@ -311,15 +299,11 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
             {status.label}
           </span>
           
-          {/* Ações — inline em desktop, podem wrap em mobile */}
           <div className="flex items-center gap-1.5 flex-shrink-0 w-full sm:w-auto sm:pl-0">
             {onViewDetails && (
               <button
                 onClick={(e) => { e.stopPropagation(); onViewDetails(submission); }}
-                className={clsx(
-                  DesignTokens.typography.label,
-                  'inline-flex items-center gap-1 rounded-md border border-gray-300 bg-gray-200 px-2.5 py-1.5 text-japhub-text transition-colors hover:border-gray-400 hover:bg-gray-300',
-                )}
+                className={clsx(DesignTokens.button.secondary, 'text-xs !min-h-[2rem] !px-2.5 !py-1.5')}
               >
                 <Eye className="w-3 h-3" />
                 <span>Ver Detalhes</span>
@@ -328,7 +312,7 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
             {onDownload && (
               <button
                 onClick={(e) => { e.stopPropagation(); onDownload(submission); }}
-                className="inline-flex items-center justify-center p-1.5 text-japhub-gray-medium hover:text-japhub-gray-dark hover:bg-japhub-gray-light rounded-md border border-transparent hover:border-gray-200 transition-colors"
+                className={clsx(DesignTokens.button.icon)}
                 title="Download PDF"
               >
                 <Download className="w-3.5 h-3.5" />
@@ -337,10 +321,7 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
             {submission.status === 'pending' && onResubmit && (
               <button
                 onClick={(e) => { e.stopPropagation(); onResubmit(submission); }}
-                className={clsx(
-                  DesignTokens.typography.label,
-                  'inline-flex items-center gap-1 rounded-md border border-japhub-gray-dark bg-japhub-gray-dark px-2.5 py-1.5 text-japhub-white transition-colors hover:bg-japhub-black',
-                )}
+                className={clsx(DesignTokens.button.primary, 'text-xs !min-h-[2rem] !px-2.5 !py-1.5')}
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Reenviar</span>

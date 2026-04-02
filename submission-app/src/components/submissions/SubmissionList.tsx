@@ -27,20 +27,19 @@ interface SubmissionListProps {
   className?: string
 }
 
-// Skeleton para loading — alinhado ao card compacto
 const SubmissionSkeleton: React.FC = () => (
-  <div className="flex rounded-xl border border-gray-200 bg-white p-3 animate-pulse">
-    <div className="w-1 bg-gray-200 rounded-full flex-shrink-0 mr-3" />
-    <div className="w-10 h-10 rounded-lg bg-gray-200 flex-shrink-0 mr-3" />
+  <div className={clsx(DesignTokens.card.base, 'flex p-3 animate-pulse')}>
+    <div className="w-1 bg-zinc-200 rounded-full flex-shrink-0 mr-3" />
+    <div className="w-10 h-10 rounded-lg bg-zinc-200 flex-shrink-0 mr-3" />
     <div className="flex-1 min-w-0">
-      <div className="h-3.5 bg-gray-200 rounded w-2/3 mb-2" />
+      <div className="h-3.5 bg-zinc-200 rounded w-2/3 mb-2" />
       <div className="flex gap-2">
-        <div className="h-3 bg-gray-200 rounded w-16" />
-        <div className="h-3 bg-gray-200 rounded w-12" />
-        <div className="h-3 bg-gray-200 rounded w-20" />
+        <div className="h-3 bg-zinc-100 rounded w-16" />
+        <div className="h-3 bg-zinc-100 rounded w-12" />
+        <div className="h-3 bg-zinc-100 rounded w-20" />
       </div>
     </div>
-    <div className="h-8 bg-gray-200 rounded w-20 flex-shrink-0 ml-2" />
+    <div className="h-8 bg-zinc-200 rounded-lg w-20 flex-shrink-0 ml-2" />
   </div>
 )
 
@@ -249,27 +248,28 @@ export const SubmissionList: React.FC<SubmissionListProps> = ({
 
   return (
     <div className={className}>
-      {/* Toggle de visualização (apenas para variant auto) */}
       {variant === 'auto' && (
         <div className="flex justify-end mb-4">
-          <div className="flex rounded-lg border border-gray-200 p-1">
+          <div className={DesignTokens.projectTab.viewSegment}>
             <button
               onClick={() => setViewMode('cards')}
-              className={`px-3 py-1 text-sm rounded-md transition-colors ${
+              className={clsx(
+                DesignTokens.projectTab.viewSegmentBtn,
                 viewMode === 'cards'
-                  ? 'bg-blue-100 text-blue-700'
-                  : 'text-gray-600 hover:text-japhub-text'
-              }`}
+                  ? DesignTokens.projectTab.viewSegmentBtnActive
+                  : DesignTokens.projectTab.viewSegmentBtnIdle,
+              )}
             >
               Cards
             </button>
             <button
               onClick={() => setViewMode('table')}
-              className={`px-3 py-1 text-sm rounded-md transition-colors ${
+              className={clsx(
+                DesignTokens.projectTab.viewSegmentBtn,
                 viewMode === 'table'
-                  ? 'bg-blue-100 text-blue-700'
-                  : 'text-gray-600 hover:text-japhub-text'
-              }`}
+                  ? DesignTokens.projectTab.viewSegmentBtnActive
+                  : DesignTokens.projectTab.viewSegmentBtnIdle,
+              )}
             >
               Tabela
             </button>
