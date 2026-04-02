@@ -53,7 +53,7 @@ import {
   LogIn,
 } from 'lucide-react';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
-import { jappayToolbarIconClass } from '../../jappay/jappayUi';
+import { jappayToolbarIconClass, jappayMetricGrid4, jappayMetricCardClass } from '../../jappay/jappayUi';
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { LoadingView } from '../../../components/ui/LoadingView';
 import { useOrganizerBoards, useOrganizerBoardDetail } from '../../../hooks/useJapDailyData';
@@ -76,54 +76,6 @@ const CARD_COLORS = [
   '#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4',
   '#3b82f6', '#8b5cf6', '#ec4899', '#6b7280', '#1e293b',
 ];
-
-// ─── Board Gallery ───────────────────────────────────────────────────────────
-
-function BoardGalleryCard({ board, onClick }: { board: OrgBoardData; onClick: () => void }) {
-  const gradient = board.coverImage
-    ? undefined
-    : 'linear-gradient(135deg, #27272a, #3f3f46, #52525b)';
-
-  return (
-    <button
-      onClick={onClick}
-      className="group relative overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-card hover:shadow-card-hover transition-all duration-300 text-left w-full"
-    >
-      <div className="h-28 w-full relative" style={{
-        background: board.coverImage ? `url(${board.coverImage}) center/cover` : gradient,
-      }}>
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-        <div className="absolute bottom-3 left-3 right-10">
-          <h3 className="text-white font-bold text-base truncate drop-shadow-lg">{board.name}</h3>
-          <p className="text-white/80 text-xs mt-0.5">{board.area?.label}</p>
-        </div>
-      </div>
-      <div className="px-3 py-3 space-y-2">
-        {board.description && (
-          <p className="text-xs text-zinc-500 line-clamp-1">{board.description}</p>
-        )}
-        <div className="flex items-center justify-between">
-          <div className="flex -space-x-2">
-            {board.members?.slice(0, 5).map(m => (
-              <div key={m.id} className="h-6 w-6 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold flex items-center justify-center border-2 border-white" title={m.user.name}>
-                {m.user.name?.charAt(0).toUpperCase()}
-              </div>
-            ))}
-            {(board.memberCount ?? 0) > 5 && (
-              <div className="h-6 w-6 rounded-full bg-zinc-100 text-zinc-500 text-[10px] font-bold flex items-center justify-center border-2 border-white">
-                +{(board.memberCount ?? 0) - 5}
-              </div>
-            )}
-          </div>
-          <div className="flex items-center gap-2 text-xs text-zinc-400">
-            <span className="flex items-center gap-1"><FileText className="h-3 w-3" />{board.cardCount ?? 0}</span>
-            <span className="flex items-center gap-1"><Users className="h-3 w-3" />{board.memberCount ?? 0}</span>
-          </div>
-        </div>
-      </div>
-    </button>
-  );
-}
 
 function CreateBoardModal({ areas, onClose, onCreate }: {
   areas: { id: string; label: string }[];
@@ -1101,21 +1053,27 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
 export function OrganizerPanel() {
   const { data: boards, loading, reload } = useOrganizerBoards();
   const { data: areas } = useAreas();
+  const currentUser = getUser();
+  const userIsAdmin = currentUser?.role === 'admin';
   const [selectedBoardId, setSelectedBoardId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [createModal, setCreateModal] = useState(false);
   const [areaFilter, setAreaFilter] = useState('all');
   const [contextMenu, setContextMenu] = useState<string | null>(null);
 
+  const areaFilters = useMemo(() => {
+    const base = [{ id: 'all', label: 'Todos', icon: LayoutDashboard }];
+    if (areas) areas.forEach(a => base.push({ id: a.id, label: a.label, icon: Users }));
+    return base;
+  }, [areas]);
+
   const stats = useMemo(() => {
-    if (!boards) return { total: 0, members: 0, cards: 0, sectors: 0, completed: 0, overdue: 0 };
+    if (!boards) return { total: 0, members: 0, cards: 0, sectors: 0 };
     return {
       total: boards.length,
       members: boards.reduce((s, b) => s + (b.memberCount ?? 0), 0),
       cards: boards.reduce((s, b) => s + (b.cardCount ?? 0), 0),
       sectors: new Set(boards.map(b => b.areaId)).size,
-      completed: 0,
-      overdue: 0,
     };
   }, [boards]);
 
@@ -1128,10 +1086,14 @@ export function OrganizerPanel() {
   }, [boards, search, areaFilter]);
 
   const handleCreateBoard = async (data: { name: string; areaId: string; description?: string; visibility?: string; memberIds?: string[] }) => {
-    await japdailyApi.createOrganizerBoard(data);
-    await reload();
-    setCreateModal(false);
-    toast.success('Quadro criado!');
+    try {
+      await japdailyApi.createOrganizerBoard(data);
+      await reload();
+      setCreateModal(false);
+      toast.success('Quadro criado!');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Erro ao criar quadro.');
+    }
   };
 
   const handleDeleteBoard = async (id: string) => {
@@ -1151,127 +1113,145 @@ export function OrganizerPanel() {
   if (loading) return <LoadingView />;
 
   return (
-    <div className="space-y-5" onClick={() => setContextMenu(null)}>
-      {/* Header escuro */}
-      <div className="rounded-2xl bg-zinc-900 p-6 text-white shadow-lg">
-        <div className="flex items-center justify-between mb-5">
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight">JAPDesk</h1>
-            <p className="text-zinc-400 text-sm mt-0.5">Quadros de organização por setor e equipe</p>
-          </div>
-          <button onClick={() => setCreateModal(true)} className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-zinc-900 hover:bg-zinc-100 transition shadow">
-            <Plus className="h-4 w-4" /> Novo Quadro
-          </button>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="rounded-xl bg-zinc-800 border border-zinc-700/50 px-4 py-3">
-            <p className="text-2xl font-extrabold">{stats.total}</p>
-            <p className="text-xs text-zinc-400 font-medium">Quadros ativos</p>
-          </div>
-          <div className="rounded-xl bg-zinc-800 border border-zinc-700/50 px-4 py-3">
-            <p className="text-2xl font-extrabold">{stats.members}</p>
-            <p className="text-xs text-zinc-400 font-medium">Membros envolvidos</p>
-          </div>
-          <div className="rounded-xl bg-zinc-800 border border-zinc-700/50 px-4 py-3">
-            <p className="text-2xl font-extrabold">{stats.cards}</p>
-            <p className="text-xs text-zinc-400 font-medium">Cards de atividades</p>
-          </div>
-          <div className="rounded-xl bg-zinc-800 border border-zinc-700/50 px-4 py-3">
-            <p className="text-2xl font-extrabold">{stats.sectors}</p>
-            <p className="text-xs text-zinc-400 font-medium">Setores com quadros</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Toolbar */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <div className="relative flex-1 min-w-[200px] max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar quadro ou setor..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-zinc-200 bg-white text-sm outline-none focus:ring-2 focus:ring-zinc-300/70 shadow-sm" />
-        </div>
-
-        {areas && (
-          <select value={areaFilter} onChange={e => setAreaFilter(e.target.value)}
-            className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-medium outline-none focus:ring-2 focus:ring-zinc-300/70 shadow-sm">
-            <option value="all">Todos os setores</option>
-            {areas.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
-          </select>
-        )}
-
-        <div className="flex items-center rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
-          <button onClick={() => setAreaFilter('all')} className={clsx('px-3 py-2 text-xs font-semibold transition-colors', areaFilter === 'all' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-50')}>
-            Todos
-          </button>
-          <button onClick={() => {}} className={clsx('px-3 py-2 text-xs font-semibold transition-colors text-zinc-600 hover:bg-zinc-50')}>
-            <Filter className="h-3.5 w-3.5 inline mr-1" />Filtros
-          </button>
-        </div>
-
-        <div className="ml-auto flex items-center gap-2">
-          <button onClick={() => setCreateModal(true)} className={DesignTokens.button.primary}>
-            <Plus className="h-4 w-4" /> Novo Quadro
-          </button>
-        </div>
-      </div>
-
-      {/* Board grid */}
-      {filteredBoards.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-zinc-100 flex items-center justify-center mb-4">
-            <LayoutDashboard className="h-8 w-8 text-zinc-400" strokeWidth={1.5} />
-          </div>
-          <h3 className="text-lg font-bold text-zinc-700 mb-1">Nenhum quadro encontrado</h3>
-          <p className="text-sm text-zinc-500 max-w-sm">Crie um novo quadro para começar a organizar as tarefas do setor e da equipe.</p>
-          <button onClick={() => setCreateModal(true)} className={clsx(DesignTokens.button.primary, 'mt-4')}>
-            <Plus className="h-4 w-4" /> Criar Quadro
-          </button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filteredBoards.map(board => (
-            <div key={board.id} className="relative group">
-              <BoardGalleryCard board={board} onClick={() => setSelectedBoardId(board.id)} />
-
-              {/* Context menu trigger */}
-              <button
-                onClick={e => { e.stopPropagation(); setContextMenu(contextMenu === board.id ? null : board.id); }}
-                className="absolute top-2 right-2 h-7 w-7 rounded-lg bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10 hover:bg-black/60"
-              >
-                <MoreHorizontal className="h-4 w-4" />
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          filters={areaFilters}
+          activeFilter={areaFilter}
+          onFilterChange={setAreaFilter}
+          onSearchChange={setSearch}
+          searchValue={search}
+          searchPlaceholder="Buscar quadro ou setor..."
+          showPrimaryAction
+          primaryActionLabel="Novo Quadro"
+          onPrimaryAction={() => setCreateModal(true)}
+          rightActions={
+            <div className="flex items-center gap-1">
+              <button className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Compartilhar">
+                <Globe className={jappayToolbarIconClass} strokeWidth={2} />
+                <span className="hidden sm:inline">Compartilhar</span>
               </button>
-
-              {/* Context dropdown */}
-              {contextMenu === board.id && (
-                <div className="absolute top-10 right-2 bg-white rounded-xl shadow-xl border border-zinc-200 py-1 z-20 min-w-[160px] animate-fade-in"
-                  onClick={e => e.stopPropagation()}>
-                  <button onClick={() => { setSelectedBoardId(board.id); setContextMenu(null); }}
-                    className="w-full text-left px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
-                    <LayoutDashboard className="h-3.5 w-3.5" /> Abrir quadro
-                  </button>
-                  <button onClick={() => { setContextMenu(null); /* future: edit modal */ }}
-                    className="w-full text-left px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
-                    <Edit3 className="h-3.5 w-3.5" /> Editar
-                  </button>
-                  <div className="h-px bg-zinc-100 mx-2 my-1" />
-                  <button onClick={() => handleDeleteBoard(board.id)}
-                    className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2">
-                    <Trash2 className="h-3.5 w-3.5" /> Excluir quadro
-                  </button>
-                </div>
-              )}
-
-              {/* Visibility badge */}
-              <div className="absolute top-2 left-2 z-10">
-                {board.visibility === 'public'
-                  ? <span className="inline-flex items-center gap-1 rounded-md bg-white/90 backdrop-blur px-1.5 py-0.5 text-[10px] font-bold text-zinc-700 shadow-sm"><Globe className="h-3 w-3" /></span>
-                  : <span className="inline-flex items-center gap-1 rounded-md bg-black/40 backdrop-blur px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm"><Lock className="h-3 w-3" /></span>
-                }
-              </div>
+              <button className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Filtros">
+                <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+                <span className="hidden sm:inline">Filtros</span>
+              </button>
             </div>
-          ))}
-        </div>
-      )}
+          }
+        />
+      }
+      metrics={
+        <section className={jappayMetricGrid4}>
+          <MetricCard icon={LayoutDashboard} title="Quadros ativos" value={String(stats.total)} variant="default" caption="Total de quadros" layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={Users} title="Membros" value={String(stats.members)} variant="info" caption="Envolvidos nos quadros" layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={FileText} title="Cards" value={String(stats.cards)} variant="success" caption="Atividades registradas" layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={Settings} title="Setores" value={String(stats.sectors)} variant="warning" caption="Com quadros ativos" layout="compact" className={jappayMetricCardClass} />
+        </section>
+      }
+    >
+      {/* Board grid */}
+      <div onClick={() => setContextMenu(null)}>
+        {filteredBoards.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-zinc-100 flex items-center justify-center mb-4">
+              <LayoutDashboard className="h-7 w-7 text-zinc-400" strokeWidth={1.5} />
+            </div>
+            <h3 className="text-base font-bold text-zinc-700 mb-1">Nenhum quadro encontrado</h3>
+            <p className="text-sm text-zinc-500 max-w-xs">Crie seu primeiro quadro para organizar tarefas do setor.</p>
+            <button onClick={() => setCreateModal(true)} className={clsx(DesignTokens.button.primary, 'mt-5')}>
+              <Plus className="h-4 w-4" /> Criar Quadro
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {filteredBoards.map(board => (
+              <div key={board.id} className="relative group" onClick={() => setSelectedBoardId(board.id)}>
+                <div className="cursor-pointer overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm hover:shadow-md transition-all duration-200">
+                  {/* Cover */}
+                  <div className="h-24 w-full relative" style={{
+                    background: board.coverImage
+                      ? `url(${board.coverImage}) center/cover`
+                      : `linear-gradient(135deg, ${getAreaColor(board.area?.label)}, ${getAreaColorEnd(board.area?.label)})`,
+                  }}>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+                    <div className="absolute bottom-2.5 left-3 right-10">
+                      <h3 className="text-white font-bold text-sm truncate drop-shadow">{board.name}</h3>
+                    </div>
+                    {/* Visibility */}
+                    <div className="absolute top-2 left-2">
+                      {board.visibility === 'public'
+                        ? <span className="inline-flex items-center gap-0.5 rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-zinc-600"><Globe className="h-2.5 w-2.5" /></span>
+                        : <span className="inline-flex items-center gap-0.5 rounded bg-black/30 px-1.5 py-0.5 text-[10px] font-bold text-white"><Lock className="h-2.5 w-2.5" /></span>
+                      }
+                    </div>
+                  </div>
+                  {/* Info */}
+                  <div className="px-3 py-2.5">
+                    <p className="text-[11px] text-zinc-500 font-medium mb-1.5">{board.area?.label}</p>
+                    {board.description && <p className="text-xs text-zinc-400 line-clamp-1 mb-2">{board.description}</p>}
+                    <div className="flex items-center justify-between">
+                      <div className="flex -space-x-1.5">
+                        {board.members?.slice(0, 4).map(m => (
+                          <div key={m.id} className="h-5 w-5 rounded-full bg-zinc-200 text-zinc-600 text-[9px] font-bold flex items-center justify-center border border-white" title={m.user.name}>
+                            {m.user.name?.charAt(0).toUpperCase()}
+                          </div>
+                        ))}
+                        {(board.memberCount ?? 0) > 4 && (
+                          <div className="h-5 w-5 rounded-full bg-zinc-100 text-zinc-400 text-[9px] font-bold flex items-center justify-center border border-white">+{(board.memberCount ?? 0) - 4}</div>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-[11px] text-zinc-400 font-medium">
+                        <span className="flex items-center gap-0.5"><FileText className="h-3 w-3" />{board.cardCount ?? 0}</span>
+                        <span className="flex items-center gap-0.5"><Users className="h-3 w-3" />{board.memberCount ?? 0}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Context menu trigger */}
+                <button
+                  onClick={e => { e.stopPropagation(); setContextMenu(contextMenu === board.id ? null : board.id); }}
+                  className="absolute top-2 right-2 h-6 w-6 rounded bg-black/30 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10 hover:bg-black/50"
+                >
+                  <MoreHorizontal className="h-3.5 w-3.5" />
+                </button>
+
+                {contextMenu === board.id && (
+                  <div className="absolute top-9 right-2 bg-white rounded-lg shadow-xl border border-zinc-200 py-1 z-20 min-w-[150px]" onClick={e => e.stopPropagation()}>
+                    <button onClick={() => { setSelectedBoardId(board.id); setContextMenu(null); }} className="w-full text-left px-3 py-1.5 text-xs text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
+                      <LayoutDashboard className="h-3 w-3" /> Abrir
+                    </button>
+                    <button onClick={() => { setContextMenu(null); }} className="w-full text-left px-3 py-1.5 text-xs text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
+                      <Edit3 className="h-3 w-3" /> Editar
+                    </button>
+                    <button onClick={() => { setContextMenu(null); }} className="w-full text-left px-3 py-1.5 text-xs text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
+                      <Globe className="h-3 w-3" /> Compartilhar
+                    </button>
+                    {(userIsAdmin || board.createdById === currentUser?.id) && (
+                      <>
+                        <div className="h-px bg-zinc-100 mx-2 my-0.5" />
+                        <button onClick={() => handleDeleteBoard(board.id)} className="w-full text-left px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 flex items-center gap-2">
+                          <Trash2 className="h-3 w-3" /> Excluir
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {/* Create new board card */}
+            <button
+              onClick={() => setCreateModal(true)}
+              className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-zinc-300 bg-zinc-50/50 hover:bg-zinc-100/80 hover:border-zinc-400 transition-all duration-200 min-h-[160px] cursor-pointer"
+            >
+              <div className="h-10 w-10 rounded-xl bg-zinc-200 flex items-center justify-center mb-2">
+                <Plus className="h-5 w-5 text-zinc-500" />
+              </div>
+              <span className="text-sm font-medium text-zinc-500">Novo Quadro</span>
+            </button>
+          </div>
+        )}
+      </div>
 
       {createModal && areas && (
         <CreateBoardModal
@@ -1280,6 +1260,24 @@ export function OrganizerPanel() {
           onCreate={handleCreateBoard}
         />
       )}
-    </div>
+    </JappayPageScaffold>
   );
+}
+
+function getAreaColor(label?: string): string {
+  const colors: Record<string, string> = {
+    'Administrativo': '#374151', 'Financeiro': '#1e3a5f', 'Contabilidade': '#1e3a3f',
+    'Pessoal': '#3b1e5f', 'Comercial': '#5f3b1e', 'Marketing': '#1e5f3b',
+    'TI': '#1e2d5f', 'Jurídico': '#4a1e1e', 'Operações': '#2d3a1e',
+  };
+  return colors[label ?? ''] ?? '#374151';
+}
+
+function getAreaColorEnd(label?: string): string {
+  const colors: Record<string, string> = {
+    'Administrativo': '#52525b', 'Financeiro': '#334155', 'Contabilidade': '#334145',
+    'Pessoal': '#553366', 'Comercial': '#6b4930', 'Marketing': '#306b49',
+    'TI': '#303d6b', 'Jurídico': '#5a3030', 'Operações': '#3d4a30',
+  };
+  return colors[label ?? ''] ?? '#52525b';
 }
