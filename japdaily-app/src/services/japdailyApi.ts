@@ -238,6 +238,7 @@ export interface OrgBoardData {
   areaId: string;
   createdById: string;
   isActive: boolean;
+  visibility: string;
   createdAt: string;
   updatedAt: string;
   area: { id: string; label: string };
@@ -434,7 +435,7 @@ export const japdailyApi = {
     return data.data;
   },
 
-  async createOrganizerBoard(body: { name: string; areaId: string; description?: string; coverImage?: string }): Promise<OrgBoardDetailData> {
+  async createOrganizerBoard(body: { name: string; areaId: string; description?: string; coverImage?: string; visibility?: string; memberIds?: string[] }): Promise<OrgBoardDetailData> {
     const { data } = await axios.post(apiUrl.build('/japdaily/organizer/boards'), body, { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
   },

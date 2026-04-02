@@ -110,46 +110,180 @@ function BoardGalleryCard({ board, onClick }: { board: OrgBoardData; onClick: ()
 function CreateBoardModal({ areas, onClose, onCreate }: {
   areas: { id: string; label: string }[];
   onClose: () => void;
-  onCreate: (data: { name: string; areaId: string; description?: string }) => Promise<void>;
+  onCreate: (data: { name: string; areaId: string; description?: string; visibility?: string; memberIds?: string[] }) => Promise<void>;
 }) {
   const [name, setName] = useState('');
   const [areaId, setAreaId] = useState(areas[0]?.id ?? '');
   const [description, setDescription] = useState('');
+  const [visibility, setVisibility] = useState<'private' | 'public'>('private');
   const [saving, setSaving] = useState(false);
+  const [allUsers, setAllUsers] = useState<{ id: string; name: string; email: string }[]>([]);
+  const [memberIds, setMemberIds] = useState<string[]>([]);
+  const [userSearch, setUserSearch] = useState('');
+
+  useEffect(() => { japdailyApi.getUsers().then(setAllUsers).catch(() => {}); }, []);
+
+  const filteredUsers = allUsers.filter(u =>
+    !memberIds.includes(u.id) &&
+    (u.name.toLowerCase().includes(userSearch.toLowerCase()) || u.email.toLowerCase().includes(userSearch.toLowerCase()))
+  );
 
   const handleSubmit = async () => {
     if (!name.trim()) return toast.error('Nome é obrigatório.');
     setSaving(true);
-    try { await onCreate({ name: name.trim(), areaId, description: description.trim() || undefined }); }
-    finally { setSaving(false); }
+    try {
+      await onCreate({
+        name: name.trim(),
+        areaId,
+        description: description.trim() || undefined,
+        visibility,
+        memberIds: memberIds.length > 0 ? memberIds : undefined,
+      });
+    } finally { setSaving(false); }
   };
 
+  const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}/japdaily/?section=organizer` : '';
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-zinc-800">Novo Quadro</h2>
-          <button onClick={onClose} className="text-zinc-400 hover:text-zinc-600"><X className="h-5 w-5" /></button>
-        </div>
-        <div className="space-y-3">
-          <div>
-            <label className="block text-xs font-semibold text-zinc-600 mb-1">Nome do Quadro</label>
-            <input value={name} onChange={e => setName(e.target.value)} placeholder="Ex: Financeiro Q2" className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:ring-2 focus:ring-zinc-300/70 outline-none" />
+    <div className={DesignTokens.modal.overlay} onClick={onClose}>
+      <div className={clsx(DesignTokens.modal.container, 'max-w-lg')} onClick={e => e.stopPropagation()}>
+        <div className={DesignTokens.modal.header}>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-900 text-white">
+                <LayoutDashboard className="h-4 w-4" />
+              </div>
+              <div>
+                <h2 className={DesignTokens.typography.modalTitle}>Novo Quadro</h2>
+                <p className={DesignTokens.typography.bodySmall}>Configure seu quadro de organização</p>
+              </div>
+            </div>
+            <button onClick={onClose} className={DesignTokens.button.icon}><X className="h-5 w-5" /></button>
           </div>
+        </div>
+
+        <div className={clsx(DesignTokens.modal.body, 'space-y-5')}>
+          {/* Nome */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-600 mb-1">Setor</label>
-            <select value={areaId} onChange={e => setAreaId(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:ring-2 focus:ring-zinc-300/70 outline-none">
+            <label className={clsx(DesignTokens.typography.label, 'mb-1.5 block')}>Nome do Quadro *</label>
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="Ex: Financeiro Q2, Sprint 14..."
+              className={DesignTokens.form.control} autoFocus />
+          </div>
+
+          {/* Setor */}
+          <div>
+            <label className={clsx(DesignTokens.typography.label, 'mb-1.5 block')}>Setor *</label>
+            <select value={areaId} onChange={e => setAreaId(e.target.value)} className={DesignTokens.form.control}>
               {areas.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
             </select>
           </div>
+
+          {/* Descrição */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-600 mb-1">Descrição (opcional)</label>
-            <textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:ring-2 focus:ring-zinc-300/70 outline-none resize-none" />
+            <label className={clsx(DesignTokens.typography.label, 'mb-1.5 block')}>Descrição <span className="text-zinc-400 font-normal">(opcional)</span></label>
+            <textarea value={description} onChange={e => setDescription(e.target.value)} rows={2}
+              placeholder="Descreva o objetivo deste quadro..."
+              className={clsx(DesignTokens.form.control, 'resize-none')} />
+          </div>
+
+          {/* Visibilidade */}
+          <div>
+            <label className={clsx(DesignTokens.typography.label, 'mb-2 block')}>Visibilidade</label>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setVisibility('private')}
+                className={clsx(
+                  'flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-medium transition-all border',
+                  visibility === 'private'
+                    ? 'bg-zinc-900 text-white border-zinc-900 shadow-sm'
+                    : 'bg-zinc-50 text-zinc-600 border-zinc-200 hover:bg-zinc-100'
+                )}>
+                <Settings className="h-4 w-4" />
+                <div className="text-left">
+                  <p className="font-semibold">Privado</p>
+                  <p className={clsx('text-[11px]', visibility === 'private' ? 'text-zinc-300' : 'text-zinc-400')}>Apenas membros</p>
+                </div>
+              </button>
+              <button type="button" onClick={() => setVisibility('public')}
+                className={clsx(
+                  'flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-medium transition-all border',
+                  visibility === 'public'
+                    ? 'bg-zinc-900 text-white border-zinc-900 shadow-sm'
+                    : 'bg-zinc-50 text-zinc-600 border-zinc-200 hover:bg-zinc-100'
+                )}>
+                <Users className="h-4 w-4" />
+                <div className="text-left">
+                  <p className="font-semibold">Público</p>
+                  <p className={clsx('text-[11px]', visibility === 'public' ? 'text-zinc-300' : 'text-zinc-400')}>Todos podem ver</p>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {/* Adicionar membros */}
+          <div>
+            <label className={clsx(DesignTokens.typography.label, 'mb-1.5 block')}>
+              Membros <span className="text-zinc-400 font-normal">(opcional)</span>
+            </label>
+
+            {memberIds.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mb-2">
+                {memberIds.map(uid => {
+                  const u = allUsers.find(u => u.id === uid);
+                  return (
+                    <span key={uid} className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 text-zinc-700 px-2.5 py-1 text-xs font-medium">
+                      <div className="h-4 w-4 rounded-full bg-zinc-300 text-zinc-700 text-[8px] font-bold flex items-center justify-center">
+                        {u?.name?.charAt(0).toUpperCase() ?? '?'}
+                      </div>
+                      {u?.name ?? uid}
+                      <button onClick={() => setMemberIds(prev => prev.filter(i => i !== uid))} className="text-zinc-400 hover:text-zinc-600 ml-0.5">
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="relative">
+              <UserPlus className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+              <input value={userSearch} onChange={e => setUserSearch(e.target.value)}
+                placeholder="Buscar pessoa por nome ou e-mail..."
+                className={clsx(DesignTokens.form.control, 'pl-9')} />
+            </div>
+            {userSearch && filteredUsers.length > 0 && (
+              <div className="mt-1 max-h-36 overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-lg">
+                {filteredUsers.slice(0, 8).map(u => (
+                  <button key={u.id} onClick={() => { setMemberIds(prev => [...prev, u.id]); setUserSearch(''); }}
+                    className="w-full text-left px-3 py-2 text-sm hover:bg-zinc-50 transition flex items-center gap-2.5">
+                    <div className="h-6 w-6 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold flex items-center justify-center">
+                      {u.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-zinc-800 truncate">{u.name}</p>
+                      <p className="text-[11px] text-zinc-400 truncate">{u.email}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Compartilhar link */}
+          <div>
+            <label className={clsx(DesignTokens.typography.label, 'mb-1.5 block')}>Link de compartilhamento</label>
+            <div className="flex items-center gap-2">
+              <input readOnly value={shareUrl} className={clsx(DesignTokens.form.control, 'text-zinc-400 cursor-default')} />
+              <button type="button" onClick={() => { navigator.clipboard.writeText(shareUrl); toast.success('Link copiado!'); }}
+                className={clsx(DesignTokens.button.secondary, 'shrink-0 text-xs')}>
+                Copiar
+              </button>
+            </div>
           </div>
         </div>
-        <div className="flex justify-end gap-2 mt-5">
-          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 rounded-lg">Cancelar</button>
-          <button onClick={handleSubmit} disabled={saving} className="px-4 py-2 text-sm font-bold text-white bg-zinc-900 hover:bg-zinc-800 rounded-lg disabled:opacity-50">
+
+        <div className={DesignTokens.modal.footer}>
+          <button onClick={onClose} className={DesignTokens.button.secondary}>Cancelar</button>
+          <button onClick={handleSubmit} disabled={saving || !name.trim()} className={clsx(DesignTokens.button.primary, 'disabled:opacity-50')}>
             {saving ? 'Criando...' : 'Criar Quadro'}
           </button>
         </div>
@@ -785,7 +919,7 @@ export function OrganizerPanel() {
     return list;
   }, [boards, search, filter]);
 
-  const handleCreateBoard = async (data: { name: string; areaId: string; description?: string }) => {
+  const handleCreateBoard = async (data: { name: string; areaId: string; description?: string; visibility?: string; memberIds?: string[] }) => {
     await japdailyApi.createOrganizerBoard(data);
     await reload();
     setCreateModal(false);

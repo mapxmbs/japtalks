@@ -3210,6 +3210,7 @@ model OrganizerBoard {
   areaId      String   @map("area_id")
   createdById String   @map("created_by_id")
   isActive    Boolean  @default(true) @map("is_active")
+  visibility  String   @default("private")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 

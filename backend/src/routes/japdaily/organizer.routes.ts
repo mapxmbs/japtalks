@@ -80,8 +80,15 @@ router.get('/boards', async (req: AuthRequest, res: Response) => {
 
 router.post('/boards', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { name, description, coverImage, areaId } = req.body;
+    const { name, description, coverImage, areaId, visibility, memberIds } = req.body;
     if (!name || !areaId) { res.status(400).json({ success: false, message: 'name and areaId are required.' }); return; }
+
+    const memberCreates = [{ userId: req.user!.id, role: 'ADMIN' as const }];
+    if (Array.isArray(memberIds)) {
+      for (const uid of memberIds) {
+        if (uid !== req.user!.id) memberCreates.push({ userId: uid, role: 'MEMBER' as const });
+      }
+    }
 
     const board = await prisma.organizerBoard.create({
       data: {
@@ -89,8 +96,9 @@ router.post('/boards', async (req: AuthRequest, res: Response): Promise<void> =>
         description: description || null,
         coverImage: coverImage || null,
         areaId,
+        visibility: visibility || 'private',
         createdById: req.user!.id,
-        members: { create: { userId: req.user!.id, role: 'ADMIN' } },
+        members: { create: memberCreates },
       },
       include: BOARD_DETAIL_INCLUDE,
     });
@@ -121,7 +129,7 @@ router.get('/boards/:id', async (req: AuthRequest, res: Response): Promise<void>
 
 router.patch('/boards/:id', async (req: AuthRequest, res: Response) => {
   try {
-    const { name, description, coverImage, isActive } = req.body;
+    const { name, description, coverImage, isActive, visibility } = req.body;
     const board = await prisma.organizerBoard.update({
       where: { id: req.params['id']! },
       data: {
@@ -129,6 +137,7 @@ router.patch('/boards/:id', async (req: AuthRequest, res: Response) => {
         ...(description !== undefined && { description }),
         ...(coverImage !== undefined && { coverImage }),
         ...(isActive !== undefined && { isActive }),
+        ...(visibility !== undefined && { visibility }),
       },
       include: BOARD_DETAIL_INCLUDE,
     });
