@@ -72,7 +72,7 @@ const CARD_COLORS = [
 function BoardGalleryCard({ board, onClick }: { board: OrgBoardData; onClick: () => void }) {
   const gradient = board.coverImage
     ? undefined
-    : 'linear-gradient(135deg, #6366f1, #8b5cf6, #a78bfa)';
+    : 'linear-gradient(135deg, #27272a, #3f3f46, #52525b)';
 
   return (
     <button
@@ -91,7 +91,7 @@ function BoardGalleryCard({ board, onClick }: { board: OrgBoardData; onClick: ()
       <div className="px-3 py-2.5 flex items-center justify-between">
         <div className="flex -space-x-2">
           {board.members?.slice(0, 5).map(m => (
-            <div key={m.id} className="h-6 w-6 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center border-2 border-white" title={m.user.name}>
+            <div key={m.id} className="h-6 w-6 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold flex items-center justify-center border-2 border-white" title={m.user.name}>
               {m.user.name?.charAt(0).toUpperCase()}
             </div>
           ))}
@@ -134,22 +134,22 @@ function CreateBoardModal({ areas, onClose, onCreate }: {
         <div className="space-y-3">
           <div>
             <label className="block text-xs font-semibold text-zinc-600 mb-1">Nome do Quadro</label>
-            <input value={name} onChange={e => setName(e.target.value)} placeholder="Ex: Financeiro Q2" className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none" />
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="Ex: Financeiro Q2" className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:ring-2 focus:ring-zinc-300/70 outline-none" />
           </div>
           <div>
             <label className="block text-xs font-semibold text-zinc-600 mb-1">Setor</label>
-            <select value={areaId} onChange={e => setAreaId(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none">
+            <select value={areaId} onChange={e => setAreaId(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:ring-2 focus:ring-zinc-300/70 outline-none">
               {areas.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
             </select>
           </div>
           <div>
             <label className="block text-xs font-semibold text-zinc-600 mb-1">Descrição (opcional)</label>
-            <textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none resize-none" />
+            <textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:ring-2 focus:ring-zinc-300/70 outline-none resize-none" />
           </div>
         </div>
         <div className="flex justify-end gap-2 mt-5">
           <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 rounded-lg">Cancelar</button>
-          <button onClick={handleSubmit} disabled={saving} className="px-4 py-2 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg disabled:opacity-50">
+          <button onClick={handleSubmit} disabled={saving} className="px-4 py-2 text-sm font-bold text-white bg-zinc-900 hover:bg-zinc-800 rounded-lg disabled:opacity-50">
             {saving ? 'Criando...' : 'Criar Quadro'}
           </button>
         </div>
@@ -209,7 +209,7 @@ function KanbanCard({ card, onClick }: { card: OrgCardData; onClick: () => void 
         </div>
         {card.assignedTo && (
           <div className="flex items-center gap-1.5 mt-2">
-            <div className="h-5 w-5 rounded-full bg-indigo-100 text-indigo-700 text-[9px] font-bold flex items-center justify-center">
+            <div className="h-5 w-5 rounded-full bg-zinc-200 text-zinc-700 text-[9px] font-bold flex items-center justify-center">
               {card.assignedTo.name.charAt(0).toUpperCase()}
             </div>
             <span className="text-[11px] text-zinc-500">{card.assignedTo.name.split(' ')[0]}</span>
@@ -257,14 +257,14 @@ function KanbanColumn({ list, onCardClick, onAddCard }: {
         {adding ? (
           <div className="space-y-1.5">
             <input ref={inputRef} value={title} onChange={e => setTitle(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleAdd(); if (e.key === 'Escape') { setAdding(false); setTitle(''); } }}
-              placeholder="Título do card..." className="w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-indigo-400 outline-none" />
+              placeholder="Título do card..." className="w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-zinc-300/70 outline-none" />
             <div className="flex gap-1">
-              <button onClick={handleAdd} className="px-3 py-1 text-xs font-bold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">Adicionar</button>
+              <button onClick={handleAdd} className="px-3 py-1 text-xs font-bold text-white bg-zinc-900 rounded-lg hover:bg-zinc-800">Adicionar</button>
               <button onClick={() => { setAdding(false); setTitle(''); }} className="px-2 py-1 text-xs text-zinc-500 hover:text-zinc-700"><X className="h-3.5 w-3.5" /></button>
             </div>
           </div>
         ) : (
-          <button onClick={() => setAdding(true)} className="flex items-center gap-1.5 text-xs text-zinc-500 hover:text-indigo-600 w-full px-2 py-1.5 rounded-lg hover:bg-zinc-100 transition">
+          <button onClick={() => setAdding(true)} className="flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-700 w-full px-2 py-1.5 rounded-lg hover:bg-zinc-100 transition">
             <Plus className="h-3.5 w-3.5" /> Adicionar card
           </button>
         )}
@@ -358,7 +358,7 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
         <div className="p-6">
           <div className="flex items-start justify-between mb-4">
             <input value={title} onChange={e => setTitle(e.target.value)}
-              className="text-xl font-bold text-zinc-800 bg-transparent border-b border-transparent hover:border-zinc-300 focus:border-indigo-500 outline-none flex-1 mr-4" />
+              className="text-xl font-bold text-zinc-800 bg-transparent border-b border-transparent hover:border-zinc-300 focus:border-zinc-400 outline-none flex-1 mr-4" />
             <button onClick={onClose} className="text-zinc-400 hover:text-zinc-600"><X className="h-5 w-5" /></button>
           </div>
 
@@ -376,18 +376,18 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
           <div className="grid grid-cols-2 gap-3 mb-4">
             <div>
               <label className="block text-xs font-semibold text-zinc-600 mb-1">Data Início</label>
-              <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400" />
+              <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-300/70" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-zinc-600 mb-1">Prazo Final</label>
-              <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400" />
+              <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-300/70" />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3 mb-4">
             <div>
               <label className="block text-xs font-semibold text-zinc-600 mb-1">Responsável</label>
-              <select value={assignedToId} onChange={e => setAssignedToId(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400">
+              <select value={assignedToId} onChange={e => setAssignedToId(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-300/70">
                 <option value="">Nenhum</option>
                 {boardMembers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
@@ -408,7 +408,7 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
           <div className="mb-4">
             <label className="block text-xs font-semibold text-zinc-600 mb-1">Descrição</label>
             <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3}
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-400 resize-none" placeholder="Adicione uma descrição..." />
+              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-zinc-300/70 resize-none" placeholder="Adicione uma descrição..." />
           </div>
 
           <div className="flex items-center gap-2 mb-4">
@@ -425,12 +425,12 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
             {addingChecklist ? (
               <div className="flex gap-2 mt-2">
                 <input value={newChecklistTitle} onChange={e => setNewChecklistTitle(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddChecklist()}
-                  placeholder="Nome do checklist..." className="flex-1 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400" autoFocus />
-                <button onClick={handleAddChecklist} className="px-3 py-1.5 text-xs font-bold text-white bg-indigo-600 rounded-lg">Criar</button>
+                  placeholder="Nome do checklist..." className="flex-1 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-300/70" autoFocus />
+                <button onClick={handleAddChecklist} className="px-3 py-1.5 text-xs font-bold text-white bg-zinc-900 rounded-lg">Criar</button>
                 <button onClick={() => setAddingChecklist(false)} className="text-zinc-400"><X className="h-4 w-4" /></button>
               </div>
             ) : (
-              <button onClick={() => setAddingChecklist(true)} className="flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 mt-1">
+              <button onClick={() => setAddingChecklist(true)} className="flex items-center gap-1 text-xs text-zinc-600 hover:text-zinc-800 mt-1">
                 <Plus className="h-3.5 w-3.5" /> Novo Checklist
               </button>
             )}
@@ -441,12 +441,12 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
             <h4 className="text-xs font-bold text-zinc-600 mb-2 uppercase tracking-wide">Comentários</h4>
             <div className="flex gap-2 mb-3">
               <input value={newComment} onChange={e => setNewComment(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddComment()}
-                placeholder="Escreva um comentário..." className="flex-1 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400" />
-              <button onClick={handleAddComment} className="px-3 py-1.5 text-xs font-bold text-white bg-indigo-600 rounded-lg">Enviar</button>
+                placeholder="Escreva um comentário..." className="flex-1 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-300/70" />
+              <button onClick={handleAddComment} className="px-3 py-1.5 text-xs font-bold text-white bg-zinc-900 rounded-lg">Enviar</button>
             </div>
             {comments.map(c => (
               <div key={c.id} className="flex gap-2 mb-2">
-                <div className="h-6 w-6 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <div className="h-6 w-6 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                   {c.user.name.charAt(0).toUpperCase()}
                 </div>
                 <div>
@@ -464,7 +464,7 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
             </button>
             <div className="flex gap-2">
               <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-600 hover:bg-zinc-100 rounded-lg">Cancelar</button>
-              <button onClick={handleSave} disabled={saving} className="px-4 py-2 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg disabled:opacity-50">
+              <button onClick={handleSave} disabled={saving} className="px-4 py-2 text-sm font-bold text-white bg-zinc-900 hover:bg-zinc-800 rounded-lg disabled:opacity-50">
                 {saving ? 'Salvando...' : 'Salvar'}
               </button>
             </div>
@@ -493,13 +493,13 @@ function ChecklistSection({ checklist, onToggle, onAddItem }: {
         <span className="text-[10px] text-zinc-400">{done}/{total}</span>
       </div>
       <div className="w-full h-1.5 rounded-full bg-zinc-200 mb-2">
-        <div className="h-full rounded-full bg-indigo-500 transition-all" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-zinc-700 transition-all" style={{ width: `${pct}%` }} />
       </div>
       {checklist.items.map((item, idx) => {
         const overdue = item.dueDate && !item.checked && new Date(item.dueDate) < new Date();
         return (
           <label key={item.id} className="flex items-center gap-2 py-0.5 cursor-pointer">
-            <input type="checkbox" checked={item.checked} onChange={() => onToggle(idx)} className="h-3.5 w-3.5 rounded border-zinc-300 accent-indigo-600" />
+            <input type="checkbox" checked={item.checked} onChange={() => onToggle(idx)} className="h-3.5 w-3.5 rounded border-zinc-300 accent-zinc-900" />
             <span className={clsx('text-sm flex-1', item.checked ? 'line-through text-zinc-400' : 'text-zinc-700')}>{item.text}</span>
             {item.dueDate && (
               <span className={clsx('text-[10px]', overdue ? 'text-red-500 font-semibold' : 'text-zinc-400')}>
@@ -512,11 +512,11 @@ function ChecklistSection({ checklist, onToggle, onAddItem }: {
       {adding ? (
         <div className="flex gap-1 mt-1">
           <input value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && text.trim()) { onAddItem(text.trim()); setText(''); } if (e.key === 'Escape') { setAdding(false); setText(''); } }}
-            className="flex-1 rounded border border-zinc-300 px-2 py-1 text-xs outline-none focus:ring-1 focus:ring-indigo-400" autoFocus placeholder="Novo item..." />
-          <button onClick={() => { if (text.trim()) { onAddItem(text.trim()); setText(''); } }} className="text-xs text-indigo-600 font-bold">+</button>
+            className="flex-1 rounded border border-zinc-300 px-2 py-1 text-xs outline-none focus:ring-1 focus:ring-zinc-300/70" autoFocus placeholder="Novo item..." />
+          <button onClick={() => { if (text.trim()) { onAddItem(text.trim()); setText(''); } }} className="text-xs text-zinc-600 font-bold">+</button>
         </div>
       ) : (
-        <button onClick={() => setAdding(true)} className="text-[11px] text-zinc-400 hover:text-indigo-600 mt-1">+ Adicionar item</button>
+        <button onClick={() => setAdding(true)} className="text-[11px] text-zinc-400 hover:text-zinc-700 mt-1">+ Adicionar item</button>
       )}
     </div>
   );
@@ -558,12 +558,12 @@ function AddMemberModal({ currentMemberIds, onClose, onAdd }: {
           <button onClick={onClose} className="text-zinc-400 hover:text-zinc-600"><X className="h-5 w-5" /></button>
         </div>
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por nome ou email..."
-          className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm mb-3 outline-none focus:ring-2 focus:ring-indigo-400" />
+          className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm mb-3 outline-none focus:ring-2 focus:ring-zinc-300/70" />
         <div className="max-h-60 overflow-y-auto space-y-1">
           {filtered.map(u => (
             <label key={u.id} className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-50 cursor-pointer">
               <input type="checkbox" checked={selected.includes(u.id)} onChange={() => setSelected(prev => prev.includes(u.id) ? prev.filter(i => i !== u.id) : [...prev, u.id])}
-                className="h-4 w-4 rounded border-zinc-300 accent-indigo-600" />
+                className="h-4 w-4 rounded border-zinc-300 accent-zinc-900" />
               <div>
                 <p className="text-sm font-medium text-zinc-700">{u.name}</p>
                 <p className="text-xs text-zinc-400">{u.email}</p>
@@ -574,7 +574,7 @@ function AddMemberModal({ currentMemberIds, onClose, onAdd }: {
         </div>
         <div className="flex justify-end gap-2 mt-4">
           <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-600 hover:bg-zinc-100 rounded-lg">Cancelar</button>
-          <button onClick={handleAdd} disabled={saving || !selected.length} className="px-4 py-2 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg disabled:opacity-50">
+          <button onClick={handleAdd} disabled={saving || !selected.length} className="px-4 py-2 text-sm font-bold text-white bg-zinc-900 hover:bg-zinc-800 rounded-lg disabled:opacity-50">
             {saving ? 'Adicionando...' : `Adicionar (${selected.length})`}
           </button>
         </div>
@@ -678,7 +678,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     <JappayPageScaffold>
       <PageToolbar>
         <PageToolbar.Left>
-          <button onClick={onBack} className="flex items-center gap-1.5 text-sm font-medium text-zinc-600 hover:text-indigo-600">
+          <button onClick={onBack} className="flex items-center gap-1.5 text-sm font-medium text-zinc-600 hover:text-zinc-700">
             <ArrowLeft className="h-4 w-4" /> Voltar
           </button>
           <div className="h-5 w-px bg-zinc-200 mx-2" />
@@ -692,19 +692,19 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
           </select>
           <div className="flex -space-x-2 ml-2">
             {board.members?.slice(0, 6).map(m => (
-              <div key={m.id} className="h-7 w-7 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center border-2 border-white" title={m.user.name}>
+              <div key={m.id} className="h-7 w-7 rounded-full bg-zinc-200 text-zinc-700 text-xs font-bold flex items-center justify-center border-2 border-white" title={m.user.name}>
                 {m.user.name?.charAt(0).toUpperCase()}
               </div>
             ))}
           </div>
-          <button onClick={() => setMemberModal(true)} className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-indigo-600 border border-indigo-200 rounded-lg hover:bg-indigo-50">
+          <button onClick={() => setMemberModal(true)} className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50">
             <UserPlus className="h-3.5 w-3.5" /> Membro
           </button>
         </PageToolbar.Right>
       </PageToolbar>
 
       <div className="grid grid-cols-3 gap-3 mb-4">
-        <MetricCard icon={LayoutDashboard} title="Cards" value={totalCards} variant="purple" caption="Total no quadro" />
+        <MetricCard icon={LayoutDashboard} title="Cards" value={totalCards} variant="default" caption="Total no quadro" />
         <MetricCard icon={CheckCircle2} title="Concluídos" value={completedCards} variant="green" caption={`${totalCards > 0 ? Math.round((completedCards / totalCards) * 100) : 0}% do total`} />
         <MetricCard icon={Clock} title="Vencidos" value={overdueCards} variant="red" caption="Precisam de atenção" />
       </div>
@@ -718,19 +718,19 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
           {addingList ? (
             <div className="bg-zinc-50 rounded-xl border border-zinc-200 min-w-[280px] p-3 space-y-2">
               <input value={newListName} onChange={e => setNewListName(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddList()}
-                placeholder="Nome da lista..." className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400" autoFocus />
+                placeholder="Nome da lista..." className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-300/70" autoFocus />
               <div className="flex gap-1">
                 {['#6366f1','#ef4444','#22c55e','#eab308','#06b6d4','#ec4899','#8b5cf6','#f97316'].map(c => (
                   <button key={c} onClick={() => setNewListColor(c)} className={clsx('h-5 w-5 rounded-full border-2', newListColor === c ? 'border-zinc-700 ring-1 ring-offset-1 ring-zinc-400' : 'border-transparent')} style={{ backgroundColor: c }} />
                 ))}
               </div>
               <div className="flex gap-1.5">
-                <button onClick={handleAddList} className="px-3 py-1 text-xs font-bold text-white bg-indigo-600 rounded-lg">Criar</button>
+                <button onClick={handleAddList} className="px-3 py-1 text-xs font-bold text-white bg-zinc-900 rounded-lg">Criar</button>
                 <button onClick={() => { setAddingList(false); setNewListName(''); }} className="text-zinc-400"><X className="h-4 w-4" /></button>
               </div>
             </div>
           ) : (
-            <button onClick={() => setAddingList(true)} className="flex items-center gap-1.5 min-w-[220px] px-4 py-3 rounded-xl border-2 border-dashed border-zinc-300 text-sm text-zinc-500 hover:text-indigo-600 hover:border-indigo-400 transition bg-zinc-50/50">
+            <button onClick={() => setAddingList(true)} className="flex items-center gap-1.5 min-w-[220px] px-4 py-3 rounded-xl border-2 border-dashed border-zinc-300 text-sm text-zinc-500 hover:text-zinc-700 hover:border-zinc-400 transition bg-zinc-50/50">
               <Plus className="h-4 w-4" /> Adicionar lista
             </button>
           )}
@@ -739,7 +739,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
 
         <DragOverlay>
           {draggedCard && (
-            <div className="bg-white rounded-lg border border-indigo-300 shadow-xl p-3 max-w-[280px] rotate-2">
+            <div className="bg-white rounded-lg border border-zinc-300 shadow-xl p-3 max-w-[280px] rotate-2">
               <p className="text-sm font-medium text-zinc-800">{draggedCard.title}</p>
             </div>
           )}
@@ -805,19 +805,19 @@ export function OrganizerPanel() {
           <div className="relative">
             <Search className={clsx(jappayToolbarIconClass, 'absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400')} />
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar quadro..."
-              className="pl-8 pr-3 py-1.5 rounded-lg border border-zinc-300 text-sm w-56 outline-none focus:ring-2 focus:ring-indigo-400" />
+              className="pl-8 pr-3 py-1.5 rounded-lg border border-zinc-300 text-sm w-56 outline-none focus:ring-2 focus:ring-zinc-300/70" />
           </div>
         </PageToolbar.Left>
         <PageToolbar.Right>
           <button onClick={() => setCreateModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow">
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-white bg-zinc-900 rounded-lg hover:bg-zinc-800 transition shadow">
             <Plus className="h-4 w-4" /> Novo Quadro
           </button>
         </PageToolbar.Right>
       </PageToolbar>
 
       <div className="grid grid-cols-4 gap-3 mb-6">
-        <MetricCard icon={LayoutDashboard} title="Quadros" value={boards?.length ?? 0} variant="purple" caption="Total de boards" />
+        <MetricCard icon={LayoutDashboard} title="Quadros" value={boards?.length ?? 0} variant="default" caption="Total de boards" />
         <MetricCard icon={Users} title="Membros Ativos" value={boards?.reduce((s, b) => s + (b.memberCount ?? 0), 0) ?? 0} variant="blue" caption="Em todos os quadros" />
         <MetricCard icon={FileText} title="Cards" value={boards?.reduce((s, b) => s + (b.cardCount ?? 0), 0) ?? 0} variant="amber" caption="Total de atividades" />
         <MetricCard icon={CheckCircle2} title="Setores" value={new Set(boards?.map(b => b.areaId)).size} variant="green" caption="Com quadros ativos" />
@@ -828,7 +828,7 @@ export function OrganizerPanel() {
           <LayoutDashboard className="h-12 w-12 text-zinc-300 mb-3" />
           <h3 className="text-lg font-bold text-zinc-600">Nenhum quadro encontrado</h3>
           <p className="text-sm text-zinc-400 mt-1">Crie um novo quadro para começar a organizar as tarefas do setor.</p>
-          <button onClick={() => setCreateModal(true)} className="mt-4 px-4 py-2 text-sm font-bold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">
+          <button onClick={() => setCreateModal(true)} className="mt-4 px-4 py-2 text-sm font-bold text-white bg-zinc-900 rounded-lg hover:bg-zinc-800">
             <Plus className="h-4 w-4 inline mr-1" /> Criar Quadro
           </button>
         </div>

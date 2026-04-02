@@ -240,16 +240,16 @@ export function JapDailyExecutivePanel() {
       {(myAlerts?.length ?? 0) > 0 && (
         <button
           onClick={() => nav('my-day')}
-          className="w-full flex items-center gap-3 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 mb-4 hover:bg-indigo-100 transition-colors text-left"
+          className="w-full flex items-center gap-3 rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-3 mb-4 hover:bg-zinc-100 transition-colors text-left"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600 text-white shrink-0">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-zinc-900 text-white shrink-0">
             <Bell className="h-5 w-5" />
           </div>
           <div className="flex-1">
-            <p className="text-sm font-bold text-indigo-900">Você tem {myAlerts!.length} alerta{myAlerts!.length > 1 ? 's' : ''} pendente{myAlerts!.length > 1 ? 's' : ''}</p>
-            <p className="text-xs text-indigo-600">Clique para ver no My Day</p>
+            <p className="text-sm font-bold text-zinc-800">Você tem {myAlerts!.length} alerta{myAlerts!.length > 1 ? 's' : ''} pendente{myAlerts!.length > 1 ? 's' : ''}</p>
+            <p className="text-xs text-zinc-500">Clique para ver no My Day</p>
           </div>
-          <ArrowRight className="h-4 w-4 text-indigo-400" />
+          <ArrowRight className="h-4 w-4 text-zinc-400" />
         </button>
       )}
 
@@ -365,7 +365,7 @@ function MemberDetailModal({ member, onClose }: { member: TeamMemberProfile; onC
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-[8vh] bg-black/50 backdrop-blur-sm animate-fade-in overflow-y-auto pb-10" onClick={onClose}>
       <div className="relative w-full max-w-lg mx-4 rounded-2xl bg-white shadow-2xl border border-zinc-200" onClick={e => e.stopPropagation()}>
         {/* Color top bar based on score */}
-        <div className={clsx('h-24 rounded-t-2xl relative', cls.tone === 'text-success-700' ? 'bg-gradient-to-r from-emerald-500 to-teal-500' : cls.tone === 'text-info-700' ? 'bg-gradient-to-r from-blue-500 to-indigo-500' : cls.tone === 'text-warning-700' ? 'bg-gradient-to-r from-amber-500 to-orange-500' : 'bg-gradient-to-r from-red-500 to-pink-500')}>
+        <div className={clsx('h-24 rounded-t-2xl relative', cls.tone === 'text-success-700' ? 'bg-emerald-600' : cls.tone === 'text-info-700' ? 'bg-zinc-700' : cls.tone === 'text-warning-700' ? 'bg-amber-600' : 'bg-red-600')}>
           <button onClick={onClose} className="absolute top-3 right-3 p-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white transition-colors"><X className="h-4 w-4" /></button>
         </div>
 
@@ -499,7 +499,7 @@ export function JapDailyTeamPanel() {
   }, [execMetrics, enrichedMembers]);
 
   const sectorColumns: SectorMetric[] = [
-    { key: 'membros', label: 'Membros', color: 'text-zinc-800', bg: 'bg-zinc-100', barColor: 'bg-indigo-500' },
+    { key: 'membros', label: 'Membros', color: 'text-zinc-800', bg: 'bg-zinc-100', barColor: 'bg-zinc-700' },
     { key: 'destaques', label: 'Destaques', color: 'text-emerald-700', bg: 'bg-emerald-50', barColor: 'bg-emerald-500' },
     { key: 'atencao', label: 'Atenção', color: 'text-red-700', bg: 'bg-red-50', barColor: 'bg-red-500' },
     { key: 'concluidas', label: 'Concluídas', color: 'text-blue-700', bg: 'bg-blue-50', barColor: 'bg-blue-500' },
@@ -590,7 +590,7 @@ export function JapDailyTeamPanel() {
 
       {/* Manager spotlight */}
       {manager && (
-        <div onClick={() => setSelectedMember(manager)} className="rounded-2xl bg-gradient-to-r from-zinc-800 to-zinc-700 text-white p-5 mb-4 cursor-pointer hover:shadow-xl transition-shadow">
+        <div onClick={() => setSelectedMember(manager)} className="rounded-2xl bg-zinc-900 text-white p-5 mb-4 cursor-pointer hover:shadow-xl transition-shadow">
           <div className="flex items-center gap-4">
             <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-white/10 text-xl font-bold">{manager.avatar}</div>
             <div className="flex-1 min-w-0">
@@ -1283,33 +1283,33 @@ export function JapDailyMeetingsPanel() {
 
   return (
     <div className="space-y-5">
-      {/* Header com fundo diferenciado */}
-      <div className="rounded-2xl bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-700 p-6 text-white shadow-xl">
+      {/* Header */}
+      <div className="rounded-2xl bg-zinc-900 p-6 text-white shadow-lg">
         <div className="flex items-center justify-between mb-5">
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight">JapMeeting</h1>
-            <p className="text-violet-200 text-sm mt-0.5">Gerenciamento de reuniões e atas</p>
+            <p className="text-zinc-400 text-sm mt-0.5">Gerenciamento de reuniões e atas</p>
           </div>
-          <button onClick={() => setShowNewMeeting(v => !v)} className="flex items-center gap-2 rounded-xl bg-white/15 backdrop-blur px-4 py-2.5 text-sm font-bold text-white hover:bg-white/25 transition border border-white/20 shadow-lg">
+          <button onClick={() => setShowNewMeeting(v => !v)} className={DesignTokens.button.primary}>
             <Plus className="h-4 w-4" /> Nova Reunião
           </button>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="rounded-xl bg-white/10 backdrop-blur border border-white/10 px-4 py-3">
+          <div className="rounded-xl bg-zinc-800 border border-zinc-700/50 px-4 py-3">
             <p className="text-2xl font-extrabold">{stats.total}</p>
-            <p className="text-xs text-violet-200 font-medium">Total de reuniões</p>
+            <p className="text-xs text-zinc-400 font-medium">Total de reuniões</p>
           </div>
-          <div className="rounded-xl bg-white/10 backdrop-blur border border-white/10 px-4 py-3">
+          <div className="rounded-xl bg-zinc-800 border border-zinc-700/50 px-4 py-3">
             <p className="text-2xl font-extrabold">{stats.agendadas + stats.emAndamento}</p>
-            <p className="text-xs text-violet-200 font-medium">Próximas / Em andamento</p>
+            <p className="text-xs text-zinc-400 font-medium">Próximas / Em andamento</p>
           </div>
-          <div className="rounded-xl bg-white/10 backdrop-blur border border-white/10 px-4 py-3">
+          <div className="rounded-xl bg-zinc-800 border border-zinc-700/50 px-4 py-3">
             <p className="text-2xl font-extrabold">{stats.atas}</p>
-            <p className="text-xs text-violet-200 font-medium">Atas geradas</p>
+            <p className="text-xs text-zinc-400 font-medium">Atas geradas</p>
           </div>
-          <div className="rounded-xl bg-white/10 backdrop-blur border border-white/10 px-4 py-3">
+          <div className="rounded-xl bg-zinc-800 border border-zinc-700/50 px-4 py-3">
             <p className="text-2xl font-extrabold">{stats.participantesUnicos}</p>
-            <p className="text-xs text-violet-200 font-medium">Participantes únicos</p>
+            <p className="text-xs text-zinc-400 font-medium">Participantes únicos</p>
           </div>
         </div>
       </div>
@@ -1318,7 +1318,7 @@ export function JapDailyMeetingsPanel() {
       <div className="flex items-center gap-3 flex-wrap">
         <div className="relative flex-1 min-w-[200px] max-w-xs">
           <Activity className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar reunião..." className="w-full pl-9 pr-3 py-2 rounded-xl border border-zinc-200 bg-white text-sm outline-none focus:ring-2 focus:ring-violet-400 shadow-sm" />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar reunião..." className="w-full pl-9 pr-3 py-2 rounded-xl border border-zinc-200 bg-white text-sm outline-none focus:ring-2 focus:ring-zinc-300/70 shadow-sm" />
         </div>
         <div className="flex items-center rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
           {[
@@ -1327,13 +1327,13 @@ export function JapDailyMeetingsPanel() {
             { id: 'em_andamento', label: 'Em andamento' },
             { id: 'concluida', label: 'Concluídas' },
           ].map(f => (
-            <button key={f.id} onClick={() => setStatusFilter(f.id)} className={clsx('px-3 py-2 text-xs font-semibold transition-colors', statusFilter === f.id ? 'bg-violet-600 text-white' : 'text-zinc-600 hover:bg-zinc-50')}>
+            <button key={f.id} onClick={() => setStatusFilter(f.id)} className={clsx('px-3 py-2 text-xs font-semibold transition-colors', statusFilter === f.id ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-50')}>
               {f.label}
             </button>
           ))}
         </div>
         {areas && (
-          <select value={areaFilter} onChange={e => setAreaFilter(e.target.value)} className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-medium outline-none focus:ring-2 focus:ring-violet-400 shadow-sm">
+          <select value={areaFilter} onChange={e => setAreaFilter(e.target.value)} className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-medium outline-none focus:ring-2 focus:ring-zinc-300/70 shadow-sm">
             <option value="all">Todos os setores</option>
             {areas.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
           </select>
@@ -1350,60 +1350,60 @@ export function JapDailyMeetingsPanel() {
 
       {/* New Meeting Form */}
       {showNewMeeting && (
-        <div className="rounded-2xl border-2 border-violet-200 bg-violet-50/50 p-6 shadow-lg">
+        <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-6')}>
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-base font-bold text-violet-900">Agendar Nova Reunião</h3>
-            <button onClick={() => setShowNewMeeting(false)} className="p-1.5 rounded-lg hover:bg-violet-100 text-violet-400 hover:text-violet-600"><X className="h-4 w-4" /></button>
+            <h3 className="text-base font-bold text-zinc-800">Agendar Nova Reunião</h3>
+            <button onClick={() => setShowNewMeeting(false)} className="p-1.5 rounded-lg hover:bg-zinc-100 text-zinc-400 hover:text-zinc-600"><X className="h-4 w-4" /></button>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="sm:col-span-2 lg:col-span-3">
-              <label className="text-xs font-bold text-violet-700 mb-1 block">Título da reunião *</label>
-              <input type="text" value={newMeeting.title} onChange={e => setNewMeeting(p => ({ ...p, title: e.target.value }))} placeholder="Ex: Sprint Planning Q2" className="w-full rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-violet-400" />
+              <label className="text-xs font-bold text-zinc-600 mb-1 block">Título da reunião *</label>
+              <input type="text" value={newMeeting.title} onChange={e => setNewMeeting(p => ({ ...p, title: e.target.value }))} placeholder="Ex: Sprint Planning Q2" className={DesignTokens.form.control} />
             </div>
             <div>
-              <label className="text-xs font-bold text-violet-700 mb-1 block">Setor *</label>
-              <select value={newMeeting.areaId} onChange={e => setNewMeeting(p => ({ ...p, areaId: e.target.value }))} className="w-full rounded-xl border border-violet-200 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-violet-400">
+              <label className="text-xs font-bold text-zinc-600 mb-1 block">Setor *</label>
+              <select value={newMeeting.areaId} onChange={e => setNewMeeting(p => ({ ...p, areaId: e.target.value }))} className={DesignTokens.form.control}>
                 <option value="">Selecione o setor...</option>
                 {(areas ?? []).map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
               </select>
             </div>
             <div>
-              <label className="text-xs font-bold text-violet-700 mb-1 block">Data *</label>
-              <input type="date" value={newMeeting.date} onChange={e => setNewMeeting(p => ({ ...p, date: e.target.value }))} className="w-full rounded-xl border border-violet-200 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-violet-400" />
+              <label className="text-xs font-bold text-zinc-600 mb-1 block">Data *</label>
+              <input type="date" value={newMeeting.date} onChange={e => setNewMeeting(p => ({ ...p, date: e.target.value }))} className={DesignTokens.form.control} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-bold text-violet-700 mb-1 block">Hora *</label>
-                <input type="time" value={newMeeting.time} onChange={e => setNewMeeting(p => ({ ...p, time: e.target.value }))} className="w-full rounded-xl border border-violet-200 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-violet-400" />
+                <label className="text-xs font-bold text-zinc-600 mb-1 block">Hora *</label>
+                <input type="time" value={newMeeting.time} onChange={e => setNewMeeting(p => ({ ...p, time: e.target.value }))} className={DesignTokens.form.control} />
               </div>
               <div>
-                <label className="text-xs font-bold text-violet-700 mb-1 block">Duração</label>
-                <select value={newMeeting.duration} onChange={e => setNewMeeting(p => ({ ...p, duration: e.target.value }))} className="w-full rounded-xl border border-violet-200 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-violet-400">
+                <label className="text-xs font-bold text-zinc-600 mb-1 block">Duração</label>
+                <select value={newMeeting.duration} onChange={e => setNewMeeting(p => ({ ...p, duration: e.target.value }))} className={DesignTokens.form.control}>
                   {['15min', '30min', '45min', '1h', '1h30', '2h'].map(d => <option key={d} value={d}>{d}</option>)}
                 </select>
               </div>
             </div>
             <div className="sm:col-span-2 lg:col-span-3">
-              <label className="text-xs font-bold text-violet-700 mb-1 block">Participantes</label>
+              <label className="text-xs font-bold text-zinc-600 mb-1 block">Participantes</label>
               {newMeeting.participantIds.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mb-2">
                   {newMeeting.participantIds.map(pid => {
                     const u = allUsers.find(u => u.id === pid);
                     return (
-                      <span key={pid} className="inline-flex items-center gap-1 rounded-lg bg-violet-100 text-violet-800 px-2 py-1 text-xs font-medium">
+                      <span key={pid} className="inline-flex items-center gap-1 rounded-lg bg-zinc-100 text-zinc-700 px-2 py-1 text-xs font-medium">
                         {u?.name ?? pid}
-                        <button onClick={() => setNewMeeting(p => ({ ...p, participantIds: p.participantIds.filter(i => i !== pid) }))} className="text-violet-400 hover:text-violet-600"><X className="h-3 w-3" /></button>
+                        <button onClick={() => setNewMeeting(p => ({ ...p, participantIds: p.participantIds.filter(i => i !== pid) }))} className="text-zinc-400 hover:text-zinc-600"><X className="h-3 w-3" /></button>
                       </span>
                     );
                   })}
                 </div>
               )}
-              <input value={participantSearch} onChange={e => setParticipantSearch(e.target.value)} placeholder="Buscar pessoa..." className="w-full rounded-xl border border-violet-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-400" />
+              <input value={participantSearch} onChange={e => setParticipantSearch(e.target.value)} placeholder="Buscar pessoa..." className={DesignTokens.form.control} />
               {participantSearch && (
-                <div className="mt-1 max-h-32 overflow-y-auto rounded-xl border border-violet-100 bg-white shadow-lg">
+                <div className="mt-1 max-h-32 overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-lg">
                   {filteredSearchUsers.slice(0, 8).map(u => (
-                    <button key={u.id} onClick={() => { setNewMeeting(p => ({ ...p, participantIds: [...p.participantIds, u.id] })); setParticipantSearch(''); }} className="w-full text-left px-3 py-1.5 text-sm hover:bg-violet-50 transition flex items-center gap-2">
-                      <div className="h-5 w-5 rounded-full bg-violet-100 text-violet-700 text-[9px] font-bold flex items-center justify-center">{u.name.charAt(0)}</div>
+                    <button key={u.id} onClick={() => { setNewMeeting(p => ({ ...p, participantIds: [...p.participantIds, u.id] })); setParticipantSearch(''); }} className="w-full text-left px-3 py-1.5 text-sm hover:bg-zinc-50 transition flex items-center gap-2">
+                      <div className="h-5 w-5 rounded-full bg-zinc-200 text-zinc-700 text-[9px] font-bold flex items-center justify-center">{u.name.charAt(0)}</div>
                       {u.name} <span className="text-zinc-400 text-xs">({u.email})</span>
                     </button>
                   ))}
@@ -1412,8 +1412,8 @@ export function JapDailyMeetingsPanel() {
             </div>
           </div>
           <div className="flex justify-end gap-2 mt-5">
-            <button onClick={() => setShowNewMeeting(false)} className="px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 rounded-xl">Cancelar</button>
-            <button onClick={handleCreateMeeting} disabled={!newMeeting.title || !newMeeting.areaId || !newMeeting.date || !newMeeting.time} className={clsx('px-5 py-2 text-sm font-bold text-white bg-violet-600 hover:bg-violet-700 rounded-xl shadow transition', (!newMeeting.title || !newMeeting.areaId || !newMeeting.date || !newMeeting.time) && 'opacity-50 cursor-not-allowed')}>
+            <button onClick={() => setShowNewMeeting(false)} className={DesignTokens.button.secondary}>Cancelar</button>
+            <button onClick={handleCreateMeeting} disabled={!newMeeting.title || !newMeeting.areaId || !newMeeting.date || !newMeeting.time} className={clsx(DesignTokens.button.primary, (!newMeeting.title || !newMeeting.areaId || !newMeeting.date || !newMeeting.time) && 'opacity-50 cursor-not-allowed')}>
               Agendar Reunião
             </button>
           </div>
@@ -1423,12 +1423,12 @@ export function JapDailyMeetingsPanel() {
       {/* Content */}
       {allMeetings.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-violet-100 flex items-center justify-center mb-4">
-            <Mic className="h-8 w-8 text-violet-400" strokeWidth={1.5} />
+          <div className="w-16 h-16 rounded-2xl bg-zinc-100 flex items-center justify-center mb-4">
+            <Mic className="h-8 w-8 text-zinc-400" strokeWidth={1.5} />
           </div>
           <h3 className="text-lg font-bold text-zinc-700 mb-1">Nenhuma reunião encontrada</h3>
           <p className="text-sm text-zinc-500 max-w-sm">Agende uma nova reunião ou ajuste os filtros para visualizar suas reuniões.</p>
-          <button onClick={() => setShowNewMeeting(true)} className="mt-4 flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-white bg-violet-600 rounded-xl hover:bg-violet-700 shadow-lg">
+          <button onClick={() => setShowNewMeeting(true)} className={clsx(DesignTokens.button.primary, 'mt-4')}>
             <Plus className="h-4 w-4" /> Agendar Reunião
           </button>
         </div>
@@ -1443,23 +1443,23 @@ export function JapDailyMeetingsPanel() {
                 <div className={clsx('h-1.5', sc.dot.replace('bg-', 'bg-'))} style={{ backgroundColor: sc.dot === 'bg-sky-500' ? '#0ea5e9' : sc.dot === 'bg-amber-500' ? '#f59e0b' : sc.dot === 'bg-emerald-500' ? '#10b981' : '#a1a1aa' }} />
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-2 mb-3">
-                    <h4 className="text-sm font-bold text-zinc-800 group-hover:text-violet-700 transition-colors line-clamp-2">{m.title}</h4>
+                    <h4 className="text-sm font-bold text-zinc-800 group-hover:text-zinc-900 transition-colors line-clamp-2">{m.title}</h4>
                     <span className={clsx('rounded-lg px-2 py-0.5 text-[10px] font-bold shrink-0 whitespace-nowrap', sc.bg, sc.text)}>{label}</span>
                   </div>
                   <div className="flex items-center gap-4 text-xs text-zinc-500 mb-3">
-                    <span className="flex items-center gap-1"><CalendarClock className="h-3.5 w-3.5 text-violet-400" />{formatDate(m.date)}</span>
-                    <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-violet-400" />{m.time}</span>
+                    <span className="flex items-center gap-1"><CalendarClock className="h-3.5 w-3.5 text-zinc-400" />{formatDate(m.date)}</span>
+                    <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-zinc-400" />{m.time}</span>
                     <span className="font-medium text-zinc-600">{m.duration}</span>
                   </div>
                   <div className="flex items-center gap-1.5 mb-3">
-                    <span className="rounded-lg bg-violet-50 text-violet-700 px-2 py-0.5 text-[10px] font-bold">{m.area.label}</span>
+                    <span className="rounded-lg bg-zinc-100 text-zinc-700 px-2 py-0.5 text-[10px] font-bold">{m.area.label}</span>
                     {m.ataContent && <span className="rounded-lg bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[10px] font-bold">Ata</span>}
                     {(m.tasks?.length ?? 0) > 0 && <span className="rounded-lg bg-sky-50 text-sky-700 px-2 py-0.5 text-[10px] font-bold">{m.tasks.length} tarefa(s)</span>}
                   </div>
                   <div className="flex items-center justify-between">
                     <div className="flex -space-x-2">
                       {m.participants.slice(0, 4).map(p => (
-                        <div key={p.userId} className="h-6 w-6 rounded-full bg-violet-100 text-violet-700 text-[9px] font-bold flex items-center justify-center border-2 border-white" title={p.user.name}>
+                        <div key={p.userId} className="h-6 w-6 rounded-full bg-zinc-200 text-zinc-700 text-[9px] font-bold flex items-center justify-center border-2 border-white" title={p.user.name}>
                           {p.user.name.charAt(0).toUpperCase()}
                         </div>
                       ))}
@@ -1483,20 +1483,20 @@ export function JapDailyMeetingsPanel() {
           {grouped.upcoming.length > 0 && (
             <div>
               <div className="flex items-center gap-3 mb-4">
-                <div className="h-8 w-8 rounded-xl bg-violet-600 text-white flex items-center justify-center"><CalendarClock className="h-4 w-4" /></div>
+                <div className="h-8 w-8 rounded-xl bg-zinc-900 text-white flex items-center justify-center"><CalendarClock className="h-4 w-4" /></div>
                 <h2 className="text-base font-bold text-zinc-800">Próximas & Em andamento</h2>
                 <div className="flex-1 h-px bg-zinc-200" />
-                <span className="text-xs font-bold text-violet-600 bg-violet-50 rounded-lg px-2.5 py-1">{grouped.upcoming.length}</span>
+                <span className="text-xs font-bold text-zinc-600 bg-zinc-100 rounded-lg px-2.5 py-1">{grouped.upcoming.length}</span>
               </div>
               <div className="relative pl-10 space-y-4">
-                <div className="absolute left-[15px] top-0 bottom-0 w-0.5 bg-gradient-to-b from-violet-400 to-violet-100" />
+                <div className="absolute left-[15px] top-0 bottom-0 w-0.5 bg-zinc-300" />
                 {grouped.upcoming.map(m => {
                   const sc = STATUS_COLORS[m.status] ?? STATUS_COLORS.AGENDADA;
                   const isExp = expanded === m.id;
                   return (
                     <div key={m.id} className="relative">
-                      <div className={clsx('absolute -left-10 top-5 h-3.5 w-3.5 rounded-full border-[3px] border-white shadow', m.status === 'EM_ANDAMENTO' ? 'bg-amber-500 animate-pulse' : 'bg-violet-500')} />
-                      <div className={clsx('rounded-2xl border bg-white shadow-md hover:shadow-lg transition-all overflow-hidden', isExp ? 'ring-2 ring-violet-300' : 'border-zinc-200')}>
+                      <div className={clsx('absolute -left-10 top-5 h-3.5 w-3.5 rounded-full border-[3px] border-white shadow', m.status === 'EM_ANDAMENTO' ? 'bg-amber-500 animate-pulse' : 'bg-zinc-800')} />
+                      <div className={clsx('rounded-2xl border bg-white shadow-md hover:shadow-lg transition-all overflow-hidden', isExp ? 'ring-2 ring-zinc-300' : 'border-zinc-200')}>
                         <button type="button" onClick={() => setExpanded(isExp ? null : m.id)} className="w-full text-left p-4">
                           <div className="flex items-center gap-3">
                             <div className="flex-1 min-w-0">
@@ -1505,7 +1505,7 @@ export function JapDailyMeetingsPanel() {
                                 <span className={clsx('rounded-lg px-2 py-0.5 text-[10px] font-bold shrink-0', sc.bg, sc.text)}>{STATUS_LABELS[m.status]}</span>
                               </div>
                               <div className="flex items-center gap-3 text-xs text-zinc-500">
-                                <span className="flex items-center gap-1 font-semibold text-violet-600"><CalendarClock className="h-3 w-3" />{formatDate(m.date)} · {m.time}</span>
+                                <span className="flex items-center gap-1 font-semibold text-zinc-700"><CalendarClock className="h-3 w-3" />{formatDate(m.date)} · {m.time}</span>
                                 <span>{m.duration}</span>
                                 <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-medium text-zinc-600">{m.area.label}</span>
                               </div>
@@ -1513,7 +1513,7 @@ export function JapDailyMeetingsPanel() {
                             <div className="flex items-center gap-2 shrink-0">
                               <div className="flex -space-x-1.5">
                                 {m.participants.slice(0, 3).map(p => (
-                                  <div key={p.userId} className="h-6 w-6 rounded-full bg-violet-100 text-violet-700 text-[9px] font-bold flex items-center justify-center border-2 border-white">{p.user.name.charAt(0)}</div>
+                                  <div key={p.userId} className="h-6 w-6 rounded-full bg-zinc-200 text-zinc-700 text-[9px] font-bold flex items-center justify-center border-2 border-white">{p.user.name.charAt(0)}</div>
                                 ))}
                                 {m.participants.length > 3 && <div className="h-6 w-6 rounded-full bg-zinc-100 text-zinc-500 text-[9px] font-bold flex items-center justify-center border-2 border-white">+{m.participants.length - 3}</div>}
                               </div>
@@ -1615,7 +1615,7 @@ function MeetingDetailExpanded({ meeting: m, statusColors, onStatusChange, onDel
         <div className="flex flex-wrap gap-1.5">
           {m.participants.map((p: any) => (
             <span key={p.userId} className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 shadow-sm">
-              <div className="h-4 w-4 rounded-full bg-violet-100 text-violet-700 text-[8px] font-bold flex items-center justify-center">{p.user.name.charAt(0)}</div>
+              <div className="h-4 w-4 rounded-full bg-zinc-200 text-zinc-700 text-[8px] font-bold flex items-center justify-center">{p.user.name.charAt(0)}</div>
               {p.user.name}
             </span>
           ))}
@@ -1921,7 +1921,7 @@ export function JapDailyAlertsPanel() {
               onClick={() => setActiveTab(tab.id)}
               className={clsx(
                 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap',
-                activeTab === tab.id ? 'bg-indigo-600 text-white shadow' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                activeTab === tab.id ? 'bg-zinc-900 text-white shadow' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
               )}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -1954,14 +1954,14 @@ export function JapDailyAlertsPanel() {
                     <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                       <h4 className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>{alert.title}</h4>
                       <span className={clsx('rounded px-1.5 py-0.5 text-xs font-medium', sCfg.color, sCfg.bg)}>{sCfg.label}</span>
-                      {(alert as any).type === 'MANUAL' && <span className="rounded px-1.5 py-0.5 text-[10px] font-bold bg-indigo-100 text-indigo-700">Manual</span>}
+                      {(alert as any).type === 'MANUAL' && <span className="rounded px-1.5 py-0.5 text-[10px] font-bold bg-zinc-200 text-zinc-700">Manual</span>}
                     </div>
                     {alert.description && <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1.5')}>{alert.description}</p>}
                     <div className={clsx('flex items-center gap-3 flex-wrap', DesignTokens.typography.bodySmall)}>
                       <span className="flex items-center gap-1"><Users className="h-3 w-3" /> {alert.person.name}</span>
                       <span className="flex items-center gap-1"><Hash className="h-3 w-3" /> {alert.area.label}</span>
                       <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {formatAlertTime(alert.createdAt)}</span>
-                      {(alert as any).createdBy && <span className="flex items-center gap-1 text-indigo-500"><Edit3 className="h-3 w-3" /> {(alert as any).createdBy.name}</span>}
+                      {(alert as any).createdBy && <span className="flex items-center gap-1 text-zinc-500"><Edit3 className="h-3 w-3" /> {(alert as any).createdBy.name}</span>}
                     </div>
                     <div className="flex items-center gap-2 mt-2">
                       <button onClick={() => handleSilence(alert.id)} className="rounded-md bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-200 transition-colors flex items-center gap-1"><BellOff className="h-3 w-3" /> Silenciar</button>
@@ -2029,11 +2029,11 @@ function AlertCreateForm({ areas, onClose, onCreated }: { areas: { id: string; l
       <div className="grid grid-cols-2 gap-3 mb-3">
         <div>
           <label className="block text-xs font-semibold text-zinc-600 mb-1">Título</label>
-          <input value={title} onChange={e => setTitle(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400" placeholder="Título do alerta..." />
+          <input value={title} onChange={e => setTitle(e.target.value)} className={DesignTokens.form.controlSm} placeholder="Título do alerta..." />
         </div>
         <div>
           <label className="block text-xs font-semibold text-zinc-600 mb-1">Severidade</label>
-          <select value={severity} onChange={e => setSeverity(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400">
+          <select value={severity} onChange={e => setSeverity(e.target.value)} className={DesignTokens.form.controlSm}>
             <option value="INFO">Informativo</option>
             <option value="WARNING">Atenção</option>
             <option value="CRITICAL">Crítico</option>
@@ -2042,18 +2042,18 @@ function AlertCreateForm({ areas, onClose, onCreated }: { areas: { id: string; l
       </div>
       <div className="mb-3">
         <label className="block text-xs font-semibold text-zinc-600 mb-1">Descrição (opcional)</label>
-        <textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-400 resize-none" />
+        <textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} className={clsx(DesignTokens.form.controlSm, 'resize-none')} />
       </div>
       <div className="grid grid-cols-2 gap-3 mb-3">
         <div>
           <label className="block text-xs font-semibold text-zinc-600 mb-1">Setor</label>
-          <select value={areaId} onChange={e => setAreaId(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400">
+          <select value={areaId} onChange={e => setAreaId(e.target.value)} className={DesignTokens.form.controlSm}>
             {areas.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
           </select>
         </div>
         <div>
           <label className="block text-xs font-semibold text-zinc-600 mb-1">Destino</label>
-          <select value={targetType} onChange={e => setTargetType(e.target.value as 'PERSON' | 'AREA')} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400">
+          <select value={targetType} onChange={e => setTargetType(e.target.value as 'PERSON' | 'AREA')} className={DesignTokens.form.controlSm}>
             <option value="PERSON">Pessoas específicas</option>
             <option value="AREA">Setor inteiro</option>
           </select>
@@ -2062,21 +2062,21 @@ function AlertCreateForm({ areas, onClose, onCreated }: { areas: { id: string; l
       {targetType === 'PERSON' && (
         <div className="mb-3">
           <label className="block text-xs font-semibold text-zinc-600 mb-1">Destinatários</label>
-          <input value={userSearch} onChange={e => setUserSearch(e.target.value)} placeholder="Buscar pessoa..." className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-400 mb-2" />
+          <input value={userSearch} onChange={e => setUserSearch(e.target.value)} placeholder="Buscar pessoa..." className={clsx(DesignTokens.form.controlSm, 'mb-2')} />
           <div className="max-h-32 overflow-y-auto space-y-1">
             {filteredUsers.slice(0, 15).map(u => (
               <label key={u.id} className="flex items-center gap-2 px-2 py-1 rounded hover:bg-zinc-50 cursor-pointer text-sm">
-                <input type="checkbox" checked={targetUserIds.includes(u.id)} onChange={() => setTargetUserIds(prev => prev.includes(u.id) ? prev.filter(i => i !== u.id) : [...prev, u.id])} className="h-3.5 w-3.5 rounded accent-indigo-600" />
+                <input type="checkbox" checked={targetUserIds.includes(u.id)} onChange={() => setTargetUserIds(prev => prev.includes(u.id) ? prev.filter(i => i !== u.id) : [...prev, u.id])} className="h-3.5 w-3.5 rounded accent-zinc-900" />
                 {u.name} <span className="text-zinc-400 text-xs">({u.email})</span>
               </label>
             ))}
           </div>
-          {targetUserIds.length > 0 && <p className="text-xs text-indigo-600 mt-1">{targetUserIds.length} pessoa(s) selecionada(s)</p>}
+          {targetUserIds.length > 0 && <p className="text-xs text-zinc-600 font-medium mt-1">{targetUserIds.length} pessoa(s) selecionada(s)</p>}
         </div>
       )}
       <div className="flex justify-end gap-2">
         <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-600 hover:bg-zinc-100 rounded-lg">Cancelar</button>
-        <button onClick={handleSubmit} disabled={saving} className="px-4 py-2 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg disabled:opacity-50">
+        <button onClick={handleSubmit} disabled={saving} className={clsx(DesignTokens.button.primary, 'disabled:opacity-50')}>
           {saving ? 'Criando...' : 'Criar Alerta'}
         </button>
       </div>
