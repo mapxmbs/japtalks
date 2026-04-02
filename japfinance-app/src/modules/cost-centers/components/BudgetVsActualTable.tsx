@@ -98,8 +98,14 @@ function getProgressColor(budgeted: number, actual: number): string {
 
 function formatCompact(value: number): string {
   if (value === 0) return '—';
-  if (Math.abs(value) >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-  if (Math.abs(value) >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
+  const sign = value < 0 ? '-' : '';
+  const abs = Math.abs(value);
+  const truncate = (n: number, decimals: number) => {
+    const factor = 10 ** decimals;
+    return (Math.floor(n * factor) / factor).toFixed(decimals).replace('.', ',');
+  };
+  if (abs >= 1_000_000) return `${sign}${truncate(abs / 1_000_000, 1)}M`;
+  if (abs >= 1_000) return `${sign}${truncate(abs / 1_000, 1)}K`;
   return value.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 

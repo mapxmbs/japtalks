@@ -529,7 +529,7 @@ export class CostCenterAnalyticsService {
         WHERE pr.cost_center_id = ${costCenterId}
           AND pr.due_date >= ${startDate}
           AND pr.due_date <= ${endDate}
-          AND pr.status NOT IN ('DRAFT', 'CANCELED')
+          AND pr.status NOT IN ('DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED')
           AND (pr.is_batch_request = false OR pr.is_batch_request IS NULL)
 
         UNION ALL
@@ -545,7 +545,7 @@ export class CostCenterAnalyticsService {
         WHERE pr.cost_center_id = ${costCenterId}
           AND pr.due_date >= ${startDate}
           AND pr.due_date <= ${endDate}
-          AND pr.status NOT IN ('DRAFT', 'CANCELED')
+          AND pr.status NOT IN ('DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED')
           AND pr.is_batch_request = true
       )
       SELECT

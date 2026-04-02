@@ -54,7 +54,7 @@ router.get('/summary', async (req: AuthenticatedRequest, res: Response) => {
         const prWhere: any = {
           costCenterId: { in: ccIds },
           dueDate: { gte: dateStart, lt: dateEnd },
-          status: { notIn: ['DRAFT', 'CANCELED'] },
+          status: { notIn: ['DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED'] },
         };
         const grouped = await prisma.paymentRequest.groupBy({
           by: ['costCenterId'],
@@ -254,7 +254,7 @@ router.get('/top-items', async (req: AuthenticatedRequest, res: Response) => {
     const requests = await prisma.paymentRequest.groupBy({
       by: ['item', 'itemCategory'],
       where: {
-        status: { notIn: ['DRAFT', 'CANCELED'] },
+        status: { notIn: ['DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED'] },
         dueDate: { gte: startDate, lt: endDate },
         item: { not: null },
       },
@@ -291,7 +291,7 @@ router.get('/top-suppliers', async (req: AuthenticatedRequest, res: Response) =>
     const requests = await prisma.paymentRequest.groupBy({
       by: ['supplierName', 'supplierCnpj', 'itemCategory'],
       where: {
-        status: { notIn: ['DRAFT', 'CANCELED'] },
+        status: { notIn: ['DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED'] },
         dueDate: { gte: startDate, lt: endDate },
         supplierName: { not: null },
       },
@@ -437,7 +437,7 @@ router.get('/department-stats', async (req: AuthenticatedRequest, res: Response)
         where: {
           costCenterId: { in: allCcIds },
           dueDate: { gte: startDate, lt: endDate },
-          status: { notIn: ['DRAFT', 'CANCELED'] },
+          status: { notIn: ['DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED'] },
         },
         _sum: { grossAmount: true },
         _count: true,

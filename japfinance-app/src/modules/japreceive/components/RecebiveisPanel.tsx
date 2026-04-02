@@ -39,8 +39,10 @@ const TOOLTIP_STYLE = { borderRadius: '8px', border: '1px solid #E8E8E8', fontSi
 const formatMoney = (n: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(n);
 
-const formatCompact = (n: number) =>
-  n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1_000 ? `${(n / 1_000).toFixed(0)}k` : String(n);
+const formatCompact = (n: number) => {
+  const truncate = (v: number, d: number) => { const f = 10 ** d; return (Math.floor(v * f) / f).toFixed(d).replace('.', ','); };
+  return n >= 1_000_000 ? `${truncate(n / 1_000_000, 1)}M` : n >= 1_000 ? `${truncate(n / 1_000, 0)}k` : String(n);
+};
 
 function deriveTipo(tipoDocumento?: string): Receivable['tipo'] {
   if (!tipoDocumento) return 'Transferência/Depósito';

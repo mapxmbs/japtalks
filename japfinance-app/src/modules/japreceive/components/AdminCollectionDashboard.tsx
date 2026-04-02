@@ -71,8 +71,9 @@ export function AdminCollectionDashboard({ onNavigate }: AdminCollectionDashboar
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
   const fmtCompact = (n: number) => {
-    if (n >= 1_000_000) return `R$ ${(n / 1_000_000).toFixed(1)}M`;
-    if (n >= 1_000) return `R$ ${(n / 1_000).toFixed(1)}k`;
+    const truncate = (v: number, d: number) => { const f = 10 ** d; return (Math.floor(v * f) / f).toFixed(d).replace('.', ','); };
+    if (n >= 1_000_000) return `R$ ${truncate(n / 1_000_000, 1)}M`;
+    if (n >= 1_000) return `R$ ${truncate(n / 1_000, 1)}k`;
     return fmtMoney(n);
   };
 

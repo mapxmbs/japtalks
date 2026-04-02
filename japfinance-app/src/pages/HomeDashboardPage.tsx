@@ -378,8 +378,12 @@ export const HomeDashboardPage: React.FC = () => {
   }, [metrics?.budgetMetrics]);
 
   const formatCompactHome = (v: number) => {
-    if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
-    if (v >= 1_000) return `${(v / 1_000).toFixed(0)}k`;
+    const truncate = (n: number, decimals: number) => {
+      const factor = 10 ** decimals;
+      return (Math.floor(n * factor) / factor).toFixed(decimals).replace('.', ',');
+    };
+    if (v >= 1_000_000) return `${truncate(v / 1_000_000, 1)}M`;
+    if (v >= 1_000) return `${truncate(v / 1_000, 0)}k`;
     return String(v);
   };
 
