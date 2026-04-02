@@ -10,6 +10,7 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
+  useDroppable,
   type DragStartEvent,
   type DragEndEvent,
 } from '@dnd-kit/core';
@@ -50,6 +51,7 @@ import {
   UserCheck,
   UserX,
   Bell,
+  Copy,
   LogIn,
 } from 'lucide-react';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
@@ -264,7 +266,7 @@ function CreateBoardModal({ areas, onClose, onCreate }: {
 
 // ─── Sortable Kanban Card ────────────────────────────────────────────────────
 
-function KanbanCard({ card, onClick }: { card: OrgCardData; onClick: () => void }) {
+function KanbanCard({ card, onClick, onDuplicate }: { card: OrgCardData; onClick: () => void; onDuplicate?: (card: OrgCardData) => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
   const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 };
   const overdue = card.dueDate && !card.completed && new Date(card.dueDate) < new Date();
@@ -272,53 +274,70 @@ function KanbanCard({ card, onClick }: { card: OrgCardData; onClick: () => void 
   const doneItems = card.checklists?.reduce((s, cl) => s + cl.items.filter(i => i.checked).length, 0) ?? 0;
 
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners}
-      className={clsx('bg-white rounded-lg border shadow-sm hover:shadow-md cursor-pointer transition-all', card.completed ? 'border-green-200' : overdue ? 'border-red-300' : 'border-zinc-200')}
-      onClick={onClick}
+    <div ref={setNodeRef} style={style}
+      className={clsx('bg-white rounded-lg border shadow-sm hover:shadow-md cursor-pointer transition-all group relative', card.completed ? 'border-green-200' : overdue ? 'border-red-300' : 'border-zinc-200')}
     >
-      {card.coverImage && (
-        <img src={card.coverImage} alt="" className="w-full h-24 object-cover rounded-t-lg" />
+      {onDuplicate && (
+        <button
+          onClick={e => { e.stopPropagation(); onDuplicate(card); }}
+          className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-lg bg-white/90 border border-zinc-200 shadow-sm hover:bg-zinc-100"
+          title="Duplicar card"
+        >
+          <Copy className="h-3 w-3 text-zinc-500" />
+        </button>
       )}
-      {card.cardColor && !card.coverImage && (
-        <div className="h-2 rounded-t-lg" style={{ backgroundColor: card.cardColor }} />
-      )}
-      <div className="p-3">
-        <p className={clsx('text-sm font-medium', card.completed ? 'line-through text-zinc-400' : 'text-zinc-800')}>{card.title}</p>
-        <div className="flex items-center gap-2 mt-2 flex-wrap">
-          {card.labels?.map(cl => (
-            <span key={cl.label.id} className="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style={{ backgroundColor: cl.label.color }}>
-              {cl.label.name}
-            </span>
-          ))}
-        </div>
-        <div className="flex items-center gap-3 mt-2 text-xs text-zinc-400">
-          {card.dueDate && (
-            <span className={clsx('flex items-center gap-1', overdue ? 'text-red-500 font-semibold' : '')}>
-              <Clock className="h-3 w-3" />
-              {new Date(card.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
-            </span>
-          )}
-          {totalItems > 0 && (
-            <span className="flex items-center gap-1">
-              <CheckCircle2 className="h-3 w-3" />
-              {doneItems}/{totalItems}
-            </span>
-          )}
-          {(card.comments?.length ?? 0) > 0 && (
-            <span className="flex items-center gap-1"><MessageSquare className="h-3 w-3" />{card.comments.length}</span>
-          )}
-          {(card.attachments?.length ?? 0) > 0 && (
-            <span className="flex items-center gap-1"><Paperclip className="h-3 w-3" />{card.attachments.length}</span>
-          )}
-        </div>
-        {card.assignedTo && (
-          <div className="flex items-center gap-1.5 mt-2">
-            <div className="h-5 w-5 rounded-full bg-zinc-200 text-zinc-700 text-[9px] font-bold flex items-center justify-center">
-              {card.assignedTo.name.charAt(0).toUpperCase()}
-            </div>
-            <span className="text-[11px] text-zinc-500">{card.assignedTo.name.split(' ')[0]}</span>
-          </div>
+      <div onClick={onClick}>
+        {card.coverImage && (
+          <img src={card.coverImage} alt="" className="w-full h-24 object-cover rounded-t-lg" />
         )}
+        {card.cardColor && !card.coverImage && (
+          <div className="h-2 rounded-t-lg" style={{ backgroundColor: card.cardColor }} />
+        )}
+        <div className="p-3">
+          <div className="flex items-start gap-1.5">
+            <div {...attributes} {...listeners} className="mt-0.5 cursor-grab active:cursor-grabbing p-0.5 rounded opacity-0 group-hover:opacity-60 transition-opacity shrink-0" onClick={e => e.stopPropagation()}>
+              <Grip className="h-3 w-3 text-zinc-400" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className={clsx('text-sm font-medium', card.completed ? 'line-through text-zinc-400' : 'text-zinc-800')}>{card.title}</p>
+              <div className="flex items-center gap-2 mt-2 flex-wrap">
+                {card.labels?.map(cl => (
+                  <span key={cl.label.id} className="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style={{ backgroundColor: cl.label.color }}>
+                    {cl.label.name}
+                  </span>
+                ))}
+              </div>
+              <div className="flex items-center gap-3 mt-2 text-xs text-zinc-400">
+                {card.dueDate && (
+                  <span className={clsx('flex items-center gap-1', overdue ? 'text-red-500 font-semibold' : '')}>
+                    <Clock className="h-3 w-3" />
+                    {new Date(card.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
+                  </span>
+                )}
+                {totalItems > 0 && (
+                  <span className="flex items-center gap-1">
+                    <CheckCircle2 className="h-3 w-3" />
+                    {doneItems}/{totalItems}
+                  </span>
+                )}
+                {(card.comments?.length ?? 0) > 0 && (
+                  <span className="flex items-center gap-1"><MessageSquare className="h-3 w-3" />{card.comments.length}</span>
+                )}
+                {(card.attachments?.length ?? 0) > 0 && (
+                  <span className="flex items-center gap-1"><Paperclip className="h-3 w-3" />{card.attachments.length}</span>
+                )}
+              </div>
+              {card.assignedTo && (
+                <div className="flex items-center gap-1.5 mt-2">
+                  <div className="h-5 w-5 rounded-full bg-zinc-200 text-zinc-700 text-[9px] font-bold flex items-center justify-center">
+                    {card.assignedTo.name.charAt(0).toUpperCase()}
+                  </div>
+                  <span className="text-[11px] text-zinc-500">{card.assignedTo.name.split(' ')[0]}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -326,14 +345,16 @@ function KanbanCard({ card, onClick }: { card: OrgCardData; onClick: () => void 
 
 // ─── Kanban Column ───────────────────────────────────────────────────────────
 
-function KanbanColumn({ list, onCardClick, onAddCard }: {
+function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard }: {
   list: OrgListData;
   onCardClick: (card: OrgCardData) => void;
   onAddCard: (listId: string, title: string) => void;
+  onDuplicateCard?: (card: OrgCardData) => void;
 }) {
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const { setNodeRef, isOver } = useDroppable({ id: list.id });
 
   useEffect(() => { if (adding) inputRef.current?.focus(); }, [adding]);
 
@@ -344,7 +365,7 @@ function KanbanColumn({ list, onCardClick, onAddCard }: {
   };
 
   return (
-    <div className="bg-zinc-50 rounded-xl border border-zinc-200 min-w-[280px] max-w-[300px] flex flex-col max-h-full">
+    <div ref={setNodeRef} className={clsx('bg-zinc-50 rounded-xl border border-zinc-200 min-w-[280px] max-w-[300px] flex flex-col max-h-full transition-all', isOver && 'ring-2 ring-zinc-400/40')}>
       <div className="px-3 py-2.5 flex items-center gap-2 border-b border-zinc-200">
         <div className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: list.color }} />
         <h3 className="text-sm font-bold text-zinc-700 truncate flex-1">{list.name}</h3>
@@ -353,8 +374,13 @@ function KanbanColumn({ list, onCardClick, onAddCard }: {
       <div className="flex-1 overflow-y-auto p-2 space-y-2">
         <SortableContext items={list.cards?.map(c => c.id) ?? []} strategy={verticalListSortingStrategy}>
           {list.cards?.map(card => (
-            <KanbanCard key={card.id} card={card} onClick={() => onCardClick(card)} />
+            <KanbanCard key={card.id} card={card} onClick={() => onCardClick(card)} onDuplicate={onDuplicateCard} />
           ))}
+          {(list.cards?.length ?? 0) === 0 && (
+            <div className="rounded-lg border border-dashed border-zinc-300 bg-white/60 p-6 text-center">
+              <p className="text-xs text-zinc-400">Arraste cards aqui</p>
+            </div>
+          )}
         </SortableContext>
       </div>
       <div className="px-2 pb-2">
@@ -733,12 +759,25 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     if (!over || active.id === over.id) return;
 
     const cardId = active.id as string;
-    const overListId = board?.lists?.find(l => l.cards.some(c => c.id === over.id))?.id || (over.id as string);
-    const targetList = board?.lists?.find(l => l.id === overListId);
+    const sourceList = board?.lists?.find(l => l.cards.some(c => c.id === cardId));
+    if (!sourceList) return;
+
+    let targetListId: string | null = null;
+    if (board?.lists?.some(l => l.id === over.id)) {
+      targetListId = over.id as string;
+    } else {
+      const overCard = allCards.find(c => c.id === over.id);
+      if (overCard) {
+        targetListId = board?.lists?.find(l => l.cards.some(c => c.id === overCard.id))?.id ?? null;
+      }
+    }
+
+    if (!targetListId || targetListId === sourceList.id) return;
+    const targetList = board?.lists?.find(l => l.id === targetListId);
     if (!targetList) return;
 
     try {
-      await japdailyApi.moveOrganizerCard(cardId, overListId, targetList.cards.length);
+      await japdailyApi.moveOrganizerCard(cardId, targetListId, targetList.cards.length);
       await reload();
     } catch { toast.error('Erro ao mover card.'); }
   };
@@ -769,6 +808,22 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   const handleDeleteCard = async (id: string) => {
     await japdailyApi.deleteOrganizerCard(id);
     await reload();
+  };
+
+  const handleDuplicateCard = async (card: OrgCardData) => {
+    const listId = board?.lists?.find(l => l.cards.some(c => c.id === card.id))?.id;
+    if (!listId) return;
+    try {
+      await japdailyApi.createOrganizerCard(listId, {
+        title: `${card.title} (cópia)`,
+        description: card.description,
+        dueDate: card.dueDate,
+        startDate: card.startDate,
+        cardColor: card.cardColor,
+      });
+      await reload();
+      toast.success('Card duplicado!');
+    } catch { toast.error('Erro ao duplicar card.'); }
   };
 
   const handleAddMembers = async (userIds: string[]) => {
@@ -901,7 +956,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
       <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <div className="flex gap-4 overflow-x-auto pb-4 items-start" style={{ minHeight: 'calc(100vh - 300px)' }}>
           {filteredLists.map(list => (
-            <KanbanColumn key={list.id} list={list} onCardClick={setSelectedCard} onAddCard={handleAddCard} />
+            <KanbanColumn key={list.id} list={list} onCardClick={setSelectedCard} onAddCard={handleAddCard} onDuplicateCard={handleDuplicateCard} />
           ))}
 
           {addingList ? (

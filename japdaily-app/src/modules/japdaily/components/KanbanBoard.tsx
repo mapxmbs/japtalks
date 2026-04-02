@@ -7,6 +7,7 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
+  useDroppable,
   type DragStartEvent,
   type DragEndEvent,
 } from '@dnd-kit/core';
@@ -20,6 +21,7 @@ import {
   CheckSquare,
   ChevronDown,
   ChevronUp,
+  Copy,
   Flag,
   GripVertical,
   Plus,
@@ -108,13 +110,14 @@ function useTodoStore() {
 
 // ── Sortable Card ──
 
-function SortableKanbanCard({ task, todos, onToggleTodo, onAddTodo, onRemoveTodo, onOpenDetail }: {
+function SortableKanbanCard({ task, todos, onToggleTodo, onAddTodo, onRemoveTodo, onOpenDetail, onDuplicate }: {
   task: DailyTaskData;
   todos: TaskTodo[];
   onToggleTodo: (taskId: string, todoId: string) => void;
   onAddTodo: (taskId: string, text: string) => void;
   onRemoveTodo: (taskId: string, todoId: string) => void;
   onOpenDetail?: (task: DailyTaskData) => void;
+  onDuplicate?: (task: DailyTaskData) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id, data: { task } });
   const style = { transform: CSS.Transform.toString(transform), transition };
@@ -139,11 +142,20 @@ function SortableKanbanCard({ task, todos, onToggleTodo, onAddTodo, onRemoveTodo
       ref={setNodeRef}
       style={style}
       className={clsx(
-        'rounded-xl border bg-white transition-all group',
+        'rounded-xl border bg-white transition-all group relative',
         isDragging ? 'opacity-50 shadow-lg ring-2 ring-info-300' : 'hover:border-japhub-gray-medium/30 hover:shadow-sm',
         isOverdue ? 'border-l-4 border-l-error-500 border-japhub-gray-medium/15' : 'border-japhub-gray-medium/15',
       )}
     >
+      {onDuplicate && (
+        <button
+          onClick={e => { e.stopPropagation(); onDuplicate(task); }}
+          className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-lg bg-white/90 border border-japhub-gray-medium/15 shadow-sm hover:bg-japhub-gray-light"
+          title="Duplicar tarefa"
+        >
+          <Copy className="h-3 w-3 text-japhub-gray-medium" />
+        </button>
+      )}
       <div className="p-3">
         <div className="flex items-start gap-1.5">
           <div {...attributes} {...listeners} className="mt-0.5 cursor-grab active:cursor-grabbing p-0.5 rounded hover:bg-japhub-gray-light shrink-0 opacity-40 group-hover:opacity-100 transition-opacity">
@@ -250,6 +262,17 @@ function KanbanCardOverlay({ task }: { task: DailyTaskData }) {
   );
 }
 
+// ── Droppable Column Wrapper ──
+
+function DroppableKanbanColumn({ id, children, className }: { id: string; children: React.ReactNode; className?: string }) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+  return (
+    <div ref={setNodeRef} className={clsx(className, isOver && 'ring-2 ring-info-300/40')}>
+      {children}
+    </div>
+  );
+}
+
 // ── Main Kanban Board ──
 
 interface KanbanBoardProps {
@@ -258,9 +281,10 @@ interface KanbanBoardProps {
   onStatusChange: (taskId: string, newStatus: string) => Promise<void>;
   onOpenDetail?: (task: DailyTaskData) => void;
   onAddTask?: () => void;
+  onDuplicateTask?: (task: DailyTaskData) => void;
 }
 
-export function KanbanBoard({ tasks, columns = DEFAULT_KANBAN_COLUMNS, onStatusChange, onOpenDetail, onAddTask }: KanbanBoardProps) {
+export function KanbanBoard({ tasks, columns = DEFAULT_KANBAN_COLUMNS, onStatusChange, onOpenDetail, onAddTask, onDuplicateTask }: KanbanBoardProps) {
   const [activeTask, setActiveTask] = useState<DailyTaskData | null>(null);
   const todoStore = useTodoStore();
 
@@ -314,7 +338,7 @@ export function KanbanBoard({ tasks, columns = DEFAULT_KANBAN_COLUMNS, onStatusC
           {columns.map(col => {
             const colTasks = tasksByColumn.get(col.key) ?? [];
             return (
-              <div key={col.key} id={col.key} className={clsx('w-[280px] shrink-0 rounded-xl border border-japhub-gray-medium/15 bg-japhub-gray-light/30 border-t-4 flex flex-col', col.color)}>
+              <DroppableKanbanColumn key={col.key} id={col.key} className={clsx('w-[280px] shrink-0 rounded-xl border border-japhub-gray-medium/15 bg-japhub-gray-light/30 border-t-4 flex flex-col transition-all', col.color)}>
                 <div className="flex items-center justify-between px-3 py-2.5">
                   <div className="flex items-center gap-2">
                     <span className={clsx('h-2 w-2 rounded-full', col.dotColor)} />
@@ -337,6 +361,7 @@ export function KanbanBoard({ tasks, columns = DEFAULT_KANBAN_COLUMNS, onStatusC
                         onAddTodo={todoStore.addTodo}
                         onRemoveTodo={todoStore.removeTodo}
                         onOpenDetail={onOpenDetail}
+                        onDuplicate={onDuplicateTask}
                       />
                     ))}
                     {col.key === 'ABERTA' && onAddTask && (
@@ -346,7 +371,7 @@ export function KanbanBoard({ tasks, columns = DEFAULT_KANBAN_COLUMNS, onStatusC
                     )}
                   </div>
                 </SortableContext>
-              </div>
+              </DroppableKanbanColumn>
             );
           })}
         </div>

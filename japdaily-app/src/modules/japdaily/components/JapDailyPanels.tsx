@@ -953,6 +953,22 @@ export function JapDailyTasksPanel() {
     }
   }
 
+  async function handleDuplicateTask(task: DailyTaskData) {
+    try {
+      await japdailyApi.createTask({
+        title: `${task.title} (cópia)`,
+        areaId: task.areaId,
+        priority: task.priority as any,
+        complexity: task.complexity as any,
+        dueDate: task.dueDate || undefined,
+      });
+      toast.success('Tarefa duplicada!');
+      reload();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Erro ao duplicar tarefa.');
+    }
+  }
+
   const selectedAreaLabel = useMemo(() => taskSectorRows.find(s => s.id === selectedArea)?.label ?? '', [taskSectorRows, selectedArea]);
 
   const [memberFilter, setMemberFilter] = useState<string>('all');
@@ -1122,6 +1138,7 @@ export function JapDailyTasksPanel() {
           onStatusChange={async (taskId, newStatus) => { await handleStatusChange(taskId, newStatus); }}
           onOpenDetail={task => setSelectedTask(task)}
           onAddTask={() => setShowNewTask(true)}
+          onDuplicateTask={handleDuplicateTask}
         />
       ) : (
         <>
@@ -2141,6 +2158,22 @@ export function JapDailyAreaDetailPanel() {
     }
   }
 
+  async function handleDuplicateTask(task: DailyTaskData) {
+    try {
+      await japdailyApi.createTask({
+        title: `${task.title} (cópia)`,
+        areaId: task.areaId,
+        priority: task.priority as any,
+        complexity: task.complexity as any,
+        dueDate: task.dueDate || undefined,
+      });
+      toast.success('Tarefa duplicada!');
+      reload();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Erro ao duplicar tarefa.');
+    }
+  }
+
   async function handleSilenceAlert(alertId: string) {
     try {
       await japdailyApi.silenceAlert(alertId);
@@ -2378,6 +2411,7 @@ export function JapDailyAreaDetailPanel() {
           tasks={tasks}
           onStatusChange={async (taskId, newStatus) => { await handleStatusChange(taskId, newStatus); }}
           onOpenDetail={task => setSelectedTask(task)}
+          onDuplicateTask={handleDuplicateTask}
         />
       )}
 
