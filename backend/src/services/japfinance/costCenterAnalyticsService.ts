@@ -376,6 +376,7 @@ export class CostCenterAnalyticsService {
         FROM payment_requests pr
         LEFT JOIN expense_items ei ON ei.id = pr.item_id
         WHERE pr.cost_center_id = ${costCenterId}
+          AND pr.status NOT IN ('DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED')
           AND (pr.is_batch_request = false OR pr.is_batch_request IS NULL)
           ${Prisma.raw(dueDateCondition)}
         
@@ -390,6 +391,7 @@ export class CostCenterAnalyticsService {
         INNER JOIN payment_requests pr ON pr.id = pri.payment_request_id
         LEFT JOIN expense_items ei ON ei.id = pri.item_id
         WHERE pr.cost_center_id = ${costCenterId}
+          AND pr.status NOT IN ('DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED')
           AND pr.is_batch_request = true
           ${Prisma.raw(dueDateCondition)}
       )
@@ -444,6 +446,7 @@ export class CostCenterAnalyticsService {
         FROM payment_requests pr
         LEFT JOIN expense_items ei ON ei.id = pr.item_id
         WHERE pr.cost_center_id = ${costCenterId}
+          AND pr.status NOT IN ('DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED')
           AND (pr.is_batch_request = false OR pr.is_batch_request IS NULL)
           ${Prisma.raw(dueDateCondition)}
         
@@ -457,6 +460,7 @@ export class CostCenterAnalyticsService {
         INNER JOIN payment_requests pr ON pr.id = pri.payment_request_id
         LEFT JOIN expense_items ei ON ei.id = pri.item_id
         WHERE pr.cost_center_id = ${costCenterId}
+          AND pr.status NOT IN ('DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED')
           AND pr.is_batch_request = true
           ${Prisma.raw(dueDateCondition)}
       )
@@ -674,7 +678,8 @@ export class CostCenterAnalyticsService {
       by: ['supplierName'],
       where: {
         ...where,
-        supplierName: { not: null }
+        supplierName: { not: null },
+        status: { notIn: ['DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED'] },
       },
       _count: {
         id: true

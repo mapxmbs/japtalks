@@ -269,6 +269,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
           {hasActiveFilters && (
             <div className="mt-4 flex justify-end">
               <button
+                type="button"
                 onClick={clearFilters}
                 className="text-sm font-medium text-japhub-gray-medium hover:text-japhub-gray-dark flex items-center gap-2 transition-colors"
               >
@@ -340,6 +341,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                 Filtrando por {selectedStatuses.length} status selecionado{selectedStatuses.length > 1 ? 's' : ''}
               </span>
               <button
+                type="button"
                 onClick={() => setSelectedStatuses([])}
                 className="text-sm font-medium text-info-600 hover:text-info-700 transition-colors"
               >
@@ -481,6 +483,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                 </div>
                 <div className="flex gap-2">
                   <button
+                    type="button"
                     onClick={() => setPage(page - 1)}
                     disabled={page === 1}
                     className="text-sm font-medium text-japhub-gray-dark rounded-lg border border-japhub-gray-medium/12 bg-white px-3 py-2 transition-colors hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed"
@@ -488,6 +491,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                     Anterior
                   </button>
                   <button
+                    type="button"
                     onClick={() => setPage(page + 1)}
                     disabled={page >= data.pagination.pages}
                     className="text-sm font-medium text-japhub-gray-dark rounded-lg border border-japhub-gray-medium/12 bg-white px-3 py-2 transition-colors hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed"

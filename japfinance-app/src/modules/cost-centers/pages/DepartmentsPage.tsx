@@ -88,6 +88,7 @@ export const DepartmentsPage = () => {
       } catch (error) {
         console.error(error);
         toast.error('Não foi possível carregar os departamentos.');
+        setStats([]);
       } finally {
         setIsLoading(false);
       }
@@ -137,7 +138,7 @@ export const DepartmentsPage = () => {
           searchPlaceholder="Buscar departamento..."
           customActions={
             <select value={year} onChange={(e) => setYear(Number(e.target.value))} className={jappaySelect}>
-              {[2026, 2025, 2024].map((y) => (
+              {[new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2].map((y) => (
                 <option key={y} value={y}>{y}</option>
               ))}
             </select>

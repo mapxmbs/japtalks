@@ -13,6 +13,7 @@ import {
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { PageToolbar } from '@japhub/shared';
 import { MetricCard } from '../../../components/ui/MetricCard';
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { costCentersApi } from '../../../services/japFinanceApi';
 import { japBudgetApi, type BudgetSummaryResponse, type BudgetPeriod } from '../../../services/japBudgetApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
@@ -160,6 +161,14 @@ export const BudgetDashboardPage = () => {
 
   if (isLoading && !summary) {
     return <LoadingView inline />;
+  }
+
+  if (!isLoading && !summary) {
+    return (
+      <JappayPageScaffold toolbar={null}>
+        <EmptyState icon={Wallet} title="Erro ao carregar" description="Não foi possível carregar o resumo orçamentário. Tente novamente." />
+      </JappayPageScaffold>
+    );
   }
 
   return (

@@ -150,9 +150,9 @@ router.get('/lines', async (req: AuthenticatedRequest, res: Response) => {
           codigoCentroCusto: cc.code,
           categoria: item.category || item.categoria || '—',
           orcadoAcumulado: orcado,
-          realizadoAcumulado: Math.round(realizado * 100) / 100,
-          saldo: Math.round(saldo * 100) / 100,
-          pctConsumido: Math.round(pct * 10) / 10,
+          realizadoAcumulado: Math.trunc(realizado * 100) / 100,
+          saldo: Math.trunc(saldo * 100) / 100,
+          pctConsumido: Math.trunc(pct * 10) / 10,
           status: pct >= 100 ? 'estouro' : pct >= 80 ? 'atencao' : 'ok',
         });
       }
@@ -251,27 +251,50 @@ router.get('/top-items', async (req: AuthenticatedRequest, res: Response) => {
     const startDate = new Date(year, 0, 1);
     const endDate = new Date(year + 1, 0, 1);
 
-    const requests = await prisma.paymentRequest.groupBy({
-      by: ['item', 'itemCategory'],
-      where: {
-        status: { notIn: ['DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED'] },
-        dueDate: { gte: startDate, lt: endDate },
-        item: { not: null },
-      },
-      _sum: { grossAmount: true },
-      _count: true,
-      orderBy: { _sum: { grossAmount: 'desc' } },
-      take: 20,
-    });
+    const [requests, costCenters] = await Promise.all([
+      prisma.paymentRequest.groupBy({
+        by: ['item', 'itemCategory'],
+        where: {
+          status: { notIn: ['DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED'] },
+          dueDate: { gte: startDate, lt: endDate },
+          item: { not: null },
+        },
+        _sum: { grossAmount: true },
+        _count: true,
+        orderBy: { _sum: { grossAmount: 'desc' } },
+        take: 20,
+      }),
+      prisma.costCenter.findMany({
+        where: { budgetYear: year },
+        select: { metadata: true },
+      }),
+    ]);
 
-    const data = requests.map((r) => ({
-      itemNome: r.item || '—',
-      categoria: r.itemCategory || '—',
-      orcadoAcumulado: 0,
-      realizadoAcumulado: Number(r._sum.grossAmount ?? 0),
-      desvioR: Number(r._sum.grossAmount ?? 0),
-      desvioPct: 100,
-    }));
+    const budgetByItem: Record<string, number> = {};
+    for (const cc of costCenters) {
+      const meta = cc.metadata as any;
+      const items: any[] = meta?.items ?? [];
+      for (const it of items) {
+        const name = (it.item || it.itemNome || '').toLowerCase().trim();
+        if (name) budgetByItem[name] = (budgetByItem[name] ?? 0) + Number(it.totalAnual ?? it.value ?? 0);
+      }
+    }
+
+    const data = requests.map((r) => {
+      const realizado = Number(r._sum.grossAmount ?? 0);
+      const key = (r.item || '').toLowerCase().trim();
+      const orcado = budgetByItem[key] ?? 0;
+      const desvioR = realizado - orcado;
+      const desvioPct = orcado > 0 ? (desvioR / orcado) * 100 : (realizado > 0 ? 100 : 0);
+      return {
+        itemNome: r.item || '—',
+        categoria: r.itemCategory || '—',
+        orcadoAcumulado: orcado,
+        realizadoAcumulado: realizado,
+        desvioR,
+        desvioPct: Math.trunc(desvioPct * 10) / 10,
+      };
+    });
 
     return res.json({ success: true, data });
   } catch (error) {
@@ -288,26 +311,45 @@ router.get('/top-suppliers', async (req: AuthenticatedRequest, res: Response) =>
     const startDate = new Date(year, 0, 1);
     const endDate = new Date(year + 1, 0, 1);
 
-    const requests = await prisma.paymentRequest.groupBy({
-      by: ['supplierName', 'supplierCnpj', 'itemCategory'],
-      where: {
-        status: { notIn: ['DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED'] },
-        dueDate: { gte: startDate, lt: endDate },
-        supplierName: { not: null },
-      },
-      _sum: { grossAmount: true },
-      _count: true,
-      orderBy: { _sum: { grossAmount: 'desc' } },
-      take: 20,
-    });
+    const whereClause: any = {
+      status: { notIn: ['DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED'] },
+      dueDate: { gte: startDate, lt: endDate },
+      supplierName: { not: null },
+    };
 
-    const data = requests.map((r) => ({
+    const [grouped, lastPayments] = await Promise.all([
+      prisma.paymentRequest.groupBy({
+        by: ['supplierName', 'supplierCnpj'],
+        where: whereClause,
+        _sum: { grossAmount: true },
+        _count: true,
+        orderBy: { _sum: { grossAmount: 'desc' } },
+        take: 20,
+      }),
+      prisma.$queryRaw<Array<{ supplier_name: string; last_date: Date }>>`
+        SELECT supplier_name, MAX(due_date) as last_date
+        FROM payment_requests
+        WHERE status NOT IN ('DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED')
+          AND due_date >= ${startDate} AND due_date < ${endDate}
+          AND supplier_name IS NOT NULL
+        GROUP BY supplier_name
+      `,
+    ]);
+
+    const lastDateMap: Record<string, string> = {};
+    for (const row of lastPayments) {
+      if (row.supplier_name && row.last_date) {
+        lastDateMap[row.supplier_name] = new Date(row.last_date).toLocaleDateString('pt-BR');
+      }
+    }
+
+    const data = grouped.map((r) => ({
       supplierName: r.supplierName || '—',
       supplierCnpj: r.supplierCnpj,
-      category: r.itemCategory,
-      valorTotal: Number(r._sum.grossAmount ?? 0),
+      category: null,
+      valorTotal: Number(r._sum?.grossAmount ?? 0),
       numeroPagamentos: r._count,
-      ultimoPagamento: null,
+      ultimoPagamento: lastDateMap[r.supplierName || ''] ?? null,
     }));
 
     return res.json({ success: true, data });

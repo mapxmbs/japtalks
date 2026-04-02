@@ -6,7 +6,7 @@ import { japBudgetApi, type BudgetAlert } from '../../../services/japBudgetApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
-import { jappayCardStack } from '../../jappay/jappayUi';
+import { jappayCardStack, jappaySelect } from '../../jappay/jappayUi';
 import { LoadingView } from '../../../components/ui/LoadingView';
 
 const TIPO_LABEL: Record<string, string> = {
@@ -22,11 +22,12 @@ export const BudgetAlertsPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [tabFilter, setTabFilter] = useState<AlertTabKey>('all');
+  const [year, setYear] = useState(new Date().getFullYear());
 
   const fetchAlerts = useCallback(async () => {
     try {
       setIsLoading(true);
-      const data = await japBudgetApi.getAlerts({ year: new Date().getFullYear() });
+      const data = await japBudgetApi.getAlerts({ year });
       setAlerts(data ?? []);
     } catch (e) {
       console.error(e);
@@ -35,7 +36,7 @@ export const BudgetAlertsPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [year]);
 
   useEffect(() => {
     fetchAlerts();
@@ -88,6 +89,13 @@ export const BudgetAlertsPage = () => {
           onSearchChange={setSearchTerm}
           searchValue={searchTerm}
           searchPlaceholder="Buscar alerta, centro de custo, item..."
+          customActions={
+            <select value={year} onChange={(e) => setYear(Number(e.target.value))} className={jappaySelect}>
+              {[new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2].map((y) => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
+          }
         />
       }
     >
@@ -97,7 +105,7 @@ export const BudgetAlertsPage = () => {
         <EmptyState
           icon={AlertTriangle}
           title={searchTerm ? 'Nenhum resultado' : 'Nenhum alerta ativo'}
-          description={searchTerm ? `Nenhum alerta corresponde a "${searchTerm}".` : 'Alertas de estouro, pagamento sem orçamento e saldo inativo aparecerão aqui quando o backend estiver ativo.'}
+          description={searchTerm ? `Nenhum alerta corresponde a "${searchTerm}".` : `Nenhum alerta encontrado para ${year}.`}
         />
       ) : (
         <div className={jappayCardStack}>

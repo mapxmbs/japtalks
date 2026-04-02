@@ -164,7 +164,13 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
     );
   }
 
-  if (!data) return null;
+  if (!data) {
+    return (
+      <div className="rounded-xl border border-japhub-gray-medium/12 bg-white p-8 text-center">
+        <p className="text-sm text-japhub-gray-medium">Não foi possível carregar os dados de orçado vs realizado.</p>
+      </div>
+    );
+  }
 
   const { grandTotal, monthlyTotals } = data;
 
@@ -324,6 +330,7 @@ function CostCenterView({
                 <td className="px-4 py-3 text-right tabular-nums">
                   {mt.actual > 0 ? (
                     <button
+                      type="button"
                       onClick={() => onClickMonth(mt.month)}
                       className="text-info-600 hover:text-info-800 underline decoration-dotted underline-offset-2 font-medium transition-colors"
                       title="Clique para ver as solicitações"
@@ -570,6 +577,7 @@ function ItemRow({
                 <div className="text-sm text-japhub-gray-medium">{formatCompact(m.budgeted)}</div>
                 {m.actual > 0 ? (
                   <button
+                    type="button"
                     onClick={(e) => { e.stopPropagation(); onClickMonth(m.month, item.itemName); }}
                     className="text-sm font-semibold text-info-600 hover:text-info-800 underline decoration-dotted underline-offset-2 transition-colors"
                     title="Ver solicitações"
