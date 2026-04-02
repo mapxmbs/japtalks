@@ -992,7 +992,7 @@ export const HomeDashboardPage: React.FC = () => {
                           <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
                           <span className="text-japhub-gray-medium truncate">{item.name}</span>
                         </div>
-                        <span className="font-semibold text-japhub-gray-dark tabular-nums shrink-0">{formatCurrencyBRL(item.value)}</span>
+                        <span className="font-semibold text-japhub-gray-dark tabular-nums shrink-0">{formatCurrencyCompact(item.value)}</span>
                       </div>
                     ))}
                   </div>
@@ -1035,12 +1035,12 @@ export const HomeDashboardPage: React.FC = () => {
                           <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
                           <span className="text-sm text-japhub-gray-medium">{item.name}</span>
                         </div>
-                        <span className="text-sm font-semibold text-japhub-gray-dark tabular-nums">{formatCurrencyBRL(item.value)}</span>
+                        <span className="text-sm font-semibold text-japhub-gray-dark tabular-nums">{formatCurrencyCompact(item.value)}</span>
                       </div>
                     ))}
                     <div className="border-t border-japhub-gray-light pt-2">
                       <p className="text-sm text-japhub-gray-medium">
-                        Total: <span className="font-semibold text-japhub-gray-dark">{formatCurrencyBRL(metrics?.budgetMetrics?.totalBudget ?? 0)}</span>
+                        Total: <span className="font-semibold text-japhub-gray-dark">{formatCurrencyCompact(metrics?.budgetMetrics?.totalBudget ?? 0)}</span>
                       </p>
                     </div>
                   </div>
@@ -1069,8 +1069,9 @@ export const HomeDashboardPage: React.FC = () => {
                 if (tab.id !== 'bySector' && !hasJappayAccess) return null;
                 return (
                   <button
+                    type="button"
                     key={tab.id}
-                    onClick={() => setActiveView(tab.id)}
+                    onClick={(e) => { e.preventDefault(); setActiveView(tab.id); }}
                     className={clsx(
                       DesignTokens.projectTab.pill,
                       '!h-8 !text-sm !px-2.5',
@@ -1186,7 +1187,7 @@ export const HomeDashboardPage: React.FC = () => {
                     </div>
                     <div className="rounded-xl border border-japhub-gray-medium/15 bg-white px-3 py-2.5">
                       <p className="text-sm font-medium text-japhub-gray-medium">Valor total</p>
-                      <p className="text-xl font-bold text-japhub-black tabular-nums">{formatCurrencyBRL(totalSupplierAmount)}</p>
+                      <p className="text-xl font-bold text-japhub-black tabular-nums truncate">{formatCurrencyCompact(totalSupplierAmount)}</p>
                     </div>
                   </div>
                 );
@@ -1226,7 +1227,7 @@ export const HomeDashboardPage: React.FC = () => {
                             {supplier.count} sol.
                           </span>
                           <span className="text-sm font-bold text-japhub-black tabular-nums">
-                            {formatCurrencyBRL(supplier.totalAmount)}
+                            {formatCurrencyCompact(supplier.totalAmount)}
                           </span>
                         </div>
                       </div>
@@ -1261,7 +1262,7 @@ export const HomeDashboardPage: React.FC = () => {
                     </div>
                     <div className="rounded-xl border border-japhub-gray-medium/15 bg-white px-3 py-2.5">
                       <p className="text-sm font-medium text-japhub-gray-medium">Valor total</p>
-                      <p className="text-xl font-bold text-japhub-black tabular-nums">{formatCurrencyBRL(totalMethodAmount)}</p>
+                      <p className="text-xl font-bold text-japhub-black tabular-nums truncate">{formatCurrencyCompact(totalMethodAmount)}</p>
                     </div>
                   </div>
                 );
@@ -1303,7 +1304,7 @@ export const HomeDashboardPage: React.FC = () => {
                               {item.count} · {formatPercent(item.percentage)}
                             </span>
                             <span className="text-sm font-bold text-japhub-black tabular-nums">
-                              {formatCurrencyBRL(item.totalAmount)}
+                              {formatCurrencyCompact(item.totalAmount)}
                             </span>
                           </div>
                         </div>
@@ -1331,16 +1332,16 @@ export const HomeDashboardPage: React.FC = () => {
                       {topCostCenters.length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-japhub-gray-medium/15 bg-white px-3 py-2.5">
+                  <div className="rounded-xl border border-japhub-gray-medium/15 bg-white px-3 py-2.5" title={formatCurrencyBRL(metrics.budgetMetrics.totalBudget)}>
                     <p className="text-sm font-medium text-japhub-gray-medium">Orçamento total</p>
-                    <p className="text-xl font-bold text-japhub-black tabular-nums">
-                      {formatCurrencyBRL(metrics.budgetMetrics.totalBudget)}
+                    <p className="text-xl font-bold text-japhub-black tabular-nums truncate">
+                      {formatCurrencyCompact(metrics.budgetMetrics.totalBudget)}
                     </p>
                   </div>
-                  <div className="rounded-xl border-l-4 border-l-success-500 border border-japhub-gray-medium/15 bg-white px-3 py-2.5">
+                  <div className="rounded-xl border-l-4 border-l-success-500 border border-japhub-gray-medium/15 bg-white px-3 py-2.5" title={formatCurrencyBRL(metrics.budgetMetrics.availableBudget)}>
                     <p className="text-sm font-medium text-success-700">Disponível</p>
-                    <p className="text-xl font-bold text-success-700 tabular-nums">
-                      {formatCurrencyBRL(metrics.budgetMetrics.availableBudget)}
+                    <p className="text-xl font-bold text-success-700 tabular-nums truncate">
+                      {formatCurrencyCompact(metrics.budgetMetrics.availableBudget)}
                     </p>
                   </div>
                   <div className={clsx('rounded-xl border border-japhub-gray-medium/15 bg-white px-3 py-2.5', metrics.budgetMetrics.utilizationRate > 70 ? 'border-l-4 border-l-warning-500' : '')}>
@@ -1402,12 +1403,12 @@ export const HomeDashboardPage: React.FC = () => {
                             style={{ width: `${Math.max(rate, 2)}%` }}
                           />
                         </div>
-                        <div className="flex items-center justify-between text-sm tabular-nums">
-                          <span className="text-japhub-gray-medium">
-                            Gasto: <span className="font-semibold text-japhub-black">{formatCurrencyBRL(cc.totalAmount)}</span>
+                        <div className="flex items-center justify-between text-sm tabular-nums gap-2">
+                          <span className="text-japhub-gray-medium truncate" title={`Gasto: ${formatCurrencyBRL(cc.totalAmount)}`}>
+                            Gasto: <span className="font-semibold text-japhub-black">{formatCurrencyCompact(cc.totalAmount)}</span>
                           </span>
-                          <span className="text-japhub-gray-medium">
-                            Orçamento: <span className="font-semibold text-japhub-black">{formatCurrencyBRL(cc.budgetTotal)}</span>
+                          <span className="text-japhub-gray-medium truncate text-right" title={`Orçamento: ${formatCurrencyBRL(cc.budgetTotal)}`}>
+                            Orçamento: <span className="font-semibold text-japhub-black">{formatCurrencyCompact(cc.budgetTotal)}</span>
                           </span>
                         </div>
                       </div>
