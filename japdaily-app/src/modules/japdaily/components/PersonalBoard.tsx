@@ -22,6 +22,7 @@ import {
   Tag,
   Bell,
   Copy,
+  Share2,
   Trash2,
   X,
 } from 'lucide-react';
@@ -42,8 +43,9 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useMyAlerts } from '../../../hooks/useJapDailyData';
-import type { AlertData } from '../../../services/japdailyApi';
+import { useMyAlerts, useOrganizerBoards } from '../../../hooks/useJapDailyData';
+import { japdailyApi, type AlertData } from '../../../services/japdailyApi';
+import toast from 'react-hot-toast';
 
 // ── Data Model ──
 
@@ -680,13 +682,14 @@ function NewListDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
 
 // ── List Context Menu ──
 
-function ListContextMenu({ list, isOpen, onToggle, onRename, onChangeColor, onDelete }: {
+function ListContextMenu({ list, isOpen, onToggle, onRename, onChangeColor, onDelete, onShare }: {
   list: BoardList;
   isOpen: boolean;
   onToggle: () => void;
   onRename: () => void;
   onChangeColor: (c: string) => void;
   onDelete: () => void;
+  onShare?: () => void;
 }) {
   return (
     <div className="relative">
@@ -694,10 +697,15 @@ function ListContextMenu({ list, isOpen, onToggle, onRename, onChangeColor, onDe
         <MoreHorizontal className="h-4 w-4" />
       </button>
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1 z-30 w-48 rounded-xl bg-white border border-zinc-200 shadow-2xl py-1 animate-fade-in" onClick={e => e.stopPropagation()}>
+        <div className="absolute right-0 top-full mt-1 z-30 w-52 rounded-xl bg-white border border-zinc-200 shadow-2xl py-1 animate-fade-in" onClick={e => e.stopPropagation()}>
           <button onClick={onRename} className="w-full text-left px-4 py-2 text-[13px] text-zinc-700 hover:bg-zinc-50 flex items-center gap-2 transition-colors">
             <Edit3 className="h-3.5 w-3.5" /> Renomear
           </button>
+          {onShare && (
+            <button onClick={onShare} className="w-full text-left px-4 py-2 text-[13px] text-zinc-700 hover:bg-zinc-50 flex items-center gap-2 transition-colors">
+              <Share2 className="h-3.5 w-3.5" /> Compartilhar com quadro
+            </button>
+          )}
           <div className="px-4 py-2">
             <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-wider mb-1.5">Cor</p>
             <div className="flex gap-1 flex-wrap">
@@ -721,11 +729,13 @@ function ListContextMenu({ list, isOpen, onToggle, onRename, onChangeColor, onDe
 
 export function PersonalBoard() {
   const { data: pendingAlerts } = useMyAlerts();
+  const { data: orgBoards } = useOrganizerBoards();
   const [board, setBoard] = useState<BoardData>(loadBoard);
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('kanban');
   const [showNewList, setShowNewList] = useState(false);
   const [selectedCard, setSelectedCard] = useState<BoardCard | null>(null);
   const [activeCard, setActiveCard] = useState<BoardCard | null>(null);
+  const [shareListId, setShareListId] = useState<string | null>(null);
   const [expandedLists, setExpandedLists] = useState<Set<string>>(() => new Set(loadBoard().lists.map(l => l.id)));
   const [addingCardToList, setAddingCardToList] = useState<string | null>(null);
   const [editingList, setEditingList] = useState<string | null>(null);
@@ -801,6 +811,36 @@ export function PersonalBoard() {
       comments: [],
     };
     persist({ ...board, cards: [...board.cards, newCard] });
+  }
+
+  async function shareListWithBoard(listId: string, boardId: string) {
+    const list = board.lists.find(l => l.id === listId);
+    if (!list) return;
+    const cards = getListCards(listId);
+    try {
+      const colorMap: Record<string, string> = {
+        slate: '#3f3f46', red: '#ef4444', orange: '#f97316', amber: '#f59e0b',
+        green: '#10b981', teal: '#14b8a6', blue: '#3b82f6', indigo: '#6366f1',
+        purple: '#a855f7', pink: '#ec4899',
+      };
+      const newList = await japdailyApi.createOrganizerList(boardId, {
+        name: list.name,
+        color: colorMap[list.color] ?? '#6366f1',
+      });
+      for (const card of cards) {
+        await japdailyApi.createOrganizerCard(newList.id, {
+          title: card.title,
+          description: card.description || undefined,
+          dueDate: card.dueDate || undefined,
+          startDate: card.startDate || undefined,
+          cardColor: card.cardColor || undefined,
+        });
+      }
+      toast.success(`Lista "${list.name}" compartilhada com o quadro!`);
+      setShareListId(null);
+    } catch {
+      toast.error('Erro ao compartilhar lista.');
+    }
   }
 
   function openCard(card: BoardCard) {
@@ -910,7 +950,7 @@ export function PersonalBoard() {
                         <h3 className="flex-1 text-[13px] font-bold tracking-wide truncate">{list.name}</h3>
                       )}
                       <span className="rounded-lg bg-white/20 px-2 py-0.5 text-[11px] font-bold tabular-nums">{cards.length}</span>
-                      <ListContextMenu list={list} isOpen={listMenuOpen === list.id} onToggle={() => setListMenuOpen(listMenuOpen === list.id ? null : list.id)} onRename={() => { setEditingList(list.id); setEditListName(list.name); setListMenuOpen(null); }} onChangeColor={c => changeListColor(list.id, c)} onDelete={() => { deleteList(list.id); setListMenuOpen(null); }} />
+                      <ListContextMenu list={list} isOpen={listMenuOpen === list.id} onToggle={() => setListMenuOpen(listMenuOpen === list.id ? null : list.id)} onRename={() => { setEditingList(list.id); setEditListName(list.name); setListMenuOpen(null); }} onChangeColor={c => changeListColor(list.id, c)} onDelete={() => { deleteList(list.id); setListMenuOpen(null); }} onShare={() => { setShareListId(list.id); setListMenuOpen(null); }} />
                     </div>
                     {list.description && <p className="px-4 py-2 text-[11px] text-zinc-500 border-b border-zinc-100">{list.description}</p>}
                     <SortableContext items={cards.map(c => c.id)} strategy={verticalListSortingStrategy}>
@@ -950,7 +990,7 @@ export function PersonalBoard() {
                     <span className="rounded-lg bg-white/20 px-2 py-0.5 text-[11px] font-bold tabular-nums">{cards.length}</span>
                   </div>
                   <div onClick={e => e.stopPropagation()}>
-                    <ListContextMenu list={list} isOpen={listMenuOpen === list.id} onToggle={() => setListMenuOpen(listMenuOpen === list.id ? null : list.id)} onRename={() => { setEditingList(list.id); setEditListName(list.name); setListMenuOpen(null); }} onChangeColor={c => changeListColor(list.id, c)} onDelete={() => { deleteList(list.id); setListMenuOpen(null); }} />
+                    <ListContextMenu list={list} isOpen={listMenuOpen === list.id} onToggle={() => setListMenuOpen(listMenuOpen === list.id ? null : list.id)} onRename={() => { setEditingList(list.id); setEditListName(list.name); setListMenuOpen(null); }} onChangeColor={c => changeListColor(list.id, c)} onDelete={() => { deleteList(list.id); setListMenuOpen(null); }} onShare={() => { setShareListId(list.id); setListMenuOpen(null); }} />
                   </div>
                 </button>
                 {isExpanded && (
@@ -1009,6 +1049,36 @@ export function PersonalBoard() {
       {/* Modals */}
       {showNewList && <NewListDialog onClose={() => setShowNewList(false)} onCreate={createList} />}
       {currentSelectedCard && <CardDetailModal card={currentSelectedCard} lists={board.lists} onClose={() => setSelectedCard(null)} onUpdate={updateCard} onDelete={deleteCard} />}
+
+      {/* Share list with board modal */}
+      {shareListId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in" onClick={() => setShareListId(null)}>
+          <div className="relative w-full max-w-sm mx-4 rounded-2xl bg-white shadow-2xl border border-zinc-200 overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="px-6 py-5 border-b border-zinc-100">
+              <h3 className="text-base font-bold text-zinc-900">Compartilhar lista com quadro</h3>
+              <p className="text-[12px] text-zinc-500 mt-1">Selecione um quadro do JAPDesk para enviar esta lista e seus cards.</p>
+            </div>
+            <div className="px-6 py-4 space-y-2 max-h-64 overflow-y-auto">
+              {(!orgBoards || orgBoards.length === 0) ? (
+                <p className="text-[13px] text-zinc-400 text-center py-6">Nenhum quadro disponível.</p>
+              ) : orgBoards.map(b => (
+                <button key={b.id} onClick={() => shareListWithBoard(shareListId, b.id)} className="w-full text-left rounded-xl border border-zinc-200 px-4 py-3 hover:bg-zinc-50 hover:border-zinc-300 transition-all flex items-center gap-3">
+                  <div className="h-8 w-8 rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0" style={{ backgroundColor: b.area?.color ?? '#6366f1' }}>
+                    {b.name.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[13px] font-bold text-zinc-800 truncate">{b.name}</p>
+                    <p className="text-[11px] text-zinc-400">{b.area?.label}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+            <div className="px-6 py-4 border-t border-zinc-100 flex justify-end">
+              <button onClick={() => setShareListId(null)} className="rounded-xl px-4 py-2 text-[13px] font-medium text-zinc-600 hover:bg-zinc-100">Cancelar</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

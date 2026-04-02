@@ -272,48 +272,55 @@ function CreateBoardModal({ areas, onClose, onCreate }: {
 
 function KanbanCard({ card, onClick, onDuplicate }: { card: OrgCardData; onClick: () => void; onDuplicate?: (card: OrgCardData) => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
-  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 };
+  const hasColor = !!card.cardColor;
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.4 : 1,
+    ...(hasColor ? { backgroundColor: card.cardColor! } : {}),
+  };
   const overdue = card.dueDate && !card.completed && new Date(card.dueDate) < new Date();
   const totalItems = card.checklists?.reduce((s, cl) => s + cl.items.length, 0) ?? 0;
   const doneItems = card.checklists?.reduce((s, cl) => s + cl.items.filter(i => i.checked).length, 0) ?? 0;
+  const textClass = hasColor ? 'text-white' : 'text-zinc-800';
+  const subtextClass = hasColor ? 'text-white/70' : 'text-zinc-400';
 
   return (
     <div ref={setNodeRef} style={style}
-      className={clsx('bg-white rounded-lg border shadow-sm hover:shadow-md cursor-pointer transition-all group relative', card.completed ? 'border-green-200' : overdue ? 'border-red-300' : 'border-zinc-200')}
+      className={clsx('rounded-xl border shadow-md hover:shadow-lg cursor-pointer transition-all group relative', hasColor ? 'border-white/20' : card.completed ? 'border-green-200 bg-white' : overdue ? 'border-red-300 bg-white' : 'border-zinc-200 bg-white')}
     >
       {onDuplicate && (
         <button
           onClick={e => { e.stopPropagation(); onDuplicate(card); }}
-          className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-lg bg-white/90 border border-zinc-200 shadow-sm hover:bg-zinc-100"
+          className={clsx('absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-lg shadow-sm', hasColor ? 'bg-white/20 hover:bg-white/30 border border-white/20' : 'bg-white/90 border border-zinc-200 hover:bg-zinc-100')}
           title="Duplicar card"
         >
-          <Copy className="h-3 w-3 text-zinc-500" />
+          <Copy className={clsx('h-3 w-3', hasColor ? 'text-white' : 'text-zinc-500')} />
         </button>
       )}
       <div onClick={onClick}>
         {card.coverImage && (
-          <img src={card.coverImage} alt="" className="w-full h-24 object-cover rounded-t-lg" />
-        )}
-        {card.cardColor && !card.coverImage && (
-          <div className="h-2 rounded-t-lg" style={{ backgroundColor: card.cardColor }} />
+          <img src={card.coverImage} alt="" className="w-full h-24 object-cover rounded-t-xl" />
         )}
         <div className="p-3">
           <div className="flex items-start gap-1.5">
-            <div {...attributes} {...listeners} className="mt-0.5 cursor-grab active:cursor-grabbing p-0.5 rounded opacity-0 group-hover:opacity-60 transition-opacity shrink-0" onClick={e => e.stopPropagation()}>
-              <Grip className="h-3 w-3 text-zinc-400" />
+            <div {...attributes} {...listeners} className={clsx('mt-0.5 cursor-grab active:cursor-grabbing p-0.5 rounded opacity-0 group-hover:opacity-60 transition-opacity shrink-0')} onClick={e => e.stopPropagation()}>
+              <Grip className={clsx('h-3 w-3', hasColor ? 'text-white/60' : 'text-zinc-400')} />
             </div>
             <div className="flex-1 min-w-0">
-              <p className={clsx('text-sm font-medium', card.completed ? 'line-through text-zinc-400' : 'text-zinc-800')}>{card.title}</p>
-              <div className="flex items-center gap-2 mt-2 flex-wrap">
-                {card.labels?.map(cl => (
-                  <span key={cl.label.id} className="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style={{ backgroundColor: cl.label.color }}>
-                    {cl.label.name}
-                  </span>
-                ))}
-              </div>
-              <div className="flex items-center gap-3 mt-2 text-xs text-zinc-400">
+              <p className={clsx('text-[15px] font-semibold leading-snug', card.completed ? 'line-through opacity-60' : '', textClass)}>{card.title}</p>
+              {card.labels && card.labels.length > 0 && (
+                <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                  {card.labels.map(cl => (
+                    <span key={cl.label.id} className="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style={{ backgroundColor: cl.label.color }}>
+                      {cl.label.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className={clsx('flex items-center gap-3 mt-2 text-xs', subtextClass)}>
                 {card.dueDate && (
-                  <span className={clsx('flex items-center gap-1', overdue ? 'text-red-500 font-semibold' : '')}>
+                  <span className={clsx('flex items-center gap-1', overdue && !hasColor ? 'text-red-500 font-semibold' : '')}>
                     <Clock className="h-3 w-3" />
                     {new Date(card.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
                   </span>
@@ -333,10 +340,10 @@ function KanbanCard({ card, onClick, onDuplicate }: { card: OrgCardData; onClick
               </div>
               {card.assignedTo && (
                 <div className="flex items-center gap-1.5 mt-2">
-                  <div className="h-5 w-5 rounded-full bg-zinc-200 text-zinc-700 text-[9px] font-bold flex items-center justify-center">
+                  <div className={clsx('h-5 w-5 rounded-full text-[9px] font-bold flex items-center justify-center', hasColor ? 'bg-white/20 text-white' : 'bg-zinc-200 text-zinc-700')}>
                     {card.assignedTo.name.charAt(0).toUpperCase()}
                   </div>
-                  <span className="text-[11px] text-zinc-500">{card.assignedTo.name.split(' ')[0]}</span>
+                  <span className={clsx('text-[11px]', subtextClass)}>{card.assignedTo.name.split(' ')[0]}</span>
                 </div>
               )}
             </div>
@@ -415,11 +422,9 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
     setTitle('');
   };
 
-  const colorCfg = getOrgColorCfg(list.color);
-
   return (
-    <div ref={setNodeRef} className={clsx('w-[300px] shrink-0 flex flex-col rounded-2xl bg-white border border-zinc-200 shadow-xl overflow-hidden transition-all max-h-full', isOver && 'ring-2 ring-zinc-400/40')}>
-      <div className={clsx('px-4 py-3 flex items-center gap-2', colorCfg.header || 'bg-zinc-800', colorCfg.text)} style={!ORG_LIST_COLORS[list.color] ? { backgroundColor: list.color } : undefined}>
+    <div ref={setNodeRef} className={clsx('w-[300px] shrink-0 flex flex-col rounded-2xl border border-white/30 shadow-xl overflow-hidden transition-all max-h-full', isOver && 'ring-2 ring-white/60')} style={{ backgroundColor: list.color }}>
+      <div className="px-4 py-3 flex items-center gap-2 text-white">
         {editing ? (
           <input
             type="text"
@@ -427,11 +432,11 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
             onChange={e => setEditName(e.target.value)}
             onBlur={() => { if (editName.trim() && onRenameList) onRenameList(list.id, editName.trim()); setEditing(false); }}
             onKeyDown={e => { if (e.key === 'Enter' && editName.trim() && onRenameList) { onRenameList(list.id, editName.trim()); setEditing(false); } if (e.key === 'Escape') setEditing(false); }}
-            className="flex-1 bg-white/20 rounded-lg px-2 py-1 text-[13px] font-bold text-white outline-none placeholder:text-white/60"
+            className="flex-1 bg-white/20 rounded-lg px-2 py-1 text-lg font-bold text-white outline-none placeholder:text-white/60"
             autoFocus
           />
         ) : (
-          <h3 className="flex-1 text-[13px] font-bold tracking-wide truncate">{list.name}</h3>
+          <h3 className="flex-1 text-lg font-bold tracking-wide truncate">{list.name}</h3>
         )}
         <span className="rounded-lg bg-white/20 px-2 py-0.5 text-[11px] font-bold tabular-nums">{list.cards?.length ?? 0}</span>
         <OrgListContextMenu
@@ -441,28 +446,28 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
           onDelete={() => { if (onDeleteList) onDeleteList(list.id); setMenuOpen(false); }}
         />
       </div>
-      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2.5 max-h-[calc(100vh-320px)]">
+      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2.5 max-h-[calc(100vh-320px)] bg-white/10 backdrop-blur-sm">
         <SortableContext items={list.cards?.map(c => c.id) ?? []} strategy={verticalListSortingStrategy}>
           {list.cards?.map(card => (
             <KanbanCard key={card.id} card={card} onClick={() => onCardClick(card)} onDuplicate={onDuplicateCard} />
           ))}
           {(list.cards?.length ?? 0) === 0 && (
-            <div className="rounded-xl border-2 border-dashed border-zinc-300 bg-white/80 p-6 text-center">
-              <p className="text-[11px] text-zinc-400">Arraste cards aqui</p>
+            <div className="rounded-xl border-2 border-dashed border-white/30 bg-white/10 p-6 text-center">
+              <p className="text-[11px] text-white/60">Arraste cards aqui</p>
             </div>
           )}
         </SortableContext>
         {adding ? (
           <div className="space-y-1.5">
             <input ref={inputRef} value={title} onChange={e => setTitle(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleAdd(); if (e.key === 'Escape') { setAdding(false); setTitle(''); } }}
-              placeholder="Título do card..." className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-[13px] focus:ring-2 focus:ring-zinc-300/70 outline-none" />
+              placeholder="Título do card..." className="w-full rounded-xl border border-white/30 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-white/30 outline-none" />
             <div className="flex gap-1.5">
-              <button onClick={handleAdd} className="px-3 py-1.5 text-[11px] font-bold text-white bg-zinc-900 rounded-lg hover:bg-zinc-800">Adicionar</button>
-              <button onClick={() => { setAdding(false); setTitle(''); }} className="p-1.5 text-zinc-400 hover:text-zinc-600"><X className="h-3.5 w-3.5" /></button>
+              <button onClick={handleAdd} className="px-3 py-1.5 text-[11px] font-bold text-zinc-900 bg-white rounded-lg hover:bg-zinc-100">Adicionar</button>
+              <button onClick={() => { setAdding(false); setTitle(''); }} className="p-1.5 text-white/60 hover:text-white"><X className="h-3.5 w-3.5" /></button>
             </div>
           </div>
         ) : (
-          <button onClick={() => setAdding(true)} className="flex items-center gap-1.5 text-[11px] text-zinc-400 hover:text-zinc-700 w-full px-2 py-1.5 rounded-lg hover:bg-zinc-100 transition font-medium">
+          <button onClick={() => setAdding(true)} className="flex items-center gap-1.5 text-[11px] text-white/70 hover:text-white w-full px-2 py-1.5 rounded-lg hover:bg-white/10 transition font-medium">
             <Plus className="h-3.5 w-3.5" /> Novo card
           </button>
         )}
@@ -977,98 +982,101 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     toast.success('Link copiado!');
   };
 
-  return (
-    <JappayPageScaffold>
-      {/* Header com voltar + nome do quadro */}
-      <div className="flex items-center gap-3 mb-4">
-        <button onClick={onBack} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-zinc-600 hover:text-zinc-800 hover:bg-zinc-100 transition-colors">
-          <ArrowLeft className="h-4 w-4" /> Voltar
+  const toolbarRightActions = (
+    <div className="flex items-center gap-1">
+      {/* Sort */}
+      <button onClick={() => setSortDir(d => d === 'asc' ? 'desc' : 'asc')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title={sortDir === 'asc' ? 'Crescente' : 'Decrescente'}>
+        <ArrowDownUp className={jappayToolbarIconClass} strokeWidth={2} />
+        <span className="hidden sm:inline">{sortDir === 'asc' ? 'A→Z' : 'Z→A'}</span>
+      </button>
+
+      {/* Share */}
+      <div className="relative">
+        <button onClick={() => setShowShareMenu(!showShareMenu)} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+          <Share2 className={jappayToolbarIconClass} strokeWidth={2} />
+          <span className="hidden sm:inline">Compartilhar</span>
         </button>
-        <div className="h-5 w-px bg-zinc-200" />
-        <h2 className="text-lg font-bold text-zinc-800">{board.name}</h2>
-        {board.area?.label && <span className="text-xs text-zinc-400 bg-zinc-100 rounded-md px-2 py-0.5">{board.area.label}</span>}
-        {board.visibility === 'PUBLIC' && <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 rounded-md px-2 py-0.5 flex items-center gap-1"><Globe className="h-3 w-3" /> Público</span>}
-        {board.visibility === 'PRIVATE' && <span className="text-[10px] font-bold text-zinc-500 bg-zinc-100 rounded-md px-2 py-0.5 flex items-center gap-1"><Lock className="h-3 w-3" /> Privado</span>}
+        {showShareMenu && (
+          <div className="absolute right-0 top-full mt-1 z-30 w-52 rounded-xl bg-white border border-zinc-200 shadow-2xl py-1 animate-fade-in">
+            <button onClick={() => { handleCopyLink(); setShowShareMenu(false); }} className="w-full text-left px-4 py-2.5 text-[13px] text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
+              <Link2 className="h-3.5 w-3.5" /> Copiar link
+            </button>
+            {canManageBoard && (
+              <button onClick={() => { setMemberModal(true); setShowShareMenu(false); }} className="w-full text-left px-4 py-2.5 text-[13px] text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
+                <UserPlus className="h-3.5 w-3.5" /> Adicionar membro
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Toolbar de ações */}
-      <div className="flex items-center gap-2 mb-4 flex-wrap">
-        {/* Search */}
-        <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
-          <input
-            type="text"
-            value={boardSearch}
-            onChange={e => setBoardSearch(e.target.value)}
-            placeholder="Buscar cards..."
-            className="w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-3 py-2 text-[13px] text-zinc-700 outline-none focus:ring-2 focus:ring-zinc-300/60 placeholder:text-zinc-400"
-          />
-        </div>
-
-        {/* Filter by member */}
-        <select value={memberFilter} onChange={e => setMemberFilter(e.target.value)} className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-[13px] text-zinc-700 outline-none cursor-pointer hover:bg-zinc-50">
-          <option value="">Todos</option>
-          {memberOptions.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-        </select>
-
-        {/* Sort */}
-        <button onClick={() => setSortDir(d => d === 'asc' ? 'desc' : 'asc')} className="flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-[13px] text-zinc-600 hover:bg-zinc-50 transition-colors" title={sortDir === 'asc' ? 'Crescente' : 'Decrescente'}>
-          <ArrowDownUp className="h-3.5 w-3.5" /> {sortDir === 'asc' ? 'A→Z' : 'Z→A'}
+      {/* Settings */}
+      {canManageBoard && (
+        <button onClick={() => setShowMemberManager(true)} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+          <Settings2 className={jappayToolbarIconClass} strokeWidth={2} />
+          <span className="hidden sm:inline">Configurações</span>
         </button>
+      )}
 
-        {/* Share */}
-        <div className="relative">
-          <button onClick={() => setShowShareMenu(!showShareMenu)} className="flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-[13px] text-zinc-600 hover:bg-zinc-50 transition-colors">
-            <Share2 className="h-3.5 w-3.5" /> Compartilhar
-          </button>
-          {showShareMenu && (
-            <div className="absolute right-0 top-full mt-1 z-30 w-52 rounded-xl bg-white border border-zinc-200 shadow-2xl py-1 animate-fade-in">
-              <button onClick={() => { handleCopyLink(); setShowShareMenu(false); }} className="w-full text-left px-4 py-2.5 text-[13px] text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
-                <Link2 className="h-3.5 w-3.5" /> Copiar link
-              </button>
-              {canManageBoard && (
-                <button onClick={() => { setMemberModal(true); setShowShareMenu(false); }} className="w-full text-left px-4 py-2.5 text-[13px] text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
-                  <UserPlus className="h-3.5 w-3.5" /> Adicionar membro
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Settings / Manage */}
-        {canManageBoard && (
-          <button onClick={() => setShowMemberManager(true)} className="flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-[13px] text-zinc-600 hover:bg-zinc-50 transition-colors">
-            <Settings2 className="h-3.5 w-3.5" /> Configurações
-          </button>
+      {/* Members */}
+      <div className="flex -space-x-2 ml-1">
+        {board.members?.slice(0, 5).map(m => (
+          <div key={m.id} className="h-7 w-7 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold flex items-center justify-center border-2 border-white shadow-sm" title={`${m.user.name} (${m.role})`}>
+            {m.user.name?.charAt(0).toUpperCase()}
+          </div>
+        ))}
+        {(board.members?.length ?? 0) > 5 && (
+          <div className="h-7 w-7 rounded-full bg-zinc-300 text-zinc-600 text-[10px] font-bold flex items-center justify-center border-2 border-white">
+            +{(board.members?.length ?? 0) - 5}
+          </div>
         )}
+      </div>
 
-        {/* Members */}
-        <div className="flex -space-x-2 ml-auto">
-          {board.members?.slice(0, 6).map(m => (
-            <div key={m.id} className="h-7 w-7 rounded-full bg-zinc-200 text-zinc-700 text-xs font-bold flex items-center justify-center border-2 border-white shadow-sm" title={`${m.user.name} (${m.role})`}>
-              {m.user.name?.charAt(0).toUpperCase()}
-            </div>
-          ))}
-          {(board.members?.length ?? 0) > 6 && (
-            <div className="h-7 w-7 rounded-full bg-zinc-300 text-zinc-600 text-[10px] font-bold flex items-center justify-center border-2 border-white">
-              +{(board.members?.length ?? 0) - 6}
-            </div>
-          )}
-        </div>
+      {/* Join requests badge */}
+      {canManageBoard && (board.joinRequests?.length ?? 0) > 0 && (
+        <button onClick={() => setShowJoinRequests(true)} className="relative flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-zinc-900 rounded-lg hover:bg-zinc-800">
+          <Bell className="h-3.5 w-3.5" />
+          <span className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">{board.joinRequests?.length}</span>
+        </button>
+      )}
 
-        {/* Join requests badge */}
-        {canManageBoard && (board.joinRequests?.length ?? 0) > 0 && (
-          <button onClick={() => setShowJoinRequests(true)} className="relative flex items-center gap-1 px-3 py-2 text-[13px] font-medium text-white bg-zinc-900 rounded-xl hover:bg-zinc-800">
-            <Bell className="h-3.5 w-3.5" /> Solicitações
-            <span className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">{board.joinRequests?.length}</span>
-          </button>
-        )}
+      {!isMember && !userIsAdmin && (
+        <button onClick={handleRequestJoin} className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-zinc-900 rounded-lg hover:bg-zinc-800">
+          <LogIn className="h-3.5 w-3.5" /> Acesso
+        </button>
+      )}
+    </div>
+  );
 
-        {!isMember && !userIsAdmin && (
-          <button onClick={handleRequestJoin} className="flex items-center gap-1 px-3 py-2 text-[13px] font-medium text-white bg-zinc-900 rounded-xl hover:bg-zinc-800">
-            <LogIn className="h-3.5 w-3.5" /> Solicitar acesso
-          </button>
-        )}
+  const memberFilters = useMemo(() => {
+    const base: Array<{ id: string; label: string }> = [{ id: '', label: 'Todos' }];
+    memberOptions.forEach(m => base.push({ id: m.id, label: m.name }));
+    return base;
+  }, [memberOptions]);
+
+  return (
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          filters={memberFilters}
+          activeFilter={memberFilter}
+          onFilterChange={setMemberFilter}
+          onSearchChange={setBoardSearch}
+          searchValue={boardSearch}
+          searchPlaceholder="Buscar cards..."
+          rightActions={toolbarRightActions}
+        />
+      }
+    >
+      {/* Back button + Board name */}
+      <button onClick={onBack} className="flex items-center gap-1.5 mb-3 rounded-lg px-3 py-1.5 text-sm font-medium text-japhub-gray-medium hover:text-japhub-gray-dark hover:bg-japhub-gray-light transition-colors -ml-1">
+        <ArrowLeft className="h-4 w-4" /> Voltar para quadros
+      </button>
+      <div className="flex items-center gap-3 mb-4">
+        <h2 className="text-xl font-bold text-zinc-800">{board.name}</h2>
+        {board.area?.label && <span className="text-xs text-zinc-400 bg-zinc-100 rounded-md px-2 py-0.5 font-medium">{board.area.label}</span>}
+        {board.visibility === 'PUBLIC' && <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 rounded-md px-2 py-0.5 flex items-center gap-1"><Globe className="h-3 w-3" /> Público</span>}
+        {board.visibility === 'PRIVATE' && <span className="text-[10px] font-bold text-zinc-500 bg-zinc-100 rounded-md px-2 py-0.5 flex items-center gap-1"><Lock className="h-3 w-3" /> Privado</span>}
       </div>
 
       <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
