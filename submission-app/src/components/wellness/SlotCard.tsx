@@ -58,22 +58,27 @@ export const SlotCard: React.FC<SlotCardProps> = ({ slot, onClick }) => {
             </div>
           </div>
           {isAvailable && (
-            <span className="shrink-0 rounded-full bg-zinc-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+            <span
+              className={clsx(
+                DesignTokens.typography.onDarkSurface,
+                'shrink-0 rounded-full bg-zinc-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
+              )}
+            >
               Livre
             </span>
           )}
           {isBookedByUser && (
-            <span className="flex shrink-0 items-center gap-1 rounded-full bg-zinc-200 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-800">
+            <span className={clsx(DesignTokens.typography.label, 'flex shrink-0 items-center gap-1 rounded-full bg-zinc-200 px-2 py-0.5 text-[10px] uppercase tracking-wide')}>
               <Check className="h-3 w-3" /> Você
             </span>
           )}
           {isBooked && (
-            <span className="shrink-0 rounded-full bg-zinc-200 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-600">
+            <span className={clsx(DesignTokens.typography.bodySmall, 'shrink-0 rounded-full bg-zinc-200 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide !text-zinc-600')}>
               Ocupado
             </span>
           )}
           {isUnavailable && (
-            <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-400">
+            <span className={clsx(DesignTokens.typography.bodySmall, 'shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide !text-zinc-400')}>
               —
             </span>
           )}

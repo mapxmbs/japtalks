@@ -13,10 +13,12 @@ export interface AppHeaderProps {
 }
 
 /** Header padrão design system: selo, título, lupa e perfil (menu mobile para sidebar). */
-export const AppHeader: React.FC<AppHeaderProps> = ({ title, subtitle = 'Formulários', onMenuClick }) => {
+export const AppHeader: React.FC<AppHeaderProps> = ({ title, subtitle, onMenuClick }) => {
   const { user, logout } = useAuth()
   const firstName = user?.name?.split(' ')[0] || 'Usuário'
   const displayTitle = title ?? `Olá, ${firstName}`
+  /** `subtitle === ''` omite a linha no HubTopbar; `undefined` usa padrão do módulo */
+  const topbarSubtitle = subtitle === undefined ? 'Formulários' : subtitle
 
   const menuButton =
     onMenuClick != null ? (
@@ -49,7 +51,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ title, subtitle = 'Formul�
           <HubTopbar
             sealImageSrc={icons.circuloJapurabilidade}
             title={displayTitle}
-            subtitle={subtitle}
+            subtitle={topbarSubtitle}
             user={user ? { id: user.id, name: user.name, email: user.email, picture: user.picture } : null}
             onLogout={() => {
               toast.success('Sessão encerrada')

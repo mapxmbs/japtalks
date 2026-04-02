@@ -5,7 +5,6 @@ import { SlotCard } from './SlotCard'
 import type { DayData, SlotData } from '../../services/wellnessApi'
 
 interface WeeklyCalendarProps {
-  /** Muda quando a semana muda — reseta o dia ativo */
   weekKey: string
   days: DayData[]
   onSlotClick: (slot: SlotData) => void
@@ -50,16 +49,17 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
 
   if (loading) {
     return (
-      <section className={clsx(DesignTokens.projectTab.card, '!rounded-2xl')}>
-        <div className="mb-6 h-4 w-40 animate-pulse rounded bg-zinc-200" />
-        <div className="flex gap-2 overflow-x-auto pb-2">
+      <section className="rounded-3xl bg-white p-6 shadow-dashboard-container lg:p-8">
+        <div className="mb-6 h-5 w-48 animate-pulse rounded-md bg-zinc-200" />
+        <div className="mb-2 h-3 w-64 animate-pulse rounded bg-zinc-100" />
+        <div className="mt-6 flex flex-wrap gap-2">
           {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-14 w-20 shrink-0 animate-pulse rounded-xl bg-zinc-100" />
+            <div key={i} className="h-16 w-[5.5rem] animate-pulse rounded-xl bg-zinc-100" />
           ))}
         </div>
-        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2, 3, 4, 5].map((j) => (
-            <div key={j} className="h-24 animate-pulse rounded-2xl bg-zinc-100" />
+        <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((j) => (
+            <div key={j} className="h-28 animate-pulse rounded-2xl bg-zinc-50" />
           ))}
         </div>
       </section>
@@ -80,20 +80,22 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
   const availableInDay = activeDay.slots.filter((s) => s.status === 'available').length
 
   return (
-    <section className={clsx(DesignTokens.projectTab.card, '!rounded-2xl')}>
-      <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className={DesignTokens.projectOverview.eyebrow}>Escolha o dia</p>
-          <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mt-1')}>Horários da semana</h3>
-        </div>
-        <p className={clsx(DesignTokens.typography.bodySmall, 'tabular-nums')}>
-          {availableInDay} livre{availableInDay !== 1 ? 's' : ''} em{' '}
+    <section className="rounded-3xl bg-white p-6 shadow-dashboard-container ring-1 ring-zinc-900/[0.04] lg:p-8">
+      {/* N2 + N3 + N4 */}
+      <header className="mb-6 border-b border-zinc-100 pb-6">
+        <h2 className={DesignTokens.typography.sectionTitle}>Agenda da semana</h2>
+        <p className={clsx(DesignTokens.typography.pageSubtitle, 'mt-2 max-w-xl')}>
+          Escolha o dia e, em seguida, um horário livre na grade.
+        </p>
+        <p className={clsx(DesignTokens.typography.bodySmall, 'mt-3')}>
+          <span className="font-semibold text-zinc-800">{availableInDay}</span>
+          {' '}horário{availableInDay !== 1 ? 's' : ''} livre{availableInDay !== 1 ? 's' : ''} em{' '}
           <span className="font-medium text-zinc-800">{activeDay.dayLabel}</span>
         </p>
-      </div>
+      </header>
 
-      {/* Pills de dias — scroll horizontal no mobile */}
-      <div className="-mx-1 flex gap-2 overflow-x-auto pb-1 scrollbar-thin px-1">
+      {/* Pills: N3 (dia) + N4 (data / contagem) */}
+      <div className="flex flex-wrap gap-2">
         {days.map((day, idx) => {
           const free = day.slots.filter((s) => s.status === 'available').length
           const isActive = idx === activeIndex
@@ -103,42 +105,51 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
               type="button"
               onClick={() => setActiveIndex(idx)}
               className={clsx(
-                DesignTokens.projectTab.pill,
-                'min-w-[5.25rem] flex-col gap-0.5 py-2.5',
-                isActive ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive,
+                'min-w-[5.5rem] rounded-xl px-3 py-2.5 text-left transition-all duration-200',
+                isActive
+                  ? 'bg-zinc-900 text-white shadow-md ring-2 ring-zinc-900 ring-offset-2'
+                  : 'bg-zinc-50 text-zinc-800 ring-1 ring-zinc-200/80 hover:bg-zinc-100 hover:ring-zinc-300',
               )}
             >
-              <span className="text-xs font-semibold uppercase tracking-wide opacity-80">
+              <span className={clsx(DesignTokens.typography.sectionSubtitle, isActive && '!text-white/90')}>
                 {shortWeekday(day.dayLabel)}
               </span>
-              <span className="text-sm font-bold tabular-nums">{formatColumnDate(day.date)}</span>
-              <span
+              <p className={clsx(DesignTokens.typography.label, 'mt-0.5 tabular-nums', isActive && '!text-white')}>
+                {formatColumnDate(day.date)}
+              </p>
+              <p
                 className={clsx(
-                  'mt-0.5 rounded-full px-1.5 py-px text-[10px] font-semibold',
-                  isActive ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-600',
+                  DesignTokens.typography.bodySmall,
+                  'mt-1 !text-xs',
+                  isActive ? '!text-white/80' : '!text-zinc-500',
                 )}
               >
                 {free} livre{free !== 1 ? 's' : ''}
-              </span>
+              </p>
             </button>
           )
         })}
       </div>
 
-      {/* Cabeçalho do dia ativo + metadados do primeiro slot */}
-      <div className="mt-6 rounded-xl bg-zinc-50 px-4 py-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span className={clsx(DesignTokens.typography.label)}>{activeDay.dayLabel}</span>
-          <span className="text-zinc-300">·</span>
-          <span className={DesignTokens.typography.bodySmall}>
-            {formatColumnDate(activeDay.date)} · {activeDay.slots[0]?.location ?? '—'} ·{' '}
-            {activeDay.slots[0]?.serviceType === 'fisioterapia' ? 'Fisioterapia' : 'Relaxamento'}
-          </span>
-        </div>
+      {/* Resumo do dia: N3 + N4 */}
+      <div className="mt-8 rounded-2xl bg-zinc-50/90 px-4 py-3 ring-1 ring-zinc-100">
+        <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'text-zinc-500')}>
+          Dia selecionado
+        </p>
+        <p className={clsx(DesignTokens.typography.sectionTitle, 'mt-1 !text-lg')}>
+          {activeDay.dayLabel}
+        </p>
+        <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1')}>
+          {formatColumnDate(activeDay.date)}
+          <span className="text-zinc-300"> · </span>
+          {activeDay.slots[0]?.location ?? '—'}
+          <span className="text-zinc-300"> · </span>
+          {activeDay.slots[0]?.serviceType === 'fisioterapia' ? 'Fisioterapia' : 'Relaxamento'}
+        </p>
       </div>
 
-      {/* Grade de horários */}
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Grade: mais colunas em telas largas */}
+      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {activeDay.slots.map((slot) => (
           <SlotCard
             key={`${slot.date}-${slot.startTime}`}

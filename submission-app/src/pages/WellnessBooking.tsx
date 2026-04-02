@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { ChevronLeft, ChevronRight, Heart, RefreshCw, CalendarClock, CalendarDays } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RefreshCw, CalendarClock } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { DesignTokens } from '@japhub/shared'
@@ -14,6 +14,14 @@ import {
   type WeekSlotsResponse,
   type BookingData,
 } from '../services/wellnessApi'
+
+/**
+ * Tipografia (DesignTokens) nesta página:
+ * N1 — só no topbar (HubTopbar): título "Espaço Bem Estar"
+ * N2 — sectionTitle / valueSmall: títulos de bloco e destaque de período
+ * N3 — mainHeaderSubtitle / pageSubtitle: rótulos de seção em caixa alta / subtítulos
+ * N4 — body, bodySmall, label: texto corrido e legendas
+ */
 
 /** Primeira semana ISO com datas a partir de 01/05/2026 (semana 18 — Seg 27/Abr a Dom 03/Mai) */
 const MIN_BOOKING_WEEK = '2026-W18'
@@ -136,94 +144,50 @@ export const WellnessBooking: React.FC = () => {
   const prevDisabled = addWeeks(selectedWeek, -1) < MIN_BOOKING_WEEK
 
   return (
-    <AppLayout
-      headerTitle="Espaço Bem Estar"
-      headerSubtitle="Agende sua sessão de relaxamento ou fisioterapia"
-    >
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 pb-2">
-        {/* Hero — identidade JAPHub, texto claro */}
-        <section
-          className={clsx(
-            'relative overflow-hidden rounded-2xl px-6 py-8 text-white shadow-card-strong sm:px-8 sm:py-10',
-            'bg-japhub-gray-dark',
+    <AppLayout headerTitle="Espaço Bem Estar" headerSubtitle="">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 pb-2 lg:flex-row lg:items-start lg:gap-10">
+        {/* Coluna esquerda: regras + período (sem repetir título do header) */}
+        <aside className="w-full shrink-0 space-y-5 lg:sticky lg:top-2 lg:w-72 xl:w-80">
+          <div>
+            <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'text-zinc-500')}>
+              Como funciona
+            </p>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2 leading-relaxed')}>
+              Relaxamento ou fisioterapia. <strong className="font-semibold text-zinc-800">Uma sessão por semana</strong>.
+              Confirmação no Google Calendar. Unidades DJALMA e MATRIZ.
+            </p>
+          </div>
+
+          {bookingsOpenInFuture && (
+            <div
+              role="status"
+              className="rounded-xl border border-amber-200/80 bg-amber-50/90 px-4 py-3"
+            >
+              <div className="flex gap-3">
+                <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+                <div>
+                  <p className={clsx(DesignTokens.typography.sectionSubtitle, '!text-amber-900')}>
+                    Abertura em maio/2026
+                  </p>
+                  <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 !text-amber-800/95')}>
+                    Visualize horários; confirmações válidas a partir de <strong>01/05/2026</strong>.
+                  </p>
+                </div>
+              </div>
+            </div>
           )}
-        >
-          <div
-            className="pointer-events-none absolute inset-0 opacity-[0.07]"
-            aria-hidden
-            style={{
-              backgroundImage: `radial-gradient(circle at 20% 80%, white 0%, transparent 45%), radial-gradient(circle at 80% 20%, white 0%, transparent 40%)`,
-            }}
-          />
-          <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div className="flex gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20">
-                <Heart className="h-7 w-7 text-white" strokeWidth={1.75} />
-              </div>
-              <div>
-                <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, '!text-white/70')}>
-                  Bem-estar Japurá
-                </p>
-                <h2 className={clsx(DesignTokens.typography.sectionTitle, '!mt-1 !text-white !text-2xl sm:!text-3xl')}>
-                  Reserve seu horário com calma
-                </h2>
-                <p className={clsx(DesignTokens.typography.bodySmall, '!mt-3 max-w-xl !text-white/80')}>
-                  Sessões de relaxamento ou fisioterapia. <strong className="font-semibold text-white">1 agendamento por semana</strong>.
-                  Confirmação sincronizada com o Google Calendar.
-                </p>
-              </div>
-            </div>
-            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/85 lg:justify-end">
-              <li className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-white/80" />
-                Unidades DJALMA e MATRIZ
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-white/80" />
-                Horários na grade abaixo
-              </li>
-            </ul>
-          </div>
-        </section>
 
-        {bookingsOpenInFuture && (
-          <div
-            role="status"
-            className="flex gap-4 rounded-xl border-l-4 border-amber-400 bg-amber-50/90 px-4 py-3.5 shadow-sm"
-          >
-            <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-            <div>
-              <p className={clsx(DesignTokens.typography.label, '!text-amber-900')}>
-                Agendamentos liberados a partir de maio/2026
-              </p>
-              <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 !text-amber-800/90')}>
-                Você pode ver os horários agora; a confirmação vale para datas a partir de{' '}
-                <strong>01/05/2026</strong>.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {currentWeekBooking && (
-          <MyBookingCard booking={currentWeekBooking} onCancel={handleCancelBooking} />
-        )}
-
-        {/* Navegação de semana — card branco, foco na data */}
-        <section className={clsx(DesignTokens.card.containerLarge, '!shadow-dashboard-container')}>
-          <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <CalendarDays className="h-5 w-5 text-zinc-400" />
-              <div>
-                <p className={clsx(DesignTokens.projectOverview.eyebrow, '!text-zinc-500')}>Semana selecionada</p>
-                <p className={clsx(DesignTokens.typography.pageTitle, '!mt-0.5 capitalize')}>
-                  {weekLabel(selectedWeek)}
-                </p>
-                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5')}>
-                  {selectedWeek === currentWeek ? 'Semana atual' : `Referência: ${selectedWeek}`}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center justify-center gap-2 sm:justify-end">
+          <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding)}>
+            <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'text-zinc-500')}>
+              Período
+            </p>
+            <p className={clsx(DesignTokens.typography.valueSmall, 'mt-3 capitalize leading-tight')}>
+              {weekLabel(selectedWeek)}
+            </p>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2')}>
+              {selectedWeek === currentWeek ? 'Semana atual' : `Ref. ${selectedWeek}`}
+            </p>
+            <div className="mt-5 flex items-center justify-center gap-2 border-t border-zinc-100 pt-5">
               <button
                 type="button"
                 onClick={() => setSelectedWeek(addWeeks(selectedWeek, -1))}
@@ -252,28 +216,35 @@ export const WellnessBooking: React.FC = () => {
               </button>
             </div>
           </div>
-        </section>
+        </aside>
 
-        {isPastWeek ? (
-          <div className={clsx(DesignTokens.card.base, DesignTokens.card.paddingLarge, 'text-center')}>
-            <p className={DesignTokens.typography.bodySecondary}>
-              Não é possível visualizar semanas passadas.
-            </p>
-          </div>
-        ) : (
-          <WeeklyCalendar
-            weekKey={selectedWeek}
-            days={weekData?.days ?? []}
-            onSlotClick={(slot) => {
-              if (currentWeekBooking) {
-                toast.error('Você já possui um agendamento nesta semana.')
-                return
-              }
-              setSelectedSlot(slot)
-            }}
-            loading={loading}
-          />
-        )}
+        {/* Área principal: reserva + grade */}
+        <div className="min-w-0 flex-1 space-y-6">
+          {currentWeekBooking && (
+            <MyBookingCard booking={currentWeekBooking} onCancel={handleCancelBooking} />
+          )}
+
+          {isPastWeek ? (
+            <div className={clsx(DesignTokens.card.base, DesignTokens.card.paddingLarge, 'text-center')}>
+              <p className={DesignTokens.typography.bodySecondary}>
+                Não é possível visualizar semanas passadas.
+              </p>
+            </div>
+          ) : (
+            <WeeklyCalendar
+              weekKey={selectedWeek}
+              days={weekData?.days ?? []}
+              onSlotClick={(slot) => {
+                if (currentWeekBooking) {
+                  toast.error('Você já possui um agendamento nesta semana.')
+                  return
+                }
+                setSelectedSlot(slot)
+              }}
+              loading={loading}
+            />
+          )}
+        </div>
       </div>
 
       {selectedSlot && (

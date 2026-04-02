@@ -55,12 +55,12 @@ export const MyBookingCard: React.FC<MyBookingCardProps> = ({ booking, onCancel 
     >
       <div className="flex flex-col gap-4 border-b border-zinc-100 bg-zinc-50/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-900 text-white">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-zinc-900 ring-2 ring-zinc-900/10">
             <CheckCircle2 className="h-5 w-5" strokeWidth={2} />
           </div>
           <div>
-            <p className={clsx(DesignTokens.typography.label)}>Sua reserva nesta semana</p>
-            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5')}>
+            <p className={DesignTokens.typography.cardTitle}>Sua reserva nesta semana</p>
+            <p className={clsx(DesignTokens.typography.cardSubtitle, 'mt-0.5')}>
               {SERVICE_LABELS[booking.serviceType] ?? booking.serviceType} · Unidade {booking.location}
             </p>
           </div>

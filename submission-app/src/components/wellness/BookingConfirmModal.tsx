@@ -43,12 +43,14 @@ export const BookingConfirmModal: React.FC<BookingConfirmModalProps> = ({
       >
         <div className={clsx(DesignTokens.modal.header, 'relative flex items-start justify-between gap-4')}>
           <div className="min-w-0 pr-8">
-            <p className={clsx(DesignTokens.projectOverview.eyebrow, '!text-zinc-500')}>Espaço Bem Estar</p>
-            <h2 id="wellness-confirm-title" className={clsx(DesignTokens.typography.modalTitle, 'mt-1')}>
-              Confirmar horário
+            <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'text-zinc-500')}>
+              Confirmação
+            </p>
+            <h2 id="wellness-confirm-title" className={clsx(DesignTokens.typography.modalTitle, 'mt-2')}>
+              Revisar horário
             </h2>
-            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2 max-w-md')}>
-              Revise os dados abaixo. Ao confirmar, criamos a reserva e enviamos ao seu Google Calendar.
+            <p className={clsx(DesignTokens.typography.bodySecondary, 'mt-2 max-w-md')}>
+              Ao confirmar, a reserva é criada e sincronizada com o seu Google Calendar.
             </p>
           </div>
           <button
@@ -97,7 +99,7 @@ export const BookingConfirmModal: React.FC<BookingConfirmModalProps> = ({
             </div>
           </div>
 
-          <p className={clsx(DesignTokens.typography.bodySmall, 'mt-4 rounded-lg bg-zinc-50 px-3 py-2 !text-zinc-600')}>
+          <p className={clsx(DesignTokens.typography.body, 'mt-4 rounded-lg bg-zinc-50 px-3 py-2 !text-zinc-600')}>
             Limite: <strong className="font-semibold text-zinc-800">1 agendamento por semana</strong> por colaborador.
           </p>
         </div>
