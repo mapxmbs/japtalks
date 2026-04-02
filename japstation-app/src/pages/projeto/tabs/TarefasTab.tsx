@@ -81,6 +81,7 @@ interface TaskMember {
   name: string;
   role: string;
   avatar?: string;
+  picture?: string | null;
 }
 
 interface Task {
@@ -761,41 +762,68 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
     }
   };
 
-  const handleAddMember = (memberId: string) => {
+  const handleAddMember = async (memberId: string) => {
     if (!selectedTask) return;
-    
-    const member = responsaveis.find(r => r.id === memberId);
+
+    const member = responsaveis.find((r) => r.id === memberId);
     if (!member) return;
-    
-    const alreadyAdded = selectedTask.membros?.some(m => m.id === memberId);
+
+    const alreadyAdded = selectedTask.membros?.some((m) => m.id === memberId);
     if (alreadyAdded) return;
-    
-    const newMember: TaskMember = {
-      id: member.id,
-      name: member.name,
-      role: 'Colaborador',
-    };
-    
-    const updatedTask = {
-      ...selectedTask,
-      membros: [...(selectedTask.membros || []), newMember],
-    };
-    
-    setTasks(tasks.map(t => t.id === selectedTask.id ? updatedTask : t));
-    setSelectedTask(updatedTask);
-    setShowAddMember(false);
+
+    if (selectedTask.responsavel?.id === memberId) {
+      toast.error('O responsável já está na tarefa; colaboradores são outras pessoas.');
+      return;
+    }
+
+    try {
+      const res = await tasksService.adicionarColaborador(selectedTask.id, memberId);
+      const row = (res.data as { data?: { userId: string; user?: { id: string; name: string | null; picture: string | null } } })?.data;
+      const newMember: TaskMember = {
+        id: row?.userId ?? member.id,
+        name: row?.user?.name ?? member.name,
+        role: 'Colaborador',
+        picture: row?.user?.picture ?? undefined,
+      };
+      const updatedTask = {
+        ...selectedTask,
+        membros: [...(selectedTask.membros || []), newMember],
+      };
+      setTasks((prev) => {
+        const next = prev.map((t) => (t.id === selectedTask.id ? updatedTask : t));
+        savePersistedTasksRaw(projectId, next);
+        return next;
+      });
+      setSelectedTask(updatedTask);
+      setShowAddMember(false);
+      toast.success('Colaborador adicionado');
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+        'Não foi possível adicionar o colaborador.';
+      toast.error(msg);
+    }
   };
 
-  const handleRemoveMember = (memberId: string) => {
+  const handleRemoveMember = async (memberId: string) => {
     if (!selectedTask) return;
-    
-    const updatedTask = {
-      ...selectedTask,
-      membros: selectedTask.membros?.filter(m => m.id !== memberId) || [],
-    };
-    
-    setTasks(tasks.map(t => t.id === selectedTask.id ? updatedTask : t));
-    setSelectedTask(updatedTask);
+
+    try {
+      await tasksService.removerColaborador(selectedTask.id, memberId);
+      const updatedTask = {
+        ...selectedTask,
+        membros: selectedTask.membros?.filter((m) => m.id !== memberId) || [],
+      };
+      setTasks((prev) => {
+        const next = prev.map((t) => (t.id === selectedTask.id ? updatedTask : t));
+        savePersistedTasksRaw(projectId, next);
+        return next;
+      });
+      setSelectedTask(updatedTask);
+      toast.success('Colaborador removido');
+    } catch {
+      toast.error('Não foi possível remover o colaborador.');
+    }
   };
 
   const renderStatsInline = () => (
@@ -1880,7 +1908,13 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                     <>
                       <div className="fixed inset-0 z-10" onClick={() => setShowAddMember(false)} />
                       <div className="absolute left-0 top-full mt-2 w-64 bg-white border border-zinc-200 rounded-xl shadow-xl z-20 py-2">
-                        {responsaveis.filter(r => !selectedTask.membros?.some(m => m.id === r.id)).map((person) => (
+                        {responsaveis
+                          .filter(
+                            (r) =>
+                              !selectedTask.membros?.some((m) => m.id === r.id) &&
+                              r.id !== selectedTask.responsavel?.id
+                          )
+                          .map((person) => (
                           <button
                             key={person.id}
                             onClick={() => handleAddMember(person.id)}
@@ -1890,7 +1924,11 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                             <span className="text-sm text-zinc-700">{person.name}</span>
                           </button>
                         ))}
-                        {responsaveis.filter(r => !selectedTask.membros?.some(m => m.id === r.id)).length === 0 && (
+                        {responsaveis.filter(
+                          (r) =>
+                            !selectedTask.membros?.some((m) => m.id === r.id) &&
+                            r.id !== selectedTask.responsavel?.id
+                        ).length === 0 && (
                           <p className="px-4 py-2 text-sm text-zinc-400">Todos já foram adicionados</p>
                         )}
                       </div>

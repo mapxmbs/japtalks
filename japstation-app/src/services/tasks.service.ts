@@ -1,5 +1,5 @@
 import { japApi } from './api';
-import type { JapTask } from '@/types/japstation';
+import type { JapTask, JapTaskCollaborator } from '@/types/japstation';
 
 export interface CreateTaskPayload {
   projetoId: string;
@@ -28,7 +28,6 @@ export interface JapComment {
 export interface TaskFull extends JapTask {
   dependencias?: { dependeDeId: string; dependeDe: { id: string; titulo: string } }[];
   comentarios?: JapComment[];
-  colaboradores?: { userId: string; user: { id: string; name: string | null } }[];
 }
 
 export interface TaskListItem {
@@ -48,6 +47,7 @@ export interface TaskListItem {
   milestone?: { id: string; nome: string; ordem: number } | null;
   responsavel?: { id: string; name: string | null; email: string | null } | null;
   subtarefas?: { id: string }[];
+  colaboradores?: JapTaskCollaborator[];
 }
 
 export interface TaskListParams {
@@ -88,6 +88,15 @@ export const tasksService = {
 
   removeDependency: (id: string, dependeDeId: string) =>
     japApi.delete<{ success: boolean }>(`/tasks/${id}/dependencies/${dependeDeId}`),
+
+  adicionarColaborador: (taskId: string, userId: string) =>
+    japApi.post<{ success: boolean; data: { userId: string; user?: { id: string; name: string | null; picture: string | null } } }>(
+      `/tasks/${taskId}/collaborators`,
+      { userId }
+    ),
+
+  removerColaborador: (taskId: string, userId: string) =>
+    japApi.delete<{ success: boolean }>(`/tasks/${taskId}/collaborators/${userId}`),
 
   deletar: (id: string) =>
     japApi.delete<{ success: boolean; message: string }>(`/tasks/${id}`),

@@ -70,7 +70,15 @@ export function japTasksToPersistedShape(japTasks: JapTask[]): unknown[] {
     createdAt: j.criadoEm,
     notas: [],
     arquivos: [],
-    membros: [],
+    membros:
+      j.colaboradores && j.colaboradores.length > 0
+        ? j.colaboradores.map((c) => ({
+            id: c.userId,
+            name: c.user?.name ?? 'Membro',
+            role: 'Colaborador',
+            picture: c.user?.picture ?? undefined,
+          }))
+        : [],
   }));
 }
 

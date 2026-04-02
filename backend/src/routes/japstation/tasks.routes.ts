@@ -34,6 +34,20 @@ async function ensureTaskProjectAccess(
   return { projetoId: task.projetoId };
 }
 
+/** Só PM ou membro explícito do projeto podem ser colaboradores da tarefa */
+async function userBelongsToProject(projetoId: string, userId: string): Promise<boolean> {
+  const project = await prisma.japProject.findUnique({
+    where: { id: projetoId },
+    select: {
+      pmId: true,
+      membros: { where: { userId }, select: { userId: true } },
+    },
+  });
+  if (!project) return false;
+  if (project.pmId === userId) return true;
+  return project.membros.length > 0;
+}
+
 // In-memory active timers: userId -> { taskId, startedAt }
 const activeTimers = new Map<string, { taskId: string; startedAt: Date }>();
 
@@ -82,6 +96,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
           milestone: { select: { id: true, nome: true, ordem: true } },
           responsavel: { select: { id: true, name: true, email: true, picture: true } },
           subtarefas: { select: { id: true } },
+          colaboradores: { include: { user: { select: { id: true, name: true, picture: true } } } },
         },
         orderBy: [{ criadoEm: 'asc' }],
         take: 1000,
@@ -379,6 +394,91 @@ router.post('/:id/comments', async (req: AuthRequest, res: Response) => {
     return res.status(201).json({ success: true, data: comment });
   } catch (e: any) {
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao adicionar comentário' });
+  }
+});
+
+// POST /api/japstation/tasks/:id/collaborators — adicionar pessoa à tarefa (persiste em jap_task_collaborators)
+router.post('/:id/collaborators', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    const taskCtx = await ensureTaskProjectAccess(req, res, id);
+    if (!taskCtx) return;
+    const userIdToAdd = (req.body as { userId?: string })['userId'];
+    if (!userIdToAdd || typeof userIdToAdd !== 'string') {
+      return res.status(400).json({ success: false, message: 'userId é obrigatório' });
+    }
+    if (!(await userBelongsToProject(taskCtx.projetoId, userIdToAdd))) {
+      return res.status(400).json({
+        success: false,
+        message: 'Apenas membros do projeto (ou PM) podem ser adicionados como colaboradores.',
+      });
+    }
+    const task = await prisma.japTask.findUnique({
+      where: { id },
+      select: { responsavelId: true },
+    });
+    if (task?.responsavelId === userIdToAdd) {
+      return res.status(400).json({
+        success: false,
+        message: 'O responsável já está atribuído à tarefa; use colaboradores para outras pessoas.',
+      });
+    }
+    try {
+      await prisma.japTaskCollaborator.create({
+        data: { taskId: id, userId: userIdToAdd },
+      });
+    } catch (e: any) {
+      if (e?.code === 'P2002') {
+        return res.status(409).json({ success: false, message: 'Esta pessoa já é colaboradora desta tarefa.' });
+      }
+      throw e;
+    }
+    const row = await prisma.japTaskCollaborator.findUnique({
+      where: { taskId_userId: { taskId: id, userId: userIdToAdd } },
+      include: { user: { select: { id: true, name: true, picture: true } } },
+    });
+    logActivity({
+      autorId: req.user!.id,
+      tipoAcao: 'atualizou',
+      refTipo: 'task',
+      refId: id,
+      projetoId: taskCtx.projetoId,
+      valorNovo: { colaboradorAdicionado: userIdToAdd },
+    });
+    return res.status(201).json({ success: true, data: row });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao adicionar colaborador' });
+  }
+});
+
+// DELETE /api/japstation/tasks/:id/collaborators/:userId
+router.delete('/:id/collaborators/:userId', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    const userId = req.params['userId'];
+    if (!id || !userId) {
+      return res.status(400).json({ success: false, message: 'id e userId são obrigatórios' });
+    }
+    const taskCtx = await ensureTaskProjectAccess(req, res, id);
+    if (!taskCtx) return;
+    await prisma.japTaskCollaborator.delete({
+      where: { taskId_userId: { taskId: id, userId } },
+    });
+    logActivity({
+      autorId: req.user!.id,
+      tipoAcao: 'atualizou',
+      refTipo: 'task',
+      refId: id,
+      projetoId: taskCtx.projetoId,
+      valorNovo: { colaboradorRemovido: userId },
+    });
+    return res.json({ success: true });
+  } catch (e: any) {
+    if (e?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Colaborador não encontrado nesta tarefa.' });
+    }
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao remover colaborador' });
   }
 });
 
