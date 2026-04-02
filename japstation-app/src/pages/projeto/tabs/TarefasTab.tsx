@@ -2019,35 +2019,92 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                   </div>
                 ) : null}
 
-                {selectedTask.membros && selectedTask.membros.length > 0 ? (
-                  <div className="space-y-2">
-                    {selectedTask.membros.map((member) => (
-                      <div key={member.id} className="flex items-center justify-between p-3 bg-zinc-50 rounded-xl">
-                        <div className="flex items-center gap-3">
-                          <Avatar src={(member as TaskMember & { picture?: string | null }).picture} initials={member.name.slice(0, 2).toUpperCase()} alt={member.name} size="md" />
-                          <div>
-                            <p className="font-medium text-zinc-900 text-sm">{member.name}</p>
-                            <p className={STYLES.small}>{member.role}</p>
+                {(() => {
+                  const colaboradoresList = (selectedTask.membros ?? []).filter(
+                    (m) => m.id !== selectedTask.responsavel?.id
+                  );
+                  const totalmenteVazio =
+                    !selectedTask.responsavel &&
+                    colaboradoresList.length === 0 &&
+                    pendingAddMemberIds.length === 0;
+
+                  if (totalmenteVazio) {
+                    return (
+                      <div className="text-center py-8 text-zinc-400">
+                        <Users className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                        <p>Nenhuma pessoa atribuída</p>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="space-y-5">
+                      <div className="space-y-2">
+                        <p className={clsx(STYLES.small, 'font-medium text-zinc-500')}>Responsável</p>
+                        {selectedTask.responsavel ? (
+                          <div className="flex items-center gap-3 p-3 bg-zinc-50 rounded-xl border border-zinc-200/80">
+                            <Avatar
+                              src={
+                                members.find((m) => m.userId === selectedTask.responsavel!.id)?.user
+                                  ?.picture
+                              }
+                              initials={selectedTask.responsavel.name.slice(0, 2).toUpperCase()}
+                              alt={selectedTask.responsavel.name}
+                              size="md"
+                            />
+                            <div className="min-w-0">
+                              <p className="font-medium text-zinc-900 text-sm truncate">
+                                {selectedTask.responsavel.name}
+                              </p>
+                              <p className={STYLES.small}>Responsável pela tarefa</p>
+                            </div>
                           </div>
-                        </div>
-                        {member.role !== 'Responsável' && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveMember(member.id)}
-                            className="p-2 rounded-lg hover:bg-white text-zinc-400 hover:text-red-500 transition-colors"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
+                        ) : (
+                          <p className="text-sm text-zinc-400 px-1">Sem responsável definido</p>
                         )}
                       </div>
-                    ))}
-                  </div>
-                ) : pendingAddMemberIds.length === 0 ? (
-                  <div className="text-center py-8 text-zinc-400">
-                    <Users className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                    <p>Nenhuma pessoa atribuída</p>
-                  </div>
-                ) : null}
+
+                      <div className="space-y-2">
+                        <p className={clsx(STYLES.small, 'font-medium text-zinc-500')}>
+                          Colaboradores
+                        </p>
+                        {colaboradoresList.length > 0 ? (
+                          colaboradoresList.map((member) => (
+                            <div
+                              key={member.id}
+                              className="flex items-center justify-between p-3 bg-zinc-50 rounded-xl"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <Avatar
+                                  src={(member as TaskMember & { picture?: string | null }).picture}
+                                  initials={member.name.slice(0, 2).toUpperCase()}
+                                  alt={member.name}
+                                  size="md"
+                                />
+                                <div className="min-w-0">
+                                  <p className="font-medium text-zinc-900 text-sm truncate">
+                                    {member.name}
+                                  </p>
+                                  <p className={STYLES.small}>{member.role}</p>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveMember(member.id)}
+                                className="p-2 rounded-lg hover:bg-white text-zinc-400 hover:text-red-500 transition-colors shrink-0"
+                                aria-label={`Remover ${member.name}`}
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
+                            </div>
+                          ))
+                        ) : (
+                          <p className="text-sm text-zinc-400 px-1">Nenhum colaborador</p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             )}
           </div>
