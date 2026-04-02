@@ -461,6 +461,25 @@ async function startServer() {
     // Conectar com banco de dados (Supabase via Prisma)
     await prisma.$connect();
     logger.info('✅ Conectado ao Supabase via Prisma');
+
+    // Garantir colunas novas na tabela module_permissions (safe, idempotent)
+    const pendingColumns = [
+      'can_access_jap_receive_admin',
+      'can_access_jap_daily_executive',
+      'can_access_jap_daily_team',
+      'can_access_jap_daily_meetings',
+      'can_access_jap_daily_board',
+    ];
+    try {
+      for (const col of pendingColumns) {
+        await prisma.$executeRawUnsafe(
+          `ALTER TABLE "module_permissions" ADD COLUMN IF NOT EXISTS "${col}" BOOLEAN NOT NULL DEFAULT false`
+        );
+      }
+      logger.info('✅ Colunas de permissões verificadas/criadas em module_permissions');
+    } catch (migrationError) {
+      logger.warn('⚠️ Não foi possível verificar colunas de permissões (não crítico):', migrationError);
+    }
     
     // Verificar se o bucket de arquivos existe no Supabase Storage
     try {

@@ -5,6 +5,21 @@ import { prisma } from '../lib/prisma'
 import { logger } from '../utils/logger'
 import { ModulePermissionService } from '../services/modulePermissionService'
 
+async function safeLoadModulePermissionNames(userId: string): Promise<{ moduleName: string }[]> {
+  try {
+    return await prisma.modulePermission.findMany({
+      where: { userId },
+      select: { moduleName: true },
+    });
+  } catch (error) {
+    logger.warn('Não foi possível carregar nomes de módulos de permissão (colunas podem estar ausentes no banco)', {
+      userId,
+      error: (error as Error).message,
+    });
+    return [];
+  }
+}
+
 const router = express.Router()
 
 // Configuração do Google OAuth
@@ -153,11 +168,10 @@ router.post('/verify', async (req, res) => {
     // Buscar ou criar usuário no banco de dados
     let user = await prisma.user.findUnique({
       where: { email },
-      include: {
-        modulePermissions: true,
-        appAccess: true,
-      }
+      include: { appAccess: true },
     })
+
+    let modulePermissionNames: { moduleName: string }[] = [];
 
     if (!user) {
       // Criar novo usuário
@@ -165,19 +179,16 @@ router.post('/verify', async (req, res) => {
         data: {
           email,
           name: fullName,
-          passwordHash: 'google-oauth-user', // Senha temporária para usuários OAuth
-          role: 'user', // Role padrão
+          passwordHash: 'google-oauth-user',
+          role: 'user',
           isActive: true,
-          department: null, // Pode ser preenchido posteriormente
-          googleId: sub || null, // ID único do Google
-          picture: picture || null, // Foto do perfil
-          locale: locale || null, // Idioma preferido
+          department: null,
+          googleId: sub || null,
+          picture: picture || null,
+          locale: locale || null,
           lastLoginAt: new Date()
         },
-        include: {
-          modulePermissions: true,
-          appAccess: true,
-        }
+        include: { appAccess: true },
       })
       logger.info('✅ Novo usuário criado via Google OAuth', {
         email: user.email,
@@ -215,36 +226,34 @@ router.post('/verify', async (req, res) => {
       const isPendingUser = user.passwordHash === 'pending-google-auth'
       
       if (isPendingUser) {
-        // Atualizar usuário pendente com dados do Google, preservando permissões existentes
         user = await prisma.user.update({
           where: { id: user.id },
           data: {
             name: fullName,
-            passwordHash: 'google-oauth-user', // Atualizar marcador para usuário autenticado
+            passwordHash: 'google-oauth-user',
             googleId: sub || null,
             picture: picture || null,
             locale: locale || null,
             isActive: true,
             lastLoginAt: new Date()
           },
-          include: {
-            modulePermissions: true,
-            appAccess: true,
-          }
+          include: { appAccess: true },
         })
+
+        modulePermissionNames = await safeLoadModulePermissionNames(user.id);
+
         logger.info('✅ Usuário pendente atualizado com dados do Google', {
           email: user.email,
           name: user.name,
           googleId: user.googleId,
-          hasModulePermissions: user.modulePermissions.length > 0,
+          hasModulePermissions: modulePermissionNames.length > 0,
           hasAppAccess: user.appAccess.length > 0
         })
 
-        // Verificar se já tem permissões dos módulos, caso contrário criar
-        const hasJappayPermission = user.modulePermissions.some(
+        const hasJappayPermission = modulePermissionNames.some(
           p => p.moduleName === 'jappay'
         )
-        const hasJapfinancePermission = user.modulePermissions.some(
+        const hasJapfinancePermission = modulePermissionNames.some(
           p => p.moduleName === 'japfinance'
         )
         if (!hasJappayPermission || !hasJapfinancePermission) {
@@ -263,7 +272,6 @@ router.post('/verify', async (req, res) => {
           }
         }
 
-        // Garantir acesso ao JAPForm (submission-app)
         const hasSubmissionAccess = user.appAccess.some(
           (a: any) => a.appName === 'submission' && a.hasAccess
         )
@@ -279,7 +287,6 @@ router.post('/verify', async (req, res) => {
           }
         }
       } else {
-        // Atualizar dados do usuário existente (já autenticado anteriormente)
         user = await prisma.user.update({
           where: { id: user.id },
           data: {
@@ -287,13 +294,10 @@ router.post('/verify', async (req, res) => {
             googleId: sub || null,
             picture: picture || null,
             locale: locale || null,
-            isActive: true, // Reativar se estava inativo
+            isActive: true,
             lastLoginAt: new Date()
           },
-          include: {
-            modulePermissions: true,
-            appAccess: true,
-          }
+          include: { appAccess: true },
         })
         logger.info('✅ Usuário atualizado via Google OAuth', {
           email: user.email,
@@ -301,7 +305,6 @@ router.post('/verify', async (req, res) => {
           googleId: user.googleId
         })
 
-        // Garantir acesso ao JAPForm (submission-app) para usuários existentes
         const hasSubmissionAccess = user.appAccess.some(
           (a: any) => a.appName === 'submission' && a.hasAccess
         )

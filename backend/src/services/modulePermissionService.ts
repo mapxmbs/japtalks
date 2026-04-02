@@ -104,12 +104,15 @@ export class ModulePermissionService {
       
       return permission;
     } catch (error: any) {
-      // Se for erro de tabela não encontrada ou modelo não existe, retornar null
-      if (error?.code === 'P2021' || error?.code === 'P2001' || error?.message?.includes('does not exist')) {
-        logger.warn('Tabela module_permissions não encontrada ou modelo não existe:', {
+      if (
+        error?.code === 'P2021' || error?.code === 'P2001' || error?.code === 'P2022' ||
+        error?.message?.includes('does not exist') || error?.message?.includes('column')
+      ) {
+        logger.warn('Erro de schema em module_permissions (coluna ou tabela ausente):', {
           userId,
           moduleName,
           error: error?.message,
+          code: error?.code,
         });
         return null;
       }
