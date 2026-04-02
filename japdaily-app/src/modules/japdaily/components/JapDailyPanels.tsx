@@ -937,41 +937,6 @@ export function JapDailyTasksPanel() {
 
   const selectedAreaLabel = useMemo(() => taskSectorRows.find(s => s.id === selectedArea)?.label ?? '', [taskSectorRows, selectedArea]);
 
-  if (loading) return <LoadingState />;
-
-  if (!selectedArea) {
-    const totalT = allTasks.length;
-    const inProg = allTasks.filter(t => t.status === 'EM_ANDAMENTO').length;
-    const compT = allTasks.filter(t => t.status === 'CONCLUIDA').length;
-    const overdueT = allTasks.filter(t => t.dueDate && new Date(t.dueDate) < new Date() && !['CONCLUIDA', 'CANCELADA'].includes(t.status)).length;
-    const blockedT = allTasks.filter(t => t.status === 'BLOQUEADA').length;
-    return (
-      <SectorOverview
-        title="Tarefas"
-        sectors={taskSectorRows}
-        columns={taskSectorColumns}
-        summaryCards={[
-          { icon: ListChecks, title: 'Total', value: String(totalT), variant: 'info', caption: 'Tarefas cadastradas' },
-          { icon: Play, title: 'Em andamento', value: String(inProg), variant: 'info', caption: 'Sendo executadas' },
-          { icon: CheckCircle2, title: 'Concluídas', value: String(compT), variant: 'success', caption: `${Math.round((compT / Math.max(totalT, 1)) * 100)}% do total` },
-          { icon: AlertCircle, title: 'Vencidas', value: String(overdueT), variant: 'warning', caption: overdueT > 0 ? 'Fora do prazo' : 'Tudo no prazo' },
-          { icon: Pause, title: 'Bloqueadas', value: String(blockedT), variant: 'danger', caption: blockedT > 0 ? 'Com impedimento' : 'Sem bloqueios' },
-        ]}
-        chartMetric="total"
-        chartLabel="Tarefas"
-        onSelectSector={setSelectedArea}
-        showScore
-        toolbarRightActions={
-          <div className="flex items-center gap-1">
-            <button onClick={() => nav('my-day')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
-              <CalendarClock className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Meu dia</span>
-            </button>
-          </div>
-        }
-      />
-    );
-  }
-
   const [memberFilter, setMemberFilter] = useState<string>('all');
 
   const teamMembers = useMemo(() => {
@@ -1002,6 +967,41 @@ export function JapDailyTasksPanel() {
     blocked: tasks.filter(t => t.status === 'BLOQUEADA').length,
     members: teamMembers.length,
   }), [tasks, teamMembers]);
+
+  if (loading) return <LoadingState />;
+
+  if (!selectedArea) {
+    const totalT = allTasks.length;
+    const inProg = allTasks.filter(t => t.status === 'EM_ANDAMENTO').length;
+    const compT = allTasks.filter(t => t.status === 'CONCLUIDA').length;
+    const overdueT = allTasks.filter(t => t.dueDate && new Date(t.dueDate) < new Date() && !['CONCLUIDA', 'CANCELADA'].includes(t.status)).length;
+    const blockedT = allTasks.filter(t => t.status === 'BLOQUEADA').length;
+    return (
+      <SectorOverview
+        title="JapTask — Tarefas por Setor"
+        sectors={taskSectorRows}
+        columns={taskSectorColumns}
+        summaryCards={[
+          { icon: ListChecks, title: 'Total', value: String(totalT), variant: 'info', caption: 'Tarefas cadastradas' },
+          { icon: Play, title: 'Em andamento', value: String(inProg), variant: 'info', caption: 'Sendo executadas' },
+          { icon: CheckCircle2, title: 'Concluídas', value: String(compT), variant: 'success', caption: `${Math.round((compT / Math.max(totalT, 1)) * 100)}% do total` },
+          { icon: AlertCircle, title: 'Vencidas', value: String(overdueT), variant: 'warning', caption: overdueT > 0 ? 'Fora do prazo' : 'Tudo no prazo' },
+          { icon: Pause, title: 'Bloqueadas', value: String(blockedT), variant: 'danger', caption: blockedT > 0 ? 'Com impedimento' : 'Sem bloqueios' },
+        ]}
+        chartMetric="total"
+        chartLabel="Tarefas"
+        onSelectSector={setSelectedArea}
+        showScore
+        toolbarRightActions={
+          <div className="flex items-center gap-1">
+            <button onClick={() => nav('my-day')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+              <CalendarClock className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Meu dia</span>
+            </button>
+          </div>
+        }
+      />
+    );
+  }
 
   return (
     <JappayPageScaffold
