@@ -1188,31 +1188,7 @@ export function JapDailyMeetingsPanel() {
   const upcoming = (meetings ?? []).filter(m => m.status === 'AGENDADA' && (!selectedArea || m.area.id === selectedArea || m.area.label === selectedArea));
   const recent = (meetings ?? []).filter(m => m.status !== 'AGENDADA' && (!selectedArea || m.area.id === selectedArea || m.area.label === selectedArea));
 
-  async function handleCreateMeeting() {
-    if (!newMeeting.title || !newMeeting.areaId || !newMeeting.date || !newMeeting.time) return;
-    try {
-      await japdailyApi.createMeeting({
-        title: newMeeting.title,
-        areaId: newMeeting.areaId,
-        date: newMeeting.date,
-        time: newMeeting.time,
-        duration: newMeeting.duration,
-      });
-      toast.success('Reunião criada!');
-      setNewMeeting({ title: '', areaId: '', date: '', time: '', duration: '30min' });
-      setShowNewMeeting(false);
-      reload();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Erro ao criar reunião.');
-    }
-  }
-
-  if (loading) return <LoadingState />;
-
   const allMeetings = meetings ?? [];
-  const visibleMeetings = selectedArea ? allMeetings.filter(m => m.area.id === selectedArea || m.area.label === selectedArea) : allMeetings;
-  const atasCount = visibleMeetings.filter(m => m.ataContent).length;
-  const tasksCreatedCount = visibleMeetings.reduce((s, m) => s + (m.tasks?.length ?? 0), 0);
 
   const meetingSectorRows: SectorRow[] = useMemo(() => {
     const byArea = new Map<string, { id: string; label: string; total: number; concluidas: number; agendadas: number; atas: number }>();
@@ -1233,6 +1209,35 @@ export function JapDailyMeetingsPanel() {
   }, [allMeetings]);
 
   const selectedAreaLabel = meetingSectorRows.find(s => s.id === selectedArea)?.label ?? '';
+
+  const visibleMeetings = useMemo(() => {
+    if (!selectedArea) return allMeetings;
+    return allMeetings.filter(m => m.area.id === selectedArea || m.area.label === selectedArea);
+  }, [allMeetings, selectedArea]);
+
+  const atasCount = visibleMeetings.filter(m => m.ataContent).length;
+  const tasksCreatedCount = visibleMeetings.reduce((s, m) => s + (m.tasks?.length ?? 0), 0);
+
+  async function handleCreateMeeting() {
+    if (!newMeeting.title || !newMeeting.areaId || !newMeeting.date || !newMeeting.time) return;
+    try {
+      await japdailyApi.createMeeting({
+        title: newMeeting.title,
+        areaId: newMeeting.areaId,
+        date: newMeeting.date,
+        time: newMeeting.time,
+        duration: newMeeting.duration,
+      });
+      toast.success('Reunião criada!');
+      setNewMeeting({ title: '', areaId: '', date: '', time: '', duration: '30min' });
+      setShowNewMeeting(false);
+      reload();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Erro ao criar reunião.');
+    }
+  }
+
+  if (loading) return <LoadingState />;
 
   if (!selectedArea) {
     return (
