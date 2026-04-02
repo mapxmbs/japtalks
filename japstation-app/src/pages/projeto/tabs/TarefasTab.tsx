@@ -822,6 +822,21 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
     }
   };
 
+  /** Rodapé das abas não-detalhes: em Pessoas com seleção pendente, Salvar persiste o colaborador. */
+  const handleFooterSalvarNaoDetalhes = async () => {
+    if (detailTab === 'pessoas' && pendingAddMemberId) {
+      await handleConfirmAddCollaborator();
+      return;
+    }
+    setSelectedTask(null);
+  };
+
+  const handleFooterCancelarNaoDetalhes = () => {
+    setPendingAddMemberId(null);
+    setShowAddMember(false);
+    setSelectedTask(null);
+  };
+
   const handleRemoveMember = async (memberId: string) => {
     if (!selectedTask) return;
 
@@ -1915,13 +1930,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                 <div className="relative">
                   <button
                     type="button"
-                    onClick={() => {
-                      setShowAddMember((open) => {
-                        const next = !open;
-                        if (next) setPendingAddMemberId(null);
-                        return next;
-                      });
-                    }}
+                    onClick={() => setShowAddMember((open) => !open)}
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-dashed border-zinc-300 text-zinc-600 text-sm hover:border-zinc-400 hover:bg-zinc-50 transition-colors"
                   >
                     <UserPlus className="h-4 w-4" />
@@ -1930,19 +1939,16 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
 
                   {showAddMember && (
                     <>
-                      <div
-                        className="fixed inset-0 z-10"
-                        onClick={() => {
-                          setShowAddMember(false);
-                          setPendingAddMemberId(null);
-                        }}
-                      />
+                      <div className="fixed inset-0 z-10" onClick={() => setShowAddMember(false)} />
                       <div className="absolute left-0 top-full mt-2 w-72 bg-white border border-zinc-200 rounded-xl shadow-xl z-20 overflow-hidden flex flex-col">
-                        <p className="px-3 pt-3 pb-1 text-xs text-zinc-500">Selecione e confirme com Salvar</p>
+                        <p className="px-3 pt-3 pb-1 text-xs text-zinc-500">
+                          Selecione uma pessoa e confirme com <span className="font-medium">Salvar</span> no rodapé
+                        </p>
                         <div className="max-h-56 overflow-y-auto py-1">
                           {responsaveis
                             .filter(
                               (r) =>
+                                r.id !== pendingAddMemberId &&
                                 !selectedTask.membros?.some((m) => m.id === r.id) &&
                                 r.id !== selectedTask.responsavel?.id
                             )
@@ -1950,13 +1956,11 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                               <button
                                 key={person.id}
                                 type="button"
-                                onClick={() => setPendingAddMemberId(person.id)}
-                                className={clsx(
-                                  'w-full flex items-center gap-3 px-4 py-2 text-left transition-colors',
-                                  pendingAddMemberId === person.id
-                                    ? 'bg-zinc-100 ring-inset ring-2 ring-zinc-400'
-                                    : 'hover:bg-zinc-50'
-                                )}
+                                onClick={() => {
+                                  setPendingAddMemberId(person.id);
+                                  setShowAddMember(false);
+                                }}
+                                className="w-full flex items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-zinc-50"
                               >
                                 <Avatar
                                   src={members.find((m) => m.userId === person.id)?.user?.picture}
@@ -1969,40 +1973,48 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                             ))}
                           {responsaveis.filter(
                             (r) =>
+                              r.id !== pendingAddMemberId &&
                               !selectedTask.membros?.some((m) => m.id === r.id) &&
                               r.id !== selectedTask.responsavel?.id
                           ).length === 0 && (
                             <p className="px-4 py-2 text-sm text-zinc-400">Todos já foram adicionados</p>
                           )}
                         </div>
-                        <div className="flex gap-2 p-2 border-t border-zinc-100 bg-zinc-50/80">
-                          <button
-                            type="button"
-                            disabled={savingCollaborator}
-                            onClick={() => {
-                              setShowAddMember(false);
-                              setPendingAddMemberId(null);
-                            }}
-                            className="flex-1 px-3 py-2 rounded-lg border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-white transition-colors disabled:opacity-50"
-                          >
-                            Cancelar
-                          </button>
-                          <button
-                            type="button"
-                            disabled={!pendingAddMemberId || savingCollaborator}
-                            onClick={() => void handleConfirmAddCollaborator()}
-                            className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:pointer-events-none"
-                          >
-                            {savingCollaborator ? (
-                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                            ) : null}
-                            Salvar
-                          </button>
-                        </div>
                       </div>
                     </>
                   )}
                 </div>
+
+                {pendingAddMemberId ? (() => {
+                  const pend = responsaveis.find((r) => r.id === pendingAddMemberId);
+                  if (!pend) return null;
+                  return (
+                    <div className="flex items-center justify-between p-3 bg-zinc-50 border-2 border-dashed border-zinc-300 rounded-xl">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Avatar
+                          src={members.find((m) => m.userId === pend.id)?.user?.picture}
+                          initials={pend.name.slice(0, 2).toUpperCase()}
+                          alt={pend.name}
+                          size="md"
+                        />
+                        <div className="min-w-0">
+                          <p className="font-medium text-zinc-900 text-sm truncate">{pend.name}</p>
+                          <p className={clsx(STYLES.small, 'text-amber-700')}>
+                            Será colaborador ao clicar em Salvar
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPendingAddMemberId(null)}
+                        className="p-2 rounded-lg hover:bg-white text-zinc-400 hover:text-red-500 transition-colors shrink-0"
+                        aria-label="Desfazer seleção"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  );
+                })() : null}
 
                 {selectedTask.membros && selectedTask.membros.length > 0 ? (
                   <div className="space-y-2">
@@ -2017,6 +2029,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                         </div>
                         {member.role !== 'Responsável' && (
                           <button
+                            type="button"
                             onClick={() => handleRemoveMember(member.id)}
                             className="p-2 rounded-lg hover:bg-white text-zinc-400 hover:text-red-500 transition-colors"
                           >
@@ -2026,12 +2039,12 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                       </div>
                     ))}
                   </div>
-                ) : (
+                ) : !pendingAddMemberId ? (
                   <div className="text-center py-8 text-zinc-400">
                     <Users className="h-12 w-12 mx-auto mb-3 opacity-50" />
                     <p>Nenhuma pessoa atribuída</p>
                   </div>
-                )}
+                ) : null}
               </div>
             )}
           </div>
@@ -2076,16 +2089,24 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
               {detailTab !== 'detalhes' && (
                 <>
                   <button
-                    onClick={() => setSelectedTask(null)}
-                    className="px-4 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-white transition-colors"
+                    type="button"
+                    onClick={handleFooterCancelarNaoDetalhes}
+                    disabled={detailTab === 'pessoas' && savingCollaborator}
+                    className="px-4 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-white transition-colors disabled:opacity-50"
                   >
                     Cancelar
                   </button>
                   <button
-                    onClick={() => setSelectedTask(null)}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors"
+                    type="button"
+                    onClick={() => void handleFooterSalvarNaoDetalhes()}
+                    disabled={detailTab === 'pessoas' && savingCollaborator}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:pointer-events-none"
                   >
-                    <CheckCircle className="h-4 w-4" />
+                    {detailTab === 'pessoas' && savingCollaborator ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                    ) : (
+                      <CheckCircle className="h-4 w-4" />
+                    )}
                     Salvar
                   </button>
                 </>
