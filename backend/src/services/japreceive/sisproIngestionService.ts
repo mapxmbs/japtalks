@@ -1,6 +1,47 @@
 import { prisma } from '../../lib/prisma';
-import type { SisproTituloDTO, SisproBaixaDTO } from '@japhub/shared';
 import { getSerasaService } from './serasaService';
+
+type JapReceiveTituloStatusFinanceiro = 'ABERTO' | 'PAGO' | 'CANCELADO' | 'RENEGOCIADO' | 'PARCIAL';
+
+interface JapReceiveClienteContatoDTO {
+  email?: string;
+  telefone?: string;
+  whatsapp?: string;
+  consentWhatsapp?: boolean;
+  consentEmail?: boolean;
+  preferenciaCanal?: 'email' | 'whatsapp';
+}
+
+interface JapReceiveClienteDTO {
+  externalId?: string;
+  nome: string;
+  cpfCnpj?: string;
+  contatos?: JapReceiveClienteContatoDTO[];
+}
+
+interface SisproTituloDTO {
+  externalId: string;
+  numeroTitulo: string;
+  numeroDocumento?: string;
+  parcela?: string;
+  filial?: string;
+  estabelecimento?: string;
+  nomeEmpresa?: string;
+  tipoDocumento?: string;
+  cliente: JapReceiveClienteDTO;
+  valor: number;
+  saldo?: number;
+  dataVencimento: string;
+  statusFinanceiro: JapReceiveTituloStatusFinanceiro;
+  diasAtraso?: number;
+}
+
+interface SisproBaixaDTO {
+  externalId: string;
+  dataBaixa: string;
+  statusFinanceiro: JapReceiveTituloStatusFinanceiro;
+  valorPago?: number;
+}
 
 /**
  * Serviço de ingestão de dados do SISPRO para a base local do JAPReceive.

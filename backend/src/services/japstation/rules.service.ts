@@ -14,96 +14,22 @@ export class JapStationRulesError extends Error {
 }
 
 /**
- * Valida transição de status da tarefa e aplica regras de negócio.
- * - NAO_INICIADA → EM_ANDAMENTO: exige responsavelId definido
- * - EM_ANDAMENTO → EM_REVISAO: exige revisadoPorId + checklist todo marcado + subtarefas concluídas
- * - EM_REVISAO → CONCLUIDA: userId deve ser igual a revisadoPorId
- * - Qualquer → CONCLUIDA direto: proibido (422)
- * Retorna { allowed: true } ou lança JapStationRulesError.
+ * Valida transição de status da tarefa.
+ * Regras flexíveis: qualquer transição é permitida, apenas verifica existência da tarefa.
+ * Validações de checklist/subtarefas/revisor são informativas (não bloqueiam).
  */
 export async function validateStatusTransition(
   taskId: string,
-  novoStatus: JapTaskStatus,
-  userId: string
+  _novoStatus: JapTaskStatus,
+  _userId: string
 ): Promise<{ allowed: true }> {
   const task = await prisma.japTask.findUnique({
     where: { id: taskId },
-    include: {
-      subtarefas: true,
-      dependencias: true,
-    },
+    select: { id: true },
   });
   if (!task) {
     throw new JapStationRulesError('Tarefa não encontrada', 'TASK_NOT_FOUND', 404);
   }
-
-  const current = task.status;
-
-  if (novoStatus === current) {
-    return { allowed: true };
-  }
-
-  // Proibido ir para CONCLUIDA sem passar por EM_REVISAO (exceto se já estiver em EM_REVISAO)
-  if (novoStatus === 'CONCLUIDA' && current !== 'EM_REVISAO') {
-    throw new JapStationRulesError(
-      'Não é permitido concluir a tarefa diretamente. Avance para Em Revisão antes.',
-      'INVALID_DIRECT_COMPLETION',
-      422
-    );
-  }
-
-  if (current === 'NAO_INICIADA' && novoStatus === 'EM_ANDAMENTO') {
-    if (!task.responsavelId) {
-      throw new JapStationRulesError(
-        'É necessário definir um responsável antes de iniciar a tarefa.',
-        'RESPONSAVEL_REQUIRED',
-        422
-      );
-    }
-    return { allowed: true };
-  }
-
-  if (current === 'EM_ANDAMENTO' && novoStatus === 'EM_REVISAO') {
-    if (!task.revisadoPorId) {
-      throw new JapStationRulesError(
-        'É necessário definir quem fará a revisão antes de enviar para Em Revisão.',
-        'REVISADO_POR_REQUIRED',
-        422
-      );
-    }
-    const checklist = (task.checklist as Array<{ done?: boolean }>) ?? [];
-    const allChecklistDone = checklist.length === 0 || checklist.every((item) => item.done === true);
-    if (!allChecklistDone) {
-      throw new JapStationRulesError(
-        'Todos os itens do checklist devem estar marcados antes de enviar para Em Revisão.',
-        'CHECKLIST_INCOMPLETE',
-        422
-      );
-    }
-    const pendingSubtasks = task.subtarefas.filter((s) => s.status !== 'CONCLUIDA');
-    if (pendingSubtasks.length > 0) {
-      throw new JapStationRulesError(
-        'Todas as subtarefas devem estar concluídas antes de enviar para Em Revisão.',
-        'SUBTASKS_PENDING',
-        422,
-        { pendingCount: pendingSubtasks.length }
-      );
-    }
-    return { allowed: true };
-  }
-
-  if (current === 'EM_REVISAO' && novoStatus === 'CONCLUIDA') {
-    if (task.revisadoPorId !== userId) {
-      throw new JapStationRulesError(
-        'Apenas o revisor designado pode marcar a tarefa como concluída.',
-        'ONLY_REVIEWER_CAN_COMPLETE',
-        403
-      );
-    }
-    return { allowed: true };
-  }
-
-  // Outras transições (ex.: EM_ANDAMENTO → BLOQUEADA, etc.) permitidas por enquanto
   return { allowed: true };
 }
 

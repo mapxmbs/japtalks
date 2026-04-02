@@ -58,8 +58,6 @@ export interface TeamPerfItem {
   noPrazo: number;
   comAtraso: number;
   pontualidade: number;
-  horasEst: number;
-  horasReais: number;
 }
 
 export const reportsService = {

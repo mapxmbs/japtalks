@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import clsx from 'clsx';
+import toast from 'react-hot-toast';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { fetchTeamForProjectForm, type TeamMember } from '@/services/team.service';
+import { projetosService } from '@/services/projetos.service';
 import type { JapProject, JapProjectStatus, JapProjectSaude } from '@/types/japstation';
 import {
   SETORES,
@@ -43,6 +46,31 @@ const SAUDE_OPTIONS: { value: JapProjectSaude; label: string }[] = [
   { value: 'ATENCAO', label: 'Atenção' },
   { value: 'EM_RISCO', label: 'Em risco' },
 ];
+
+const ATRIBUICAO_OPCOES = [
+  'Estratégia e Descoberta',
+  'Produto',
+  'UX e Design',
+  'Arquitetura e Planejamento Técnico',
+  'Desenvolvimento - Backend',
+  'Desenvolvimento - Frontend',
+  'Automações e Integrações',
+  'Qualidade e Testes',
+  'Implantação',
+  'Operação e Evolução',
+  'Executive Sponsor',
+  'Product Owner',
+  'Project Lead',
+];
+
+interface ProjectMemberEditable {
+  userId: string;
+  name: string;
+  email: string;
+  role: string;
+  atribuicoes: string[];
+  dirty: boolean;
+}
 
 function parseRiscos(riscos: Record<string, unknown> | unknown[] | null): { descricao: string; nivel: string }[] {
   if (!riscos) return [];
@@ -120,6 +148,10 @@ export function ModalEditarProjeto({ project, onClose, onSave, opcoesMacro = [] 
   const [riscoNivel, setRiscoNivel] = useState<string>('médio');
   const [projetoMacroIdEdit, setProjetoMacroIdEdit] = useState(project.projetoMacroId ?? '');
 
+  const [editableMembers, setEditableMembers] = useState<ProjectMemberEditable[]>([]);
+  const [membersExpanded, setMembersExpanded] = useState(false);
+  const [savingMembers, setSavingMembers] = useState(false);
+
   useEffect(() => {
     setProjetoMacroIdEdit(project.projetoMacroId ?? '');
   }, [project.id, project.projetoMacroId]);
@@ -129,6 +161,22 @@ export function ModalEditarProjeto({ project, onClose, onSave, opcoesMacro = [] 
       .then((data) => setTeam(data))
       .catch(() => setTeam([]));
   }, []);
+
+  useEffect(() => {
+    projetosService.getMembers(project.id).then((res) => {
+      const raw = res.data?.data;
+      if (Array.isArray(raw)) {
+        setEditableMembers(raw.map((m) => ({
+          userId: m.userId,
+          name: m.user?.name ?? 'Membro',
+          email: m.user?.email ?? '',
+          role: m.role,
+          atribuicoes: m.atribuicao ? m.atribuicao.split(', ').filter(Boolean) : [],
+          dirty: false,
+        })));
+      }
+    }).catch(() => {});
+  }, [project.id]);
 
   const toggleSetor = useCallback((s: string) => {
     setSetores((prev) => {
@@ -179,10 +227,41 @@ export function ModalEditarProjeto({ project, onClose, onSave, opcoesMacro = [] 
 
   const removeRisco = useCallback((i: number) => setRiscos((prev) => prev.filter((_, j) => j !== i)), []);
 
+  const toggleMemberAtribuicao = useCallback((userId: string, opt: string) => {
+    setEditableMembers((prev) => prev.map((m) => {
+      if (m.userId !== userId) return m;
+      const has = m.atribuicoes.includes(opt);
+      return {
+        ...m,
+        atribuicoes: has ? m.atribuicoes.filter((a) => a !== opt) : [...m.atribuicoes, opt],
+        dirty: true,
+      };
+    }));
+  }, []);
+
   const showMacroSelector = !project.projetoPaiId && !project.ehProjetoMacro;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const dirtyMembers = editableMembers.filter((m) => m.dirty);
+    if (dirtyMembers.length > 0) {
+      setSavingMembers(true);
+      try {
+        await Promise.all(
+          dirtyMembers.map((m) =>
+            projetosService.updateMember(project.id, m.userId, {
+              atribuicao: m.atribuicoes.length > 0 ? m.atribuicoes.join(', ') : '',
+            })
+          )
+        );
+      } catch {
+        toast.error('Erro ao salvar responsabilidades de membros.');
+      } finally {
+        setSavingMembers(false);
+      }
+    }
+
     onSave({
       nome: nome.trim(),
       descricaoCurta: descricaoCurta.trim() || null,
@@ -359,6 +438,60 @@ export function ModalEditarProjeto({ project, onClose, onSave, opcoesMacro = [] 
           </div>
         </section>
 
+        {/* Time e responsabilidades */}
+        {editableMembers.length > 0 && (
+          <section className={clsx(DesignTokens.spacing.section, 'space-y-4')}>
+            <button
+              type="button"
+              onClick={() => setMembersExpanded((v) => !v)}
+              className={clsx('flex items-center justify-between w-full', DesignTokens.typography.sectionTitle, 'mb-0')}
+            >
+              <span>Time e responsabilidades ({editableMembers.length})</span>
+              {membersExpanded
+                ? <ChevronUp className="h-4 w-4 text-zinc-500" />
+                : <ChevronDown className="h-4 w-4 text-zinc-500" />}
+            </button>
+            {membersExpanded && (
+              <div className="space-y-3">
+                {editableMembers.map((m) => (
+                  <div key={m.userId} className={clsx('rounded-xl border border-zinc-200 bg-zinc-50/80 p-3')}>
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className={clsx('flex items-center justify-center w-7 h-7 rounded-full text-xs font-semibold', DesignTokens.bg.dark, DesignTokens.text.white)}>
+                        {m.name.slice(0, 2).toUpperCase()}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, 'font-medium truncate')}>{m.name}</p>
+                        <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>
+                          {m.role === 'GERENTE' ? 'Gerente' : m.role === 'ADMIN' ? 'Admin' : 'Membro'}
+                        </p>
+                      </div>
+                      {m.dirty && (
+                        <span className="text-xs text-amber-600 font-medium px-2 py-0.5 bg-amber-50 rounded-full">editado</span>
+                      )}
+                    </div>
+                    <div className={clsx('flex flex-col gap-1.5 ml-9')}>
+                      {ATRIBUICAO_OPCOES.map((opt) => {
+                        const checked = m.atribuicoes.includes(opt);
+                        return (
+                          <label key={opt} className={clsx('flex items-center gap-2 cursor-pointer', DesignTokens.typography.bodySmall, DesignTokens.text.primary)}>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleMemberAtribuicao(m.userId, opt)}
+                              className="h-3.5 w-3.5 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-500"
+                            />
+                            {opt}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
         {/* Ferramentas e orçamento */}
         <section className={clsx(DesignTokens.spacing.section, 'space-y-4')}>
           <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-4')}>Ferramentas e orçamento</h3>
@@ -447,8 +580,8 @@ export function ModalEditarProjeto({ project, onClose, onSave, opcoesMacro = [] 
           <button type="button" onClick={onClose} className={clsx(DesignTokens.button.secondary, 'outline-none focus:outline-none focus-visible:outline-none')}>
             Cancelar
           </button>
-          <button type="submit" className={clsx(DesignTokens.button.primary, 'outline-none focus:outline-none focus-visible:outline-none')}>
-            Salvar
+          <button type="submit" disabled={savingMembers} className={clsx(DesignTokens.button.primary, 'outline-none focus:outline-none focus-visible:outline-none disabled:opacity-50')}>
+            {savingMembers ? 'Salvando...' : 'Salvar'}
           </button>
         </div>
       </form>

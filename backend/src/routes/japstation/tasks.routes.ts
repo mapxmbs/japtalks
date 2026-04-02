@@ -41,7 +41,15 @@ const activeTimers = new Map<string, { taskId: string; startedAt: Date }>();
 router.get('/', async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.id;
-    const elevated = isJapStationElevatedRole(req.user!.role);
+    let isElevated = isJapStationElevatedRole(req.user!.role);
+    if (!isElevated) {
+      const access = await prisma.appAccess.findUnique({
+        where: { userId_appName: { userId, appName: 'japstation' } },
+        select: { japRole: true },
+      });
+      const jr = (access?.japRole ?? '').toUpperCase();
+      isElevated = jr === 'HEAD' || jr === 'DIRETORA';
+    }
 
     const { status, prioridade, search, responsavel, projetoId: projetoIdFilter } = req.query as Record<string, string | undefined>;
 
@@ -81,7 +89,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       return res.json({ success: true, data: tasks });
     }
 
-    const projectIds = elevated
+    const projectIds = isElevated
       ? (await prisma.japProject.findMany({ select: { id: true } })).map((p) => p.id)
       : await collectAccessibleProjectIdsForUser(userId, req.user!.role);
 
@@ -139,6 +147,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     if (!(await userCanAccessJapProject(req.user!.id, req.user!.role, projetoId))) {
       return res.status(403).json({ success: false, message: 'Sem permissão para criar tarefa neste projeto.' });
     }
+    const taskStatus = ((body['status'] as JapTaskStatus) ?? 'NAO_INICIADA') as JapTaskStatus;
     const task = await prisma.japTask.create({
       data: {
         projetoId,
@@ -148,7 +157,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         responsavelId: (body['responsavelId'] as string) || null,
         revisadoPorId: (body['revisadoPorId'] as string) || null,
         especialidadeRequerida: (body['especialidadeRequerida'] as string) ?? null,
-        status: ((body['status'] as JapTaskStatus) ?? 'NAO_INICIADA') as JapTaskStatus,
+        status: taskStatus,
         prioridade: ((body['prioridade'] as JapPrioridade) ?? 'MEDIA') as JapPrioridade,
         dataInicio: body['dataInicio'] ? new Date((body['dataInicio'] as string) + 'T12:00:00') : null,
         prazo: body['prazo'] ? new Date((body['prazo'] as string) + 'T12:00:00') : null,
@@ -158,6 +167,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         camposCustomizados: (body['camposCustomizados'] as object) ?? null,
         tags: Array.isArray(body['tags']) ? (body['tags'] as string[]) : [],
         taskPaiId: (body['taskPaiId'] as string) || null,
+        dataConclusao: taskStatus === 'CONCLUIDA' ? new Date() : null,
       },
       include: {
         responsavel: { select: { id: true, name: true, email: true } },
@@ -280,7 +290,10 @@ router.patch('/:id/status', async (req: AuthRequest, res: Response) => {
     await validateStatusTransition(id, status, userId);
     const task = await prisma.japTask.update({
       where: { id },
-      data: { status },
+      data: {
+        status,
+        dataConclusao: status === 'CONCLUIDA' ? new Date() : null,
+      },
       include: {
         responsavel: { select: { id: true, name: true } },
         projeto: { select: { id: true } },

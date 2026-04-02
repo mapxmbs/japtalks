@@ -126,48 +126,53 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     if (existing) {
       return res.status(400).json({ success: false, message: 'Código interno já existe' });
     }
-    const project = await prisma.japProject.create({
-      data: {
-        codigoInterno,
-        nome: (body['nome'] as string) ?? 'Novo projeto',
-        descricaoCurta: (body['descricaoCurta'] as string) ?? null,
-        descricaoCompleta: (body['descricaoCompleta'] as string) ?? null,
-        status: ((body['status'] as JapProjectStatus) ?? 'BACKLOG_IDEIAS') as JapProjectStatus,
-        saude: ((body['saude'] as JapProjectSaude) ?? 'NO_TRILHO') as JapProjectSaude,
-        prioridade: ((body['prioridade'] as JapPrioridade) ?? 'MEDIA') as JapPrioridade,
-        visibilidade: ((body['visibilidade'] as JapVisibilidade) ?? 'TIME') as JapVisibilidade,
-        dataInicio: body['dataInicio'] ? new Date((body['dataInicio'] as string) + 'T12:00:00') : null,
-        dataTerminoPlanejada: body['dataTerminoPlanejada'] ? new Date((body['dataTerminoPlanejada'] as string) + 'T12:00:00') : null,
-        prazoHard: body['prazoHard'] ? new Date((body['prazoHard'] as string) + 'T12:00:00') : null,
-        categoria: (body['categoria'] as string) ?? null,
-        tags: Array.isArray(body['tags']) ? (body['tags'] as string[]) : [],
-        setores: Array.isArray(body['setores']) ? (body['setores'] as string[]) : [],
-        complexidade: (body['complexidade'] as string) ?? null,
-        ferramentas: Array.isArray(body['ferramentas']) ? (body['ferramentas'] as string[]) : [],
-        stakeholders: Array.isArray(body['stakeholders']) ? (body['stakeholders'] as string[]) : [],
-        orcamentoLancamento: (body['orcamentoLancamento'] as number) ?? null,
-        custoManutencao: (body['custoManutencao'] as number) ?? null,
-        objetivo: (body['objetivo'] as string) ?? null,
-        criteriosSucesso: Array.isArray(body['criteriosSucesso']) ? (body['criteriosSucesso'] as string[]) : [],
-        riscos: (body['riscos'] as object) ?? null,
-        orcamentoEstimado: (body['orcamentoEstimado'] as number) ?? null,
-        orcamentoRealizado: (body['orcamentoRealizado'] as number) ?? null,
-        clienteInterno: (body['clienteInterno'] as string) ?? null,
-        camposCustomizados: (body['camposCustomizados'] as object) ?? null,
-        templateOrigemId: (body['templateOrigemId'] as string) ?? null,
-        pmId: (body['pmId'] as string) ?? userId,
-        corCard: (body['corCard'] as string) ?? null,
-        ehProjetoMacro: Boolean(body['ehProjetoMacro']),
-        projetoMacroId: (body['projetoMacroId'] as string) || null,
-        projetoPaiId: projetoPaiId || null,
-        repositoriosGithub: Array.isArray(body['repositoriosGithub']) ? (body['repositoriosGithub'] as object[]) : (body['repositoriosGithub'] as object) ?? null,
-      },
-      include: {
-        pm: { select: { id: true, name: true, email: true } },
-      },
-    });
-    await prisma.japProjectMember.create({
-      data: { projetoId: project.id, userId: project.pmId, role: 'GERENTE' },
+    const project = await prisma.$transaction(async (tx) => {
+      const proj = await tx.japProject.create({
+        data: {
+          codigoInterno,
+          nome: (body['nome'] as string) ?? 'Novo projeto',
+          descricaoCurta: (body['descricaoCurta'] as string) ?? null,
+          descricaoCompleta: (body['descricaoCompleta'] as string) ?? null,
+          status: ((body['status'] as JapProjectStatus) ?? 'BACKLOG_IDEIAS') as JapProjectStatus,
+          saude: ((body['saude'] as JapProjectSaude) ?? 'NO_TRILHO') as JapProjectSaude,
+          prioridade: ((body['prioridade'] as JapPrioridade) ?? 'MEDIA') as JapPrioridade,
+          visibilidade: ((body['visibilidade'] as JapVisibilidade) ?? 'TIME') as JapVisibilidade,
+          dataInicio: body['dataInicio'] ? new Date((body['dataInicio'] as string) + 'T12:00:00') : null,
+          dataTerminoPlanejada: body['dataTerminoPlanejada'] ? new Date((body['dataTerminoPlanejada'] as string) + 'T12:00:00') : null,
+          prazoHard: body['prazoHard'] ? new Date((body['prazoHard'] as string) + 'T12:00:00') : null,
+          categoria: (body['categoria'] as string) ?? null,
+          tags: Array.isArray(body['tags']) ? (body['tags'] as string[]) : [],
+          setores: Array.isArray(body['setores']) ? (body['setores'] as string[]) : [],
+          complexidade: (body['complexidade'] as string) ?? null,
+          ferramentas: Array.isArray(body['ferramentas']) ? (body['ferramentas'] as string[]) : [],
+          stakeholders: Array.isArray(body['stakeholders']) ? (body['stakeholders'] as string[]) : [],
+          orcamentoLancamento: (body['orcamentoLancamento'] as number) ?? null,
+          custoManutencao: (body['custoManutencao'] as number) ?? null,
+          objetivo: (body['objetivo'] as string) ?? null,
+          criteriosSucesso: Array.isArray(body['criteriosSucesso']) ? (body['criteriosSucesso'] as string[]) : [],
+          riscos: (body['riscos'] as object) ?? null,
+          orcamentoEstimado: (body['orcamentoEstimado'] as number) ?? null,
+          orcamentoRealizado: (body['orcamentoRealizado'] as number) ?? null,
+          clienteInterno: (body['clienteInterno'] as string) ?? null,
+          camposCustomizados: (body['camposCustomizados'] as object) ?? null,
+          templateOrigemId: (body['templateOrigemId'] as string) ?? null,
+          pmId: (body['pmId'] as string) ?? userId,
+          corCard: (body['corCard'] as string) ?? null,
+          ehProjetoMacro: Boolean(body['ehProjetoMacro']),
+          projetoMacroId: (body['projetoMacroId'] as string) || null,
+          projetoPaiId: projetoPaiId || null,
+          repositoriosGithub: Array.isArray(body['repositoriosGithub']) ? (body['repositoriosGithub'] as object[]) : (body['repositoriosGithub'] as object) ?? null,
+        },
+        include: {
+          pm: { select: { id: true, name: true, email: true } },
+        },
+      });
+      await tx.japProjectMember.upsert({
+        where: { projetoId_userId: { projetoId: proj.id, userId: proj.pmId } },
+        create: { projetoId: proj.id, userId: proj.pmId, role: 'GERENTE' },
+        update: { role: 'GERENTE' },
+      });
+      return proj;
     });
     logActivity({
       autorId: userId,
@@ -303,7 +308,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
         }
       }
     }
-    const previous = await prisma.japProject.findUnique({ where: { id }, select: { nome: true, status: true, saude: true, prioridade: true } });
+    const previous = await prisma.japProject.findUnique({ where: { id }, select: { nome: true, status: true, saude: true, prioridade: true, pmId: true } });
     const project = await prisma.japProject.update({
       where: { id },
       data,
@@ -312,6 +317,13 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
         projetoMacro: { select: { id: true, nome: true, codigoInterno: true } },
       },
     });
+    if (data.pmId && data.pmId !== previous?.pmId) {
+      await prisma.japProjectMember.upsert({
+        where: { projetoId_userId: { projetoId: id, userId: data.pmId } },
+        create: { projetoId: id, userId: data.pmId, role: 'GERENTE' },
+        update: { role: 'GERENTE' },
+      });
+    }
     const userId = req.user!.id;
     logActivity({
       autorId: userId,
@@ -444,6 +456,53 @@ router.get('/:id/members', async (req: AuthRequest, res: Response) => {
     return res.json({ success: true, data });
   } catch (e: any) {
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao listar membros' });
+  }
+});
+
+// GET /api/japstation/projects/:id/members/:userId/stats — stats do membro no projeto
+router.get('/:id/members/:userId/stats', async (req: AuthRequest, res: Response) => {
+  try {
+    const projetoId = req.params['id'];
+    const userId = req.params['userId'];
+    if (!projetoId || !userId) return res.status(400).json({ success: false, message: 'id e userId obrigatórios' });
+
+    const tasks = await prisma.japTask.findMany({
+      where: { projetoId, responsavelId: userId },
+      select: { status: true },
+    });
+    const fazendo = tasks.filter((t) => t.status === 'EM_ANDAMENTO').length;
+    const feitas = tasks.filter((t) => t.status === 'CONCLUIDA').length;
+    const bloqueadas = tasks.filter((t) => t.status === 'BLOQUEADA').length;
+    const emRevisao = tasks.filter((t) => t.status === 'EM_REVISAO').length;
+    const total = tasks.length;
+
+    const notesCount = await prisma.japNote.count({ where: { projetoId, autorId: userId } });
+    const filesCount = await prisma.japFile.count({ where: { projetoId, autorId: userId } });
+
+    const logs = await prisma.japActivityLog.findMany({
+      where: { projetoId, autorId: userId },
+      orderBy: { criadoEm: 'desc' },
+      take: 10,
+      select: { id: true, tipoAcao: true, refTipo: true, valorNovo: true, criadoEm: true },
+    });
+
+    return res.json({
+      success: true,
+      data: {
+        taskStats: { fazendo, feitas, bloqueadas, pausadas: emRevisao, total },
+        notesCount,
+        filesCount,
+        logs: logs.map((l) => ({
+          id: l.id,
+          action: l.tipoAcao,
+          resourceType: l.refTipo ?? '',
+          details: l.valorNovo ? JSON.stringify(l.valorNovo).slice(0, 100) : undefined,
+          createdAt: l.criadoEm.toISOString(),
+        })),
+      },
+    });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao buscar stats do membro' });
   }
 });
 

@@ -20,13 +20,20 @@ export interface TeamListResponse {
   data: TeamMember[];
 }
 
+export interface TasksByStatus {
+  NAO_INICIADA: number;
+  EM_ANDAMENTO: number;
+  EM_REVISAO: number;
+  BLOQUEADA: number;
+  CONCLUIDA: number;
+}
+
 export interface WorkloadItem {
   userId: string;
   name: string;
   totalTarefas: number;
   totalProjetos: number;
-  complexidadeMedia: number;
-  percentual: number;
+  tasksByStatus: TasksByStatus;
   status: string;
 }
 
@@ -137,7 +144,7 @@ export const teamService = {
   /** Utilizadores com acesso ao JapStation (para PM e membros ao criar/editar projeto). */
   listDirectory: () => japApi.get<TeamListResponse>('/team/directory'),
 
-  workload: (period?: 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028') =>
+  workload: (period?: 'all' | 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028') =>
     japApi.get<WorkloadResponse>('/team/workload', { params: period ? { period } : {} }),
 
   getMemberTasks: (userId: string) =>

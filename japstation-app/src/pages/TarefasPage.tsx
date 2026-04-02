@@ -15,10 +15,10 @@ import { LoadingView } from '@/components/ui/LoadingView';
 
 const TABS = [
   { id: 'minhas', label: 'Minhas tarefas', icon: CheckSquare },
-  { id: 'criadas', label: 'Criadas por mim', icon: UserPlus },
+  { id: 'todas', label: 'Todas abertas', icon: ListTodo },
   { id: 'vencidas', label: 'Prazos vencidos', icon: AlertTriangle },
-  { id: 'delegadas-para', label: 'Delegadas para mim', icon: Send },
-  { id: 'delegadas-por', label: 'Delegadas por mim', icon: ListTodo },
+  { id: 'sem-responsavel', label: 'Sem responsável', icon: UserPlus },
+  { id: 'atribuidas', label: 'Atribuídas a outros', icon: Send },
   { id: 'concluidas', label: 'Concluídas', icon: CheckCircle },
 ] as const;
 
@@ -37,6 +37,7 @@ const PRIORITY_CONFIG: Record<string, { label: string; color: string }> = {
   BAIXA: { label: 'Baixa', color: DesignTokens.text.secondary },
   MEDIA: { label: 'Média', color: DesignTokens.text.warning },
   ALTA: { label: 'Alta', color: DesignTokens.text.error },
+  CRITICA: { label: 'Urgente', color: 'text-red-600' },
 };
 
 
@@ -135,10 +136,10 @@ export const TarefasPage = () => {
   const hoje = new Date().toISOString().slice(0, 10);
   
   const minhas = useMemo(() => tasks.filter((t) => t.responsavelId === userId && t.status !== 'CONCLUIDA'), [tasks, userId]);
-  const criadas = useMemo(() => tasks.filter((t) => t.responsavelId === userId), [tasks, userId]);
+  const todasAbertas = useMemo(() => tasks.filter((t) => !['CONCLUIDA', 'CANCELADA'].includes(t.status)), [tasks]);
   const vencidas = useMemo(() => tasks.filter((t) => t.prazo && t.prazo.slice(0, 10) < hoje && !['CONCLUIDA', 'CANCELADA'].includes(t.status)), [tasks, hoje]);
-  const delegadasPara = useMemo(() => tasks.filter((t) => t.responsavelId === userId && t.status !== 'CONCLUIDA'), [tasks, userId]);
-  const delegadasPor = useMemo(() => tasks.filter((t) => t.responsavelId !== userId && t.responsavelId !== null), [tasks, userId]);
+  const semResponsavel = useMemo(() => tasks.filter((t) => !t.responsavelId && !['CONCLUIDA', 'CANCELADA'].includes(t.status)), [tasks]);
+  const atribuidas = useMemo(() => tasks.filter((t) => t.responsavelId !== null && t.responsavelId !== userId && !['CONCLUIDA', 'CANCELADA'].includes(t.status)), [tasks, userId]);
   const concluidas = useMemo(() => tasks.filter((t) => t.status === 'CONCLUIDA'), [tasks]);
 
   const setTabAndUrl = (id: TabId) => {
@@ -161,10 +162,10 @@ export const TarefasPage = () => {
     
     switch (tab) {
       case 'minhas': return 'Minhas tarefas';
-      case 'criadas': return 'Criadas por mim';
+      case 'todas': return 'Todas abertas';
       case 'vencidas': return 'Prazos vencidos';
-      case 'delegadas-para': return 'Delegadas para mim';
-      case 'delegadas-por': return 'Delegadas por mim';
+      case 'sem-responsavel': return 'Sem responsável';
+      case 'atribuidas': return 'Atribuídas a outros';
       case 'concluidas': return 'Tarefas concluídas';
       default: return 'Tarefas';
     }
@@ -189,10 +190,10 @@ export const TarefasPage = () => {
     // Caso contrário, usar as abas normais
     switch (tab) {
       case 'minhas': return minhas;
-      case 'criadas': return criadas;
+      case 'todas': return todasAbertas;
       case 'vencidas': return vencidas;
-      case 'delegadas-para': return delegadasPara;
-      case 'delegadas-por': return delegadasPor;
+      case 'sem-responsavel': return semResponsavel;
+      case 'atribuidas': return atribuidas;
       case 'concluidas': return concluidas;
       default: return [];
     }
@@ -768,7 +769,7 @@ export const TarefasPage = () => {
                       <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Prioridade</label>
                       <select
                         value={editForm.prioridade || ''}
-                        onChange={(e) => setEditForm({ ...editForm, prioridade: e.target.value as 'BAIXA' | 'MEDIA' | 'ALTA' })}
+                        onChange={(e) => setEditForm({ ...editForm, prioridade: e.target.value as 'BAIXA' | 'MEDIA' | 'ALTA' | 'CRITICA' })}
                         className={DesignTokens.form.control}
                       >
                         {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (
@@ -1015,6 +1016,7 @@ export const TarefasPage = () => {
           onSave={handleCreateTask}
           projects={projects}
           teamMembers={teamMembers}
+          currentUserId={userId}
         />
       )}
 
@@ -1273,11 +1275,12 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
 interface NewTaskModalProps {
   onClose: () => void;
   onSave: (task: Partial<TaskListItem>) => void;
+  currentUserId?: string;
   projects: { id: string; nome: string; codigoInterno: string }[];
   teamMembers: { id: string; name: string | null }[];
 }
 
-const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, teamMembers }) => {
+const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, teamMembers, currentUserId }) => {
   const [form, setForm] = useState<Partial<TaskListItem> & { responsavelIdForm?: string }>({
     titulo: '',
     descricao: '',
@@ -1286,6 +1289,8 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
     prazo: null,
     dataInicio: null,
     projetoId: '',
+    responsavelId: currentUserId || null,
+    responsavelIdForm: currentUserId || '',
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -1355,7 +1360,7 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
               <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Prioridade</label>
               <select
                 value={form.prioridade || 'MEDIA'}
-                onChange={(e) => setForm({ ...form, prioridade: e.target.value as 'BAIXA' | 'MEDIA' | 'ALTA' })}
+                onChange={(e) => setForm({ ...form, prioridade: e.target.value as 'BAIXA' | 'MEDIA' | 'ALTA' | 'CRITICA' })}
                 className={DesignTokens.form.control}
               >
                 {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (

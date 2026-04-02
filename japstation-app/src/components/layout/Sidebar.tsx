@@ -54,7 +54,7 @@ const NAV_ITEMS: {
     end: false,
     subs: [
       { label: 'Minhas', to: '/tarefas' },
-      { label: 'Delegadas', to: '/tarefas?view=delegadas' },
+      { label: 'Todas abertas', to: '/tarefas?view=todas' },
       { label: 'Board geral', to: '/tarefas?view=board' },
     ],
   },

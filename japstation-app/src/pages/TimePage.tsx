@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Users, BarChart3, ChevronRight, X, CheckCircle2, FolderKanban, MessageSquare, Calendar, TrendingUp, Clock, Cake, Building2, Smile } from 'lucide-react';
+import { Users, BarChart3, ChevronRight, X, CheckCircle2, FolderKanban, MessageSquare, Calendar, TrendingUp, Clock, Cake, Building2, Smile, AlertTriangle, ArrowUpDown, ChevronUp, ChevronDown } from 'lucide-react';
 import clsx from 'clsx';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { teamService, type TeamMember, type WorkloadItem, type MemberTaskItem, type MemberProfileStats } from '@/services/team.service';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
-import { Skeleton } from '@/components/ui/Skeleton';
 import { LoadingView } from '@/components/ui/LoadingView';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
@@ -15,6 +14,14 @@ import { formatDateBR } from '@/utils/formatDate';
 const TABS = [
   { id: 'visao', label: 'Visão geral', icon: Users },
   { id: 'carga', label: 'Carga de trabalho', icon: BarChart3 },
+] as const;
+
+const STATUS_SEGMENTS = [
+  { key: 'NAO_INICIADA', label: 'Não iniciadas', color: '#94a3b8' },
+  { key: 'EM_ANDAMENTO', label: 'Em andamento', color: '#3b82f6' },
+  { key: 'EM_REVISAO', label: 'Em revisão', color: '#f59e0b' },
+  { key: 'BLOQUEADA', label: 'Bloqueadas', color: '#ef4444' },
+  { key: 'CONCLUIDA', label: 'Concluídas', color: '#10b981' },
 ] as const;
 
 const ESPECIALIDADE_COLOR: Record<string, string> = {
@@ -58,15 +65,15 @@ function hashToColor(name: string): string {
 }
 
 function availabilityLabel(activeTasks: number): string {
-  if (activeTasks === 0) return 'Disponível';
-  if (activeTasks <= 3) return 'Ocupado';
-  return 'Sobrecarregado';
+  if (activeTasks >= 20) return 'Sobrecarregado';
+  if (activeTasks >= 15) return 'Parcialmente ocupado';
+  return 'Disponível';
 }
 
 function availabilityVariant(activeTasks: number): 'success' | 'warning' | 'danger' {
-  if (activeTasks === 0) return 'success';
-  if (activeTasks <= 3) return 'warning';
-  return 'danger';
+  if (activeTasks >= 20) return 'danger';
+  if (activeTasks >= 15) return 'warning';
+  return 'success';
 }
 
 function calculateTimeAtCompany(startDate: string): string {
@@ -92,7 +99,7 @@ export const TimePage = () => {
   const [tab, setTab] = useState<'visao' | 'carga'>(view === 'carga' ? 'carga' : 'visao');
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [workload, setWorkload] = useState<WorkloadItem[]>([]);
-  const [workloadPeriod, setWorkloadPeriod] = useState<'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028'>('week');
+  const [workloadPeriod, setWorkloadPeriod] = useState<'all' | 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028'>('all');
   const [loadingVisao, setLoadingVisao] = useState(true);
   const [loadingCarga, setLoadingCarga] = useState(false);
   const [modalUserId, setModalUserId] = useState<string | null>(null);
@@ -102,6 +109,8 @@ export const TimePage = () => {
   const [modalLoading, setModalLoading] = useState(false);
   const [memberStatus, setMemberStatus] = useState<Record<string, string>>({});
   const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState<'name' | 'ativas' | 'concluidas' | 'total'>('ativas');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
 
   const canEditStatus = modalUserId && user?.id && modalUserId === user.id;
 
@@ -116,7 +125,7 @@ export const TimePage = () => {
       .finally(() => setLoadingVisao(false));
   }, []);
 
-  const loadWorkload = useCallback((period: 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028') => {
+  const loadWorkload = useCallback((period: 'all' | 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028') => {
     setLoadingCarga(true);
     teamService.workload(period)
       .then((res) => {
@@ -148,6 +157,46 @@ export const TimePage = () => {
       return true;
     });
   }, [members, search]);
+
+  const defaultStatus = { NAO_INICIADA: 0, EM_ANDAMENTO: 0, EM_REVISAO: 0, BLOQUEADA: 0, CONCLUIDA: 0 };
+
+  const workloadSummary = useMemo(() => {
+    let totalAtivas = 0, totalConcluidas = 0, totalBloqueadas = 0;
+    for (const w of workload) {
+      const s = w.tasksByStatus ?? defaultStatus;
+      totalAtivas += s.NAO_INICIADA + s.EM_ANDAMENTO + s.EM_REVISAO + s.BLOQUEADA;
+      totalConcluidas += s.CONCLUIDA;
+      totalBloqueadas += s.BLOQUEADA;
+    }
+    return { totalMembers: workload.length, totalAtivas, totalConcluidas, totalBloqueadas };
+  }, [workload]);
+
+  const sortedWorkload = useMemo(() => {
+    return [...workload].sort((a, b) => {
+      const sa = a.tasksByStatus ?? defaultStatus;
+      const sb = b.tasksByStatus ?? defaultStatus;
+      let va: number | string = 0, vb: number | string = 0;
+      switch (sortBy) {
+        case 'name': va = a.name.toLowerCase(); vb = b.name.toLowerCase(); break;
+        case 'ativas': va = sa.NAO_INICIADA + sa.EM_ANDAMENTO + sa.EM_REVISAO + sa.BLOQUEADA; vb = sb.NAO_INICIADA + sb.EM_ANDAMENTO + sb.EM_REVISAO + sb.BLOQUEADA; break;
+        case 'concluidas': va = sa.CONCLUIDA; vb = sb.CONCLUIDA; break;
+        case 'total': va = a.totalTarefas; vb = b.totalTarefas; break;
+      }
+      if (va < vb) return sortDir === 'asc' ? -1 : 1;
+      if (va > vb) return sortDir === 'asc' ? 1 : -1;
+      return 0;
+    });
+  }, [workload, sortBy, sortDir]);
+
+  const toggleSort = (col: typeof sortBy) => {
+    if (sortBy === col) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortBy(col); setSortDir(col === 'name' ? 'asc' : 'desc'); }
+  };
+
+  const SortIcon = ({ col }: { col: typeof sortBy }) => {
+    if (sortBy !== col) return <ArrowUpDown className="w-3 h-3 opacity-40" />;
+    return sortDir === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />;
+  };
 
   const openModal = (userId: string) => {
     const member = members.find(m => m.id === userId);
@@ -184,6 +233,7 @@ export const TimePage = () => {
   const filterOptions = TABS.map(t => ({ id: t.id, label: t.label, icon: t.icon }));
 
   const periodFilterOptions = [
+    { id: 'all', label: 'Todas' },
     { id: 'week', label: 'Semana atual' },
     { id: '2weeks', label: 'Próximas 2 semanas' },
     { id: 'month', label: 'Mês' },
@@ -210,7 +260,7 @@ export const TimePage = () => {
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => setWorkloadPeriod(p.id as 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028')}
+                    onClick={() => setWorkloadPeriod(p.id as 'all' | 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028')}
                     className={clsx(
                       DesignTokens.projectTab.pill,
                       isActive ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive
@@ -226,10 +276,6 @@ export const TimePage = () => {
       />
 
       <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, 'min-h-[320px]', DesignTokens.animation.transition)}>
-        <p className={clsx(DesignTokens.typography.bodySecondary, 'mb-6')}>
-          Especialidade principal e secundárias. Ocupação baseada em quantidade de tarefas, projetos e nível de complexidade. Disponível (até 70%), Parcialmente ocupado (70–100%), Sobrecarregado (&gt;100%).
-        </p>
-
         {tab === 'visao' && (
           <>
             {loadingVisao ? (
@@ -310,55 +356,133 @@ export const TimePage = () => {
               </div>
             ) : (
               <>
-                <div className="space-y-3 mb-8">
-                  {workload.map((w) => {
-                    const pct = Math.min(100, w.percentual);
-                    return (
-                      <div key={w.userId} className="flex items-center gap-4">
-                        <div className={clsx('w-8 h-8 rounded-full', DesignTokens.bg.tertiary, 'flex items-center justify-center text-sm font-medium', DesignTokens.text.secondary, 'flex-shrink-0')}>
-                          {w.name.slice(0, 2).toUpperCase()}
-                        </div>
-                        <span className={clsx('w-32', DesignTokens.typography.body, 'font-medium truncate')}>{w.name}</span>
-                        <div className="flex-1 h-6 rounded-full bg-zinc-200 overflow-hidden">
-                          <div
-                            className={clsx('h-full rounded-full', pct > 100 ? 'bg-red-500' : pct >= 70 ? 'bg-amber-500' : 'bg-emerald-500')}
-                            style={{ width: `${Math.min(100, pct)}%` }}
-                          />
-                        </div>
-                        <span className={clsx(DesignTokens.typography.bodySecondary, 'whitespace-nowrap')}>
-                          {w.totalTarefas} tarefas · {w.totalProjetos} projetos · Complexidade {w.complexidadeMedia.toFixed(1)}
-                        </span>
-                      </div>
-                    );
-                  })}
+                {/* KPI Cards */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+                  <div className={clsx(DesignTokens.bg.secondary, DesignTokens.border.radiusSmall, 'p-4')}>
+                    <div className="flex items-center gap-2 mb-1">
+                      <Users className={clsx('w-4 h-4', DesignTokens.text.secondary)} />
+                      <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary)}>Membros</span>
+                    </div>
+                    <p className="text-2xl font-semibold tabular-nums">{workloadSummary.totalMembers}</p>
+                  </div>
+                  <div className={clsx(DesignTokens.bg.secondary, DesignTokens.border.radiusSmall, 'p-4')}>
+                    <div className="flex items-center gap-2 mb-1">
+                      <Clock className="w-4 h-4 text-blue-500" />
+                      <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary)}>Tarefas ativas</span>
+                    </div>
+                    <p className="text-2xl font-semibold tabular-nums">{workloadSummary.totalAtivas}</p>
+                  </div>
+                  <div className={clsx(DesignTokens.bg.secondary, DesignTokens.border.radiusSmall, 'p-4')}>
+                    <div className="flex items-center gap-2 mb-1">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                      <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary)}>Concluídas</span>
+                    </div>
+                    <p className="text-2xl font-semibold tabular-nums">{workloadSummary.totalConcluidas}</p>
+                  </div>
+                  <div className={clsx(DesignTokens.bg.secondary, DesignTokens.border.radiusSmall, 'p-4')}>
+                    <div className="flex items-center gap-2 mb-1">
+                      <AlertTriangle className={clsx('w-4 h-4', workloadSummary.totalBloqueadas > 0 ? 'text-red-500' : DesignTokens.text.secondary)} />
+                      <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary)}>Bloqueadas</span>
+                    </div>
+                    <p className={clsx('text-2xl font-semibold tabular-nums', workloadSummary.totalBloqueadas > 0 && 'text-red-500')}>{workloadSummary.totalBloqueadas}</p>
+                  </div>
                 </div>
-                <div className={clsx('overflow-x-auto', DesignTokens.border.radiusSmall, 'border-0 bg-white shadow-sm')}>
+
+                {/* Legenda compacta */}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-4">
+                  {STATUS_SEGMENTS.map((seg) => (
+                    <div key={seg.key} className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ backgroundColor: seg.color }} />
+                      <span className={clsx('text-xs', DesignTokens.text.tertiary)}>{seg.label}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Tabela unificada com barra inline */}
+                <div className={clsx('overflow-x-auto', DesignTokens.border.radiusSmall, 'border border-zinc-200/60 bg-white')}>
                   <table className={clsx('w-full', DesignTokens.typography.bodySmall)}>
                     <thead>
-                      <tr className={clsx(DesignTokens.bg.tertiary, 'border-0')}>
-                        <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Membro</th>
-                        <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Tarefas</th>
-                        <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Projetos</th>
-                        <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Complexidade</th>
-                        <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>%</th>
-                        <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Status</th>
+                      <tr className="border-b border-zinc-100">
+                        <th
+                          className={clsx('text-left py-3 px-4 font-semibold cursor-pointer select-none hover:bg-zinc-50', DesignTokens.text.secondary)}
+                          onClick={() => toggleSort('name')}
+                        >
+                          <span className="inline-flex items-center gap-1">Membro <SortIcon col="name" /></span>
+                        </th>
+                        <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary, 'min-w-[200px]')}>
+                          Distribuição
+                        </th>
+                        <th
+                          className={clsx('text-right py-3 px-4 font-semibold cursor-pointer select-none hover:bg-zinc-50', DesignTokens.text.secondary)}
+                          onClick={() => toggleSort('ativas')}
+                        >
+                          <span className="inline-flex items-center justify-end gap-1">Ativas <SortIcon col="ativas" /></span>
+                        </th>
+                        <th
+                          className={clsx('text-right py-3 px-4 font-semibold cursor-pointer select-none hover:bg-zinc-50', DesignTokens.text.secondary)}
+                          onClick={() => toggleSort('concluidas')}
+                        >
+                          <span className="inline-flex items-center justify-end gap-1">Concluídas <SortIcon col="concluidas" /></span>
+                        </th>
+                        <th
+                          className={clsx('text-right py-3 px-4 font-semibold cursor-pointer select-none hover:bg-zinc-50', DesignTokens.text.secondary)}
+                          onClick={() => toggleSort('total')}
+                        >
+                          <span className="inline-flex items-center justify-end gap-1">Total <SortIcon col="total" /></span>
+                        </th>
+                        <th className={clsx('text-center py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Status</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {workload.map((w) => (
-                        <tr key={w.userId} className="border-0 hover:bg-zinc-50/80">
-                          <td className={clsx('py-3 px-4 font-medium', DesignTokens.text.primary)}>{w.name}</td>
-                          <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{w.totalTarefas}</td>
-                          <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{w.totalProjetos}</td>
-                          <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{w.complexidadeMedia.toFixed(1)}</td>
-                          <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{w.percentual}%</td>
-                          <td className="py-3 px-4">
-                            <Badge variant={w.percentual > 100 ? 'danger' : w.percentual >= 70 ? 'warning' : 'success'}>
-                              {w.status}
-                            </Badge>
-                          </td>
-                        </tr>
-                      ))}
+                      {sortedWorkload.map((w) => {
+                        const s = w.tasksByStatus ?? defaultStatus;
+                        const active = s.NAO_INICIADA + s.EM_ANDAMENTO + s.EM_REVISAO + s.BLOQUEADA;
+                        const total = w.totalTarefas || 1;
+                        const tooltipParts = STATUS_SEGMENTS
+                          .map((seg) => `${seg.label}: ${s[seg.key as keyof typeof s] ?? 0}`)
+                          .join('\n');
+                        return (
+                          <tr key={w.userId} className="border-b border-zinc-50 last:border-0 hover:bg-zinc-50/60 transition-colors">
+                            <td className="py-3 px-4">
+                              <div className="flex items-center gap-2.5">
+                                <div
+                                  className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-semibold flex-shrink-0"
+                                  style={{ backgroundColor: hashToColor(w.name) }}
+                                >
+                                  {w.name.slice(0, 2).toUpperCase()}
+                                </div>
+                                <span className={clsx('font-medium truncate max-w-[140px]', DesignTokens.text.primary)}>{w.name}</span>
+                              </div>
+                            </td>
+                            <td className="py-3 px-4">
+                              <div className="h-3 rounded-full bg-zinc-100 overflow-hidden flex" title={tooltipParts}>
+                                {STATUS_SEGMENTS.map((seg) => {
+                                  const count = s[seg.key as keyof typeof s] ?? 0;
+                                  if (count === 0) return null;
+                                  const pct = (count / total) * 100;
+                                  return (
+                                    <div
+                                      key={seg.key}
+                                      className="h-full first:rounded-l last:rounded-r"
+                                      style={{ width: `${pct}%`, backgroundColor: seg.color, minWidth: 3 }}
+                                    />
+                                  );
+                                })}
+                              </div>
+                            </td>
+                            <td className={clsx('py-3 px-4 text-right tabular-nums', active >= 15 ? 'font-semibold text-amber-600' : DesignTokens.text.secondary)}>
+                              {active}
+                            </td>
+                            <td className={clsx('py-3 px-4 text-right tabular-nums', DesignTokens.text.secondary)}>{s.CONCLUIDA}</td>
+                            <td className={clsx('py-3 px-4 text-right tabular-nums font-medium', DesignTokens.text.primary)}>{w.totalTarefas}</td>
+                            <td className="py-3 px-4 text-center">
+                              <Badge variant={active >= 20 ? 'danger' : active >= 15 ? 'warning' : 'success'}>
+                                {active >= 20 ? 'Sobrecarregado' : active >= 15 ? 'Parc. ocupado' : 'Disponível'}
+                              </Badge>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

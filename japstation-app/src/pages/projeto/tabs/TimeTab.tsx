@@ -49,7 +49,7 @@ const STYLES = {
 
 interface MemberWithTasks extends JapProjectMember {
   activeTasks?: number;
-  atribuicao?: string;
+  atribuicao?: string | null;
 }
 
 interface TimeTabProps {
@@ -84,15 +84,15 @@ interface MemberProfileData {
 }
 
 function availabilityLabel(activeTasks: number): string {
-  if (activeTasks === 0) return 'Disponível';
-  if (activeTasks <= 3) return 'Ocupado';
-  return 'Sobrecarregado';
+  if (activeTasks >= 20) return 'Sobrecarregado';
+  if (activeTasks >= 15) return 'Parcialmente ocupado';
+  return 'Disponível';
 }
 
 function availabilityVariant(activeTasks: number): 'success' | 'warning' | 'danger' {
-  if (activeTasks === 0) return 'success';
-  if (activeTasks <= 3) return 'warning';
-  return 'danger';
+  if (activeTasks >= 20) return 'danger';
+  if (activeTasks >= 15) return 'warning';
+  return 'success';
 }
 
 const ROLE_LABELS: Record<JapMemberRole, string> = {
@@ -125,25 +125,16 @@ const ATRIBUICAO_OPCOES = [
 
 
 
-// Função para buscar dados do perfil do membro
-const getMemberProfileData = (member: MemberWithTasks, _projectId: string): MemberProfileData => {
-  const taskStats: MemberTaskStats = {
-    fazendo: 0,
-    feitas: 0,
-    bloqueadas: 0,
-    pausadas: 0,
-    total: 0,
-  };
-
-  return {
-    member,
-    taskStats,
-    notesCount: 0,
-    filesCount: 0,
-    logs: [],
-    lastAccess: undefined,
-  };
-};
+async function fetchMemberProfileData(member: MemberWithTasks, projectId: string): Promise<MemberProfileData> {
+  try {
+    const res = await import('@/services/api').then((m) => m.japApi.get(`/projects/${projectId}/members/${member.userId}/stats`));
+    const d = (res.data as { data?: { taskStats: MemberTaskStats; notesCount: number; filesCount: number; logs: MemberActivityLog[] } })?.data;
+    if (d) {
+      return { member, taskStats: d.taskStats, notesCount: d.notesCount, filesCount: d.filesCount, logs: d.logs };
+    }
+  } catch { /* fallback below */ }
+  return { member, taskStats: { fazendo: 0, feitas: 0, bloqueadas: 0, pausadas: 0, total: 0 }, notesCount: 0, filesCount: 0, logs: [] };
+}
 
 export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
   const navigate = useNavigate();
@@ -154,6 +145,7 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [selectedMemberProfile, setSelectedMemberProfile] = useState<MemberProfileData | null>(null);
   const [filteredView, setFilteredView] = useState<{ type: 'notas' | 'arquivos' | 'tarefas' | null; status?: string }>({ type: null });
+  const [loadingProfile, setLoadingProfile] = useState(false);
   const [memberAvailabilityFilter, setMemberAvailabilityFilter] = useState<
     'todos' | 'disponiveis' | 'ocupados' | 'sobrecarregados'
   >('todos');
@@ -216,11 +208,11 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
       const t = (m as MemberWithTasks).activeTasks ?? 0;
       switch (memberAvailabilityFilter) {
         case 'disponiveis':
-          return t === 0;
+          return t < 15;
         case 'ocupados':
-          return t > 0 && t <= 3;
+          return t >= 15 && t < 20;
         case 'sobrecarregados':
-          return t > 3;
+          return t >= 20;
         default:
           return true;
       }
@@ -228,12 +220,12 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
   }, [searchFiltered, memberAvailabilityFilter]);
 
   const totalMembers = list.length;
-  const disponiveis = list.filter((m) => (m as MemberWithTasks).activeTasks === 0).length;
+  const disponiveis = list.filter((m) => ((m as MemberWithTasks).activeTasks ?? 0) < 15).length;
   const ocupados = list.filter((m) => {
     const tasks = (m as MemberWithTasks).activeTasks ?? 0;
-    return tasks > 0 && tasks <= 3;
+    return tasks >= 15 && tasks < 20;
   }).length;
-  const sobrecarregados = list.filter((m) => ((m as MemberWithTasks).activeTasks ?? 0) > 3).length;
+  const sobrecarregados = list.filter((m) => ((m as MemberWithTasks).activeTasks ?? 0) >= 20).length;
 
   const handleAddMember = async () => {
     if (!selectedUserId) {
@@ -521,9 +513,11 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
             return (
               <div
                 key={m.userId}
-                onClick={() => {
-                  const profileData = getMemberProfileData(m as MemberWithTasks, projectId);
+                onClick={async () => {
+                  setLoadingProfile(true);
+                  const profileData = await fetchMemberProfileData(m as MemberWithTasks, projectId);
                   setSelectedMemberProfile(profileData);
+                  setLoadingProfile(false);
                 }}
                 className={clsx(
                   DesignTokens.border.radiusLarge, 
