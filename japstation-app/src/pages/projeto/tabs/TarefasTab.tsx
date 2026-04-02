@@ -344,12 +344,12 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
 
   // Membros (selecionar na lista + confirmar com Salvar — evita vários POST ao clicar no nome)
   const [showAddMember, setShowAddMember] = useState(false);
-  const [pendingAddMemberId, setPendingAddMemberId] = useState<string | null>(null);
+  const [pendingAddMemberIds, setPendingAddMemberIds] = useState<string[]>([]);
   const [savingCollaborator, setSavingCollaborator] = useState(false);
 
   useEffect(() => {
     setShowAddMember(false);
-    setPendingAddMemberId(null);
+    setPendingAddMemberIds([]);
   }, [selectedTask?.id]);
 
   // Modo expandido (fullscreen)
@@ -769,62 +769,57 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
     }
   };
 
-  const handleAddMember = async (memberId: string) => {
-    if (!selectedTask) return;
-
-    const member = responsaveis.find((r) => r.id === memberId);
-    if (!member) return;
-
-    const alreadyAdded = selectedTask.membros?.some((m) => m.id === memberId);
-    if (alreadyAdded) return;
-
-    if (selectedTask.responsavel?.id === memberId) {
-      toast.error('O responsável já está na tarefa; colaboradores são outras pessoas.');
-      return;
-    }
-
+  const handleConfirmAddCollaborator = async () => {
+    if (!selectedTask || pendingAddMemberIds.length === 0 || savingCollaborator) return;
+    const ids = [...new Set(pendingAddMemberIds)];
+    const membrosAntes = selectedTask.membros?.length ?? 0;
+    setSavingCollaborator(true);
     try {
-      const row = await tasksService.adicionarColaborador(selectedTask.id, memberId);
-      const newMember: TaskMember = {
-        id: row.userId,
-        name: row.user?.name ?? member.name,
-        role: 'Colaborador',
-        picture: row.user?.picture ?? undefined,
-      };
-      const updatedTask = {
-        ...selectedTask,
-        membros: [...(selectedTask.membros || []), newMember],
-      };
+      let nextTask: Task = selectedTask;
+      for (const memberId of ids) {
+        const member = responsaveis.find((r) => r.id === memberId);
+        if (!member) continue;
+        if (nextTask.membros?.some((m) => m.id === memberId)) continue;
+        if (nextTask.responsavel?.id === memberId) {
+          toast.error('O responsável já está na tarefa; colaboradores são outras pessoas.');
+          continue;
+        }
+        const row = await tasksService.adicionarColaborador(nextTask.id, memberId);
+        const newMember: TaskMember = {
+          id: row.userId,
+          name: row.user?.name ?? member.name,
+          role: 'Colaborador',
+          picture: row.user?.picture ?? undefined,
+        };
+        nextTask = {
+          ...nextTask,
+          membros: [...(nextTask.membros || []), newMember],
+        };
+      }
       setTasks((prev) => {
-        const next = prev.map((t) => (t.id === selectedTask.id ? updatedTask : t));
+        const next = prev.map((t) => (t.id === nextTask.id ? nextTask : t));
         savePersistedTasksRaw(projectId, next);
         return next;
       });
-      setSelectedTask(updatedTask);
+      setSelectedTask(nextTask);
+      setPendingAddMemberIds([]);
       setShowAddMember(false);
-      setPendingAddMemberId(null);
-      toast.success('Colaborador adicionado');
+      const addedCount = (nextTask.membros?.length ?? 0) - membrosAntes;
+      if (addedCount === 1) toast.success('Colaborador adicionado');
+      else if (addedCount > 1) toast.success(`${addedCount} colaboradores adicionados`);
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
         'Não foi possível adicionar o colaborador.';
       toast.error(msg);
-    }
-  };
-
-  const handleConfirmAddCollaborator = async () => {
-    if (!pendingAddMemberId || savingCollaborator) return;
-    setSavingCollaborator(true);
-    try {
-      await handleAddMember(pendingAddMemberId);
     } finally {
       setSavingCollaborator(false);
     }
   };
 
-  /** Rodapé das abas não-detalhes: em Pessoas com seleção pendente, Salvar persiste o colaborador. */
+  /** Rodapé das abas não-detalhes: em Pessoas com seleção pendente, Salvar persiste os colaboradores. */
   const handleFooterSalvarNaoDetalhes = async () => {
-    if (detailTab === 'pessoas' && pendingAddMemberId) {
+    if (detailTab === 'pessoas' && pendingAddMemberIds.length > 0) {
       await handleConfirmAddCollaborator();
       return;
     }
@@ -832,7 +827,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
   };
 
   const handleFooterCancelarNaoDetalhes = () => {
-    setPendingAddMemberId(null);
+    setPendingAddMemberIds([]);
     setShowAddMember(false);
     setSelectedTask(null);
   };
@@ -1942,13 +1937,13 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                       <div className="fixed inset-0 z-10" onClick={() => setShowAddMember(false)} />
                       <div className="absolute left-0 top-full mt-2 w-72 bg-white border border-zinc-200 rounded-xl shadow-xl z-20 overflow-hidden flex flex-col">
                         <p className="px-3 pt-3 pb-1 text-xs text-zinc-500">
-                          Selecione uma pessoa e confirme com <span className="font-medium">Salvar</span> no rodapé
+                          Selecione uma ou mais pessoas e confirme com <span className="font-medium">Salvar</span> no rodapé
                         </p>
                         <div className="max-h-56 overflow-y-auto py-1">
                           {responsaveis
                             .filter(
                               (r) =>
-                                r.id !== pendingAddMemberId &&
+                                !pendingAddMemberIds.includes(r.id) &&
                                 !selectedTask.membros?.some((m) => m.id === r.id) &&
                                 r.id !== selectedTask.responsavel?.id
                             )
@@ -1957,8 +1952,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                                 key={person.id}
                                 type="button"
                                 onClick={() => {
-                                  setPendingAddMemberId(person.id);
-                                  setShowAddMember(false);
+                                  setPendingAddMemberIds((prev) => [...prev, person.id]);
                                 }}
                                 className="w-full flex items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-zinc-50"
                               >
@@ -1973,7 +1967,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                             ))}
                           {responsaveis.filter(
                             (r) =>
-                              r.id !== pendingAddMemberId &&
+                              !pendingAddMemberIds.includes(r.id) &&
                               !selectedTask.membros?.some((m) => m.id === r.id) &&
                               r.id !== selectedTask.responsavel?.id
                           ).length === 0 && (
@@ -1985,36 +1979,45 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                   )}
                 </div>
 
-                {pendingAddMemberId ? (() => {
-                  const pend = responsaveis.find((r) => r.id === pendingAddMemberId);
-                  if (!pend) return null;
-                  return (
-                    <div className="flex items-center justify-between p-3 bg-zinc-50 border-2 border-dashed border-zinc-300 rounded-xl">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <Avatar
-                          src={members.find((m) => m.userId === pend.id)?.user?.picture}
-                          initials={pend.name.slice(0, 2).toUpperCase()}
-                          alt={pend.name}
-                          size="md"
-                        />
-                        <div className="min-w-0">
-                          <p className="font-medium text-zinc-900 text-sm truncate">{pend.name}</p>
-                          <p className={clsx(STYLES.small, 'text-amber-700')}>
-                            Será colaborador ao clicar em Salvar
-                          </p>
+                {pendingAddMemberIds.length > 0 ? (
+                  <div className="space-y-2">
+                    {pendingAddMemberIds.map((pid) => {
+                      const pend = responsaveis.find((r) => r.id === pid);
+                      if (!pend) return null;
+                      return (
+                        <div
+                          key={pid}
+                          className="flex items-center justify-between p-3 bg-zinc-50 border-2 border-dashed border-zinc-300 rounded-xl"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <Avatar
+                              src={members.find((m) => m.userId === pend.id)?.user?.picture}
+                              initials={pend.name.slice(0, 2).toUpperCase()}
+                              alt={pend.name}
+                              size="md"
+                            />
+                            <div className="min-w-0">
+                              <p className="font-medium text-zinc-900 text-sm truncate">{pend.name}</p>
+                              <p className={clsx(STYLES.small, 'text-amber-700')}>
+                                Será colaborador ao clicar em Salvar
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPendingAddMemberIds((prev) => prev.filter((id) => id !== pid))
+                            }
+                            className="p-2 rounded-lg hover:bg-white text-zinc-400 hover:text-red-500 transition-colors shrink-0"
+                            aria-label={`Remover ${pend.name} da seleção`}
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
                         </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setPendingAddMemberId(null)}
-                        className="p-2 rounded-lg hover:bg-white text-zinc-400 hover:text-red-500 transition-colors shrink-0"
-                        aria-label="Desfazer seleção"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                  );
-                })() : null}
+                      );
+                    })}
+                  </div>
+                ) : null}
 
                 {selectedTask.membros && selectedTask.membros.length > 0 ? (
                   <div className="space-y-2">
@@ -2039,7 +2042,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                       </div>
                     ))}
                   </div>
-                ) : !pendingAddMemberId ? (
+                ) : pendingAddMemberIds.length === 0 ? (
                   <div className="text-center py-8 text-zinc-400">
                     <Users className="h-12 w-12 mx-auto mb-3 opacity-50" />
                     <p>Nenhuma pessoa atribuída</p>
