@@ -111,11 +111,6 @@ const MODULES: Module[] = [
         label: 'Alertas',
         description: 'Estouro, sem orçamento, saldo inativo',
       },
-      {
-        to: '/cost-centers/import',
-        label: 'Importar Orçamento',
-        description: 'Upload da planilha Excel',
-      },
     ],
   },
   {
