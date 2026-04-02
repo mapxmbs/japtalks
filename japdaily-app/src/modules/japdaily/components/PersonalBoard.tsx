@@ -114,14 +114,14 @@ const LIST_COLORS = [
 ];
 
 const CARD_COLORS = [
-  { key: '', label: 'Padrão (branco)', hex: '#ffffff', ring: 'ring-zinc-300' },
-  { key: 'blue', label: 'Azul', hex: '#eff6ff', ring: 'ring-blue-400' },
-  { key: 'green', label: 'Verde', hex: '#f0fdf4', ring: 'ring-emerald-400' },
-  { key: 'amber', label: 'Âmbar', hex: '#fffbeb', ring: 'ring-amber-400' },
-  { key: 'pink', label: 'Rosa', hex: '#fdf2f8', ring: 'ring-pink-400' },
-  { key: 'purple', label: 'Roxo', hex: '#faf5ff', ring: 'ring-purple-400' },
-  { key: 'red', label: 'Vermelho', hex: '#fef2f2', ring: 'ring-red-400' },
-  { key: 'teal', label: 'Teal', hex: '#f0fdfa', ring: 'ring-teal-400' },
+  { key: '', label: 'Padrão (branco)', hex: '#ffffff', border: '#d4d4d8', swatch: '#ffffff' },
+  { key: 'blue', label: 'Azul', hex: '#eff6ff', border: '#60a5fa', swatch: '#93bbfd' },
+  { key: 'green', label: 'Verde', hex: '#f0fdf4', border: '#34d399', swatch: '#6ee7b7' },
+  { key: 'amber', label: 'Âmbar', hex: '#fffbeb', border: '#fbbf24', swatch: '#fcd34d' },
+  { key: 'pink', label: 'Rosa', hex: '#fdf2f8', border: '#f472b6', swatch: '#f9a8d4' },
+  { key: 'purple', label: 'Roxo', hex: '#faf5ff', border: '#a78bfa', swatch: '#c4b5fd' },
+  { key: 'red', label: 'Vermelho', hex: '#fef2f2', border: '#f87171', swatch: '#fca5a5' },
+  { key: 'teal', label: 'Teal', hex: '#f0fdfa', border: '#2dd4bf', swatch: '#5eead4' },
 ];
 
 const LABEL_COLORS = [
@@ -335,7 +335,7 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete }: {
 
           {/* Labels */}
           <div>
-            <h4 className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Tag className="h-3.5 w-3.5" /> Labels</h4>
+            <h4 className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Tag className="h-3.5 w-3.5" /> Labels</h4>
             <div className="flex flex-wrap gap-1.5">
               {labels.map(label => (
                 <span key={label.id} className={clsx('inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold', label.color, LABEL_COLORS.find(l => l.color === label.color)?.text ?? 'text-white')}>
@@ -360,15 +360,15 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete }: {
 
           {/* Dates */}
           <div>
-            <h4 className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-2 flex items-center gap-1.5"><CalendarClock className="h-3.5 w-3.5" /> Prazo</h4>
+            <h4 className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5"><CalendarClock className="h-3.5 w-3.5" /> Prazo</h4>
             <div className="flex items-center gap-3 flex-wrap">
               <div>
-                <label className="text-[10px] text-zinc-400 font-medium block mb-1">Início</label>
+                <label className="text-[10px] text-zinc-600 font-semibold block mb-1">Início</label>
                 <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300" />
               </div>
               <span className="text-zinc-300 mt-4">→</span>
               <div>
-                <label className="text-[10px] text-zinc-400 font-medium block mb-1">Fim</label>
+                <label className="text-[10px] text-zinc-600 font-semibold block mb-1">Fim</label>
                 <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className={clsx('rounded-lg border bg-white px-3 py-2 text-[13px] outline-none focus:ring-2 transition-colors', isOverdue ? 'border-red-300 text-red-700 focus:ring-red-200' : 'border-zinc-300 text-zinc-900 focus:ring-zinc-300')} />
               </div>
               {(startDate || dueDate) && <span className={clsx('text-[11px] font-medium mt-4', isOverdue ? 'text-red-600' : 'text-zinc-500')}>{isOverdue ? 'Vencido!' : formatDateRange(startDate, dueDate)}</span>}
@@ -377,36 +377,53 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete }: {
 
           {/* Cover image */}
           <div>
-            <h4 className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-2 flex items-center gap-1.5"><ImageIcon className="h-3.5 w-3.5" /> Foto de capa</h4>
+            <h4 className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5"><ImageIcon className="h-3.5 w-3.5" /> Foto de capa</h4>
             {coverImage ? (
               <div className="relative rounded-xl overflow-hidden border border-zinc-200">
                 <img src={coverImage} alt="Capa" className="w-full h-32 object-cover" />
-                <button onClick={() => setCoverImage('')} className="absolute top-2 right-2 p-1 rounded-lg bg-black/40 text-white hover:bg-black/60"><X className="h-3.5 w-3.5" /></button>
+                <button onClick={() => setCoverImage('')} className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/50 text-white hover:bg-black/70 transition-colors"><X className="h-4 w-4" /></button>
               </div>
             ) : (
-              <input type="url" value={coverImage} onChange={e => setCoverImage(e.target.value)} placeholder="Cole a URL da imagem..." className="w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400" />
+              <label className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 bg-white px-4 py-5 cursor-pointer hover:border-zinc-400 hover:bg-zinc-50 transition-all">
+                <ImageIcon className="h-6 w-6 text-zinc-400" />
+                <span className="text-[13px] font-medium text-zinc-600">Clique para escolher uma imagem</span>
+                <span className="text-[11px] text-zinc-400">JPG, PNG ou WebP</span>
+                <input type="file" accept="image/*" className="hidden" onChange={e => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = ev => { if (ev.target?.result) setCoverImage(ev.target.result as string); };
+                  reader.readAsDataURL(file);
+                }} />
+              </label>
             )}
           </div>
 
           {/* Card color */}
           <div>
-            <h4 className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Palette className="h-3.5 w-3.5" /> Cor do card</h4>
-            <div className="flex gap-2 flex-wrap">
+            <h4 className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Palette className="h-3.5 w-3.5" /> Cor do card</h4>
+            <div className="flex gap-2.5 flex-wrap">
               {CARD_COLORS.map(cc => (
-                <button key={cc.key} onClick={() => setCardColor(cc.key)} title={cc.label} className={clsx('h-7 w-7 rounded-full border-2 transition-all', cardColor === cc.key ? `ring-2 ring-offset-1 ${cc.ring} scale-110` : 'hover:scale-110', cc.key === '' ? 'border-zinc-300 bg-white' : 'border-transparent')} style={{ backgroundColor: cc.hex }} />
+                <button
+                  key={cc.key}
+                  onClick={() => setCardColor(cc.key)}
+                  title={cc.label}
+                  className={clsx('h-8 w-8 rounded-full transition-all', cardColor === cc.key ? 'scale-110 ring-2 ring-offset-2 ring-zinc-500' : 'hover:scale-110')}
+                  style={{ backgroundColor: cc.swatch, border: `2.5px solid ${cc.border}` }}
+                />
               ))}
             </div>
           </div>
 
           {/* Description */}
           <div>
-            <h4 className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Edit3 className="h-3.5 w-3.5" /> Descrição</h4>
+            <h4 className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Edit3 className="h-3.5 w-3.5" /> Descrição</h4>
             <textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Adicione uma descrição detalhada..." className="w-full min-h-[80px] rounded-xl border border-zinc-300 bg-white px-4 py-3 text-[13px] text-zinc-700 outline-none focus:ring-2 focus:ring-zinc-300 resize-y placeholder:text-zinc-400" />
           </div>
 
           {/* Checklists */}
           <div>
-            <h4 className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+            <h4 className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5">
               <ListChecks className="h-3.5 w-3.5" /> Checklists
               {totalCheckItems > 0 && <span className="text-[10px] text-zinc-500 font-normal ml-1">({checkedItems}/{totalCheckItems})</span>}
             </h4>
@@ -458,7 +475,7 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete }: {
 
           {/* Attachments */}
           <div>
-            <h4 className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Paperclip className="h-3.5 w-3.5" /> Anexos</h4>
+            <h4 className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Paperclip className="h-3.5 w-3.5" /> Anexos</h4>
             <button className="flex items-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 px-4 py-3 text-[13px] text-zinc-500 hover:border-zinc-400 hover:text-zinc-700 transition-colors w-full justify-center">
               <Paperclip className="h-4 w-4" /> Arraste ou clique para anexar
             </button>
@@ -466,7 +483,7 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete }: {
 
           {/* Comments */}
           <div>
-            <h4 className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-2 flex items-center gap-1.5"><MessageSquare className="h-3.5 w-3.5" /> Comentários ({comments.length})</h4>
+            <h4 className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5"><MessageSquare className="h-3.5 w-3.5" /> Comentários ({comments.length})</h4>
             <div className="space-y-2 mb-3">
               {comments.map(c => (
                 <div key={c.id} className="rounded-xl bg-white border border-zinc-200 p-3 shadow-sm">
@@ -578,15 +595,15 @@ function NewListDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
         <div className="p-6 space-y-4">
           <h3 className="text-base font-bold text-zinc-900">Nova lista</h3>
           <div>
-            <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-1.5 block">Nome *</label>
+            <label className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1.5 block">Nome *</label>
             <input type="text" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && name.trim()) { onCreate(name.trim(), color, description); onClose(); } }} placeholder="Ex: Backlog, Sprint 1, Semana 30..." className="w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400" autoFocus />
           </div>
           <div>
-            <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-1.5 block">Descrição</label>
+            <label className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1.5 block">Descrição</label>
             <textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Descreva o objetivo desta lista..." className="w-full min-h-[60px] rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-[13px] text-zinc-700 outline-none focus:ring-2 focus:ring-zinc-300 resize-y placeholder:text-zinc-400" />
           </div>
           <div>
-            <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-2 block flex items-center gap-1.5"><Palette className="h-3.5 w-3.5" /> Cor da lista</label>
+            <label className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 block flex items-center gap-1.5"><Palette className="h-3.5 w-3.5" /> Cor da lista</label>
             <div className="flex gap-2 flex-wrap">
               {LIST_COLORS.map(c => (
                 <button key={c.key} onClick={() => setColor(c.key)} className={clsx('h-8 w-8 rounded-full transition-all', c.bg, color === c.key ? 'ring-2 ring-offset-2 ring-zinc-600 scale-110' : 'hover:scale-110')} title={c.label} />
@@ -624,7 +641,7 @@ function ListContextMenu({ list, isOpen, onToggle, onRename, onChangeColor, onDe
             <Edit3 className="h-3.5 w-3.5" /> Renomear
           </button>
           <div className="px-4 py-2">
-            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1.5">Cor</p>
+            <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-wider mb-1.5">Cor</p>
             <div className="flex gap-1 flex-wrap">
               {LIST_COLORS.map(c => (
                 <button key={c.key} onClick={() => onChangeColor(c.key)} className={clsx('h-5 w-5 rounded-full transition-transform', c.bg, list.color === c.key ? 'ring-2 ring-offset-1 ring-zinc-500 scale-110' : 'hover:scale-110')} />
