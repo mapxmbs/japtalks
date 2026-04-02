@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo } from 'react'
 import clsx from 'clsx'
 import { DesignTokens } from '@japhub/shared'
 import { LayoutList } from 'lucide-react'
@@ -19,8 +19,7 @@ export type WellnessSlotSort = 'asc' | 'desc'
 export type WellnessLocationFilter = 'all' | 'DJALMA' | 'MATRIZ'
 export type WellnessServiceFilter = 'all' | 'fisioterapia' | 'relaxamento'
 export type WellnessAvailabilityFilter = 'all' | 'available' | 'unavailable'
-
-type AgendaViewMode = 'day' | 'week'
+export type WellnessAgendaViewMode = 'day' | 'week'
 
 interface WeeklyCalendarProps {
   weekKey: string
@@ -32,6 +31,13 @@ interface WeeklyCalendarProps {
   serviceFilter?: WellnessServiceFilter
   sortOrder?: WellnessSlotSort
   availabilityFilter?: WellnessAvailabilityFilter
+  /** Controlado pela página — alinha “Só livres” / “Todos” / troca de semana */
+  viewMode: WellnessAgendaViewMode
+  onViewModeChange: (mode: WellnessAgendaViewMode) => void
+  activeDayIndex: number
+  onActiveDayIndexChange: (index: number) => void
+  /** “Todos”: semana completa e zera filtros (unidade, tipo, busca, disponibilidade) */
+  onTodosClick: () => void
 }
 
 function formatColumnDate(dateStr: string): string {
@@ -124,14 +130,14 @@ function groupSlotsByDate(slots: SlotData[]): [string, SlotData[]][] {
 
 const dayPillClass = (isActive: boolean) =>
   clsx(
-    'flex h-11 min-h-[2.75rem] min-w-[4.5rem] flex-col items-center justify-center rounded-xl px-2 text-center transition-all duration-200 sm:min-w-[5rem]',
+    'flex w-full min-h-[6.5rem] flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-3 text-center transition-all duration-200 sm:min-h-[7rem] sm:gap-1.5 sm:px-2.5 sm:py-3.5',
     isActive
       ? 'bg-zinc-900 text-white shadow-md ring-2 ring-zinc-900 ring-offset-2 ring-offset-japhub-gray-light'
       : 'bg-white text-zinc-800 ring-1 ring-zinc-200/90 hover:bg-zinc-50 hover:ring-zinc-300',
   )
 
 export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
-  weekKey,
+  weekKey: _weekKey,
   days,
   onSlotClick,
   loading,
@@ -140,20 +146,17 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
   serviceFilter = 'all',
   sortOrder = 'asc',
   availabilityFilter = 'all',
+  viewMode,
+  onViewModeChange,
+  activeDayIndex: activeIndex,
+  onActiveDayIndexChange: setActiveIndex,
+  onTodosClick,
 }) => {
-  const [viewMode, setViewMode] = useState<AgendaViewMode>('day')
-  const [activeIndex, setActiveIndex] = useState(0)
-
-  useEffect(() => {
-    setActiveIndex(0)
-    setViewMode('day')
-  }, [weekKey])
-
   useEffect(() => {
     if (activeIndex >= days.length && days.length > 0) {
       setActiveIndex(0)
     }
-  }, [days.length, activeIndex, days])
+  }, [days.length, activeIndex, days, setActiveIndex])
 
   const hasFilters =
     searchQuery.trim() !== '' ||
@@ -201,7 +204,7 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
       <section
         className={clsx(
           DesignTokens.card.base,
-          'overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm ring-1 ring-zinc-950/[0.03] sm:p-7',
+          'max-w-full rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm ring-1 ring-zinc-950/[0.03] sm:p-7',
         )}
       >
         <div className="mb-6 h-5 w-48 animate-pulse rounded-md bg-zinc-200" />
@@ -211,7 +214,7 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
         </div>
         <div className="grid grid-cols-5 gap-2">
           {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-11 animate-pulse rounded-xl bg-zinc-100" />
+            <div key={i} className="min-h-[6.5rem] animate-pulse rounded-xl bg-zinc-100 sm:min-h-[7rem]" />
           ))}
         </div>
         <div className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -243,7 +246,7 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
     <section
       className={clsx(
         DesignTokens.card.base,
-        'overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm ring-1 ring-zinc-950/[0.03] sm:p-7',
+        'max-w-full rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm ring-1 ring-zinc-950/[0.03] sm:p-7',
       )}
     >
       <header className="mb-5 border-b border-zinc-200/60 pb-5">
@@ -254,8 +257,10 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
             </h2>
             <p className={clsx(DesignTokens.typography.pageSubtitle, 'mt-2 max-w-xl text-zinc-500')}>
               {viewMode === 'week'
-                ? 'Todos os horários da semana, em ordem de data. Toque apenas nos que estiverem livres para agendar.'
-                : 'Escolha o dia ou use “Todos” para ver a semana inteira. Só as vagas livres podem ser selecionadas.'}
+                ? hasFilters
+                  ? 'Semana em ordem de data e horário. Filtros ativos abaixo da lista.'
+                  : 'Todas as datas da semana, todos os status. Toque só nos horários em verde (livres) para agendar.'
+                : 'Escolha o dia ou use “Todos” para a semana inteira sem filtros. Use “Só livres” na barra para ver só vagas livres em qualquer dia.'}
             </p>
           </div>
           <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2 shrink-0 text-zinc-500 sm:mt-0')}>
@@ -293,13 +298,13 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
         <div className="flex flex-wrap items-stretch gap-2">
           <button
             type="button"
-            onClick={() => setViewMode('week')}
+            onClick={() => onTodosClick()}
             className={clsx(
               DesignTokens.projectTab.pill,
               '!h-11 min-h-[2.75rem] px-3.5',
               viewMode === 'week' ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive,
             )}
-            title="Listar todos os horários da semana em ordem de data e horário"
+            title="Mostra todas as datas da semana e remove filtros de unidade, tipo, busca e disponibilidade"
           >
             <LayoutList
               className={clsx('h-4 w-4 shrink-0', viewMode === 'week' ? 'text-white' : 'text-zinc-600')}
@@ -321,7 +326,7 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
               key={day.date}
               type="button"
               onClick={() => {
-                setViewMode('day')
+                onViewModeChange('day')
                 setActiveIndex(idx)
               }}
               className={clsx(
@@ -331,7 +336,7 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
             >
               <span
                 className={clsx(
-                  'text-[0.65rem] font-semibold uppercase leading-none tracking-wide sm:text-xs',
+                  'text-[0.7rem] font-semibold uppercase leading-snug tracking-wide sm:text-xs',
                   isActive ? 'text-white/95' : 'text-zinc-600',
                 )}
               >
@@ -339,16 +344,16 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
               </span>
               <span
                 className={clsx(
-                  'mt-0.5 tabular-nums text-[0.7rem] font-medium sm:text-xs',
-                  isActive ? 'text-white' : 'text-zinc-700',
+                  'tabular-nums text-[0.75rem] font-semibold leading-snug sm:text-sm',
+                  isActive ? 'text-white' : 'text-zinc-800',
                 )}
               >
                 {formatColumnDate(day.date)}
               </span>
               <span
                 className={clsx(
-                  'mt-0.5 text-[0.6rem] leading-tight sm:text-[0.65rem]',
-                  isActive ? 'text-white/75' : 'text-zinc-500',
+                  'max-w-full px-0.5 text-center text-[0.65rem] font-medium leading-normal sm:text-[0.7rem]',
+                  isActive ? 'text-white/90' : 'text-zinc-500',
                 )}
               >
                 {isEmptySchedule ? '—' : `${free} livre${free !== 1 ? 's' : ''}`}

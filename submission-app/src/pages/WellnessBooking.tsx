@@ -8,6 +8,7 @@ import {
   CalendarRange,
   CheckCircle2,
   Ban,
+  RotateCcw,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
@@ -20,6 +21,7 @@ import {
   type WellnessServiceFilter,
   type WellnessSlotSort,
   type WellnessAvailabilityFilter,
+  type WellnessAgendaViewMode,
 } from '../components/wellness/WeeklyCalendar'
 import { BookingConfirmModal } from '../components/wellness/BookingConfirmModal'
 import { MyBookingCard } from '../components/wellness/MyBookingCard'
@@ -163,6 +165,8 @@ export const WellnessBooking: React.FC = () => {
   const [serviceFilter, setServiceFilter] = useState<WellnessServiceFilter>('all')
   const [sortOrder, setSortOrder] = useState<WellnessSlotSort>('asc')
   const [availabilityFilter, setAvailabilityFilter] = useState<WellnessAvailabilityFilter>('all')
+  const [agendaView, setAgendaView] = useState<WellnessAgendaViewMode>('day')
+  const [activeDayIndex, setActiveDayIndex] = useState(0)
 
   const fetchData = useCallback(async () => {
     setLoading(true)
@@ -183,6 +187,34 @@ export const WellnessBooking: React.FC = () => {
   useEffect(() => {
     fetchData()
   }, [fetchData])
+
+  useEffect(() => {
+    setAgendaView('day')
+    setActiveDayIndex(0)
+  }, [selectedWeek])
+
+  const handleTodosClick = useCallback(() => {
+    setSlotSearchQuery('')
+    setLocationFilter('all')
+    setServiceFilter('all')
+    setAvailabilityFilter('all')
+    setAgendaView('week')
+  }, [])
+
+  const hasActiveFilters =
+    slotSearchQuery.trim() !== '' ||
+    locationFilter !== 'all' ||
+    serviceFilter !== 'all' ||
+    availabilityFilter !== 'all'
+
+  const clearAllFilters = useCallback(() => {
+    setSlotSearchQuery('')
+    setLocationFilter('all')
+    setServiceFilter('all')
+    setAvailabilityFilter('all')
+    setAgendaView('day')
+    setActiveDayIndex(0)
+  }, [])
 
   const handleBook = async () => {
     if (!selectedSlot) return
@@ -313,9 +345,14 @@ export const WellnessBooking: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() =>
-                    setAvailabilityFilter((prev) => (prev === 'available' ? 'all' : 'available'))
-                  }
+                  onClick={() => {
+                    if (availabilityFilter === 'available') {
+                      setAvailabilityFilter('all')
+                    } else {
+                      setAvailabilityFilter('available')
+                      setAgendaView('week')
+                    }
+                  }}
                   className={clsx(
                     DesignTokens.projectTab.pill,
                     '!h-11 min-h-[2.75rem] px-3.5',
@@ -344,9 +381,14 @@ export const WellnessBooking: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() =>
-                    setAvailabilityFilter((prev) => (prev === 'unavailable' ? 'all' : 'unavailable'))
-                  }
+                  onClick={() => {
+                    if (availabilityFilter === 'unavailable') {
+                      setAvailabilityFilter('all')
+                    } else {
+                      setAvailabilityFilter('unavailable')
+                      setAgendaView('week')
+                    }
+                  }}
                   className={clsx(
                     DesignTokens.projectTab.pill,
                     '!h-11 min-h-[2.75rem] px-3.5',
@@ -371,6 +413,21 @@ export const WellnessBooking: React.FC = () => {
                   >
                     Só indisponíveis
                   </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  disabled={!hasActiveFilters}
+                  className={clsx(
+                    DesignTokens.projectTab.pill,
+                    DesignTokens.projectTab.pillInactive,
+                    '!h-11 min-h-[2.75rem] px-3.5 disabled:pointer-events-none disabled:opacity-40',
+                  )}
+                  title="Remove filtros de unidade, tipo, busca e disponibilidade; volta à visão por dia"
+                >
+                  <RotateCcw className="h-4 w-4 shrink-0 text-zinc-600" strokeWidth={2} />
+                  <span className="hidden text-zinc-900 sm:inline">Limpar filtros</span>
                 </button>
               </>
             }
@@ -499,6 +556,11 @@ export const WellnessBooking: React.FC = () => {
             serviceFilter={serviceFilter}
             sortOrder={sortOrder}
             availabilityFilter={availabilityFilter}
+            viewMode={agendaView}
+            onViewModeChange={setAgendaView}
+            activeDayIndex={activeDayIndex}
+            onActiveDayIndexChange={setActiveDayIndex}
+            onTodosClick={handleTodosClick}
             onSlotClick={(slot) => {
               if (currentWeekBooking) {
                 toast.error('Você já possui um agendamento nesta semana.')
