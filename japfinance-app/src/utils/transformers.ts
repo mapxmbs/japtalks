@@ -13,9 +13,13 @@ export const formatCurrencyCompact = (value: number | null | undefined): string 
   if (value === null || value === undefined) return '—';
   const abs = Math.abs(value);
   const sign = value < 0 ? '-' : '';
-  if (abs >= 1_000_000_000) return `${sign}R$ ${(abs / 1_000_000_000).toFixed(1).replace('.', ',')}B`;
-  if (abs >= 1_000_000) return `${sign}R$ ${(abs / 1_000_000).toFixed(1).replace('.', ',')}M`;
-  if (abs >= 10_000) return `${sign}R$ ${(abs / 1_000).toFixed(0).replace('.', ',')}k`;
+  const truncate = (n: number, decimals: number) => {
+    const factor = 10 ** decimals;
+    return (Math.floor(n * factor) / factor).toFixed(decimals).replace('.', ',');
+  };
+  if (abs >= 1_000_000_000) return `${sign}R$ ${truncate(abs / 1_000_000_000, 1)}B`;
+  if (abs >= 1_000_000) return `${sign}R$ ${truncate(abs / 1_000_000, 1)}M`;
+  if (abs >= 10_000) return `${sign}R$ ${truncate(abs / 1_000, 0)}k`;
   return formatCurrencyBRL(value);
 };
 
