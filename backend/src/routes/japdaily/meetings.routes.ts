@@ -8,10 +8,20 @@ const router = Router();
 router.use(authenticateToken);
 router.use(requireModuleAccess('japdaily'));
 
+const MEETING_INCLUDE = {
+  area: { select: { id: true, label: true } },
+  createdBy: { select: { id: true, name: true } },
+  participants: { include: { user: { select: { id: true, name: true, email: true } } } },
+  tasks: { include: { task: { select: { id: true, title: true, status: true } } } },
+};
+
 router.get('/', async (req: AuthRequest, res: Response) => {
   try {
     const { status, areaId, search } = req.query as Record<string, string | undefined>;
+    const userId = req.user!.id;
+    const isAdmin = req.user!.role === 'admin';
     const where: any = {};
+
     if (status && status !== 'all') where.status = status as DailyMeetingStatus;
     if (areaId) where.areaId = areaId;
     if (search) {
@@ -20,14 +30,39 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       ];
     }
 
+    if (!isAdmin) {
+      const managedAreas = await prisma.dailyArea.findMany({
+        where: { managerId: userId },
+        select: { id: true },
+      });
+      const managedAreaIds = managedAreas.map(a => a.id);
+
+      const perm = await prisma.modulePermission.findFirst({
+        where: { userId, module: 'japdaily' },
+      });
+      const isDirector = perm?.canAccessJapDailyExecutive ?? false;
+
+      if (!isDirector) {
+        if (managedAreaIds.length > 0) {
+          where.OR = [
+            ...(where.OR ?? []),
+            { areaId: { in: managedAreaIds } },
+            { createdById: userId },
+            { participants: { some: { userId } } },
+          ];
+        } else {
+          where.OR = [
+            ...(where.OR ?? []),
+            { createdById: userId },
+            { participants: { some: { userId } } },
+          ];
+        }
+      }
+    }
+
     const meetings = await prisma.dailyMeeting.findMany({
       where,
-      include: {
-        area: { select: { id: true, label: true } },
-        createdBy: { select: { id: true, name: true } },
-        participants: { include: { user: { select: { id: true, name: true } } } },
-        tasks: { include: { task: { select: { id: true, title: true } } } },
-      },
+      include: MEETING_INCLUDE,
       orderBy: [{ date: 'desc' }, { time: 'desc' }],
     });
 
@@ -39,11 +74,14 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 
 router.post('/', async (req: AuthRequest, res: Response) => {
   try {
-    const { title, areaId, date, time, duration, participantIds } = req.body;
+    const { title, areaId, date, time, duration, participantIds, description } = req.body;
     if (!title || !areaId || !date || !time || !duration) {
       res.status(400).json({ success: false, message: 'Campos obrigatórios: title, areaId, date, time, duration.' });
       return;
     }
+
+    const allParticipantIds = new Set<string>(participantIds ?? []);
+    allParticipantIds.add(req.user!.id);
 
     const meeting = await prisma.dailyMeeting.create({
       data: {
@@ -53,14 +91,14 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         time,
         duration,
         createdById: req.user!.id,
-        ...(participantIds?.length
-          ? { participants: { createMany: { data: participantIds.map((uid: string) => ({ userId: uid })) } } }
-          : {}),
+        participants: {
+          createMany: {
+            data: Array.from(allParticipantIds).map(uid => ({ userId: uid })),
+            skipDuplicates: true,
+          },
+        },
       },
-      include: {
-        area: { select: { id: true, label: true } },
-        participants: { include: { user: { select: { id: true, name: true } } } },
-      },
+      include: MEETING_INCLUDE,
     });
 
     res.status(201).json({ success: true, data: meeting });
@@ -89,10 +127,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
     const meeting = await prisma.dailyMeeting.update({
       where: { id },
       data,
-      include: {
-        area: { select: { id: true, label: true } },
-        participants: { include: { user: { select: { id: true, name: true } } } },
-      },
+      include: MEETING_INCLUDE,
     });
 
     res.json({ success: true, data: meeting });
@@ -117,7 +152,7 @@ router.post('/:id/participants', async (req: AuthRequest, res: Response) => {
 
     const meeting = await prisma.dailyMeeting.findUnique({
       where: { id },
-      include: { participants: { include: { user: { select: { id: true, name: true } } } } },
+      include: MEETING_INCLUDE,
     });
 
     res.json({ success: true, data: meeting });
