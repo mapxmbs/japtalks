@@ -464,7 +464,16 @@ async function startServer() {
 
     // Garantir colunas novas na tabela module_permissions (safe, idempotent)
     const pendingColumns = [
+      'can_access_jap_receive',
       'can_access_jap_receive_admin',
+      'can_access_jap_receive_dashboard',
+      'can_access_jap_receive_titulos',
+      'can_access_jap_receive_recebiveis',
+      'can_access_jap_receive_conciliacao',
+      'can_access_jap_receive_baixas',
+      'can_access_jap_receive_serasa',
+      'can_access_jap_receive_juridico',
+      'can_access_jap_receive_auditoria',
       'can_access_jap_daily_executive',
       'can_access_jap_daily_team',
       'can_access_jap_daily_meetings',
