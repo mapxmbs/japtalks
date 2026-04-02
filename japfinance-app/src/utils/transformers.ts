@@ -9,6 +9,16 @@ export const formatCurrencyBRL = (value: number | null | undefined) => {
 export const formatPercent = (value: number, fractionDigits = 1) =>
   `${value.toFixed(fractionDigits)}%`;
 
+export const formatCurrencyCompact = (value: number | null | undefined): string => {
+  if (value === null || value === undefined) return '—';
+  const abs = Math.abs(value);
+  const sign = value < 0 ? '-' : '';
+  if (abs >= 1_000_000_000) return `${sign}R$ ${(abs / 1_000_000_000).toFixed(1).replace('.', ',')}B`;
+  if (abs >= 1_000_000) return `${sign}R$ ${(abs / 1_000_000).toFixed(1).replace('.', ',')}M`;
+  if (abs >= 10_000) return `${sign}R$ ${(abs / 1_000).toFixed(0).replace('.', ',')}k`;
+  return formatCurrencyBRL(value);
+};
+
 /**
  * Formata CNPJ para o padrão brasileiro: 00.000.000/0000-00
  */

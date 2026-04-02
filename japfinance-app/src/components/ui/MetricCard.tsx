@@ -89,7 +89,7 @@ export const MetricCard = ({
         {isLoading ? (
           <div className="h-7 w-2/3 animate-pulse rounded bg-japhub-gray-medium/15" aria-hidden="true" />
         ) : (
-          <p className="font-sans text-xl font-semibold tabular-nums leading-tight text-japhub-gray-dark">
+          <p className="font-sans text-xl font-semibold tabular-nums leading-tight text-japhub-gray-dark truncate" title={value}>
             {value}
           </p>
         )}

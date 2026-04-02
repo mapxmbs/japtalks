@@ -33,7 +33,7 @@ import { japFinanceApi } from '../services/japFinanceApi';
 import { japreceiveApi } from '../services/japreceive/japreceiveApi';
 import { getRecentAuditLogs, getActionLabel, getResourceLabel, type FinanceAuditEntry, type AuditAction } from '../services/japreceive/auditService';
 import type { JapReceiveDashboardStats } from '../services/japreceive/types';
-import { formatCurrencyBRL, formatPercent } from '../utils/transformers';
+import { formatCurrencyBRL, formatCurrencyCompact, formatPercent } from '../utils/transformers';
 import { getDisplayStatus, getStatusStyle } from '../utils/status';
 import { DashboardMetrics, PaymentRequest, TimelineData, PaymentMethod } from '../services/types';
 import { KPICard } from '../components/dashboard/KPICard';
@@ -415,7 +415,8 @@ export const HomeDashboardPage: React.FC = () => {
               />
               <MetricCard
                 title="Total a pagar"
-                value={loadingMetrics ? '—' : formatCurrencyBRL(metrics?.amounts?.pending ?? 0)}
+                value={loadingMetrics ? '—' : formatCurrencyCompact(metrics?.amounts?.pending ?? 0)}
+                caption={loadingMetrics ? undefined : formatCurrencyBRL(metrics?.amounts?.pending ?? 0)}
                 icon={DollarSign}
                 variant="neutral"
                 layout="compact"
@@ -429,7 +430,8 @@ export const HomeDashboardPage: React.FC = () => {
             <>
               <MetricCard
                 title="Saldo disponível"
-                value={loadingMetrics ? '—' : formatCurrencyBRL(metrics.budgetMetrics.availableBudget ?? 0)}
+                value={loadingMetrics ? '—' : formatCurrencyCompact(metrics.budgetMetrics.availableBudget ?? 0)}
+                caption={loadingMetrics ? undefined : formatCurrencyBRL(metrics.budgetMetrics.availableBudget ?? 0)}
                 icon={TrendingUp}
                 variant="success"
                 layout="compact"
@@ -502,10 +504,11 @@ export const HomeDashboardPage: React.FC = () => {
               <Link
                 to="/jappay/requests"
                 className="rounded-xl border border-japhub-gray-medium/15 bg-white px-3 py-2.5 transition-all duration-200 hover:border-japhub-gray-medium/30 overflow-hidden"
+                title={loadingMetrics ? undefined : formatCurrencyBRL(metrics?.amounts?.pending ?? 0)}
               >
                 <p className="text-sm font-medium text-japhub-gray-medium truncate">Total a pagar</p>
                 <p className="text-lg font-bold tabular-nums text-japhub-black truncate">
-                  {loadingMetrics ? '—' : formatCurrencyBRL(metrics?.amounts?.pending ?? 0)}
+                  {loadingMetrics ? '—' : formatCurrencyCompact(metrics?.amounts?.pending ?? 0)}
                 </p>
               </Link>
             </div>
@@ -623,10 +626,11 @@ export const HomeDashboardPage: React.FC = () => {
                 <Link
                   to="/cost-centers"
                   className="rounded-xl border border-japhub-gray-medium/15 bg-white px-3 py-2.5 transition-all duration-200 hover:border-japhub-gray-medium/30 overflow-hidden"
+                  title={loadingMetrics ? undefined : formatCurrencyBRL(metrics.budgetMetrics.availableBudget ?? 0)}
                 >
                   <p className="text-sm font-medium text-japhub-gray-medium truncate">Saldo disponível</p>
                   <p className="text-lg font-bold tabular-nums text-japhub-black truncate">
-                    {loadingMetrics ? '—' : formatCurrencyBRL(metrics.budgetMetrics.availableBudget ?? 0)}
+                    {loadingMetrics ? '—' : formatCurrencyCompact(metrics.budgetMetrics.availableBudget ?? 0)}
                   </p>
                 </Link>
                 <Link
@@ -783,8 +787,8 @@ export const HomeDashboardPage: React.FC = () => {
                     <div className="min-w-0 flex-1">
                       <p className="text-sm text-japhub-gray-medium truncate">Previsão de entrada</p>
                     </div>
-                    <span className="text-sm font-bold text-japhub-black tabular-nums flex-shrink-0">
-                      {formatCurrencyBRL(receiveStats.previsaoEntrada)}
+                    <span className="text-sm font-bold text-japhub-black tabular-nums flex-shrink-0" title={formatCurrencyBRL(receiveStats.previsaoEntrada)}>
+                      {formatCurrencyCompact(receiveStats.previsaoEntrada)}
                     </span>
                   </li>
                   {(receiveStats.totalVencido ?? 0) > 0 && (
@@ -795,8 +799,8 @@ export const HomeDashboardPage: React.FC = () => {
                       <div className="min-w-0 flex-1">
                         <p className="text-sm text-japhub-gray-medium truncate">Total vencido</p>
                       </div>
-                      <span className="text-sm font-bold text-error-600 tabular-nums flex-shrink-0">
-                        {formatCurrencyBRL(receiveStats.totalVencido ?? 0)}
+                      <span className="text-sm font-bold text-error-600 tabular-nums flex-shrink-0" title={formatCurrencyBRL(receiveStats.totalVencido ?? 0)}>
+                        {formatCurrencyCompact(receiveStats.totalVencido ?? 0)}
                       </span>
                     </li>
                   )}
@@ -807,8 +811,8 @@ export const HomeDashboardPage: React.FC = () => {
                     <div className="min-w-0 flex-1">
                       <p className="text-sm text-japhub-gray-medium truncate">Em cobrança ativa</p>
                     </div>
-                    <span className="text-sm font-bold text-japhub-black tabular-nums flex-shrink-0">
-                      {formatCurrencyBRL(receiveStats.emCobrancaAtiva ?? 0)}
+                    <span className="text-sm font-bold text-japhub-black tabular-nums flex-shrink-0" title={formatCurrencyBRL(receiveStats.emCobrancaAtiva ?? 0)}>
+                      {formatCurrencyCompact(receiveStats.emCobrancaAtiva ?? 0)}
                     </span>
                   </li>
                   <li className="flex items-center gap-3 rounded-xl border border-japhub-gray-medium/15 bg-white p-2.5">
