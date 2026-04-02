@@ -972,6 +972,37 @@ export function JapDailyTasksPanel() {
     );
   }
 
+  const [memberFilter, setMemberFilter] = useState<string>('all');
+
+  const teamMembers = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; count: number; completed: number; overdue: number }>();
+    tasks.forEach(t => {
+      const key = t.assignedTo?.id ?? '__none__';
+      const name = t.assignedTo?.name ?? 'Sem responsável';
+      if (!map.has(key)) map.set(key, { id: key, name, count: 0, completed: 0, overdue: 0 });
+      const m = map.get(key)!;
+      m.count++;
+      if (t.status === 'CONCLUIDA') m.completed++;
+      if (t.dueDate && new Date(t.dueDate) < new Date() && !['CONCLUIDA', 'CANCELADA'].includes(t.status)) m.overdue++;
+    });
+    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+  }, [tasks]);
+
+  const filteredTasks = useMemo(() => {
+    if (memberFilter === 'all') return tasks;
+    if (memberFilter === '__none__') return tasks.filter(t => !t.assignedTo);
+    return tasks.filter(t => t.assignedTo?.id === memberFilter);
+  }, [tasks, memberFilter]);
+
+  const sectorMetrics = useMemo(() => ({
+    total: tasks.length,
+    inProgress: tasks.filter(t => t.status === 'EM_ANDAMENTO').length,
+    completed: tasks.filter(t => t.status === 'CONCLUIDA').length,
+    overdue: tasks.filter(t => t.dueDate && new Date(t.dueDate) < new Date() && !['CONCLUIDA', 'CANCELADA'].includes(t.status)).length,
+    blocked: tasks.filter(t => t.status === 'BLOQUEADA').length,
+    members: teamMembers.length,
+  }), [tasks, teamMembers]);
+
   return (
     <JappayPageScaffold
       toolbar={
@@ -981,7 +1012,7 @@ export function JapDailyTasksPanel() {
           onFilterChange={setStatusFilter}
           onSearchChange={setSearch}
           searchValue={search}
-          searchPlaceholder="Buscar tarefa ou responsável..."
+          searchPlaceholder={`Buscar em ${selectedAreaLabel}...`}
           showPrimaryAction
           primaryActionLabel="Nova tarefa"
           onPrimaryAction={() => setShowNewTask(v => !v)}
@@ -1010,19 +1041,35 @@ export function JapDailyTasksPanel() {
       }
       metrics={
         <section className="grid items-stretch gap-3 grid-cols-2 lg:grid-cols-5">
-          <MetricCard icon={ListChecks} title="Total" value={String(taskMetrics.total)} variant="info" caption="Tarefas cadastradas" layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('ALL')} />
-          <MetricCard icon={Play} title="Em andamento" value={String(taskMetrics.inProgress)} variant="info" caption="Sendo executadas agora" layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('EM_ANDAMENTO')} />
-          <MetricCard icon={CheckCircle2} title="Concluídas" value={String(taskMetrics.completed)} variant="success" caption={`${Math.round((taskMetrics.completed / Math.max(taskMetrics.total, 1)) * 100)}% do total`} layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('CONCLUIDA')} />
-          <MetricCard icon={AlertCircle} title="Vencidas" value={String(taskMetrics.overdue)} variant="warning" caption={taskMetrics.overdue > 0 ? 'Fora do prazo' : 'Tudo no prazo'} layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('ALL')} />
-          <MetricCard icon={Pause} title="Bloqueadas" value={String(taskMetrics.blocked)} variant="danger" caption={taskMetrics.blocked > 0 ? 'Com impedimento' : 'Sem bloqueios'} layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('BLOQUEADA')} />
+          <MetricCard icon={Users} title="Membros" value={String(sectorMetrics.members)} variant="info" caption={`${sectorMetrics.total} tarefas no setor`} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={Play} title="Em andamento" value={String(sectorMetrics.inProgress)} variant="info" caption="Sendo executadas" layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('EM_ANDAMENTO')} />
+          <MetricCard icon={CheckCircle2} title="Concluídas" value={String(sectorMetrics.completed)} variant="success" caption={`${Math.round((sectorMetrics.completed / Math.max(sectorMetrics.total, 1)) * 100)}% do total`} layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('CONCLUIDA')} />
+          <MetricCard icon={AlertCircle} title="Vencidas" value={String(sectorMetrics.overdue)} variant="warning" caption={sectorMetrics.overdue > 0 ? 'Fora do prazo' : 'Tudo no prazo'} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={Pause} title="Bloqueadas" value={String(sectorMetrics.blocked)} variant="danger" caption={sectorMetrics.blocked > 0 ? 'Com impedimento' : 'Sem bloqueios'} layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('BLOQUEADA')} />
         </section>
       }
     >
       <SectorBackButton label="visão por setores" onClick={() => setSelectedArea(null)} />
-      <h2 className="text-lg font-bold text-japhub-gray-dark mb-3">{selectedAreaLabel}</h2>
+      <h2 className="text-lg font-bold text-japhub-gray-dark mb-1">{selectedAreaLabel}</h2>
+      <p className={clsx(DesignTokens.typography.bodySmall, 'mb-4')}>{sectorMetrics.members} membro(s) · {sectorMetrics.total} tarefa(s) · Visão integrada do time</p>
+
+      {/* Team members bar */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-3">
+        <button onClick={() => setMemberFilter('all')} className={clsx('shrink-0 flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors border', memberFilter === 'all' ? 'bg-japhub-gray-dark text-white border-japhub-gray-dark' : 'bg-white text-japhub-gray-dark border-japhub-gray-medium/20 hover:border-japhub-gray-medium/40')}>
+          <Users className="h-3.5 w-3.5" /> Todos ({tasks.length})
+        </button>
+        {teamMembers.map(tm => (
+          <button key={tm.id} onClick={() => setMemberFilter(tm.id)} className={clsx('shrink-0 flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors border', memberFilter === tm.id ? 'bg-japhub-gray-dark text-white border-japhub-gray-dark' : 'bg-white text-japhub-gray-dark border-japhub-gray-medium/20 hover:border-japhub-gray-medium/40')}>
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-japhub-gray-dark text-[9px] font-bold text-white shrink-0">{tm.name[0]}</span>
+            {tm.name.split(' ')[0]}
+            <span className="text-[10px] opacity-60">{tm.count}</span>
+            {tm.overdue > 0 && <span className="flex h-4 w-4 items-center justify-center rounded-full bg-error-500 text-[9px] font-bold text-white">{tm.overdue}</span>}
+          </button>
+        ))}
+      </div>
 
       {showFilters && (
-        <div className="flex items-center gap-3 flex-wrap rounded-lg border border-japhub-gray-medium/15 bg-japhub-gray-light/40 px-4 py-3 animate-fade-in">
+        <div className="flex items-center gap-3 flex-wrap rounded-lg border border-japhub-gray-medium/15 bg-japhub-gray-light/40 px-4 py-3 animate-fade-in mb-3">
           <span className="text-xs font-medium text-japhub-gray-medium">Filtrar por:</span>
           <select value={priorityFilter} onChange={e => setPriorityFilter(e.target.value)} className="h-8 rounded-lg border border-japhub-gray-medium/20 bg-white px-2 text-xs text-japhub-gray-dark">
             <option value="ALL">Todas prioridades</option>
@@ -1035,7 +1082,7 @@ export function JapDailyTasksPanel() {
       )}
 
       {showNewTask && (
-        <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 border-l-4 border-l-japhub-gray-dark animate-fade-in')}>
+        <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 border-l-4 border-l-japhub-gray-dark animate-fade-in mb-3')}>
           <div className="flex items-center justify-between mb-4"><h3 className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>Criar tarefa</h3><button onClick={() => setShowNewTask(false)} className="p-1 rounded-lg hover:bg-japhub-gray-light transition-colors"><X className="h-4 w-4 text-japhub-gray-medium" /></button></div>
           <div className="space-y-3">
             <div><label className="text-xs text-japhub-gray-medium mb-1 block">Título *</label><input type="text" value={newTask.title} onChange={e => setNewTask(p => ({ ...p, title: e.target.value }))} placeholder="Mínimo 10 caracteres" className={DesignTokens.japhub.form.control} /></div>
@@ -1053,16 +1100,16 @@ export function JapDailyTasksPanel() {
 
       {viewMode === 'kanban' ? (
         <KanbanBoard
-          tasks={tasks}
+          tasks={filteredTasks}
           onStatusChange={async (taskId, newStatus) => { await handleStatusChange(taskId, newStatus); }}
           onOpenDetail={task => setSelectedTask(task)}
           onAddTask={() => setShowNewTask(true)}
         />
       ) : (
         <>
-          {tasks.length === 0 ? <EmptyState icon={ListChecks} message="Nenhuma tarefa encontrada." /> : (
+          {filteredTasks.length === 0 ? <EmptyState icon={ListChecks} message={memberFilter !== 'all' ? 'Nenhuma tarefa para este membro.' : 'Nenhuma tarefa encontrada.'} /> : (
             <div className="space-y-2">
-              {tasks.map(task => {
+              {filteredTasks.map(task => {
                 const pCfg = PRIORITY_CONFIG[task.priority as TaskPriority] ?? PRIORITY_CONFIG.NORMAL;
                 const cCfg = COMPLEXITY_CONFIG[task.complexity as TaskComplexity] ?? COMPLEXITY_CONFIG.SIMPLES;
                 const noPrazo = !task.dueDate;
@@ -1074,11 +1121,13 @@ export function JapDailyTasksPanel() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap mb-1"><h4 className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>{task.title}</h4><StatusBadge status={task.status} /></div>
                         <div className="flex items-center gap-3 flex-wrap">
-                          <span className={clsx(DesignTokens.typography.bodySmall, 'flex items-center gap-1')}><Hash className="h-3 w-3" /> {task.area.label}</span>
-                          <span className={clsx(DesignTokens.typography.bodySmall, 'flex items-center gap-1')}><Users className="h-3 w-3" /> {task.assignedTo?.name ?? 'Sem responsável'}</span>
+                          <span className={clsx(DesignTokens.typography.bodySmall, 'flex items-center gap-1')}>
+                            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-japhub-gray-dark text-[8px] font-bold text-white">{(task.assignedTo?.name ?? '?')[0]}</span>
+                            {task.assignedTo?.name ?? 'Sem responsável'}
+                          </span>
                           <span className={clsx('flex items-center gap-1 text-xs', isOverdue ? 'text-error-600 font-medium' : noPrazo ? 'text-warning-600' : 'text-japhub-gray-medium')}><CalendarClock className="h-3 w-3" />{noPrazo ? 'Sem prazo' : new Date(task.dueDate!).toLocaleDateString('pt-BR')}</span>
+                          <span className={clsx('rounded-md px-1.5 py-0.5 text-xs font-medium', pCfg.color, pCfg.bg)}>{pCfg.label}</span>
                           <span className={clsx('text-xs', cCfg.color)}>{cCfg.label}</span>
-                          {task.tags.length > 0 && task.tags.map(tag => <span key={tag} className="rounded bg-japhub-gray-light px-1.5 py-0.5 text-[10px] text-japhub-gray-medium">{tag}</span>)}
                         </div>
                         {!['CONCLUIDA', 'CANCELADA'].includes(task.status) && (
                           <div className="flex items-center gap-1.5 mt-2 flex-wrap">
@@ -1089,25 +1138,12 @@ export function JapDailyTasksPanel() {
                           </div>
                         )}
                       </div>
-                      <span className={clsx('shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold', pCfg.color, pCfg.bg)}>{pCfg.label}</span>
                     </div>
                   </div>
                 );
               })}
             </div>
           )}
-
-          <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
-            <SectionLabel>Fluxo de status</SectionLabel>
-            <div className="flex flex-wrap items-center gap-1.5 mt-3">
-              {(['ABERTA', 'EM_ANDAMENTO', 'BLOQUEADA', 'AGUARDANDO_APROVACAO', 'APROVADA', 'DEVOLVIDA', 'CONCLUIDA', 'CANCELADA'] as TaskStatus[]).map((st, i, arr) => (
-                <span key={st} className="flex items-center gap-1.5">
-                  <span className={clsx('inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium', STATUS_CONFIG[st].color, STATUS_CONFIG[st].bg)}><span className={clsx('h-1.5 w-1.5 rounded-full shrink-0', STATUS_CONFIG[st].dot)} />{STATUS_CONFIG[st].label}</span>
-                  {i < arr.length - 1 && <ArrowRight className="h-3 w-3 text-japhub-gray-medium/40" />}
-                </span>
-              ))}
-            </div>
-          </section>
         </>
       )}
 
