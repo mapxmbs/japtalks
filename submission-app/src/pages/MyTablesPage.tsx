@@ -62,25 +62,24 @@ const TableCard: React.FC<{ entry: TableEntry }> = ({ entry }) => {
   }
 
   return (
-    <div className="group bg-white rounded-2xl border border-gray-200 px-5 py-4 hover:border-gray-300 hover:shadow-md transition-all duration-150">
+    <div className={clsx(DesignTokens.card.base, 'group px-5 py-4 hover:shadow-lg')}>
       <div className="flex items-center gap-4">
-        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0 shadow-sm">
+        <div className={clsx(DesignTokens.projectOverview.statIconWrap, 'w-11 h-11 bg-zinc-900')}>
           <Table2 className="w-5 h-5 text-white" />
         </div>
         <div className="flex-1 min-w-0">
-          <h3 className={clsx(DesignTokens.typography.pageSubtitle, DesignTokens.japhub.text.primary, 'truncate')}>
+          <h3 className={clsx(DesignTokens.typography.pageSubtitle, 'truncate')}>
             {entry.title}
           </h3>
           {entry.description && (
-            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 truncate text-gray-500')}>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 truncate')}>
               {entry.description}
             </p>
           )}
           <div className="flex items-center gap-2 mt-1.5">
             <span
               className={clsx(
-                DesignTokens.typography.label,
-                'inline-flex items-center gap-1 rounded-full border px-2 py-0.5',
+                'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium',
                 role.cls,
               )}
             >
@@ -88,7 +87,7 @@ const TableCard: React.FC<{ entry: TableEntry }> = ({ entry }) => {
               {role.label}
             </span>
             {entry.grantedAt && (
-              <span className={clsx(DesignTokens.typography.bodySmall, 'text-gray-500')}>
+              <span className={clsx(DesignTokens.typography.bodySmall)}>
                 {new Date(entry.grantedAt).toLocaleDateString('pt-BR')}
               </span>
             )}
@@ -98,7 +97,7 @@ const TableCard: React.FC<{ entry: TableEntry }> = ({ entry }) => {
           <a
             href={getInboxUrl(entry.formId)}
             onClick={openWithAuth(getInboxUrl(entry.formId))}
-            className="relative inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-japhub-gray-dark"
+            className={clsx(DesignTokens.button.secondary, 'relative text-sm')}
             title="Inbox"
           >
             <Inbox className="w-3.5 h-3.5" />
@@ -112,7 +111,7 @@ const TableCard: React.FC<{ entry: TableEntry }> = ({ entry }) => {
           <a
             href={getTableUrl(entry.formId)}
             onClick={openWithAuth(getTableUrl(entry.formId))}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-japhub-gray-dark px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-black"
+            className={clsx(DesignTokens.button.primary, 'text-sm')}
             title="Abrir tabela"
           >
             <ExternalLink className="w-3.5 h-3.5" />
@@ -186,51 +185,49 @@ export const MyTablesPage: React.FC = () => {
       headerTitle="Minhas Tabelas"
       headerSubtitle={`${totalCount} tabela${totalCount !== 1 ? 's' : ''} disponíve${totalCount !== 1 ? 'is' : 'l'}`}
     >
-      <div className="space-y-6">
+      <div className={DesignTokens.spacing.section}>
         {/* Busca + Refresh */}
-        <div className="flex items-center gap-3">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Buscar tabelas..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className={clsx(
-                DesignTokens.typography.body,
-                'w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-4 transition-all placeholder:text-gray-400 focus:border-gray-300 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20',
-              )}
-            />
+        <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding)}>
+          <div className={clsx(DesignTokens.projectTab.toolbarWrap, 'pb-0')}>
+            <div className={clsx(DesignTokens.projectTab.searchWrap, 'flex-1 !w-auto max-w-md')}>
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+              <input
+                type="text"
+                placeholder="Buscar tabelas..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className={DesignTokens.projectTab.toolbarSearchInput}
+              />
+            </div>
+            <div className={DesignTokens.projectTab.trailCluster}>
+              <button
+                onClick={fetchTables}
+                disabled={loading}
+                className={clsx(DesignTokens.projectTab.iconBtn, 'disabled:opacity-50')}
+                title="Atualizar"
+              >
+                <RefreshCw className={clsx('w-4 h-4', loading && 'animate-spin')} />
+              </button>
+            </div>
           </div>
-          <button
-            onClick={fetchTables}
-            disabled={loading}
-            className="p-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-japhub-text transition-colors disabled:opacity-50"
-            title="Atualizar"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          </button>
         </div>
 
         {/* Loading */}
         {loading && !data && (
-          <div className="flex flex-col items-center justify-center py-16 gap-3">
-            <RefreshCw className="w-6 h-6 text-blue-500 animate-spin" />
-            <p className={clsx(DesignTokens.typography.bodySmall, 'text-gray-500')}>Carregando tabelas...</p>
+          <div className={clsx(DesignTokens.card.base, 'flex flex-col items-center justify-center py-16 gap-3')}>
+            <div className="w-5 h-5 border-2 border-zinc-300 rounded-full animate-spin border-t-zinc-900" />
+            <p className={DesignTokens.typography.bodySmall}>Carregando tabelas...</p>
           </div>
         )}
 
         {/* Error */}
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center">
+          <div className={clsx(DesignTokens.card.base, 'border-0 bg-red-50 p-6 text-center')}>
             <p className={clsx(DesignTokens.typography.bodySmall, 'mb-3 !text-red-600')}>{error}</p>
             <button
               type="button"
               onClick={fetchTables}
-              className={clsx(
-                DesignTokens.typography.label,
-                'inline-flex items-center gap-2 rounded-lg bg-red-500 px-4 py-2 font-medium text-white transition-colors hover:bg-red-600',
-              )}
+              className={DesignTokens.button.danger}
             >
               <RefreshCw className="w-4 h-4" />
               Tentar novamente
@@ -240,12 +237,12 @@ export const MyTablesPage: React.FC = () => {
 
         {/* Empty state */}
         {data && totalCount === 0 && (
-          <div className="flex flex-col items-center justify-center py-16 gap-3">
-            <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center">
-              <Inbox className="w-8 h-8 text-gray-400" />
+          <div className={clsx(DesignTokens.card.base, 'flex flex-col items-center justify-center py-16 gap-3')}>
+            <div className={clsx(DesignTokens.projectOverview.emptyScope, 'w-16 h-16 flex items-center justify-center')}>
+              <Inbox className="w-8 h-8 text-zinc-400" />
             </div>
-            <p className={clsx(DesignTokens.typography.body, 'font-medium text-gray-600')}>Nenhuma tabela disponível</p>
-            <p className={clsx(DesignTokens.typography.bodySmall, 'max-w-sm text-center text-gray-500')}>
+            <p className={clsx(DesignTokens.typography.body, 'font-medium')}>Nenhuma tabela disponível</p>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'max-w-sm text-center')}>
               Quando alguém compartilhar uma tabela com você, ela aparecerá aqui.
             </p>
           </div>
@@ -253,9 +250,9 @@ export const MyTablesPage: React.FC = () => {
 
         {/* Filtered empty */}
         {data && totalCount > 0 && filteredCount === 0 && search.trim() && (
-          <div className="flex flex-col items-center justify-center py-12 gap-2">
-            <Search className="w-6 h-6 text-gray-400" />
-            <p className={clsx(DesignTokens.typography.bodySmall, 'text-gray-600')}>
+          <div className={clsx(DesignTokens.card.base, 'flex flex-col items-center justify-center py-12 gap-2')}>
+            <Search className="w-6 h-6 text-zinc-400" />
+            <p className={DesignTokens.typography.bodySmall}>
               Nenhuma tabela corresponde a &quot;{search}&quot;
             </p>
           </div>
@@ -264,7 +261,7 @@ export const MyTablesPage: React.FC = () => {
         {/* Owned tables */}
         {filteredOwned.length > 0 && (
           <section>
-            <h2 className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'mb-3 px-1 text-gray-500')}>
+            <h2 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-3 px-1')}>
               Criadas por mim
             </h2>
             <div className="space-y-2">
@@ -278,7 +275,7 @@ export const MyTablesPage: React.FC = () => {
         {/* Shared tables */}
         {filteredShared.length > 0 && (
           <section>
-            <h2 className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'mb-3 px-1 text-gray-500')}>
+            <h2 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-3 px-1')}>
               Compartilhadas comigo
             </h2>
             <div className="space-y-2">

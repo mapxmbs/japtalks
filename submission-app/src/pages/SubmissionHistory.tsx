@@ -48,14 +48,14 @@ const StatsCard = ({ stats, activeStatus, onStatusClick }: { stats: any; activeS
   if (!stats) return null
 
   const statsConfig = [
-    { label: 'Total', value: stats.total, icon: ClipboardList, bgColor: 'bg-japhub-gray-light', textColor: 'text-japhub-text', status: 'all' as const },
-    { label: 'Pendentes', value: stats.pending, icon: Clock, bgColor: 'bg-japhub-gray-light', textColor: 'text-japhub-text', status: 'pending' as const },
-    { label: 'Aprovadas', value: stats.approved, icon: CheckCircle, bgColor: 'bg-emerald-50', textColor: 'text-emerald-700', status: 'approved' as const },
-    { label: 'Rejeitadas', value: stats.rejected, icon: XCircle, bgColor: 'bg-red-50', textColor: 'text-red-700', status: 'rejected' as const },
+    { label: 'Total', value: stats.total, icon: ClipboardList, iconBg: 'bg-zinc-100', iconColor: 'text-zinc-700', status: 'all' as const },
+    { label: 'Pendentes', value: stats.pending, icon: Clock, iconBg: 'bg-zinc-100', iconColor: 'text-zinc-700', status: 'pending' as const },
+    { label: 'Aprovadas', value: stats.approved, icon: CheckCircle, iconBg: 'bg-emerald-50', iconColor: 'text-emerald-600', status: 'approved' as const },
+    { label: 'Rejeitadas', value: stats.rejected, icon: XCircle, iconBg: 'bg-red-50', iconColor: 'text-red-600', status: 'rejected' as const },
   ]
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+    <div className={clsx(DesignTokens.projectOverview.statGrid, 'mb-6')}>
       {statsConfig.map((stat, index) => {
         const Icon = stat.icon
         const isActive = activeStatus === stat.status
@@ -64,27 +64,24 @@ const StatsCard = ({ stats, activeStatus, onStatusClick }: { stats: any; activeS
             type="button"
             key={stat.label}
             onClick={() => onStatusClick(stat.status)}
-            className={`w-full text-left bg-[#ffffff] rounded-xl border border-gray-200 shadow-card p-3 sm:p-4 hover:shadow-md transition-all duration-200 cursor-pointer ${
-              isActive ? 'border-japhub-gray-dark ring-2 ring-japhub-gray-dark/20' : 'hover:border-japhub-gray-dark/30'
-            }`}
-            style={{ animationDelay: `${index * 100}ms` }}
+            className={clsx(
+              DesignTokens.projectOverview.statCard,
+              'w-full text-left cursor-pointer',
+              isActive
+                ? 'ring-2 ring-zinc-900/20 bg-zinc-50'
+                : 'hover:bg-zinc-100/80',
+            )}
+            style={{ animationDelay: `${index * 80}ms` }}
           >
-            <div className="flex items-center gap-3">
-              <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${stat.bgColor} border border-gray-200`}>
-                <Icon className={`w-4 h-4 ${stat.textColor}`} strokeWidth={2} />
+            <div className={clsx(DesignTokens.projectOverview.statIconWrap, stat.iconBg)}>
+              <Icon className={clsx('w-4 h-4', stat.iconColor)} strokeWidth={2} />
+            </div>
+            <div className="min-w-0">
+              <div className={clsx(DesignTokens.projectOverview.statValue)}>
+                {stat.value}
               </div>
-              <div className="min-w-0">
-                <div className={clsx(DesignTokens.typography.valueSmall, 'tabular-nums leading-tight text-japhub-text')}>
-                  {stat.value}
-                </div>
-                <div
-                  className={clsx(
-                    DesignTokens.typography.mainHeaderSubtitle,
-                    'mt-0.5 text-japhub-gray-medium',
-                  )}
-                >
-                  {stat.label}
-                </div>
+              <div className={clsx(DesignTokens.projectOverview.statLabel)}>
+                {stat.label}
               </div>
             </div>
           </button>
@@ -248,19 +245,19 @@ export const SubmissionHistory: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center p-4">
+      <div className="min-h-screen bg-zinc-50 flex items-center justify-center p-4">
         <div className="text-center max-w-md">
-          <div className="w-20 h-20 bg-warning-100 rounded-full flex items-center justify-center mx-auto mb-6">
-            <AlertCircle className="w-10 h-10 text-warning-600" />
+          <div className={clsx(DesignTokens.projectOverview.emptyScope, 'w-20 h-20 mx-auto mb-6 flex items-center justify-center')}>
+            <AlertCircle className="w-10 h-10 text-zinc-400" />
           </div>
-          <h2 className={clsx(DesignTokens.typography.pageTitle, 'mb-3 text-japhub-text')}>Acesso Restrito</h2>
-          <p className={clsx(DesignTokens.typography.body, 'mb-8 text-neutral-600')}>
+          <h2 className={clsx(DesignTokens.typography.pageTitle, 'mb-3')}>Acesso Restrito</h2>
+          <p className={clsx(DesignTokens.typography.bodySecondary, 'mb-8')}>
             Você precisa estar logado para acessar o histórico de submissões.
           </p>
           <button
             type="button"
             onClick={() => redirectTo.login()}
-            className="inline-flex items-center gap-2 btn btn-primary px-6 py-3"
+            className={DesignTokens.button.primary}
           >
             Fazer Login
           </button>
@@ -289,61 +286,58 @@ export const SubmissionHistory: React.FC = () => {
               />
 
               {/* Barra de Busca e Ordenação */}
-              <div className="bg-[#ffffff] rounded-xl border border-gray-200 shadow-card p-4 mb-6">
-            <div className="flex flex-col sm:flex-row gap-4">
-              <div className="flex-1 relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-japhub-gray-medium" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => handleSearch(e.target.value)}
-                  placeholder="Buscar por formulário..."
-                  className={clsx(
-                    DesignTokens.typography.body,
-                    'input-with-icon-left input-with-icon-right w-full rounded-xl border border-gray-200 bg-japhub-gray-light/50 py-3 pr-4 text-japhub-text outline-none transition-all focus:border-japhub-gray-dark/40 focus:bg-white focus:ring-2 focus:ring-japhub-gray-dark/10',
-                  )}
-                />
-                {searchQuery && (
-                  <button
-                    onClick={handleSearchClear}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-japhub-gray-medium hover:text-japhub-text"
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-              <div className="flex items-center gap-2 sm:w-auto">
-                <button
-                  onClick={() => setShowFilters(!showFilters)}
-                  className={`p-2.5 rounded-xl transition-all ${
-                    showFilters
-                      ? 'bg-japhub-gray-dark text-white'
-                      : 'text-japhub-gray-medium hover:bg-japhub-gray-light border border-gray-200'
-                  }`}
-                  title="Filtros"
-                >
-                  <Filter className="w-5 h-5" />
-                </button>
-                <button
-                  onClick={refreshSubmissions}
-                  disabled={isRefreshing}
-                  className="p-2.5 rounded-xl text-japhub-gray-medium hover:bg-japhub-gray-light border border-gray-200 transition-all disabled:opacity-50"
-                  title="Atualizar"
-                >
-                  <RefreshCw className={`w-5 h-5 ${isRefreshing ? 'animate-spin' : ''}`} />
-                </button>
-                <div className="sm:w-44">
-                  <SortOptions
-                    currentSort={sortOption}
-                    onSortChange={handleSortChange}
-                    variant="dropdown"
-                    size="md"
-                    showLabel={true}
-                  />
+              <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, 'mb-6')}>
+                <div className={clsx(DesignTokens.projectTab.toolbarWrap, 'pb-0')}>
+                  <div className={clsx(DesignTokens.projectTab.searchWrap, 'flex-1 !w-auto')}>
+                    <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => handleSearch(e.target.value)}
+                      placeholder="Buscar por formulário..."
+                      className={clsx(DesignTokens.projectTab.toolbarSearchInput)}
+                    />
+                    {searchQuery && (
+                      <button
+                        onClick={handleSearchClear}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 transition-colors"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                  <div className={DesignTokens.projectTab.trailCluster}>
+                    <button
+                      onClick={() => setShowFilters(!showFilters)}
+                      className={clsx(
+                        showFilters
+                          ? DesignTokens.projectTab.iconBtnPrimary
+                          : DesignTokens.projectTab.iconBtn,
+                      )}
+                      title="Filtros"
+                    >
+                      <Filter className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={refreshSubmissions}
+                      disabled={isRefreshing}
+                      className={clsx(DesignTokens.projectTab.iconBtn, 'disabled:opacity-50')}
+                      title="Atualizar"
+                    >
+                      <RefreshCw className={clsx('w-4 h-4', isRefreshing && 'animate-spin')} />
+                    </button>
+                    <div className="w-40">
+                      <SortOptions
+                        currentSort={sortOption}
+                        onSortChange={handleSortChange}
+                        variant="dropdown"
+                        size="md"
+                        showLabel={true}
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
 
           {/* Filtros Avançados */}
           {showFilters && (
@@ -361,34 +355,28 @@ export const SubmissionHistory: React.FC = () => {
 
           {/* Estados de Erro */}
           {hasError && (
-            <div className="bg-danger-50 border border-danger-200 rounded-xl p-6 mb-6 animate-fade-in">
+            <div className={clsx(DesignTokens.card.base, 'border-0 bg-red-50 p-6 mb-6 animate-fade-in')}>
               <div className="flex items-start gap-4">
-                <div className="w-10 h-10 bg-danger-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <AlertCircle className="w-5 h-5 text-danger-600" strokeWidth={2} />
+                <div className={clsx(DesignTokens.projectOverview.statIconWrap, 'bg-red-100')}>
+                  <AlertCircle className="w-4 h-4 text-red-600" strokeWidth={2} />
                 </div>
                 <div className="flex-1">
-                  <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-1 text-danger-900')}>
+                  <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-1 !text-red-900')}>
                     Erro ao carregar histórico
                   </h3>
-                  <p className={clsx(DesignTokens.typography.bodySmall, 'mb-4 text-danger-700')}>{error}</p>
+                  <p className={clsx(DesignTokens.typography.bodySmall, 'mb-4 !text-red-700')}>{error}</p>
                   <div className="flex gap-3">
                     <button
                       type="button"
                       onClick={clearError}
-                      className={clsx(
-                        DesignTokens.typography.label,
-                        'rounded-lg px-4 py-2 text-danger-700 transition-colors hover:bg-danger-100',
-                      )}
+                      className={clsx(DesignTokens.button.ghost, '!text-red-700 hover:!bg-red-100')}
                     >
                       Fechar
                     </button>
                     <button
                       type="button"
                       onClick={retry}
-                      className={clsx(
-                        DesignTokens.typography.label,
-                        'rounded-lg bg-danger-600 px-4 py-2 text-white transition-colors hover:bg-danger-700',
-                      )}
+                      className={clsx(DesignTokens.button.danger)}
                     >
                       Tentar Novamente
                     </button>
@@ -400,7 +388,7 @@ export const SubmissionHistory: React.FC = () => {
 
           {/* Loading State */}
           {isLoading && !isRefreshing && (
-            <div className="flex items-center justify-center py-16 bg-japhub-gray-light/50 rounded-xl">
+            <div className={clsx(DesignTokens.card.base, 'flex items-center justify-center py-16')}>
               <div className="text-center">
                 <img
                   src={icons.logoJaphub}
@@ -408,18 +396,18 @@ export const SubmissionHistory: React.FC = () => {
                   className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin"
                   aria-hidden
                 />
-                <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-japhub-text')}>Carregando</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium')}>Carregando</p>
               </div>
             </div>
           )}
 
-          {/* Empty State — mensagem conforme filtro de status ou busca */}
+          {/* Empty State */}
           {isEmpty && !isLoading && (
-            <div className="bg-[#ffffff] rounded-xl border border-gray-200 shadow-card p-6 lg:p-8 text-center">
-              <div className="w-16 h-16 bg-japhub-gray-light rounded-xl flex items-center justify-center mx-auto mb-5 border border-gray-200">
-                <FileText className="w-8 h-8 text-japhub-gray-medium" strokeWidth={2} />
+            <div className={clsx(DesignTokens.card.base, DesignTokens.card.paddingLarge, 'text-center')}>
+              <div className={clsx(DesignTokens.projectOverview.emptyScope, 'w-16 h-16 mx-auto mb-5 flex items-center justify-center')}>
+                <FileText className="w-8 h-8 text-zinc-400" strokeWidth={2} />
               </div>
-              <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-1 text-japhub-text')}>
+              <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-1')}>
                 {searchQuery
                   ? 'Nenhuma submissão encontrada'
                   : filters.status === 'approved'
@@ -430,7 +418,7 @@ export const SubmissionHistory: React.FC = () => {
                         ? 'Nenhuma submissão pendente'
                         : 'Sem submissões ainda'}
               </h3>
-              <p className={clsx(DesignTokens.typography.bodySmall, 'mx-auto mb-6 max-w-md text-japhub-gray-medium')}>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'mx-auto mb-6 max-w-md')}>
                 {searchQuery
                   ? `Não encontramos resultados para "${searchQuery}". Tente outro termo ou limpe o filtro.`
                   : filters.status && filters.status !== 'all'
@@ -440,19 +428,19 @@ export const SubmissionHistory: React.FC = () => {
               {searchQuery ? (
                 <button
                   onClick={handleSearchClear}
-                  className="btn btn-outline px-6 py-3"
+                  className={DesignTokens.button.secondary}
                 >
                   Limpar busca
                 </button>
               ) : filters.status && filters.status !== 'all' ? (
                 <button
                   onClick={() => setStatusFilter('all')}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-gray-200 bg-white text-japhub-text font-medium hover:bg-japhub-gray-light transition-colors"
+                  className={DesignTokens.button.secondary}
                 >
                   Ver todas as submissões
                 </button>
               ) : (
-                <Link to="/" className="btn btn-primary px-6 py-3 inline-flex items-center gap-2">
+                <Link to="/" className={clsx(DesignTokens.button.primary, 'inline-flex')}>
                   <FileText className="w-5 h-5" />
                   Ver Formulários
                 </Link>
@@ -498,8 +486,8 @@ export const SubmissionHistory: React.FC = () => {
           {/* Loading More */}
           {isLoadingMore && (
             <div className="flex justify-center py-6">
-              <div className="flex items-center gap-3 text-japhub-gray-medium">
-                <div className="w-5 h-5 border-2 border-japhub-gray-dark/30 rounded-full animate-spin border-t-japhub-gray-dark" />
+              <div className="flex items-center gap-3 text-zinc-500">
+                <div className="w-5 h-5 border-2 border-zinc-300 rounded-full animate-spin border-t-zinc-900" />
                 <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium')}>Carregando mais...</span>
               </div>
             </div>

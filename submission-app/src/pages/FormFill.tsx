@@ -270,10 +270,10 @@ export const FormFill: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center font-sans">
+      <div className="min-h-screen bg-zinc-50 flex items-center justify-center font-sans">
         <div className="text-center">
           <img src={icons.logoJaphub} alt="JAPHub" className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin" aria-hidden />
-          <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.primary, 'font-medium')}>
+          <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium')}>
             Carregando
           </p>
         </div>
@@ -283,25 +283,22 @@ export const FormFill: React.FC = () => {
 
   if (error || !form) {
     return (
-      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center p-4 font-sans">
+      <div className="min-h-screen bg-zinc-50 flex items-center justify-center p-4 font-sans">
         <div className="text-center max-w-md">
           <img src={icons.logoJaphub} alt="JAPHub" className="w-12 h-12 mx-auto mb-4 opacity-70" />
-          <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6 border border-red-100">
-            <AlertCircle className="w-8 h-8 text-accent-error" />
+          <div className={clsx(DesignTokens.projectOverview.emptyScope, 'w-16 h-16 mx-auto mb-6 flex items-center justify-center !bg-red-50')}>
+            <AlertCircle className="w-8 h-8 text-red-500" />
           </div>
-          <h1 className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary, 'mb-2')}>
+          <h1 className={clsx(DesignTokens.typography.sectionTitle, 'mb-2')}>
             Formulário não encontrado
           </h1>
-          <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'mb-8')}>
+          <p className={clsx(DesignTokens.typography.bodySmall, 'mb-8')}>
             O formulário solicitado não existe ou não está mais disponível.
           </p>
           <button
             type="button"
             onClick={handleBack}
-            className={clsx(
-              DesignTokens.typography.label,
-              'inline-flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-5 py-2.5 text-white transition-colors hover:bg-black',
-            )}
+            className={DesignTokens.button.primary}
           >
             <Home className="w-4 h-4" />
             Voltar para Formulários
@@ -384,20 +381,20 @@ export const FormFill: React.FC = () => {
 
       <main className="max-w-3xl mx-auto px-3 sm:px-4 py-4 sm:py-6 pb-20">
         {alreadySubmittedError && (
-          <div className="mb-4 rounded-xl border-2 border-amber-300 bg-amber-50 p-4 flex items-start gap-3 shadow-sm">
+          <div className={clsx(DesignTokens.card.base, 'border-0 mb-4 bg-amber-50 p-4 flex items-start gap-3')}>
             <AlertCircle className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
             <div className="flex-1">
-              <p className="text-sm font-semibold text-amber-900">Você já enviou este formulário</p>
-              <p className="text-sm text-amber-700 mt-1">
+              <p className={clsx(DesignTokens.typography.label, '!text-amber-900')}>Você já enviou este formulário</p>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 !text-amber-700')}>
                 Este formulário não permite múltiplas submissões. Se precisar enviar novamente, entre em contato com o responsável pelo formulário.
               </p>
             </div>
           </div>
         )}
-        {/* Card do formulário — contraste claro: borda visível, sombra e cabeçalho definido */}
-        <div className="rounded-xl border-2 border-japhub-gray-medium/40 bg-japhub-white shadow-md overflow-hidden">
-          {/* Cabeçalho do formulário — fundo cinza claro para contraste com a área dos campos */}
-          <div className="px-4 py-4 sm:px-6 sm:py-5 bg-japhub-gray-light border-b-2 border-japhub-gray-medium/30">
+        {/* Card do formulário */}
+        <div className={clsx(DesignTokens.card.base, 'overflow-hidden shadow-lg')}>
+          {/* Cabeçalho do formulário */}
+          <div className="px-4 py-4 sm:px-6 sm:py-5 bg-zinc-50 border-b border-zinc-200/80">
             <div className="flex items-start gap-3 sm:gap-4">
               <img
                 src={icons.circuloJapurabilidade}
@@ -421,7 +418,7 @@ export const FormFill: React.FC = () => {
 
           {/* Banner informativo (ex.: Ouvidoria, Bem-Estar) */}
           {form.formSchema?.settings?.sidebarDescription && (
-            <div className="px-4 py-3 sm:px-6 sm:py-4 bg-blue-50 border-b-2 border-blue-100">
+            <div className="px-4 py-3 sm:px-6 sm:py-4 bg-blue-50 border-b border-blue-100">
               <div className="flex gap-3">
                 <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
                 <p className={clsx(DesignTokens.typography.bodySmall, 'leading-relaxed !text-blue-800')}>
@@ -439,8 +436,8 @@ export const FormFill: React.FC = () => {
               const parts = ['px-4', 'sm:px-6', 'form-field', 'bg-japhub-white'];
               if (index > 0 && isHeader) {
                 parts.push(
-                  'border-t-[3px]',
-                  'border-japhub-gray-dark',
+                  'border-t-2',
+                  'border-zinc-900',
                   'pt-6',
                   'pb-3',
                   'sm:pb-4'
@@ -456,7 +453,7 @@ export const FormFill: React.FC = () => {
               } else if (index > 0 && !isHeader && prev?.type !== 'header') {
                 parts.push(
                   'border-t',
-                  'border-japhub-gray-medium/25',
+                  'border-zinc-200/80',
                   'pt-4',
                   'pb-4',
                   'sm:pt-5',
@@ -481,12 +478,12 @@ export const FormFill: React.FC = () => {
           </div>
         </div>
 
-        {/* Bloco Revisar e enviar — mesmo contraste do card */}
+        {/* Bloco Revisar e enviar */}
         <div
           ref={submitSectionRef}
-          className="mt-6 rounded-xl border-2 border-japhub-gray-medium/40 bg-japhub-white shadow-md overflow-hidden"
+          className={clsx(DesignTokens.card.base, 'mt-6 overflow-hidden shadow-lg')}
         >
-          <div className="px-4 py-4 sm:px-6 sm:py-5 bg-japhub-gray-light border-b-2 border-japhub-gray-medium/30">
+          <div className="px-4 py-4 sm:px-6 sm:py-5 bg-zinc-50 border-b border-zinc-200/80">
             <div className="flex items-center gap-3">
               <img src={icons.circuloJapurabilidade} alt="" className="w-8 h-8 shrink-0 opacity-80" aria-hidden />
               <div>

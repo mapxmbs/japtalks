@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { ChevronLeft, ChevronRight, Heart, RefreshCw, CalendarClock } from 'lucide-react'
 import toast from 'react-hot-toast'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 import { useAuth } from '../contexts/AuthContext'
 import { AppLayout } from '../components/layout/AppLayout'
 import { WeeklyCalendar } from '../components/wellness/WeeklyCalendar'
@@ -136,16 +138,16 @@ export const WellnessBooking: React.FC = () => {
       headerTitle="Espaço Bem Estar"
       headerSubtitle="Agende sua sessão de relaxamento ou fisioterapia"
     >
-      <div className="max-w-5xl mx-auto space-y-6">
+      <div className={clsx('max-w-5xl mx-auto', DesignTokens.spacing.section)}>
         {/* Descrição */}
-        <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-5">
+        <div className={clsx(DesignTokens.card.base, 'border-0 bg-emerald-50 p-5')}>
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center flex-shrink-0">
+            <div className={clsx(DesignTokens.projectOverview.statIconWrap, 'w-10 h-10 bg-emerald-100')}>
               <Heart className="w-5 h-5 text-emerald-600" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-gray-900">Agendamento Espaço Bem Estar</h2>
-              <p className="text-sm text-gray-600 mt-1 leading-relaxed">
+              <h2 className={DesignTokens.typography.pageSubtitle}>Agendamento Espaço Bem Estar</h2>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 leading-relaxed')}>
                 Reserve seu horário para sessões de relaxamento ou fisioterapia.
                 Cada colaborador pode agendar <strong>1 sessão por semana</strong>.
                 O evento será adicionado ao seu Google Calendar automaticamente.
@@ -156,13 +158,13 @@ export const WellnessBooking: React.FC = () => {
 
         {/* Banner: agendamentos abrem em maio */}
         {bookingsOpenInFuture && (
-          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0">
-              <CalendarClock className="w-5 h-5 text-amber-600" />
+          <div className={clsx(DesignTokens.card.base, 'border-0 bg-amber-50 p-4 flex items-start gap-3')}>
+            <div className={clsx(DesignTokens.projectOverview.statIconWrap, 'bg-amber-100')}>
+              <CalendarClock className="w-4 h-4 text-amber-600" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-amber-800">Agendamentos disponíveis a partir de maio/2026</p>
-              <p className="text-xs text-amber-700 mt-0.5 leading-relaxed">
+              <p className={clsx(DesignTokens.typography.label, '!text-amber-800')}>Agendamentos disponíveis a partir de maio/2026</p>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 leading-relaxed !text-amber-700')}>
                 Você já pode visualizar os horários disponíveis, mas os agendamentos só serão confirmados para datas a partir de <strong>01/05/2026</strong>.
               </p>
             </div>
@@ -173,18 +175,18 @@ export const WellnessBooking: React.FC = () => {
         {currentWeekBooking && <MyBookingCard booking={currentWeekBooking} onCancel={handleCancelBooking} />}
 
         {/* Navegação de semana */}
-        <div className="flex items-center justify-between bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3">
+        <div className={clsx(DesignTokens.card.base, 'flex items-center justify-between px-4 py-3')}>
           <button
             onClick={() => setSelectedWeek(addWeeks(selectedWeek, -1))}
             disabled={addWeeks(selectedWeek, -1) < MIN_BOOKING_WEEK}
-            className="p-2 rounded-xl hover:bg-gray-100 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            className={clsx(DesignTokens.button.icon, 'disabled:opacity-30 disabled:cursor-not-allowed')}
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
 
           <div className="text-center">
-            <p className="text-sm font-bold text-gray-900">{weekLabel(selectedWeek)}</p>
-            <p className="text-xs text-gray-500">
+            <p className={DesignTokens.typography.label}>{weekLabel(selectedWeek)}</p>
+            <p className={DesignTokens.projectOverview.statLabel}>
               {selectedWeek === currentWeek ? 'Semana atual' : selectedWeek}
             </p>
           </div>
@@ -192,14 +194,14 @@ export const WellnessBooking: React.FC = () => {
           <div className="flex items-center gap-1">
             <button
               onClick={() => fetchData()}
-              className="p-2 rounded-xl hover:bg-gray-100 transition-colors"
+              className={DesignTokens.button.icon}
               title="Atualizar"
             >
-              <RefreshCw className={`w-4 h-4 text-gray-500 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={clsx('w-4 h-4', loading && 'animate-spin')} />
             </button>
             <button
               onClick={() => setSelectedWeek(addWeeks(selectedWeek, 1))}
-              className="p-2 rounded-xl hover:bg-gray-100 transition-colors"
+              className={DesignTokens.button.icon}
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -208,8 +210,8 @@ export const WellnessBooking: React.FC = () => {
 
         {/* Grade semanal */}
         {isPastWeek ? (
-          <div className="text-center py-12 text-gray-500">
-            <p className="text-sm">Não é possível visualizar semanas passadas.</p>
+          <div className={clsx(DesignTokens.card.base, 'text-center py-12')}>
+            <p className={DesignTokens.typography.bodySmall}>Não é possível visualizar semanas passadas.</p>
           </div>
         ) : (
           <WeeklyCalendar

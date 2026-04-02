@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { CheckCircle, Home, ExternalLink, FileDown } from 'lucide-react'
 import { DesignTokens } from '@japhub/shared'
-import { Header } from '../components/layout/Header'
+import { AppLayout } from '../components/layout/AppLayout'
 import { useAuth } from '../contexts/AuthContext'
 import { formApi } from '../services/formApi'
 import { generateSubmissionPdf } from '../utils/submissionPdf'
@@ -82,30 +82,31 @@ export const Success: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-japhub-gray-light">
-      <Header user={user} isAuthenticated={isAuthenticated} />
-      
-      <main className="container mx-auto px-4 py-8">
-        <div className="max-w-2xl mx-auto">
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 text-center">
-            <div className="w-20 h-20 bg-success-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <CheckCircle className="w-12 h-12 text-success-600" />
+    <AppLayout
+      headerTitle="Envio Concluído"
+      headerSubtitle="Formulários"
+    >
+      <div className="flex-1 flex items-center justify-center py-8">
+        <div className="max-w-2xl w-full">
+          <div className={clsx(DesignTokens.card.base, DesignTokens.card.paddingLarge, 'text-center')}>
+            <div className={clsx(DesignTokens.projectOverview.emptyScope, 'w-20 h-20 mx-auto mb-6 flex items-center justify-center !bg-emerald-50')}>
+              <CheckCircle className="w-12 h-12 text-emerald-600" />
             </div>
 
-            <h1 className={clsx(DesignTokens.typography.pageTitle, DesignTokens.japhub.text.primary, 'mb-4')}>
+            <h1 className={clsx(DesignTokens.typography.pageTitle, 'mb-4')}>
               {title}
             </h1>
 
-            <p className={clsx(DesignTokens.typography.body, DesignTokens.japhub.text.secondary, 'mb-6')}>
+            <p className={clsx(DesignTokens.typography.bodySecondary, 'mb-6')}>
               {message}
             </p>
 
             {formTitle && (
-              <div className="bg-gray-50 rounded-lg p-4 mb-6">
-                <h3 className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary, 'mb-2 text-left')}>
+              <div className={clsx(DesignTokens.bg.secondary, 'rounded-xl p-4 mb-6')}>
+                <h3 className={clsx(DesignTokens.typography.label, 'mb-2 text-left')}>
                   Detalhes da Submissão
                 </h3>
-                <div className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'space-y-1 text-left')}>
+                <div className={clsx(DesignTokens.typography.bodySmall, 'space-y-1 text-left')}>
                   <p><strong>Formulário:</strong> {formTitle}</p>
                   {submissionId && (
                     <p><strong>ID da Submissão:</strong> {submissionId}</p>
@@ -116,7 +117,7 @@ export const Success: React.FC = () => {
             )}
 
             {redirectUrl && (
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+              <div className={clsx(DesignTokens.card.base, 'border-0 bg-blue-50 p-4 mb-6')}>
                 <p className={clsx(DesignTokens.typography.bodySmall, 'mb-2 !text-blue-800')}>
                   Você pode acessar o link abaixo quando quiser.
                 </p>
@@ -133,16 +134,13 @@ export const Success: React.FC = () => {
               </div>
             )}
 
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
               {submissionId && (
                 <button
                   type="button"
                   onClick={handleDownloadPdf}
                   disabled={downloadingPdf}
-                  className={clsx(
-                    DesignTokens.button.primary,
-                    'rounded-lg bg-gray-700 hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60',
-                  )}
+                  className={clsx(DesignTokens.button.secondary, 'disabled:cursor-not-allowed disabled:opacity-60')}
                 >
                   <FileDown className="w-5 h-5" />
                   <span>{downloadingPdf ? 'Gerando PDF…' : 'Baixar PDF'}</span>
@@ -151,19 +149,17 @@ export const Success: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/')}
-                className={clsx(
-                  DesignTokens.button.primary,
-                  'rounded-lg bg-primary-500 p-3 hover:bg-primary-600',
-                )}
+                className={DesignTokens.button.primary}
                 title="Voltar para Formulários"
                 aria-label="Voltar para Formulários"
               >
                 <Home className="w-5 h-5" />
+                <span>Voltar</span>
               </button>
             </div>
           </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </AppLayout>
   )
 }
