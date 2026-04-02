@@ -86,26 +86,55 @@ export const exportToExcel = async (
   };
 
   // Aba 1: Listagem Completa (com data de vencimento e data de pagamento)
-  const listData = data.map((request) => ({
-    'ID': request.id.slice(-8).toUpperCase(),
-    'Solicitante': request.requester?.name || 'N/A',
-    'Data de Criação': formatDateWithoutTimezone(request.createdAt),
-    'Tipo': getRequestTypeLabel(request.requestType),
-    'Status': getStatusLabel(request.status),
-    'Valor (R$)': request.grossAmount,
-    'Data de Vencimento': formatDateWithoutTimezone(request.dueDate),
-    'Data de Pagamento': formatDateWithoutTimezone(getPaymentDate(request)),
-    'Fornecedor': request.supplierName || 'N/A',
-    'CNPJ': request.supplierCnpj || 'N/A',
-    'Centro de Custo': request.costCenter,
-    'Método de Pagamento': request.paymentMethod || 'N/A',
-    'Descrição': request.description || '',
-  }));
+  // Solicitações com parcelas geram uma linha por parcela para detalhamento
+  const listData: Record<string, string | number>[] = [];
+  data.forEach((request) => {
+    const hasInstallments = request.installments && request.installments.length > 1;
+    if (hasInstallments) {
+      const totalInstallments = request.installments!.length;
+      request.installments!.forEach((inst) => {
+        const installmentStatus = inst.paidAt
+          ? `Paga (Parcela ${inst.installmentNumber}/${totalInstallments})`
+          : `Pendente (Parcela ${inst.installmentNumber}/${totalInstallments})`;
+        listData.push({
+          'ID': request.id.slice(-8).toUpperCase(),
+          'Solicitante': request.requester?.name || 'N/A',
+          'Data de Criação': formatDateWithoutTimezone(request.createdAt),
+          'Tipo': getRequestTypeLabel(request.requestType),
+          'Status': installmentStatus,
+          'Valor (R$)': inst.amount,
+          'Data de Vencimento': formatDateWithoutTimezone(inst.dueDate),
+          'Data de Pagamento': formatDateWithoutTimezone(inst.paidAt || null),
+          'Fornecedor': request.supplierName || 'N/A',
+          'CNPJ': request.supplierCnpj || 'N/A',
+          'Centro de Custo': request.costCenter,
+          'Método de Pagamento': request.paymentMethod || 'N/A',
+          'Descrição': request.description || '',
+        });
+      });
+    } else {
+      listData.push({
+        'ID': request.id.slice(-8).toUpperCase(),
+        'Solicitante': request.requester?.name || 'N/A',
+        'Data de Criação': formatDateWithoutTimezone(request.createdAt),
+        'Tipo': getRequestTypeLabel(request.requestType),
+        'Status': getStatusLabel(request.status),
+        'Valor (R$)': request.grossAmount,
+        'Data de Vencimento': formatDateWithoutTimezone(request.dueDate),
+        'Data de Pagamento': formatDateWithoutTimezone(getPaymentDate(request)),
+        'Fornecedor': request.supplierName || 'N/A',
+        'CNPJ': request.supplierCnpj || 'N/A',
+        'Centro de Custo': request.costCenter,
+        'Método de Pagamento': request.paymentMethod || 'N/A',
+        'Descrição': request.description || '',
+      });
+    }
+  });
   
   addObjectSheet(
     'Listagem Completa',
     listData,
-    [10, 20, 15, 12, 18, 15, 18, 18, 25, 18, 20, 18, 40]
+    [10, 20, 15, 12, 25, 15, 18, 18, 25, 18, 20, 18, 40]
   );
   
   // Aba 2: Resumo Executivo
@@ -237,18 +266,44 @@ export const exportToPDF = async (
   };
 
   // Tabela principal - Listagem Completa (com data de vencimento e data de pagamento)
-  const tableData = data.map((request) => [
-    request.id.slice(-8).toUpperCase(),
-    request.requester?.name || 'N/A',
-    formatDateWithoutTimezone(request.createdAt),
-    getRequestTypeLabel(request.requestType),
-    getStatusLabel(request.status),
-    formatCurrencyBRL(request.grossAmount),
-    formatDateWithoutTimezone(request.dueDate),
-    formatDateWithoutTimezone(getPaymentDate(request)),
-    (request.supplierName || 'N/A').substring(0, 25),
-    request.costCenter,
-  ]);
+  // Solicitações com parcelas geram uma linha por parcela para detalhamento
+  const tableData: string[][] = [];
+  data.forEach((request) => {
+    const hasInstallments = request.installments && request.installments.length > 1;
+    if (hasInstallments) {
+      const totalInstallments = request.installments!.length;
+      request.installments!.forEach((inst) => {
+        const installmentStatus = inst.paidAt
+          ? `Paga (${inst.installmentNumber}/${totalInstallments})`
+          : `Pend. (${inst.installmentNumber}/${totalInstallments})`;
+        tableData.push([
+          request.id.slice(-8).toUpperCase(),
+          request.requester?.name || 'N/A',
+          formatDateWithoutTimezone(request.createdAt),
+          getRequestTypeLabel(request.requestType),
+          installmentStatus,
+          formatCurrencyBRL(inst.amount),
+          formatDateWithoutTimezone(inst.dueDate),
+          formatDateWithoutTimezone(inst.paidAt || null),
+          (request.supplierName || 'N/A').substring(0, 25),
+          request.costCenter,
+        ]);
+      });
+    } else {
+      tableData.push([
+        request.id.slice(-8).toUpperCase(),
+        request.requester?.name || 'N/A',
+        formatDateWithoutTimezone(request.createdAt),
+        getRequestTypeLabel(request.requestType),
+        getStatusLabel(request.status),
+        formatCurrencyBRL(request.grossAmount),
+        formatDateWithoutTimezone(request.dueDate),
+        formatDateWithoutTimezone(getPaymentDate(request)),
+        (request.supplierName || 'N/A').substring(0, 25),
+        request.costCenter,
+      ]);
+    }
+  });
   
   autoTable(doc, {
     head: [['ID', 'Solicitante', 'Criação', 'Tipo', 'Status', 'Valor', 'Vencimento', 'Pagamento', 'Fornecedor', 'Centro de Custo']],
