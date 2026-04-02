@@ -4,6 +4,7 @@ export interface TeamMember {
   id: string;
   name: string;
   email: string | null;
+  picture?: string | null;
   activeTasks: number;
   projectCount: number;
   role: string;
@@ -31,6 +32,7 @@ export interface TasksByStatus {
 export interface WorkloadItem {
   userId: string;
   name: string;
+  picture?: string | null;
   totalTarefas: number;
   totalProjetos: number;
   tasksByStatus: TasksByStatus;
@@ -57,6 +59,7 @@ export interface MemberProfile {
   id: string;
   name: string;
   email: string | null;
+  picture?: string | null;
   apelido: string | null;
   dataAniversario: string | null;
   dataInicioEmpresa: string | null;

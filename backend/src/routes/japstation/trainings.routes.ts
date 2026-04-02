@@ -25,14 +25,14 @@ const blockSelect = {
   criadoPorId: true,
   criadoEm: true,
   atualizadoEm: true,
-  criadoPor: { select: { id: true, name: true, email: true } },
+  criadoPor: { select: { id: true, name: true, email: true, picture: true } },
   participantes: {
     select: {
       blocoId: true,
       userId: true,
       presente: true,
       convidadoEm: true,
-      user: { select: { id: true, name: true, email: true } },
+      user: { select: { id: true, name: true, email: true, picture: true } },
     },
   },
 };
@@ -75,7 +75,7 @@ router.get('/engagement', async (_req: AuthRequest, res: Response) => {
         gruposConvidados: true,
         lojas: true,
         participantes: {
-          select: { userId: true, presente: true, user: { select: { id: true, name: true } } },
+          select: { userId: true, presente: true, user: { select: { id: true, name: true, picture: true } } },
         },
       },
     });
@@ -163,7 +163,7 @@ router.get('/users', async (_req: AuthRequest, res: Response) => {
   try {
     const users = await prisma.user.findMany({
       where: { isActive: true },
-      select: { id: true, name: true, email: true },
+      select: { id: true, name: true, email: true, picture: true },
       orderBy: { name: 'asc' },
     });
     return res.json({ success: true, data: users });

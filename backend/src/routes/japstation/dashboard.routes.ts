@@ -138,7 +138,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
           ],
         },
         include: {
-          pm: { select: { id: true, name: true, email: true } },
+          pm: { select: { id: true, name: true, email: true, picture: true } },
           _count: { select: { tarefas: true } },
         },
         orderBy: { atualizadoEm: 'desc' },
@@ -146,7 +146,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       }),
       prisma.japActivityLog.findMany({
         where: { projetoId: { in: projectIds } },
-        include: { autor: { select: { id: true, name: true, email: true } } },
+        include: { autor: { select: { id: true, name: true, email: true, picture: true } } },
         orderBy: { criadoEm: 'desc' },
         take: 20,
       }),

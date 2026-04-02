@@ -80,7 +80,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
         include: {
           projeto: { select: { id: true, nome: true, codigoInterno: true, projetoPaiId: true, projetoPai: { select: { id: true, nome: true } } } },
           milestone: { select: { id: true, nome: true, ordem: true } },
-          responsavel: { select: { id: true, name: true, email: true } },
+          responsavel: { select: { id: true, name: true, email: true, picture: true } },
           subtarefas: { select: { id: true } },
         },
         orderBy: [{ criadoEm: 'asc' }],
@@ -113,10 +113,10 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       include: {
         projeto: { select: { id: true, nome: true, codigoInterno: true, projetoPaiId: true, projetoPai: { select: { id: true, nome: true } } } },
         milestone: { select: { id: true, nome: true, ordem: true } },
-        responsavel: { select: { id: true, name: true, email: true } },
-        subtarefas: { select: { id: true } },
-      },
-      orderBy: [{ prioridade: 'desc' }, { prazo: 'asc' }, { criadoEm: 'desc' }],
+          responsavel: { select: { id: true, name: true, email: true, picture: true } },
+          subtarefas: { select: { id: true } },
+        },
+        orderBy: [{ prioridade: 'desc' }, { prazo: 'asc' }, { criadoEm: 'desc' }],
       take: 500,
     });
 
@@ -170,7 +170,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         dataConclusao: taskStatus === 'CONCLUIDA' ? new Date() : null,
       },
       include: {
-        responsavel: { select: { id: true, name: true, email: true } },
+        responsavel: { select: { id: true, name: true, email: true, picture: true } },
         milestone: { select: { id: true, nome: true, ordem: true } },
       },
     });
@@ -200,14 +200,14 @@ router.get('/:id', async (req: AuthRequest, res: Response) => {
       include: {
         projeto: { select: { id: true, nome: true, codigoInterno: true } },
         milestone: { select: { id: true, nome: true, ordem: true } },
-        responsavel: { select: { id: true, name: true, email: true } },
-        revisadoPor: { select: { id: true, name: true, email: true } },
+        responsavel: { select: { id: true, name: true, email: true, picture: true } },
+        revisadoPor: { select: { id: true, name: true, email: true, picture: true } },
         taskPai: { select: { id: true, titulo: true } },
         subtarefas: true,
-        colaboradores: { include: { user: { select: { id: true, name: true } } } },
+        colaboradores: { include: { user: { select: { id: true, name: true, picture: true } } } },
         dependencias: { include: { dependeDe: { select: { id: true, titulo: true } } } },
         comentarios: {
-          include: { autor: { select: { id: true, name: true } } },
+          include: { autor: { select: { id: true, name: true, picture: true } } },
           orderBy: { criadoEm: 'desc' },
         },
       },
@@ -252,7 +252,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
       where: { id },
       data,
       include: {
-        responsavel: { select: { id: true, name: true } },
+        responsavel: { select: { id: true, name: true, picture: true } },
         milestone: { select: { id: true, nome: true } },
       },
     });
@@ -295,7 +295,7 @@ router.patch('/:id/status', async (req: AuthRequest, res: Response) => {
         dataConclusao: status === 'CONCLUIDA' ? new Date() : null,
       },
       include: {
-        responsavel: { select: { id: true, name: true } },
+        responsavel: { select: { id: true, name: true, picture: true } },
         projeto: { select: { id: true } },
       },
     });
@@ -366,7 +366,7 @@ router.post('/:id/comments', async (req: AuthRequest, res: Response) => {
         parentId: parentId ?? null,
       },
       include: {
-        autor: { select: { id: true, name: true } },
+        autor: { select: { id: true, name: true, picture: true } },
       },
     });
     logActivity({

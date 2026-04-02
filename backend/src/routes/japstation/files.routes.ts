@@ -28,7 +28,7 @@ const fileSelect = {
   taskId: true,
   criadoEm: true,
   atualizadoEm: true,
-  autor: { select: { id: true, name: true } },
+  autor: { select: { id: true, name: true, picture: true } },
 };
 
 function inferJapTipo(mimetype: string, nome: string): string {
