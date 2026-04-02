@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { X, Play, Square } from 'lucide-react';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
@@ -77,6 +77,7 @@ export function ModalTarefa({
   const [newChecklistItem, setNewChecklistItem] = useState('');
   const [timerStartedAt, setTimerStartedAt] = useState<Date | null>(null);
   const [saving, setSaving] = useState(false);
+  const createInFlightRef = useRef(false);
   const [createForm, setCreateForm] = useState<{ responsavelId: string; prazo: string; prioridade: 'BAIXA' | 'MEDIA' | 'ALTA' | 'CRITICA'; milestoneId: string }>({ responsavelId: '', prazo: '', prioridade: 'MEDIA', milestoneId: milestoneId ?? '' });
 
   useEffect(() => {
@@ -188,6 +189,8 @@ export function ModalTarefa({
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
+    if (createInFlightRef.current) return;
+    createInFlightRef.current = true;
     const titulo = titleEdit.trim() || 'Nova tarefa';
     setSaving(true);
     tasksService.criar({
@@ -201,7 +204,10 @@ export function ModalTarefa({
       toast.success('Tarefa criada.');
       onSave();
       onClose();
-    }).catch(() => toast.error('Erro ao criar tarefa.')).finally(() => setSaving(false));
+    }).catch(() => toast.error('Erro ao criar tarefa.')).finally(() => {
+      createInFlightRef.current = false;
+      setSaving(false);
+    });
   };
 
   const open = true;

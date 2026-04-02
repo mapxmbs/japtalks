@@ -4,6 +4,7 @@ import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess } from './japstationAuth';
 import { logger } from '../../utils/logger';
 import { JapProjectStatus } from '@prisma/client';
+import { JAPSTATION_SOBRECARGA_MIN_TAREFAS_ABERTAS } from '../../constants/japstationWorkload';
 
 const router = Router();
 
@@ -155,9 +156,9 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       }),
     ]);
 
-    const SOBRECARGA_THRESHOLD = 5;
+    // Mesmo critério que GET /team/workload e a UI Time (≥20 tarefas abertas no escopo dos projetos do usuário)
     const membrosSobrecarregados = taskCountsByUser.filter(
-      (t) => t.responsavelId && t._count >= SOBRECARGA_THRESHOLD
+      (t) => t.responsavelId && t._count >= JAPSTATION_SOBRECARGA_MIN_TAREFAS_ABERTAS
     ).length;
 
     type MilestoneWithCount = (typeof proximosMarcos)[number];

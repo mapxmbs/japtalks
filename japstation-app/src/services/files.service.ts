@@ -7,15 +7,36 @@ export interface JapFileItem {
   tamanho: string | null;
   url: string | null;
   pastaId: string | null;
+  taskId?: string | null;
   criadoEm: string;
   atualizadoEm: string;
   autor: { id: string; name: string };
 }
 
 export const filesService = {
-  async listar(projectId: string): Promise<JapFileItem[]> {
-    const { data } = await japApi.get(`/projects/${projectId}/files`);
+  async listar(projectId: string, params?: { taskId?: string }): Promise<JapFileItem[]> {
+    const { data } = await japApi.get(`/projects/${projectId}/files`, {
+      params: params?.taskId ? { taskId: params.taskId } : undefined,
+    });
     return data.data ?? [];
+  },
+
+  async uploadAnexoTarefa(projectId: string, taskId: string, file: File): Promise<JapFileItem> {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('taskId', taskId);
+    const { data } = await japApi.post<{ success: boolean; data: JapFileItem }>(
+      `/projects/${projectId}/files/upload`,
+      fd
+    );
+    return data.data;
+  },
+
+  async obterUrlAssinada(projectId: string, fileId: string): Promise<string> {
+    const { data } = await japApi.get<{ success: boolean; data: { url: string } }>(
+      `/projects/${projectId}/files/${fileId}/signed-url`
+    );
+    return data.data.url;
   },
 
   async criar(

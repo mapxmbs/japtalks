@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Modal } from '@/components/ui/Modal';
@@ -30,14 +30,17 @@ export function ModalTarefa({ task, projectId, members, onClose, onSaved }: Moda
   const [titulo, setTitulo] = useState(task.titulo ?? '');
   const [responsavelId, setResponsavelId] = useState(task.responsavelId ?? '');
   const [loading, setLoading] = useState(false);
+  const submitLockRef = useRef(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLockRef.current) return;
     const t = titulo.trim();
     if (!t) {
       toast.error('Título é obrigatório.');
       return;
     }
+    submitLockRef.current = true;
     setLoading(true);
     if (isNew) {
       tasksService.criar({ projetoId: projectId, titulo: t, milestoneId: task.milestoneId ?? null, responsavelId: responsavelId || undefined }).then(() => {
@@ -45,6 +48,8 @@ export function ModalTarefa({ task, projectId, members, onClose, onSaved }: Moda
         onSaved();
       }).catch(() => {
         toast.error('Erro ao criar tarefa.');
+      }).finally(() => {
+        submitLockRef.current = false;
         setLoading(false);
       });
     } else {
@@ -53,6 +58,8 @@ export function ModalTarefa({ task, projectId, members, onClose, onSaved }: Moda
         onSaved();
       }).catch(() => {
         toast.error('Erro ao atualizar tarefa.');
+      }).finally(() => {
+        submitLockRef.current = false;
         setLoading(false);
       });
     }

@@ -214,7 +214,7 @@ export default function Inicio() {
           <MetricCardWithList
             label="Membros sobrecarregados"
             value={cards?.membrosSobrecarregados ?? 0}
-            subLabel="Membros acima da capacidade"
+            subLabel="20+ tarefas abertas (mesmo critério do Time)"
             items={[]}
             variant="sobrecarregados"
             icon={<Users className="w-5 h-5 text-orange-600" />}

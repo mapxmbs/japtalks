@@ -1,10 +1,10 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   Plus, Search, Filter, LayoutGrid, List, CheckCircle, Circle, Clock, AlertCircle, Lock, 
   MoreHorizontal, Calendar, X, ChevronDown, Eye, Pencil, Trash2, FileText, Users, Paperclip,
   MessageSquare, Send, Download, Upload, UserPlus, ChevronRight, Hash, Tag, Flag, Maximize2, Minimize2, History,
-  CheckSquare, User, ArrowDownUp, ArrowUpNarrowWide, ArrowDownWideNarrow, Layers, RefreshCw
+  CheckSquare, User, ArrowDownUp, ArrowUpNarrowWide, ArrowDownWideNarrow, Layers, RefreshCw, Loader2
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
@@ -16,6 +16,7 @@ import type { JapTask, JapProjectMember } from '@/types/japstation';
 import { formatDateBR, parseDateSafe } from '@/utils/formatDate';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { tasksService } from '@/services/tasks.service';
+import { filesService, type JapFileItem } from '@/services/files.service';
 import {
   savePersistedTasksRaw,
   japTasksToPersistedShape,
@@ -53,6 +54,26 @@ interface TaskFile {
   type: string;
   uploadedBy: string;
   uploadedAt: string;
+}
+
+function japFileToTaskFile(j: JapFileItem): TaskFile {
+  return {
+    id: j.id,
+    name: j.nome,
+    size: j.tamanho ?? '—',
+    type: j.tipo,
+    uploadedBy: j.autor?.name ?? '—',
+    uploadedAt: j.criadoEm.split('T')[0],
+  };
+}
+
+function isPreviewableImage(nome: string, tipo: string): boolean {
+  if (tipo === 'imagem') return true;
+  return /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(nome);
+}
+
+function isPreviewablePdf(nome: string): boolean {
+  return /\.pdf$/i.test(nome);
 }
 
 interface TaskMember {
@@ -286,8 +307,39 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
   const [newNote, setNewNote] = useState('');
   const [newNoteRelevancia, setNewNoteRelevancia] = useState<Relevancia | ''>('');
 
-  // Arquivos
-  const [newFileName, setNewFileName] = useState('');
+  // Arquivos (anexos da tarefa — API)
+  const [taskAttachments, setTaskAttachments] = useState<JapFileItem[]>([]);
+  const [taskAttachmentsLoading, setTaskAttachmentsLoading] = useState(false);
+  const [taskAttachmentsUploading, setTaskAttachmentsUploading] = useState(false);
+  const [arquivosDragActive, setArquivosDragActive] = useState(false);
+  const [attachmentPreview, setAttachmentPreview] = useState<{ file: JapFileItem; url: string } | null>(null);
+  const taskAttachmentInputRef = useRef<HTMLInputElement>(null);
+  const uploadAttachmentsLockRef = useRef(false);
+
+  useEffect(() => {
+    if (!selectedTask || detailTab !== 'arquivos') return;
+    const taskId = selectedTask.id;
+    let cancelled = false;
+    setTaskAttachmentsLoading(true);
+    filesService
+      .listar(projectId, { taskId })
+      .then((files) => {
+        if (cancelled) return;
+        setTaskAttachments(files);
+        const mapped = files.map(japFileToTaskFile);
+        setSelectedTask((p) => (p && p.id === taskId ? { ...p, arquivos: mapped } : p));
+        setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, arquivos: mapped } : t)));
+      })
+      .catch(() => {
+        if (!cancelled) toast.error('Erro ao carregar anexos');
+      })
+      .finally(() => {
+        if (!cancelled) setTaskAttachmentsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedTask?.id, detailTab, projectId]);
 
   // Membros
   const [showAddMember, setShowAddMember] = useState(false);
@@ -494,8 +546,14 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
     setFilterDataFim('');
   };
 
+  const createTaskLockRef = useRef(false);
+  const [creatingTask, setCreatingTask] = useState(false);
+
   const handleCreateTask = async () => {
     if (!newTask.titulo.trim()) return;
+    if (createTaskLockRef.current) return;
+    createTaskLockRef.current = true;
+    setCreatingTask(true);
     try {
       const res = await tasksService.criar({
         projetoId: projectId,
@@ -532,6 +590,9 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
       toast.success('Tarefa criada.');
     } catch {
       toast.error('Erro ao criar tarefa.');
+    } finally {
+      createTaskLockRef.current = false;
+      setCreatingTask(false);
     }
   };
 
@@ -637,26 +698,67 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
     setNewNoteRelevancia('');
   };
 
-  const handleAddFile = () => {
-    if (!selectedTask || !newFileName.trim()) return;
-    
-    const file: TaskFile = {
-      id: `file-${Date.now()}`,
-      name: newFileName.trim(),
-      size: `${Math.floor(Math.random() * 1000)} KB`,
-      type: newFileName.split('.').pop() || 'file',
-      uploadedBy: 'Você',
-      uploadedAt: new Date().toISOString().split('T')[0],
-    };
-    
-    const updatedTask = {
-      ...selectedTask,
-      arquivos: [...(selectedTask.arquivos || []), file],
-    };
-    
-    setTasks(tasks.map(t => t.id === selectedTask.id ? updatedTask : t));
-    setSelectedTask(updatedTask);
-    setNewFileName('');
+  const refreshTaskAttachments = useCallback(
+    async (taskId: string) => {
+      const files = await filesService.listar(projectId, { taskId });
+      setTaskAttachments(files);
+      const mapped = files.map(japFileToTaskFile);
+      setSelectedTask((p) => (p && p.id === taskId ? { ...p, arquivos: mapped } : p));
+      setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, arquivos: mapped } : t)));
+    },
+    [projectId]
+  );
+
+  const handleTaskAttachmentFiles = async (list: FileList | null) => {
+    if (!list?.length || !selectedTask) return;
+    if (uploadAttachmentsLockRef.current) return;
+    uploadAttachmentsLockRef.current = true;
+    setTaskAttachmentsUploading(true);
+    const taskId = selectedTask.id;
+    try {
+      for (const file of Array.from(list)) {
+        await filesService.uploadAnexoTarefa(projectId, taskId, file);
+      }
+      toast.success(list.length > 1 ? 'Arquivos enviados.' : 'Arquivo enviado.');
+      await refreshTaskAttachments(taskId);
+    } catch {
+      toast.error('Erro ao enviar arquivo(s). Verifique tipo e tamanho (máx. 50 MB).');
+    } finally {
+      uploadAttachmentsLockRef.current = false;
+      setTaskAttachmentsUploading(false);
+      if (taskAttachmentInputRef.current) taskAttachmentInputRef.current.value = '';
+    }
+  };
+
+  const handleDeleteTaskAttachment = async (f: JapFileItem) => {
+    if (!selectedTask) return;
+    if (!confirm(`Remover "${f.nome}"?`)) return;
+    try {
+      await filesService.excluir(projectId, f.id);
+      toast.success('Arquivo removido.');
+      setAttachmentPreview((p) => (p?.file.id === f.id ? null : p));
+      await refreshTaskAttachments(selectedTask.id);
+    } catch {
+      toast.error('Erro ao remover arquivo.');
+    }
+  };
+
+  const handlePreviewTaskAttachment = async (f: JapFileItem) => {
+    try {
+      const url = await filesService.obterUrlAssinada(projectId, f.id);
+      setAttachmentPreview({ file: f, url });
+    } catch {
+      toast.error('Não foi possível carregar a pré-visualização.');
+    }
+  };
+
+  const handleDownloadTaskAttachment = async (f: JapFileItem) => {
+    try {
+      const url = await filesService.obterUrlAssinada(projectId, f.id);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch {
+      toast.error('Erro ao baixar.');
+    }
   };
 
   const handleAddMember = (memberId: string) => {
@@ -1314,6 +1416,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
     const StatusIcon = config.icon;
 
     return createPortal(
+      <>
       <div 
         className="fixed bg-black/40 overflow-y-auto"
         style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: isExpanded ? 999999 : 9999, margin: 0 }}
@@ -1644,40 +1747,112 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
 
             {detailTab === 'arquivos' && (
               <div className="space-y-4">
-                <div className="flex items-center gap-3 p-4 border-2 border-dashed border-zinc-300 rounded-xl bg-zinc-50">
-                  <Upload className="h-5 w-5 text-zinc-400" />
-                  <input
-                    type="text"
-                    value={newFileName}
-                    onChange={(e) => setNewFileName(e.target.value)}
-                    placeholder="Nome do arquivo (ex: documento.pdf)"
-                    className="flex-1 bg-transparent text-sm focus:outline-none"
-                  />
-                  <button
-                    onClick={handleAddFile}
-                    disabled={!newFileName.trim()}
-                    className="px-3 py-1.5 rounded-lg bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Adicionar
-                  </button>
+                <input
+                  ref={taskAttachmentInputRef}
+                  type="file"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => handleTaskAttachmentFiles(e.target.files)}
+                />
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      if (!taskAttachmentsUploading) taskAttachmentInputRef.current?.click();
+                    }
+                  }}
+                  onDragEnter={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setArquivosDragActive(true);
+                  }}
+                  onDragLeave={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setArquivosDragActive(false);
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setArquivosDragActive(false);
+                    if (!taskAttachmentsUploading) handleTaskAttachmentFiles(e.dataTransfer.files);
+                  }}
+                  onClick={() => {
+                    if (!taskAttachmentsUploading) taskAttachmentInputRef.current?.click();
+                  }}
+                  className={clsx(
+                    'p-6 border-2 border-dashed rounded-xl text-center cursor-pointer transition-colors',
+                    arquivosDragActive
+                      ? 'border-zinc-500 bg-zinc-200 border-solid'
+                      : 'border-zinc-300 bg-zinc-50/80 hover:border-zinc-400 hover:bg-zinc-100',
+                    taskAttachmentsUploading && 'opacity-60 pointer-events-none'
+                  )}
+                >
+                  <Upload className={clsx('h-8 w-8 mx-auto mb-2', DesignTokens.text.muted)} />
+                  <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary)}>
+                    {taskAttachmentsUploading ? 'Enviando…' : 'Arraste arquivos aqui ou clique para selecionar'}
+                  </p>
+                  <p className={clsx(STYLES.small, 'mt-1')}>PDF, imagens, Office e vídeos (até 50 MB por arquivo)</p>
                 </div>
 
-                {selectedTask.arquivos && selectedTask.arquivos.length > 0 ? (
+                {taskAttachmentsLoading ? (
+                  <div className="flex justify-center py-10">
+                    <Loader2 className="h-8 w-8 animate-spin text-zinc-400" />
+                  </div>
+                ) : taskAttachments.length > 0 ? (
                   <div className="space-y-2">
-                    {selectedTask.arquivos.map((file) => (
-                      <div key={file.id} className="flex items-center justify-between p-3 bg-zinc-50 rounded-xl hover:bg-zinc-100 transition-colors">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 bg-white rounded-lg border border-zinc-200">
+                    {taskAttachments.map((file) => (
+                      <div
+                        key={file.id}
+                        className="flex flex-wrap items-center justify-between gap-2 p-3 bg-zinc-50 rounded-xl hover:bg-zinc-100 transition-colors"
+                      >
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div className="p-2 bg-white rounded-lg border border-zinc-200 shrink-0">
                             <FileText className="h-5 w-5 text-zinc-500" />
                           </div>
-                          <div>
-                            <p className="font-medium text-zinc-900 text-sm">{file.name}</p>
-                            <p className={STYLES.small}>{file.size} • {file.uploadedBy} • {new Date(file.uploadedAt).toLocaleDateString('pt-BR')}</p>
+                          <div className="min-w-0">
+                            <p className="font-medium text-zinc-900 text-sm truncate">{file.nome}</p>
+                            <p className={STYLES.small}>
+                              {file.tamanho ?? '—'} • {file.autor?.name ?? '—'} •{' '}
+                              {new Date(file.criadoEm).toLocaleDateString('pt-BR')}
+                            </p>
                           </div>
                         </div>
-                        <button className="p-2 rounded-lg hover:bg-white transition-colors">
-                          <Download className="h-4 w-4 text-zinc-500" />
-                        </button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {(isPreviewableImage(file.nome, file.tipo) || isPreviewablePdf(file.nome)) && file.url ? (
+                            <button
+                              type="button"
+                              title="Pré-visualizar"
+                              onClick={() => handlePreviewTaskAttachment(file)}
+                              className="p-2 rounded-lg hover:bg-white text-zinc-500 hover:text-zinc-800 transition-colors"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            title="Baixar"
+                            onClick={() => handleDownloadTaskAttachment(file)}
+                            disabled={!file.url}
+                            className="p-2 rounded-lg hover:bg-white text-zinc-500 hover:text-zinc-800 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                          >
+                            <Download className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Excluir"
+                            onClick={() => handleDeleteTaskAttachment(file)}
+                            className="p-2 rounded-lg hover:bg-white text-zinc-500 hover:text-red-600 transition-colors"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1814,6 +1989,64 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
         </div>
         </div>
       </div>
+
+      {attachmentPreview && (
+        <div
+          className="fixed inset-0 flex items-center justify-center p-4 bg-black/60"
+          style={{ zIndex: isExpanded ? 10000000 : 100000 }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pré-visualização do anexo"
+          onClick={() => setAttachmentPreview(null)}
+        >
+          <div
+            className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-zinc-200">
+              <p className="text-sm font-medium text-zinc-900 truncate">{attachmentPreview.file.nome}</p>
+              <button
+                type="button"
+                onClick={() => setAttachmentPreview(null)}
+                className="p-2 rounded-lg hover:bg-zinc-100 text-zinc-500"
+                aria-label="Fechar"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-auto bg-zinc-100 min-h-[240px] flex items-center justify-center p-4">
+              {isPreviewableImage(attachmentPreview.file.nome, attachmentPreview.file.tipo) ? (
+                <img
+                  src={attachmentPreview.url}
+                  alt=""
+                  className="max-w-full max-h-[min(75vh,800px)] object-contain rounded-lg shadow-sm"
+                />
+              ) : isPreviewablePdf(attachmentPreview.file.nome) ? (
+                <iframe
+                  title={attachmentPreview.file.nome}
+                  src={attachmentPreview.url}
+                  className="w-full min-h-[75vh] rounded-lg border border-zinc-200 bg-white"
+                />
+              ) : (
+                <p className="text-sm text-zinc-600 text-center px-4">
+                  Pré-visualização não disponível para este tipo. Use Baixar ou abra em nova aba.
+                </p>
+              )}
+            </div>
+            <div className="flex justify-end gap-2 px-4 py-3 border-t border-zinc-200 bg-white">
+              <button
+                type="button"
+                onClick={() => handleDownloadTaskAttachment(attachmentPreview.file)}
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800"
+              >
+                <Download className="h-4 w-4" />
+                Baixar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      </>
       , document.body
     );
   };
@@ -2121,11 +2354,12 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
               Cancelar
             </button>
             <button
+              type="button"
               onClick={handleCreateTask}
-              disabled={!newTask.titulo.trim()}
+              disabled={!newTask.titulo.trim() || creatingTask}
               className="px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Criar tarefa
+              {creatingTask ? 'Criando...' : 'Criar tarefa'}
             </button>
           </div>
         </div>

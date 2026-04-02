@@ -3,7 +3,10 @@ import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess, requireJapStationAdmin, isJapStationElevatedRole } from './japstationAuth';
 import { JAPSTATION_GRANTABLE_ROLE_SET } from './japstationUserRoles';
-
+import {
+  JAPSTATION_OCUPADO_MIN_TAREFAS_ABERTAS,
+  JAPSTATION_SOBRECARGA_MIN_TAREFAS_ABERTAS,
+} from '../../constants/japstationWorkload';
 
 const router = Router();
 
@@ -210,8 +213,8 @@ router.get('/workload', async (req: AuthRequest, res: Response) => {
 
       const activeTasks = totalTarefas - tasksByStatus.CONCLUIDA;
       let status = 'DISPONIVEL';
-      if (activeTasks >= 20) status = 'SOBRECARREGADO';
-      else if (activeTasks >= 15) status = 'PARCIALMENTE_OCUPADO';
+      if (activeTasks >= JAPSTATION_SOBRECARGA_MIN_TAREFAS_ABERTAS) status = 'SOBRECARREGADO';
+      else if (activeTasks >= JAPSTATION_OCUPADO_MIN_TAREFAS_ABERTAS) status = 'PARCIALMENTE_OCUPADO';
 
       return { ...u, totalTarefas, totalProjetos, tasksByStatus, status };
     });
