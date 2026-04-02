@@ -65,6 +65,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       tarefasBloqueadas,
       taskCountsByUser,
       marcosProximosCount,
+      projetosQueParticipoCount,
       projetosEmRisco,
       feedAtividade,
       proximosMarcos,
@@ -117,6 +118,13 @@ router.get('/', async (req: AuthRequest, res: Response) => {
           projetoId: { in: projectIds },
           dataFim: { gte: todayStart, lte: endOfMonth },
           status: { not: 'CONCLUIDO' },
+        },
+      }),
+      prisma.japProject.count({
+        where: {
+          id: { in: projectIds },
+          projetoPaiId: null,
+          ehProjetoMacro: false,
         },
       }),
       prisma.japProject.findMany({
@@ -204,7 +212,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
           tarefasBloqueadas,
           membrosSobrecarregados,
           marcosProximos: marcosProximosCount,
-          projetosQueParticipo: projectIds.length,
+          projetosQueParticipo: projetosQueParticipoCount,
         },
         projetosEmRisco: projetosEmRiscoComProgresso,
         feedAtividade,
