@@ -4,6 +4,7 @@ import { DesignTokens, PageToolbar } from '@japhub/shared';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { KanbanBoard } from './KanbanBoard';
+import { SectorOverview, SectorBackButton, type SectorRow, type SectorMetric, type SectorSummaryCard } from './SectorOverview';
 import {
   Activity,
   AlertCircle,
@@ -279,6 +280,8 @@ export function JapDailyExecutivePanel() {
 export function JapDailyTeamPanel() {
   const nav = useNav();
   const { data: members, loading } = useTeamDashboard();
+  const { data: execMetrics } = useExecutiveDashboard();
+  const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [perfFilter, setPerfFilter] = useState('all');
 
@@ -291,6 +294,32 @@ export function JapDailyTeamPanel() {
     return { avg, totalOverdue, totalBlocked, completionRate, attention: members.filter(m => m.score < 60).length, highlight: members.filter(m => m.score >= 80).length, overloaded: members.filter(m => m.overdue >= 3 || m.blocked >= 2).length };
   }, [members]);
 
+  const sectorRows: SectorRow[] = useMemo(() => {
+    if (!execMetrics) return [];
+    return execMetrics.map(a => ({
+      id: a.areaId,
+      label: a.area,
+      score: a.score,
+      trend: a.weekTrend,
+      metrics: { members: 0, total: a.totalTasks, completed: a.completed, overdue: a.overdue, blocked: a.blocked },
+    }));
+  }, [execMetrics]);
+
+  const sectorColumns: SectorMetric[] = [
+    { key: 'total', label: 'Tarefas', color: 'text-japhub-black', bg: 'bg-japhub-gray-light', barColor: 'bg-info-500' },
+    { key: 'completed', label: 'Feitas', color: 'text-success-700', bg: 'bg-success-50', barColor: 'bg-success-500' },
+    { key: 'overdue', label: 'Vencidas', color: 'text-error-700', bg: 'bg-error-50', barColor: 'bg-error-500' },
+    { key: 'blocked', label: 'Bloqueadas', color: 'text-warning-700', bg: 'bg-warning-50', barColor: 'bg-warning-500' },
+  ];
+
+  const sectorSummary: SectorSummaryCard[] = [
+    { icon: Users, title: 'Colaboradores', value: String(members?.length ?? 0), variant: 'info', caption: 'Total no time' },
+    { icon: BarChart3, title: 'Score médio', value: String(teamSummary.avg), variant: teamSummary.avg >= 70 ? 'success' : 'warning', caption: getScoreClassification(teamSummary.avg).text },
+    { icon: CheckCircle2, title: 'Conclusão', value: `${teamSummary.completionRate}%`, variant: teamSummary.completionRate >= 70 ? 'success' : 'warning', caption: 'Taxa de entrega no prazo' },
+    { icon: AlertCircle, title: 'Vencidas', value: String(teamSummary.totalOverdue), variant: 'warning', caption: teamSummary.totalOverdue > 0 ? 'Precisam de ação' : 'Tudo em dia' },
+    { icon: Pause, title: 'Bloqueadas', value: String(teamSummary.totalBlocked), variant: 'danger', caption: teamSummary.totalBlocked > 0 ? 'Impedimentos ativos' : 'Fluxo livre' },
+  ];
+
   const perfFilters = useMemo(() => [
     { id: 'all', label: `Todos ${members?.length ?? 0}`, icon: Users },
     { id: 'attention', label: `Atenção ${teamSummary.attention}`, icon: AlertTriangle },
@@ -298,26 +327,56 @@ export function JapDailyTeamPanel() {
     { id: 'overloaded', label: `Sobrecarga ${teamSummary.overloaded}`, icon: AlertCircle },
   ], [members, teamSummary]);
 
+  const selectedAreaLabel = useMemo(() => sectorRows.find(s => s.id === selectedArea)?.label ?? '', [sectorRows, selectedArea]);
+
   const filtered = useMemo(() => {
     if (!members) return [];
     let arr = [...members];
+    if (selectedArea) arr = arr.filter(m => (m as any).areaId === selectedArea || (m as any).area === selectedAreaLabel);
     if (search) { const q = search.toLowerCase(); arr = arr.filter(m => m.name.toLowerCase().includes(q) || m.role.toLowerCase().includes(q)); }
     if (perfFilter === 'attention') arr = arr.filter(m => m.score < 60);
     else if (perfFilter === 'highlight') arr = arr.filter(m => m.score >= 80);
     else if (perfFilter === 'overloaded') arr = arr.filter(m => m.overdue >= 3 || m.blocked >= 2);
     return arr;
-  }, [search, perfFilter, members]);
+  }, [search, perfFilter, members, selectedArea, selectedAreaLabel]);
 
   if (loading) return <LoadingState />;
+
+  if (!selectedArea) {
+    return (
+      <SectorOverview
+        title="Meu Time"
+        sectors={sectorRows}
+        columns={sectorColumns}
+        summaryCards={sectorSummary}
+        chartMetric="total"
+        chartLabel="Tarefas"
+        onSelectSector={setSelectedArea}
+        showScore
+        toolbarRightActions={
+          <div className="flex items-center gap-1">
+            <button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+              <ListChecks className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Tarefas</span>
+            </button>
+            <button onClick={() => nav('alerts')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+              <Bell className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Alertas</span>
+            </button>
+          </div>
+        }
+      />
+    );
+  }
 
   return (
     <JappayPageScaffold
       toolbar={<PageToolbar filters={perfFilters} activeFilter={perfFilter} onFilterChange={setPerfFilter} onSearchChange={setSearch} searchValue={search} searchPlaceholder="Buscar colaborador..." rightActions={<div className="flex items-center gap-1"><button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><ListChecks className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Tarefas</span></button><button onClick={() => nav('alerts')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Bell className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Alertas</span></button></div>} />}
       metrics={<section className={jappayMetricGrid4}><MetricCard icon={BarChart3} title="Score do time" value={String(teamSummary.avg)} variant={teamSummary.avg >= 70 ? 'success' : 'warning'} caption={getScoreClassification(teamSummary.avg).text} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('executive')} /><MetricCard icon={CheckCircle2} title="Conclusão no prazo" value={`${teamSummary.completionRate}%`} variant={teamSummary.completionRate >= 70 ? 'success' : 'warning'} caption="Taxa de entrega no prazo" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} /><MetricCard icon={AlertCircle} title="Tarefas vencidas" value={String(teamSummary.totalOverdue)} variant="warning" caption={teamSummary.totalOverdue > 0 ? 'Precisam de ação' : 'Nenhuma pendência'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} /><MetricCard icon={Pause} title="Bloqueadas" value={String(teamSummary.totalBlocked)} variant="danger" caption={teamSummary.totalBlocked > 0 ? 'Impedimentos ativos' : 'Fluxo livre'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} /></section>}
     >
+      <SectorBackButton label="visão por setores" onClick={() => setSelectedArea(null)} />
+      <h2 className="text-lg font-bold text-japhub-gray-dark mb-3">{selectedAreaLabel}</h2>
       <section className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
         <div className="divide-y divide-japhub-gray-medium/8">
-          {filtered.length === 0 ? <EmptyState icon={Users} message="Nenhum colaborador encontrado." /> : filtered.map(member => {
+          {filtered.length === 0 ? <EmptyState icon={Users} message="Nenhum colaborador encontrado neste setor." /> : filtered.map(member => {
             const cls = getScoreClassification(member.score);
             return (
               <div key={member.id} className="px-4 py-3.5 hover:bg-japhub-gray-light/30 transition-colors">
@@ -655,10 +714,11 @@ export function JapDailyTasksPanel() {
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
   const [showNewTask, setShowNewTask] = useState(false);
   const [selectedTask, setSelectedTask] = useState<DailyTaskData | null>(null);
-  const [areaFilter, setAreaFilter] = useState<string>('ALL');
+  const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
   const [showFilters, setShowFilters] = useState(false);
   const { data: areas } = useAreas();
+  const { data: execMetrics } = useExecutiveDashboard();
   const params = useMemo(() => {
     const p: Record<string, string> = {};
     if (statusFilter !== 'ALL') p.status = statusFilter;
@@ -670,10 +730,34 @@ export function JapDailyTasksPanel() {
 
   const tasks = useMemo(() => {
     let arr = allTasks;
-    if (areaFilter !== 'ALL') arr = arr.filter(t => t.area.id === areaFilter || t.area.label === areaFilter);
+    if (selectedArea) arr = arr.filter(t => t.area.id === selectedArea || t.area.label === selectedArea);
     if (priorityFilter !== 'ALL') arr = arr.filter(t => t.priority === priorityFilter);
     return arr;
-  }, [allTasks, areaFilter, priorityFilter]);
+  }, [allTasks, selectedArea, priorityFilter]);
+
+  const taskSectorRows: SectorRow[] = useMemo(() => {
+    if (!execMetrics) return [];
+    return execMetrics.map(a => ({
+      id: a.areaId,
+      label: a.area,
+      score: a.score,
+      metrics: {
+        total: a.totalTasks,
+        inProgress: allTasks.filter(t => (t.area.id === a.areaId || t.area.label === a.area) && t.status === 'EM_ANDAMENTO').length,
+        completed: a.completed,
+        overdue: a.overdue,
+        blocked: a.blocked,
+      },
+    }));
+  }, [execMetrics, allTasks]);
+
+  const taskSectorColumns: SectorMetric[] = [
+    { key: 'total', label: 'Total', color: 'text-japhub-black', bg: 'bg-japhub-gray-light', barColor: 'bg-info-500' },
+    { key: 'inProgress', label: 'Andamento', color: 'text-info-700', bg: 'bg-info-50', barColor: 'bg-info-500' },
+    { key: 'completed', label: 'Feitas', color: 'text-success-700', bg: 'bg-success-50', barColor: 'bg-success-500' },
+    { key: 'overdue', label: 'Vencidas', color: 'text-error-700', bg: 'bg-error-50', barColor: 'bg-error-500' },
+    { key: 'blocked', label: 'Bloq.', color: 'text-warning-700', bg: 'bg-warning-50', barColor: 'bg-warning-500' },
+  ];
 
   const [newTask, setNewTask] = useState({ title: '', areaId: '', responsible: '', priority: 'NORMAL' as TaskPriority, complexity: 'SIMPLES' as TaskComplexity, dueDate: '', description: '' });
 
@@ -751,7 +835,42 @@ export function JapDailyTasksPanel() {
     }
   }
 
+  const selectedAreaLabel = useMemo(() => taskSectorRows.find(s => s.id === selectedArea)?.label ?? '', [taskSectorRows, selectedArea]);
+
   if (loading) return <LoadingState />;
+
+  if (!selectedArea) {
+    const totalT = allTasks.length;
+    const inProg = allTasks.filter(t => t.status === 'EM_ANDAMENTO').length;
+    const compT = allTasks.filter(t => t.status === 'CONCLUIDA').length;
+    const overdueT = allTasks.filter(t => t.dueDate && new Date(t.dueDate) < new Date() && !['CONCLUIDA', 'CANCELADA'].includes(t.status)).length;
+    const blockedT = allTasks.filter(t => t.status === 'BLOQUEADA').length;
+    return (
+      <SectorOverview
+        title="Tarefas"
+        sectors={taskSectorRows}
+        columns={taskSectorColumns}
+        summaryCards={[
+          { icon: ListChecks, title: 'Total', value: String(totalT), variant: 'info', caption: 'Tarefas cadastradas' },
+          { icon: Play, title: 'Em andamento', value: String(inProg), variant: 'info', caption: 'Sendo executadas' },
+          { icon: CheckCircle2, title: 'Concluídas', value: String(compT), variant: 'success', caption: `${Math.round((compT / Math.max(totalT, 1)) * 100)}% do total` },
+          { icon: AlertCircle, title: 'Vencidas', value: String(overdueT), variant: 'warning', caption: overdueT > 0 ? 'Fora do prazo' : 'Tudo no prazo' },
+          { icon: Pause, title: 'Bloqueadas', value: String(blockedT), variant: 'danger', caption: blockedT > 0 ? 'Com impedimento' : 'Sem bloqueios' },
+        ]}
+        chartMetric="total"
+        chartLabel="Tarefas"
+        onSelectSector={setSelectedArea}
+        showScore
+        toolbarRightActions={
+          <div className="flex items-center gap-1">
+            <button onClick={() => nav('my-day')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+              <CalendarClock className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Meu dia</span>
+            </button>
+          </div>
+        }
+      />
+    );
+  }
 
   return (
     <JappayPageScaffold
@@ -762,7 +881,7 @@ export function JapDailyTasksPanel() {
           onFilterChange={setStatusFilter}
           onSearchChange={setSearch}
           searchValue={search}
-          searchPlaceholder="Buscar tarefa, área ou responsável..."
+          searchPlaceholder="Buscar tarefa ou responsável..."
           showPrimaryAction
           primaryActionLabel="Nova tarefa"
           onPrimaryAction={() => setShowNewTask(v => !v)}
@@ -799,19 +918,18 @@ export function JapDailyTasksPanel() {
         </section>
       }
     >
+      <SectorBackButton label="visão por setores" onClick={() => setSelectedArea(null)} />
+      <h2 className="text-lg font-bold text-japhub-gray-dark mb-3">{selectedAreaLabel}</h2>
+
       {showFilters && (
         <div className="flex items-center gap-3 flex-wrap rounded-lg border border-japhub-gray-medium/15 bg-japhub-gray-light/40 px-4 py-3 animate-fade-in">
           <span className="text-xs font-medium text-japhub-gray-medium">Filtrar por:</span>
-          <select value={areaFilter} onChange={e => setAreaFilter(e.target.value)} className="h-8 rounded-lg border border-japhub-gray-medium/20 bg-white px-2 text-xs text-japhub-gray-dark">
-            <option value="ALL">Todas as áreas</option>
-            {(areas ?? []).map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
-          </select>
           <select value={priorityFilter} onChange={e => setPriorityFilter(e.target.value)} className="h-8 rounded-lg border border-japhub-gray-medium/20 bg-white px-2 text-xs text-japhub-gray-dark">
             <option value="ALL">Todas prioridades</option>
             {PRIORITY_OPTIONS.map(p => <option key={p} value={p}>{PRIORITY_CONFIG[p].label}</option>)}
           </select>
-          {(areaFilter !== 'ALL' || priorityFilter !== 'ALL') && (
-            <button onClick={() => { setAreaFilter('ALL'); setPriorityFilter('ALL'); }} className="text-xs text-error-600 hover:text-error-700 font-medium flex items-center gap-0.5"><X className="h-3 w-3" /> Limpar</button>
+          {priorityFilter !== 'ALL' && (
+            <button onClick={() => setPriorityFilter('ALL')} className="text-xs text-error-600 hover:text-error-700 font-medium flex items-center gap-0.5"><X className="h-3 w-3" /> Limpar</button>
           )}
         </div>
       )}
@@ -908,6 +1026,7 @@ export function JapDailyMeetingsPanel() {
   const [search, setSearch] = useState('');
   const [meetingFilter, setMeetingFilter] = useState('all');
   const [showNewMeeting, setShowNewMeeting] = useState(false);
+  const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const { data: areas } = useAreas();
   const [newMeeting, setNewMeeting] = useState({ title: '', areaId: '', date: '', time: '', duration: '30min' });
 
@@ -930,8 +1049,8 @@ export function JapDailyMeetingsPanel() {
     ];
   }, [meetings]);
 
-  const upcoming = (meetings ?? []).filter(m => m.status === 'AGENDADA');
-  const recent = (meetings ?? []).filter(m => m.status !== 'AGENDADA');
+  const upcoming = (meetings ?? []).filter(m => m.status === 'AGENDADA' && (!selectedArea || m.area.id === selectedArea || m.area.label === selectedArea));
+  const recent = (meetings ?? []).filter(m => m.status !== 'AGENDADA' && (!selectedArea || m.area.id === selectedArea || m.area.label === selectedArea));
 
   async function handleCreateMeeting() {
     if (!newMeeting.title || !newMeeting.areaId || !newMeeting.date || !newMeeting.time) return;
@@ -955,14 +1074,67 @@ export function JapDailyMeetingsPanel() {
   if (loading) return <LoadingState />;
 
   const allMeetings = meetings ?? [];
-  const atasCount = allMeetings.filter(m => m.ataContent).length;
-  const tasksCreatedCount = allMeetings.reduce((s, m) => s + (m.tasks?.length ?? 0), 0);
+  const visibleMeetings = selectedArea ? allMeetings.filter(m => m.area.id === selectedArea || m.area.label === selectedArea) : allMeetings;
+  const atasCount = visibleMeetings.filter(m => m.ataContent).length;
+  const tasksCreatedCount = visibleMeetings.reduce((s, m) => s + (m.tasks?.length ?? 0), 0);
+
+  const meetingSectorRows: SectorRow[] = useMemo(() => {
+    const byArea = new Map<string, { id: string; label: string; total: number; concluidas: number; agendadas: number; atas: number }>();
+    for (const m of allMeetings) {
+      const key = m.area.id ?? m.area.label;
+      if (!byArea.has(key)) byArea.set(key, { id: key, label: m.area.label, total: 0, concluidas: 0, agendadas: 0, atas: 0 });
+      const row = byArea.get(key)!;
+      row.total++;
+      if (m.status === 'CONCLUIDA') row.concluidas++;
+      if (m.status === 'AGENDADA') row.agendadas++;
+      if (m.ataContent) row.atas++;
+    }
+    return Array.from(byArea.values()).map(r => ({
+      id: r.id,
+      label: r.label,
+      metrics: { total: r.total, concluidas: r.concluidas, agendadas: r.agendadas, atas: r.atas },
+    }));
+  }, [allMeetings]);
+
+  const selectedAreaLabel = meetingSectorRows.find(s => s.id === selectedArea)?.label ?? '';
+
+  if (!selectedArea) {
+    return (
+      <SectorOverview
+        title="Reuniões"
+        sectors={meetingSectorRows}
+        columns={[
+          { key: 'total', label: 'Total', color: 'text-japhub-black', bg: 'bg-japhub-gray-light', barColor: 'bg-info-500' },
+          { key: 'concluidas', label: 'Concluídas', color: 'text-success-700', bg: 'bg-success-50', barColor: 'bg-success-500' },
+          { key: 'agendadas', label: 'Agendadas', color: 'text-warning-700', bg: 'bg-warning-50', barColor: 'bg-warning-500' },
+          { key: 'atas', label: 'Atas', color: 'text-info-700', bg: 'bg-info-50', barColor: 'bg-info-400' },
+        ]}
+        summaryCards={[
+          { icon: Mic, title: 'Reuniões', value: String(allMeetings.length), variant: 'info', caption: 'Total registradas' },
+          { icon: FileText, title: 'Atas geradas', value: String(allMeetings.filter(m => m.ataContent).length), variant: 'success', caption: 'Documentação pronta' },
+          { icon: ListChecks, title: 'Tarefas criadas', value: String(allMeetings.reduce((s, m) => s + (m.tasks?.length ?? 0), 0)), variant: 'info', caption: 'Originadas de reuniões' },
+          { icon: CalendarClock, title: 'Próximas', value: String(upcoming.length), variant: 'warning', caption: 'Agendadas para breve' },
+        ]}
+        chartMetric="total"
+        chartLabel="Reuniões"
+        onSelectSector={setSelectedArea}
+        toolbarRightActions={
+          <div className="flex items-center gap-1">
+            <button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><ListChecks className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Tarefas</span></button>
+            <button onClick={() => nav('board')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Gavel className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Diretoria</span></button>
+          </div>
+        }
+      />
+    );
+  }
 
   return (
     <JappayPageScaffold
       toolbar={<PageToolbar filters={meetingFilters} activeFilter={meetingFilter} onFilterChange={setMeetingFilter} onSearchChange={setSearch} searchValue={search} searchPlaceholder="Buscar reunião..." showPrimaryAction primaryActionLabel="Nova reunião" onPrimaryAction={() => setShowNewMeeting(v => !v)} rightActions={<div className="flex items-center gap-1"><button onClick={() => nav('tasks')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><ListChecks className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Tarefas</span></button><button onClick={() => nav('board')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Gavel className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Diretoria</span></button></div>} />}
-      metrics={<section className={jappayMetricGrid4}><MetricCard icon={Mic} title="Reuniões" value={String(allMeetings.length)} variant="info" caption="Total registradas" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('all')} /><MetricCard icon={FileText} title="Atas geradas" value={String(atasCount)} variant="success" caption="Documentação pronta" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('concluida')} /><MetricCard icon={ListChecks} title="Tarefas criadas" value={String(tasksCreatedCount)} variant="info" caption="Originadas de reuniões" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} /><MetricCard icon={CalendarClock} title="Próximas" value={String(upcoming.length)} variant="warning" caption="Agendadas para breve" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('agendada')} /></section>}
+      metrics={<section className={jappayMetricGrid4}><MetricCard icon={Mic} title="Reuniões" value={String(visibleMeetings.length)} variant="info" caption="Total registradas" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('all')} /><MetricCard icon={FileText} title="Atas geradas" value={String(atasCount)} variant="success" caption="Documentação pronta" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('concluida')} /><MetricCard icon={ListChecks} title="Tarefas criadas" value={String(tasksCreatedCount)} variant="info" caption="Originadas de reuniões" layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks')} /><MetricCard icon={CalendarClock} title="Próximas" value={String(visibleMeetings.filter(m => m.status === 'AGENDADA').length)} variant="warning" caption="Agendadas para breve" layout="compact" className={jappayMetricCardClass} onActivate={() => setMeetingFilter('agendada')} /></section>}
     >
+      <SectorBackButton label="visão por setores" onClick={() => setSelectedArea(null)} />
+      <h2 className="text-lg font-bold text-japhub-gray-dark mb-3">{selectedAreaLabel}</h2>
       {showNewMeeting && (
         <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 border-l-4 border-l-japhub-gray-dark animate-fade-in')}>
           <div className="flex items-center justify-between mb-4"><h3 className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>Nova reunião</h3><button onClick={() => setShowNewMeeting(false)} className="p-1 rounded-lg hover:bg-japhub-gray-light transition-colors"><X className="h-4 w-4 text-japhub-gray-medium" /></button></div>
@@ -1015,7 +1187,7 @@ export function JapDailyMeetingsPanel() {
         </div></section>
       )}
 
-      {(meetings ?? []).length === 0 && <EmptyState icon={Mic} message="Nenhuma reunião encontrada." />}
+      {visibleMeetings.length === 0 && <EmptyState icon={Mic} message="Nenhuma reunião encontrada neste setor." />}
     </JappayPageScaffold>
   );
 }
@@ -1029,6 +1201,7 @@ export function JapDailyBoardPanel() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [selectedArea, setSelectedArea] = useState<string | null>(null);
 
   const deliberationParams = useMemo(() => {
     const p: Record<string, string> = {};
@@ -1061,16 +1234,75 @@ export function JapDailyBoardPanel() {
     }
   }
 
+  const boardSectorRows: SectorRow[] = useMemo(() => {
+    const byArea = new Map<string, { id: string; label: string; total: number; emVotacao: number; emExecucao: number; concluidas: number }>();
+    for (const d of (deliberations ?? [])) {
+      const key = d.area?.id ?? d.areaId ?? 'unknown';
+      const label = d.area?.label ?? 'Sem área';
+      if (!byArea.has(key)) byArea.set(key, { id: key, label, total: 0, emVotacao: 0, emExecucao: 0, concluidas: 0 });
+      const r = byArea.get(key)!;
+      r.total++;
+      if (d.status === 'EM_VOTACAO') r.emVotacao++;
+      if (d.status === 'EM_EXECUCAO') r.emExecucao++;
+      if (d.status === 'CONCLUIDA') r.concluidas++;
+    }
+    return Array.from(byArea.values()).map(r => ({
+      id: r.id,
+      label: r.label,
+      metrics: { total: r.total, emVotacao: r.emVotacao, emExecucao: r.emExecucao, concluidas: r.concluidas },
+    }));
+  }, [deliberations]);
+
+  const visibleDelibs = useMemo(() => {
+    const list = deliberations ?? [];
+    if (!selectedArea) return list;
+    return list.filter(d => (d.area?.id ?? d.areaId) === selectedArea);
+  }, [deliberations, selectedArea]);
+
+  const selectedAreaLabel = boardSectorRows.find(s => s.id === selectedArea)?.label ?? '';
+
   if (loading) return <LoadingState />;
+
+  if (!selectedArea) {
+    return (
+      <SectorOverview
+        title="Diretoria"
+        sectors={boardSectorRows}
+        columns={[
+          { key: 'total', label: 'Total', color: 'text-japhub-black', bg: 'bg-japhub-gray-light', barColor: 'bg-info-500' },
+          { key: 'emVotacao', label: 'Votação', color: 'text-info-700', bg: 'bg-info-50', barColor: 'bg-info-400' },
+          { key: 'emExecucao', label: 'Execução', color: 'text-warning-700', bg: 'bg-warning-50', barColor: 'bg-warning-500' },
+          { key: 'concluidas', label: 'Concluídas', color: 'text-success-700', bg: 'bg-success-50', barColor: 'bg-success-500' },
+        ]}
+        summaryCards={[
+          { icon: Gavel, title: 'Deliberações', value: String(summary.total), variant: 'info', caption: 'Pautas registradas' },
+          { icon: Vote, title: 'Em votação', value: String(summary.emVotacao), variant: 'info', caption: 'Aguardando votos' },
+          { icon: Activity, title: 'Em execução', value: String(summary.emExecucao), variant: 'warning', caption: 'Decisões em andamento' },
+          { icon: CheckCircle2, title: 'Concluídas', value: String(summary.concluidas), variant: 'success', caption: 'Finalizadas e arquivadas' },
+        ]}
+        chartMetric="total"
+        chartLabel="Deliberações"
+        onSelectSector={setSelectedArea}
+        toolbarRightActions={
+          <div className="flex items-center gap-1">
+            <button onClick={() => nav('meetings')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Mic className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Reuniões</span></button>
+            <button onClick={() => nav('executive')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><BarChart3 className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Executiva</span></button>
+          </div>
+        }
+      />
+    );
+  }
 
   return (
     <JappayPageScaffold
       toolbar={<PageToolbar filters={filters} activeFilter={filter} onFilterChange={setFilter} onSearchChange={setSearch} searchValue={search} searchPlaceholder="Buscar deliberação..." rightActions={<div className="flex items-center gap-1"><button onClick={() => nav('meetings')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Mic className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Reuniões</span></button><button onClick={() => nav('executive')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><BarChart3 className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Executiva</span></button></div>} />}
       metrics={<section className={jappayMetricGrid4}><MetricCard icon={Gavel} title="Deliberações" value={String(summary.total)} variant="info" caption="Pautas registradas" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilter('all')} /><MetricCard icon={Vote} title="Em votação" value={String(summary.emVotacao)} variant="info" caption="Aguardando votos" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilter('em_votacao')} /><MetricCard icon={Activity} title="Em execução" value={String(summary.emExecucao)} variant="warning" caption="Decisões em andamento" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilter('em_execucao')} /><MetricCard icon={CheckCircle2} title="Concluídas" value={String(summary.concluidas)} variant="success" caption="Finalizadas e arquivadas" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilter('concluida')} /></section>}
     >
-      {(deliberations ?? []).length === 0 ? <EmptyState icon={Gavel} message="Nenhuma deliberação encontrada." /> : (
+      <SectorBackButton label="visão por setores" onClick={() => setSelectedArea(null)} />
+      <h2 className="text-lg font-bold text-japhub-gray-dark mb-3">{selectedAreaLabel}</h2>
+      {visibleDelibs.length === 0 ? <EmptyState icon={Gavel} message="Nenhuma deliberação encontrada neste setor." /> : (
         <div className="space-y-2">
-          {(deliberations ?? []).map(delib => {
+          {visibleDelibs.map(delib => {
             const statusKey = delib.status.toLowerCase();
             const sCfg = DELIBERATION_STATUS_CONFIG[statusKey as keyof typeof DELIBERATION_STATUS_CONFIG] ?? DELIBERATION_STATUS_CONFIG.pendente;
             const isExp = expanded === delib.id;
@@ -1119,6 +1351,7 @@ export function JapDailyAlertsPanel() {
   const nav = useNav();
   const [filterSeverity, setFilterSeverity] = useState<string>('all');
   const [search, setSearch] = useState('');
+  const [selectedArea, setSelectedArea] = useState<string | null>(null);
 
   const alertParams = useMemo(() => {
     const p: Record<string, string> = {};
@@ -1153,16 +1386,77 @@ export function JapDailyAlertsPanel() {
 
   function formatAlertTime(ts: string) { const d = Date.now() - new Date(ts).getTime(); const m = Math.floor(d / 60000); if (m < 60) return `${m}min`; const h = Math.floor(m / 60); if (h < 24) return `${h}h`; return `${Math.floor(h / 24)}d`; }
 
+  const alertSectorRows: SectorRow[] = useMemo(() => {
+    const byArea = new Map<string, { id: string; label: string; total: number; critical: number; warning: number; info: number }>();
+    for (const a of grouped.active) {
+      const key = a.area.id ?? a.area.label;
+      if (!byArea.has(key)) byArea.set(key, { id: key, label: a.area.label, total: 0, critical: 0, warning: 0, info: 0 });
+      const r = byArea.get(key)!;
+      r.total++;
+      if (a.severity === 'CRITICAL') r.critical++;
+      else if (a.severity === 'WARNING') r.warning++;
+      else r.info++;
+    }
+    return Array.from(byArea.values()).map(r => ({
+      id: r.id,
+      label: r.label,
+      metrics: { total: r.total, critical: r.critical, warning: r.warning, info: r.info },
+    }));
+  }, [grouped.active]);
+
+  const visibleAlerts = useMemo(() => {
+    if (!selectedArea) return grouped.active;
+    return grouped.active.filter(a => (a.area.id ?? a.area.label) === selectedArea);
+  }, [grouped.active, selectedArea]);
+
+  const visibleSilenced = useMemo(() => {
+    if (!selectedArea) return grouped.silenced;
+    return grouped.silenced.filter(a => (a.area.id ?? a.area.label) === selectedArea);
+  }, [grouped.silenced, selectedArea]);
+
+  const selectedAreaLabel = alertSectorRows.find(s => s.id === selectedArea)?.label ?? '';
+
   if (loading) return <LoadingState />;
+
+  if (!selectedArea) {
+    return (
+      <SectorOverview
+        title="Alertas"
+        sectors={alertSectorRows}
+        columns={[
+          { key: 'total', label: 'Total', color: 'text-japhub-black', bg: 'bg-japhub-gray-light', barColor: 'bg-warning-500' },
+          { key: 'critical', label: 'Críticos', color: 'text-error-700', bg: 'bg-error-50', barColor: 'bg-error-500' },
+          { key: 'warning', label: 'Atenção', color: 'text-warning-700', bg: 'bg-warning-50', barColor: 'bg-warning-400' },
+          { key: 'info', label: 'Info', color: 'text-info-700', bg: 'bg-info-50', barColor: 'bg-info-400' },
+        ]}
+        summaryCards={[
+          { icon: AlertCircle, title: 'Alertas ativos', value: String(grouped.active.length), variant: grouped.active.length > 3 ? 'danger' : 'warning', caption: 'Pendentes de resolução' },
+          { icon: BellOff, title: 'Silenciados', value: String(grouped.silenced.length), variant: 'info', caption: 'Log visível p/ COO (5 dias)' },
+          { icon: XCircle, title: 'Críticos', value: String(grouped.active.filter(a => a.severity === 'CRITICAL').length), variant: 'danger', caption: 'Ação imediata necessária' },
+        ]}
+        chartMetric="total"
+        chartLabel="Alertas"
+        onSelectSector={setSelectedArea}
+        toolbarRightActions={
+          <div className="flex items-center gap-1">
+            <button onClick={() => nav('executive')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><BarChart3 className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Executiva</span></button>
+            <button onClick={() => nav('team')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Users className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Meu time</span></button>
+          </div>
+        }
+      />
+    );
+  }
 
   return (
     <JappayPageScaffold
-      toolbar={<PageToolbar filters={severityFilters} activeFilter={filterSeverity} onFilterChange={setFilterSeverity} onSearchChange={setSearch} searchValue={search} searchPlaceholder="Buscar alerta, área ou pessoa..." rightActions={<div className="flex items-center gap-1"><button onClick={() => nav('executive')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><BarChart3 className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Executiva</span></button><button onClick={() => nav('team')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Users className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Meu time</span></button></div>} />}
-      metrics={<section className={jappayMetricGrid3}><MetricCard icon={AlertCircle} title="Alertas ativos" value={String(grouped.active.length)} variant={grouped.active.length > 3 ? 'danger' : 'warning'} caption="Pendentes de resolução" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilterSeverity('all')} /><MetricCard icon={BellOff} title="Silenciados" value={String(grouped.silenced.length)} variant="info" caption="Log visível p/ COO (5 dias)" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilterSeverity('all')} /><MetricCard icon={XCircle} title="Críticos" value={String(grouped.active.filter(a => a.severity === 'CRITICAL').length)} variant="danger" caption="Ação imediata necessária" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilterSeverity('critical')} /></section>}
+      toolbar={<PageToolbar filters={severityFilters} activeFilter={filterSeverity} onFilterChange={setFilterSeverity} onSearchChange={setSearch} searchValue={search} searchPlaceholder="Buscar alerta ou pessoa..." rightActions={<div className="flex items-center gap-1"><button onClick={() => nav('executive')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><BarChart3 className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Executiva</span></button><button onClick={() => nav('team')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Users className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Meu time</span></button></div>} />}
+      metrics={<section className={jappayMetricGrid3}><MetricCard icon={AlertCircle} title="Alertas ativos" value={String(visibleAlerts.length)} variant={visibleAlerts.length > 3 ? 'danger' : 'warning'} caption="Pendentes de resolução" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilterSeverity('all')} /><MetricCard icon={BellOff} title="Silenciados" value={String(visibleSilenced.length)} variant="info" caption="Log visível p/ COO (5 dias)" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilterSeverity('all')} /><MetricCard icon={XCircle} title="Críticos" value={String(visibleAlerts.filter(a => a.severity === 'CRITICAL').length)} variant="danger" caption="Ação imediata necessária" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilterSeverity('critical')} /></section>}
     >
-      {grouped.active.length === 0 ? <EmptyState icon={CheckCircle2} message="Nenhum alerta encontrado." /> : (
+      <SectorBackButton label="visão por setores" onClick={() => setSelectedArea(null)} />
+      <h2 className="text-lg font-bold text-japhub-gray-dark mb-3">{selectedAreaLabel}</h2>
+      {visibleAlerts.length === 0 ? <EmptyState icon={CheckCircle2} message="Nenhum alerta encontrado neste setor." /> : (
         <div className="space-y-2">
-          {grouped.active.map(alert => {
+          {visibleAlerts.map(alert => {
             const sevKey = alert.severity.toLowerCase() as keyof typeof ALERT_SEVERITY_CONFIG;
             const sCfg = ALERT_SEVERITY_CONFIG[sevKey] ?? ALERT_SEVERITY_CONFIG.info;
             return (
@@ -1187,10 +1481,10 @@ export function JapDailyAlertsPanel() {
         </div>
       )}
 
-      {grouped.silenced.length > 0 && (
+      {visibleSilenced.length > 0 && (
         <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
           <div className="flex items-center gap-2 mb-3"><BellOff className="h-3.5 w-3.5 text-japhub-gray-medium" /><SectionLabel>Alertas silenciados</SectionLabel></div>
-          <div className="space-y-2">{grouped.silenced.map(a => <div key={a.id} className="flex items-center gap-2 rounded-lg bg-japhub-gray-light/50 px-3 py-2 opacity-60"><AlertTriangle className="h-3.5 w-3.5 text-japhub-gray-medium shrink-0" /><span className="text-sm text-japhub-gray-dark truncate">{a.title}</span><span className="text-xs text-japhub-gray-medium ml-auto shrink-0">{a.area.label}</span></div>)}</div>
+          <div className="space-y-2">{visibleSilenced.map(a => <div key={a.id} className="flex items-center gap-2 rounded-lg bg-japhub-gray-light/50 px-3 py-2 opacity-60"><AlertTriangle className="h-3.5 w-3.5 text-japhub-gray-medium shrink-0" /><span className="text-sm text-japhub-gray-dark truncate">{a.title}</span><span className="text-xs text-japhub-gray-medium ml-auto shrink-0">{a.area.label}</span></div>)}</div>
           <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2')}>Silenciamentos são registrados e visíveis para COO por 5 dias úteis.</p>
         </section>
       )}
