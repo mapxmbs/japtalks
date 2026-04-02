@@ -334,6 +334,36 @@ export class WellnessService {
     });
   }
 
+  /**
+   * Conta bookings sem sync no calendário.
+   */
+  static async getBookingsMissingCalendarSync() {
+    const totalConfirmed = await prisma.wellnessBooking.count({
+      where: { status: 'confirmed' },
+    });
+    const professional = await prisma.wellnessBooking.count({
+      where: { status: 'confirmed', professionalCalendarEventId: null },
+    });
+    const user = await prisma.wellnessBooking.count({
+      where: { status: 'confirmed', calendarEventId: null },
+    });
+    return { totalConfirmed, professional, user };
+  }
+
+  /**
+   * Retorna bookings confirmados sem evento no calendário da profissional.
+   */
+  static async getConfirmedBookingsWithoutProfessionalSync() {
+    return prisma.wellnessBooking.findMany({
+      where: {
+        status: 'confirmed',
+        professionalCalendarEventId: null,
+      },
+      include: { user: { select: { id: true, name: true, email: true } } },
+      orderBy: { date: 'asc' },
+    });
+  }
+
   private static parseWeekParam(weekParam: string): Date {
     // Formato: YYYY-WXX (ex: 2026-W13)
     const match = weekParam.match(/^(\d{4})-W(\d{1,2})$/);

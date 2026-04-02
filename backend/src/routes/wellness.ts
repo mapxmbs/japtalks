@@ -50,7 +50,9 @@ router.post('/bookings', authenticateToken, async (req: Request, res: Response):
     const booking = await WellnessService.createBooking(userId, date, startTime, location);
 
     // Sync com Google Calendar (async — não bloqueia resposta)
-    WellnessCalendarSync.syncBookingCreated(booking).catch(() => {});
+    WellnessCalendarSync.syncBookingCreated(booking).catch((err) => {
+      console.error('[Wellness Calendar Sync] Falha ao sincronizar booking:', booking.id, err?.message || err);
+    });
 
     res.status(201).json({ success: true, data: booking });
   } catch (error: any) {
@@ -148,6 +150,80 @@ router.delete(
         return;
       }
       res.status(500).json({ success: false, message: 'Erro ao cancelar agendamento.' });
+    }
+  }
+);
+
+// GET /wellness/admin/calendar-status — diagnóstico do sync com Google Calendar
+router.get(
+  '/admin/calendar-status',
+  authenticateToken,
+  requireRole(['admin']),
+  async (_req: Request, res: Response): Promise<void> => {
+    try {
+      const professionalEmail = process.env['WELLNESS_PROFESSIONAL_EMAIL'] ?? null;
+      const hasServiceAccountKey = !!process.env['GOOGLE_SERVICE_ACCOUNT_KEY'];
+
+      const pending = await WellnessService.getBookingsMissingCalendarSync();
+
+      res.json({
+        success: true,
+        data: {
+          professionalEmail: professionalEmail ? `${professionalEmail.slice(0, 3)}***` : null,
+          hasServiceAccountKey,
+          pendingProfessionalSync: pending.professional,
+          pendingUserSync: pending.user,
+          totalConfirmed: pending.totalConfirmed,
+        },
+      });
+    } catch (error: any) {
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }
+);
+
+// POST /wellness/admin/resync-calendar — re-sincroniza agendamentos sem evento na agenda da profissional
+router.post(
+  '/admin/resync-calendar',
+  authenticateToken,
+  requireRole(['admin']),
+  async (_req: Request, res: Response): Promise<void> => {
+    try {
+      const professionalEmail = process.env['WELLNESS_PROFESSIONAL_EMAIL'];
+      if (!professionalEmail) {
+        res.status(400).json({
+          success: false,
+          message: 'WELLNESS_PROFESSIONAL_EMAIL não configurada no servidor.',
+        });
+        return;
+      }
+
+      const bookings = await WellnessService.getConfirmedBookingsWithoutProfessionalSync();
+      const results: { bookingId: string; success: boolean; error?: string }[] = [];
+
+      for (const booking of bookings) {
+        try {
+          await WellnessCalendarSync.syncBookingCreated(booking);
+          results.push({ bookingId: booking.id, success: true });
+        } catch (err: any) {
+          results.push({ bookingId: booking.id, success: false, error: err.message });
+        }
+      }
+
+      const synced = results.filter((r) => r.success).length;
+      const failed = results.filter((r) => !r.success).length;
+
+      res.json({
+        success: true,
+        data: {
+          total: bookings.length,
+          synced,
+          failed,
+          results,
+        },
+      });
+    } catch (error: any) {
+      res.status(500).json({ success: false, message: error.message });
     }
   }
 );

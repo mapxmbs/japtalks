@@ -71,6 +71,13 @@ export class WellnessCalendarSync {
     // Evento no calendário da profissional
     if (professionalEmail) {
       try {
+        logger.info('Wellness: tentando criar evento no calendário da profissional', {
+          bookingId: booking.id,
+          professionalEmail,
+          startDateTime,
+          endDateTime,
+        });
+
         const profResult = await GoogleCalendarUserService.createEvent({
           userEmail: professionalEmail,
           summary: `${serviceLabel} - ${booking.user.name}`,
@@ -86,19 +93,30 @@ export class WellnessCalendarSync {
             where: { id: booking.id },
             data: { professionalCalendarEventId: profResult.eventId },
           });
+          logger.info('Wellness: evento criado no calendário da profissional', {
+            bookingId: booking.id,
+            professionalEmail,
+            eventId: profResult.eventId,
+          });
+        } else {
+          logger.error('Wellness: Google Calendar retornou falha para profissional', {
+            bookingId: booking.id,
+            professionalEmail,
+            error: profResult.error,
+          });
         }
-
-        logger.info('Wellness: evento criado no calendário da profissional', {
+      } catch (error: any) {
+        logger.error('Wellness: exceção ao criar evento no calendário da profissional', {
           bookingId: booking.id,
           professionalEmail,
-          eventId: profResult.eventId,
-        });
-      } catch (error: any) {
-        logger.error('Wellness: falha ao criar evento no calendário da profissional', {
-          bookingId: booking.id,
           error: error.message,
+          stack: error.stack,
         });
       }
+    } else {
+      logger.warn('Wellness: WELLNESS_PROFESSIONAL_EMAIL não configurada, pulando sync da profissional', {
+        bookingId: booking.id,
+      });
     }
   }
 
