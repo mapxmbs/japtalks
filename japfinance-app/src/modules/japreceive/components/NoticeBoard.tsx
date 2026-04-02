@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Pencil,
   Megaphone,
-  Sparkles,
   UserRound,
 } from 'lucide-react';
 import { PageToolbar, DesignTokens } from '@japhub/shared';
@@ -23,49 +22,6 @@ import {
 } from '../../jappay/jappayUi';
 import { LoadingView } from '../../../components/ui/LoadingView';
 import { japreceiveApi, type JapReceiveAvisoItem } from '../../../services/japreceive/japreceiveApi';
-
-/** Fallback ilustrativo (API vazia ou erro) — IDs `demo-avisos-*` são editáveis só no estado local. */
-const MOCK_AVISOS: JapReceiveAvisoItem[] = [
-  {
-    id: 'demo-avisos-1',
-    title: 'Atualização da régua D+5',
-    content:
-      'A partir de segunda-feira, os envios da régua D+5 passam a incluir lembrete por WhatsApp além do e-mail. Cobradores devem priorizar retorno de clientes que abriram o link nos últimos 7 dias.',
-    author: 'Admin Financeiro',
-    date: '2026-03-30T09:00:00.000Z',
-    pinned: true,
-  },
-  {
-    id: 'demo-avisos-2',
-    title: 'Fechamento mensal — março',
-    content:
-      'Prazo para conferência de baixas manuais: 05/04 até 18h. Dúvidas abrir chamado no canal #cobranca-japura.',
-    author: 'Coordenação',
-    date: '2026-03-28T14:30:00.000Z',
-    pinned: true,
-  },
-  {
-    id: 'demo-avisos-3',
-    title: 'Integração Solute / CobCloud',
-    content:
-      'Consultas de títulos e ocorrências estão disponíveis na aba Solute para perfis admin. Em homologação, use filtros com cautela.',
-    author: 'TI JAPHub',
-    date: '2026-03-25T11:15:00.000Z',
-    pinned: false,
-  },
-  {
-    id: 'demo-avisos-4',
-    title: 'Meta de ligações — abril',
-    content: 'Meta mínima de contatos ativos: 20 por cobrador/dia útil. Relatório de aderência sai toda sexta às 17h.',
-    author: 'RH + Operações',
-    date: '2026-03-22T08:45:00.000Z',
-    pinned: false,
-  },
-];
-
-function isDemoAvisoId(id: string): boolean {
-  return id.startsWith('demo-avisos-');
-}
 
 const FIELD =
   'h-9 w-full rounded-lg border border-japhub-gray-medium/20 bg-white px-3 text-sm text-japhub-black placeholder:text-japhub-gray-medium/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20';
@@ -192,9 +148,9 @@ export const NoticeBoard = forwardRef(function NoticeBoard(
     setLoading(true);
     try {
       const list = await japreceiveApi.getAvisos();
-      setNotices(list.length === 0 ? MOCK_AVISOS : list);
+      setNotices(list);
     } catch {
-      setNotices(MOCK_AVISOS);
+      setNotices([]);
     } finally {
       setLoading(false);
     }
@@ -208,15 +164,6 @@ export const NoticeBoard = forwardRef(function NoticeBoard(
     if (!newNotice.title.trim() || !newNotice.content.trim() || saving) return;
     const title = newNotice.title.trim();
     const content = newNotice.content.trim();
-    if (editingId && isDemoAvisoId(editingId)) {
-      setNotices((prev) =>
-        prev.map((n) => (n.id === editingId ? { ...n, title, content } : n))
-      );
-      setNewNotice({ title: '', content: '' });
-      setIsAddingNotice(false);
-      setEditingId(null);
-      return;
-    }
     setSaving(true);
     try {
       if (editingId) {
@@ -244,10 +191,6 @@ export const NoticeBoard = forwardRef(function NoticeBoard(
   const togglePin = async (id: string) => {
     const notice = notices.find((n) => n.id === id);
     if (!notice || saving) return;
-    if (isDemoAvisoId(id)) {
-      setNotices((prev) => prev.map((n) => (n.id === id ? { ...n, pinned: !n.pinned } : n)));
-      return;
-    }
     setSaving(true);
     try {
       await japreceiveApi.patchAviso(id, { pinned: !notice.pinned });
@@ -261,10 +204,6 @@ export const NoticeBoard = forwardRef(function NoticeBoard(
 
   const deleteNotice = async (id: string) => {
     if (saving) return;
-    if (isDemoAvisoId(id)) {
-      setNotices((prev) => prev.filter((n) => n.id !== id));
-      return;
-    }
     setSaving(true);
     try {
       await japreceiveApi.deleteAviso(id);
@@ -302,8 +241,6 @@ export const NoticeBoard = forwardRef(function NoticeBoard(
       lastLabel: lastMs > 0 ? new Date(lastMs).toLocaleDateString('pt-BR') : '—',
     };
   }, [notices]);
-
-  const hasDemoData = useMemo(() => notices.some((n) => isDemoAvisoId(n.id)), [notices]);
 
   const lastUpdateDate = notices.length > 0
     ? new Date(Math.max(...notices.map((n) => new Date(n.date).getTime())))
@@ -403,16 +340,6 @@ export const NoticeBoard = forwardRef(function NoticeBoard(
       </div>
     </section>
   );
-
-  const demoNoticeBanner = hasDemoData ? (
-    <div className="flex gap-3 rounded-xl border border-info-200 bg-gradient-to-r from-info-50 via-sky-50/60 to-white px-4 py-3 shadow-sm">
-      <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-info-600" strokeWidth={2} />
-      <p className="text-xs leading-relaxed text-japhub-gray-dark sm:text-sm">
-        <span className="font-semibold text-info-950">Modo demonstração.</span> Sem avisos na API, mostramos exemplos.
-        Ao publicar de verdade, a lista sincroniza com o servidor. Nos itens demo, ações valem só nesta sessão.
-      </p>
-    </div>
-  ) : null;
 
   const adminFormBlock = isAddingNotice ? (
     <div className={jappaySurfaceCard}>
@@ -525,7 +452,6 @@ export const NoticeBoard = forwardRef(function NoticeBoard(
     return (
       <div className="pb-6 space-y-3">
         {adminKpiSection}
-        {demoNoticeBanner}
         {adminBody}
       </div>
     );
@@ -557,7 +483,6 @@ export const NoticeBoard = forwardRef(function NoticeBoard(
           }
         />
       }
-      notice={demoNoticeBanner}
       metrics={adminKpiSection}
     >
       {adminBody}
