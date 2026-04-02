@@ -58,11 +58,10 @@ router.get('/departments', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const moduleName = req.query['moduleName'] as 'japfinance' | 'jappay' | undefined;
     
-    // Se moduleName foi especificado, sempre passar userId para aplicar filtros de permissão
-    // Se moduleName não foi especificado, não passar userId (permite que sistema_admin veja todos)
-    const userId = moduleName ? req.user?.id : undefined;
+    const isAdmin = req.user?.role === 'admin';
+    const userId = (moduleName && !isAdmin) ? req.user?.id : undefined;
 
-    const departments = await CostCenterService.listDepartments(userId, moduleName);
+    const departments = await CostCenterService.listDepartments(userId, isAdmin ? undefined : moduleName);
 
     return res.json({
       success: true,
@@ -81,8 +80,9 @@ router.get('/departments', async (req: AuthenticatedRequest, res: Response) => {
 router.get('/departments/:id', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const userId = req.user?.id;
-    const moduleName = (req.query['moduleName'] as 'japfinance' | 'jappay') || 'japfinance';
+    const isAdmin = req.user?.role === 'admin';
+    const userId = isAdmin ? undefined : req.user?.id;
+    const moduleName = isAdmin ? undefined : ((req.query['moduleName'] as 'japfinance' | 'jappay') || 'japfinance');
 
     if (!id) {
       return res.status(400).json({
@@ -202,17 +202,15 @@ router.put('/departments/:id', requireRole(['admin']), async (req: Authenticated
 // GET /api/cost-centers/cost-centers
 router.get('/cost-centers', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const userId = req.user?.id;
-    // Se moduleName não for especificado, não passar (permite ver todos os centros de custo)
-    // Isso é usado para criação de solicitações, onde todos devem poder ver todos os centros
+    const isAdmin = req.user?.role === 'admin';
     const moduleName = req.query['moduleName'] as 'japfinance' | 'jappay' | undefined;
     const departmentId = req.query['departmentId'] as string | undefined;
     const budgetYear = req.query['budgetYear'] ? Number(req.query['budgetYear']) : undefined;
 
-    // Se moduleName não foi especificado, não passar userId para não aplicar filtros
-    const userIdForFilter = moduleName ? userId : undefined;
+    const userIdForFilter = (moduleName && !isAdmin) ? req.user?.id : undefined;
+    const moduleNameForFilter = isAdmin ? undefined : moduleName;
 
-    const costCenters = await CostCenterService.listCostCenters(departmentId, budgetYear, userIdForFilter, moduleName);
+    const costCenters = await CostCenterService.listCostCenters(departmentId, budgetYear, userIdForFilter, moduleNameForFilter);
 
     return res.json({
       success: true,
@@ -1625,12 +1623,13 @@ router.delete('/expense-units/:id', requireRole(['admin']), async (req: Authenti
 router.get('/cost-centers/:costCenterId/budget-vs-actual', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { costCenterId } = req.params;
-    const userId = req.user?.id;
+    const isAdmin = req.user?.role === 'admin';
+    const userId = isAdmin ? undefined : req.user?.id;
 
     if (!costCenterId) {
       return res.status(400).json({ success: false, message: 'ID do centro de custo é obrigatório' });
     }
-    if (!userId) {
+    if (!userId && !isAdmin) {
       return res.status(401).json({ success: false, message: 'Usuário não autenticado' });
     }
 
@@ -1653,7 +1652,8 @@ router.get('/cost-centers/:costCenterId/budget-vs-actual', async (req: Authentic
 router.get('/cost-centers/:costCenterId/requests', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { costCenterId } = req.params;
-    const userId = req.user?.id;
+    const isAdmin = req.user?.role === 'admin';
+    const userId = isAdmin ? undefined : req.user?.id;
 
     if (!costCenterId) {
       return res.status(400).json({
@@ -1662,14 +1662,13 @@ router.get('/cost-centers/:costCenterId/requests', async (req: AuthenticatedRequ
       });
     }
 
-    if (!userId) {
+    if (!userId && !isAdmin) {
       return res.status(401).json({
         success: false,
         message: 'Usuário não autenticado',
       });
     }
 
-    // Parse query params
     const year = req.query['year'] ? Number(req.query['year']) : new Date().getFullYear();
     const dueStart = req.query['dueStart'] as string | undefined;
     const dueEnd = req.query['dueEnd'] as string | undefined;
@@ -1684,7 +1683,6 @@ router.get('/cost-centers/:costCenterId/requests', async (req: AuthenticatedRequ
 
     const { CostCenterAnalyticsService } = await import('../services/japfinance/costCenterAnalyticsService');
     
-    // Build filters object, only including defined values
     const filters: any = {
       costCenterId,
       page,

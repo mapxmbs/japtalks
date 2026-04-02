@@ -51,8 +51,7 @@ export class CostCenterAnalyticsService {
   /**
    * Valida se o usuário tem permissão para acessar o centro de custo
    */
-  private static async validateAccess(costCenterId: string, userId: string): Promise<void> {
-    // Buscar departamento do centro de custo
+  private static async validateAccess(costCenterId: string, userId?: string): Promise<void> {
     const costCenter = await prisma.costCenter.findUnique({
       where: { id: costCenterId },
       select: { departmentId: true }
@@ -62,7 +61,8 @@ export class CostCenterAnalyticsService {
       throw new Error('Centro de custo não encontrado.');
     }
 
-    // Verificar se o usuário tem acesso ao departamento
+    if (!userId) return;
+
     const { ModulePermissionService } = await import('../modulePermissionService');
     const departmentIds = await ModulePermissionService.getUserDepartmentIds(userId, 'japfinance');
 
@@ -191,7 +191,7 @@ export class CostCenterAnalyticsService {
    */
   static async listRequests(
     filters: AnalyticsFilters,
-    userId: string
+    userId?: string
   ): Promise<{
     data: RequestWithItems[];
     pagination: {
@@ -483,7 +483,7 @@ export class CostCenterAnalyticsService {
   static async getBudgetVsActual(
     costCenterId: string,
     year: number,
-    userId: string
+    userId?: string
   ): Promise<{
     items: Array<{
       itemId: string | null;
