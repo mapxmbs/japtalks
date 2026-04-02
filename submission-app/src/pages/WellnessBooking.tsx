@@ -110,6 +110,30 @@ function computeWeekStats(days: DayData[] | undefined, todayStr: string): { sche
   return { scheduled, attended }
 }
 
+const DOW_LABELS: Record<number, string> = { 1: 'Segunda', 2: 'Terça', 3: 'Quarta', 4: 'Quinta', 5: 'Sexta' }
+
+function fmtDate(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function ensureAllWeekdays(weekStr: string, apiDays: DayData[]): DayData[] {
+  const monday = mondayDateFromWeek(weekStr)
+  const result: DayData[] = []
+  for (let i = 0; i < 5; i++) {
+    const d = new Date(monday)
+    d.setDate(d.getDate() + i)
+    const dateStr = fmtDate(d)
+    const existing = apiDays.find((day) => day.date === dateStr)
+    if (existing) {
+      result.push(existing)
+    } else {
+      const dow = d.getDay()
+      result.push({ date: dateStr, dayOfWeek: dow, dayLabel: DOW_LABELS[dow] ?? `Dia ${dow}`, slots: [] })
+    }
+  }
+  return result
+}
+
 /** Primeira semana ISO que cobre o mês (usa o dia 15 para ficar dentro do mês) */
 function weekForCalendarMonth(year: number, monthIndex: number): string {
   const w = getISOWeekString(new Date(year, monthIndex, 15))
@@ -250,9 +274,14 @@ export const WellnessBooking: React.FC = () => {
     locationFilter === 'all' &&
     serviceFilter === 'all'
 
+  const fullWeekDays = useMemo(
+    () => ensureAllWeekdays(selectedWeek, weekData?.days ?? []),
+    [selectedWeek, weekData?.days],
+  )
+
   const weekStats = useMemo(
-    () => computeWeekStats(weekData?.days, todayYyyyMmDd()),
-    [weekData?.days],
+    () => computeWeekStats(fullWeekDays, todayYyyyMmDd()),
+    [fullWeekDays],
   )
 
   const monthSelectValue = monthKeyFromWeek(selectedWeek)
@@ -582,7 +611,7 @@ export const WellnessBooking: React.FC = () => {
         ) : (
           <WeeklyCalendar
             weekKey={selectedWeek}
-            days={weekData?.days ?? []}
+            days={fullWeekDays}
             searchQuery={slotSearchQuery}
             locationFilter={locationFilter}
             serviceFilter={serviceFilter}
