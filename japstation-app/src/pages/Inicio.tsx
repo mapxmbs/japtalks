@@ -162,7 +162,7 @@ export default function Inicio() {
             value={cards?.tarefasAbertas ?? 0}
             subLabel="Não concluídas"
             icon={<CheckSquare className="w-5 h-5 text-violet-600" />}
-            to="/tarefas?filter=abertas&all=true"
+            to="/tarefas?view=todas&filter=abertas&all=true"
             bgClass="bg-violet-200/95 backdrop-blur-sm"
           />
           <MetricCardWithList

@@ -28,7 +28,7 @@ interface FileItem {
   nome: string;
   tipo: FileType;
   tamanho?: string;
-  autor: { id: string; name: string };
+  autor: { id: string; name: string; picture?: string | null };
   criadoEm: string;
   pastaId?: string | null;
 }
@@ -446,7 +446,7 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
                     <td className="py-3.5 px-4 text-zinc-600 font-medium">{file.tamanho ?? '—'}</td>
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-2">
-                        <Avatar initials={file.autor.name.slice(0, 2).toUpperCase()} size="sm" />
+                        <Avatar src={file.autor.picture} initials={file.autor.name.slice(0, 2).toUpperCase()} size="sm" />
                         <span className="text-zinc-700 font-medium">{file.autor.name}</span>
                       </div>
                     </td>

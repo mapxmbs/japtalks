@@ -55,8 +55,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 
     const now = new Date();
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const in14Days = new Date(todayStart);
-    in14Days.setDate(in14Days.getDate() + 14);
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
 
     const [
       projetosAtivos,
@@ -66,6 +65,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       tarefasBloqueadas,
       taskCountsByUser,
       marcosProximosCount,
+      projetosQueParticipoCount,
       projetosEmRisco,
       feedAtividade,
       proximosMarcos,
@@ -96,7 +96,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
         where: {
           projetoId: { in: projectIds },
           prazo: { lt: now },
-          status: { not: 'CONCLUIDA' },
+          status: { notIn: ['CONCLUIDA', 'CANCELADA'] },
         },
       }),
       prisma.japTask.count({
@@ -116,8 +116,15 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       prisma.japMilestone.count({
         where: {
           projetoId: { in: projectIds },
-          dataFim: { gte: todayStart, lte: in14Days },
+          dataFim: { gte: todayStart, lte: endOfMonth },
           status: { not: 'CONCLUIDO' },
+        },
+      }),
+      prisma.japProject.count({
+        where: {
+          id: { in: projectIds },
+          projetoPaiId: null,
+          ehProjetoMacro: false,
         },
       }),
       prisma.japProject.findMany({
@@ -131,7 +138,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
           ],
         },
         include: {
-          pm: { select: { id: true, name: true, email: true } },
+          pm: { select: { id: true, name: true, email: true, picture: true } },
           _count: { select: { tarefas: true } },
         },
         orderBy: { atualizadoEm: 'desc' },
@@ -139,14 +146,15 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       }),
       prisma.japActivityLog.findMany({
         where: { projetoId: { in: projectIds } },
-        include: { autor: { select: { id: true, name: true, email: true } } },
+        include: { autor: { select: { id: true, name: true, email: true, picture: true } } },
         orderBy: { criadoEm: 'desc' },
         take: 20,
       }),
       prisma.japMilestone.findMany({
         where: {
           projetoId: { in: projectIds },
-          dataFim: { gte: todayStart, lte: in14Days },
+          dataFim: { gte: todayStart, lte: endOfMonth },
+          status: { not: 'CONCLUIDO' },
         },
         include: {
           projeto: { select: { id: true, nome: true, codigoInterno: true } },
@@ -204,7 +212,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
           tarefasBloqueadas,
           membrosSobrecarregados,
           marcosProximos: marcosProximosCount,
-          projetosQueParticipo: projectIds.length,
+          projetosQueParticipo: projetosQueParticipoCount,
         },
         projetosEmRisco: projetosEmRiscoComProgresso,
         feedAtividade,

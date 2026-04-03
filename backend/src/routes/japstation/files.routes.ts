@@ -1,5 +1,5 @@
 import { Router, Response } from 'express';
-import multer from 'multer';
+import multer, { MulterError } from 'multer';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess } from './japstationAuth';
@@ -28,7 +28,7 @@ const fileSelect = {
   taskId: true,
   criadoEm: true,
   atualizadoEm: true,
-  autor: { select: { id: true, name: true } },
+  autor: { select: { id: true, name: true, picture: true } },
 };
 
 function inferJapTipo(mimetype: string, nome: string): string {
@@ -116,41 +116,66 @@ router.post('/', async (req: AuthRequest, res: Response) => {
 });
 
 // POST /api/japstation/projects/:projectId/files/upload — multipart (campo file + taskId)
-router.post('/upload', upload.single('file'), async (req: AuthRequest, res: Response) => {
-  const projectId = req.params['projectId']!;
-  const taskId = typeof req.body?.['taskId'] === 'string' ? req.body['taskId'] : '';
-  if (!req.file) return res.status(400).json({ success: false, message: 'Arquivo obrigatorio' });
-  if (!taskId) return res.status(400).json({ success: false, message: 'taskId obrigatorio' });
-
-  const task = await prisma.japTask.findFirst({
-    where: { id: taskId, projetoId: projectId },
-    select: { id: true },
-  });
-  if (!task) return res.status(404).json({ success: false, message: 'Tarefa nao encontrada' });
-
-  try {
-    const { path: storagePath, mimeType } = await FileService.uploadBufferToSupabase(req.file);
-    const tamanhoKb = `${(req.file.size / 1024).toFixed(1)} KB`;
-    const tipo = inferJapTipo(mimeType, req.file.originalname);
-
-    const file = await prisma.japFile.create({
-      data: {
-        nome: req.file.originalname,
-        tipo,
-        tamanho: tamanhoKb,
-        url: storagePath,
-        projetoId: projectId,
-        taskId,
-        pastaId: null,
-        autorId: req.user!.id,
-      },
-      select: fileSelect,
+router.post(
+  '/upload',
+  (req: AuthRequest, res: Response, next) => {
+    upload.single('file')(req, res, (err: unknown) => {
+      if (err instanceof MulterError) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(413).json({ success: false, message: 'Arquivo excede o máximo de 50 MB.' });
+        }
+        return res.status(400).json({
+          success: false,
+          message: err.message || 'Erro ao processar o arquivo enviado.',
+        });
+      }
+      if (err) return next(err);
+      next();
     });
-    return res.status(201).json({ success: true, data: file });
-  } catch (e: any) {
-    return res.status(500).json({ success: false, message: e?.message || 'Erro ao enviar' });
+  },
+  async (req: AuthRequest, res: Response) => {
+    const projectId = req.params['projectId']!;
+    const taskId = typeof req.body?.['taskId'] === 'string' ? req.body['taskId'] : '';
+    if (!req.file) return res.status(400).json({ success: false, message: 'Arquivo obrigatorio' });
+    if (!taskId) return res.status(400).json({ success: false, message: 'taskId obrigatorio' });
+
+    const task = await prisma.japTask.findFirst({
+      where: { id: taskId, projetoId: projectId },
+      select: { id: true },
+    });
+    if (!task) return res.status(404).json({ success: false, message: 'Tarefa nao encontrada' });
+
+    try {
+      // Validação de MIME mais permissiva (extensão + octet-stream) — evita 500 em arquivos pequenos com MIME “estranho”
+      const { path: storagePath, mimeType } = await FileService.uploadBufferToSupabase(req.file, true);
+      const tamanhoKb = `${(req.file.size / 1024).toFixed(1)} KB`;
+      const tipo = inferJapTipo(mimeType, req.file.originalname);
+
+      const file = await prisma.japFile.create({
+        data: {
+          nome: req.file.originalname,
+          tipo,
+          tamanho: tamanhoKb,
+          url: storagePath,
+          projetoId: projectId,
+          taskId,
+          pastaId: null,
+          autorId: req.user!.id,
+        },
+        select: fileSelect,
+      });
+      return res.status(201).json({ success: true, data: file });
+    } catch (e: any) {
+      const msg = e?.message || 'Erro ao enviar';
+      logger.error('JapStation upload falhou', { projectId, taskId, message: msg });
+      const isStorageConfig = /Armazenamento não configurado|SUPABASE_URL|Supabase não configurado/i.test(msg);
+      const isMime = /Tipo de arquivo não permitido/i.test(msg);
+      const isBucket = /Bucket .* não encontrado/i.test(msg);
+      const status = isMime ? 400 : isStorageConfig || isBucket ? 503 : 500;
+      return res.status(status).json({ success: false, message: msg });
+    }
   }
-});
+);
 
 // GET /api/japstation/projects/:projectId/files/:fileId/signed-url
 router.get('/:fileId/signed-url', async (req: AuthRequest, res: Response) => {

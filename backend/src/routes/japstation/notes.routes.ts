@@ -31,7 +31,7 @@ const noteSelect = {
   relevancia: true,
   criadoEm: true,
   atualizadoEm: true,
-  autor: { select: { id: true, name: true } },
+  autor: { select: { id: true, name: true, picture: true } },
 };
 
 // GET /api/japstation/projects/:projectId/notes

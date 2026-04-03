@@ -11,7 +11,7 @@ export interface ProjectNote {
   relevancia: NoteRelevancia;
   criadoEm: string;
   atualizadoEm: string;
-  autor: { id: string; name: string | null };
+  autor: { id: string; name: string | null; picture?: string | null };
 }
 
 export interface CreateNotePayload {

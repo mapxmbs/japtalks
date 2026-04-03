@@ -28,6 +28,17 @@ export interface HubTopbarProps {
  * Header principal do hub — mesmo markup e classes do Topbar do JapStation
  * (selo, tipografia, lupa, menu perfil/sair).
  */
+function hubTopbarInitials(u: HubTopbarUser): string {
+  if (u.name?.trim()) {
+    const parts = u.name.trim().split(/\s+/);
+    const a = parts[0]?.[0] ?? '';
+    const b = parts.length > 1 ? parts[parts.length - 1]?.[0] ?? '' : parts[0]?.[1] ?? '';
+    return (a + b).toUpperCase() || '?';
+  }
+  if (u.email?.trim()) return u.email.trim().slice(0, 2).toUpperCase();
+  return '?';
+}
+
 export const HubTopbar = memo<HubTopbarProps>(
   ({ sealImageSrc, title, subtitle, menuButton, actions, user, onLogout }) => {
     const [searchValue, setSearchValue] = useState('');
@@ -183,15 +194,26 @@ export const HubTopbar = memo<HubTopbarProps>(
                 title={user.name || user.email || 'Usuário'}
               >
                 <span
-                  className="hub-topbar-profile-avatar flex h-8 w-8 items-center justify-center rounded-full"
-                  style={{ backgroundColor: '#202121' }}
+                  className="hub-topbar-profile-avatar flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-semibold text-white"
+                  style={{ backgroundColor: user.picture ? 'transparent' : '#202121' }}
                 >
-                  <User
-                    className="h-5 w-5 shrink-0 text-white"
-                    strokeWidth={2}
-                    aria-hidden
-                    style={{ color: '#ffffff' }}
-                  />
+                  {user.picture ? (
+                    <img
+                      src={user.picture}
+                      alt=""
+                      className="h-full w-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : user.name || user.email ? (
+                    hubTopbarInitials(user)
+                  ) : (
+                    <User
+                      className="h-5 w-5 shrink-0 text-white"
+                      strokeWidth={2}
+                      aria-hidden
+                      style={{ color: '#ffffff' }}
+                    />
+                  )}
                 </span>
               </button>
 

@@ -56,7 +56,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     const projects = await prisma.japProject.findMany({
       where,
       include: {
-        pm: { select: { id: true, name: true, email: true } },
+        pm: { select: { id: true, name: true, email: true, picture: true } },
         projetoMacro: { select: { id: true, nome: true, codigoInterno: true } },
         _count: { select: { tarefas: true, milestones: true } },
         userPrefs: { where: { userId }, select: { favorito: true, pinned: true } },
@@ -164,7 +164,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
           repositoriosGithub: Array.isArray(body['repositoriosGithub']) ? (body['repositoriosGithub'] as object[]) : (body['repositoriosGithub'] as object) ?? null,
         },
         include: {
-          pm: { select: { id: true, name: true, email: true } },
+          pm: { select: { id: true, name: true, email: true, picture: true } },
         },
       });
       await tx.japProjectMember.upsert({
@@ -196,7 +196,7 @@ router.get('/:id/logs', async (req: AuthRequest, res: Response) => {
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
     const logs = await prisma.japActivityLog.findMany({
       where: { projetoId: id },
-      include: { autor: { select: { id: true, name: true, email: true } } },
+      include: { autor: { select: { id: true, name: true, email: true, picture: true } } },
       orderBy: { criadoEm: 'desc' },
       take: 200,
     });
@@ -215,12 +215,12 @@ router.get('/:id', async (req: AuthRequest, res: Response) => {
     const project = await prisma.japProject.findUnique({
       where: { id },
       include: {
-        pm: { select: { id: true, name: true, email: true } },
+        pm: { select: { id: true, name: true, email: true, picture: true } },
         projetoPai: { select: { id: true, nome: true, codigoInterno: true } },
         projetoMacro: { select: { id: true, nome: true, codigoInterno: true } },
         modulos: {
           include: {
-            pm: { select: { id: true, name: true, email: true } },
+            pm: { select: { id: true, name: true, email: true, picture: true } },
             _count: { select: { tarefas: true } },
             tarefas: { select: { id: true, status: true } },
           },
@@ -228,13 +228,13 @@ router.get('/:id', async (req: AuthRequest, res: Response) => {
         milestones: { orderBy: { ordem: 'asc' } },
         tarefas: {
           include: {
-            responsavel: { select: { id: true, name: true, email: true } },
+            responsavel: { select: { id: true, name: true, email: true, picture: true } },
             milestone: { select: { id: true, nome: true, ordem: true } },
           },
         },
         membros: {
           include: {
-            user: { select: { id: true, name: true, email: true } },
+            user: { select: { id: true, name: true, email: true, picture: true } },
           },
         },
       },
@@ -308,16 +308,19 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
         }
       }
     }
-    const previous = await prisma.japProject.findUnique({ where: { id }, select: { nome: true, status: true, saude: true, prioridade: true, pmId: true } });
+    const changedKeys = Object.keys(data);
+    const selectPrev: Record<string, boolean> = { nome: true };
+    for (const k of changedKeys) selectPrev[k] = true;
+    const previous = await prisma.japProject.findUnique({ where: { id }, select: selectPrev });
     const project = await prisma.japProject.update({
       where: { id },
       data,
       include: {
-        pm: { select: { id: true, name: true, email: true } },
+        pm: { select: { id: true, name: true, email: true, picture: true } },
         projetoMacro: { select: { id: true, nome: true, codigoInterno: true } },
       },
     });
-    if (data.pmId && data.pmId !== previous?.pmId) {
+    if (data.pmId && data.pmId !== (previous as any)?.pmId) {
       await prisma.japProjectMember.upsert({
         where: { projetoId_userId: { projetoId: id, userId: data.pmId } },
         create: { projetoId: id, userId: data.pmId, role: 'GERENTE' },
@@ -325,14 +328,16 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
       });
     }
     const userId = req.user!.id;
+    const prevSnapshot: Record<string, unknown> = { nome: (previous as any)?.nome };
+    for (const k of changedKeys) prevSnapshot[k] = (previous as any)?.[k];
     logActivity({
       autorId: userId,
       tipoAcao: 'atualizou',
       refTipo: 'project',
       refId: id,
       projetoId: id,
-      valorAnterior: previous ? { nome: previous.nome, status: previous.status, saude: previous.saude } : null,
-      valorNovo: { ...data },
+      valorAnterior: previous ? prevSnapshot : null,
+      valorNovo: { nome: (previous as any)?.nome, ...data },
     });
     return res.json({ success: true, data: project });
   } catch (e: any) {
@@ -437,7 +442,7 @@ router.get('/:id/members', async (req: AuthRequest, res: Response) => {
     const members = await prisma.japProjectMember.findMany({
       where: { projetoId: id },
       include: {
-        user: { select: { id: true, name: true, email: true } },
+        user: { select: { id: true, name: true, email: true, picture: true } },
       },
     });
     const taskCounts = await prisma.japTask.groupBy({
@@ -524,7 +529,7 @@ router.post('/:id/members', async (req: AuthRequest, res: Response) => {
         atribuicao: body.atribuicao?.trim() || null,
       },
       include: {
-        user: { select: { id: true, name: true, email: true } },
+        user: { select: { id: true, name: true, email: true, picture: true } },
       },
     });
     logActivity({
@@ -561,7 +566,7 @@ router.patch('/:id/members/:userId', async (req: AuthRequest, res: Response) => 
       where: { projetoId_userId: { projetoId: id, userId } },
       data,
       include: {
-        user: { select: { id: true, name: true, email: true } },
+        user: { select: { id: true, name: true, email: true, picture: true } },
       },
     });
     logActivity({

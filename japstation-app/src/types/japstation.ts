@@ -157,6 +157,7 @@ export interface JapTask {
   revisadoPor?: JapUserRef | null;
   milestone?: JapMilestone | null;
   subtarefas?: JapTask[];
+  colaboradores?: JapTaskCollaborator[];
 }
 
 // --- Dependência entre tarefas ---

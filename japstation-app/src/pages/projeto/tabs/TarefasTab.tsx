@@ -81,6 +81,7 @@ interface TaskMember {
   name: string;
   role: string;
   avatar?: string;
+  picture?: string | null;
 }
 
 interface Task {
@@ -341,8 +342,15 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
     };
   }, [selectedTask?.id, detailTab, projectId]);
 
-  // Membros
+  // Membros (selecionar na lista + confirmar com Salvar — evita vários POST ao clicar no nome)
   const [showAddMember, setShowAddMember] = useState(false);
+  const [pendingAddMemberIds, setPendingAddMemberIds] = useState<string[]>([]);
+  const [savingCollaborator, setSavingCollaborator] = useState(false);
+
+  useEffect(() => {
+    setShowAddMember(false);
+    setPendingAddMemberIds([]);
+  }, [selectedTask?.id]);
 
   // Modo expandido (fullscreen)
   const [isExpanded, setIsExpanded] = useState(false);
@@ -721,8 +729,13 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
       }
       toast.success(list.length > 1 ? 'Arquivos enviados.' : 'Arquivo enviado.');
       await refreshTaskAttachments(taskId);
-    } catch {
-      toast.error('Erro ao enviar arquivo(s). Verifique tipo e tamanho (máx. 50 MB).');
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(
+        typeof msg === 'string' && msg.trim()
+          ? msg
+          : 'Erro ao enviar arquivo(s). Em produção é necessário Supabase (URL + service role) e bucket "files" no projeto.'
+      );
     } finally {
       uploadAttachmentsLockRef.current = false;
       setTaskAttachmentsUploading(false);
@@ -761,41 +774,88 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
     }
   };
 
-  const handleAddMember = (memberId: string) => {
-    if (!selectedTask) return;
-    
-    const member = responsaveis.find(r => r.id === memberId);
-    if (!member) return;
-    
-    const alreadyAdded = selectedTask.membros?.some(m => m.id === memberId);
-    if (alreadyAdded) return;
-    
-    const newMember: TaskMember = {
-      id: member.id,
-      name: member.name,
-      role: 'Colaborador',
-    };
-    
-    const updatedTask = {
-      ...selectedTask,
-      membros: [...(selectedTask.membros || []), newMember],
-    };
-    
-    setTasks(tasks.map(t => t.id === selectedTask.id ? updatedTask : t));
-    setSelectedTask(updatedTask);
-    setShowAddMember(false);
+  const handleConfirmAddCollaborator = async () => {
+    if (!selectedTask || pendingAddMemberIds.length === 0 || savingCollaborator) return;
+    const ids = [...new Set(pendingAddMemberIds)];
+    const membrosAntes = selectedTask.membros?.length ?? 0;
+    setSavingCollaborator(true);
+    try {
+      let nextTask: Task = selectedTask;
+      for (const memberId of ids) {
+        const member = responsaveis.find((r) => r.id === memberId);
+        if (!member) continue;
+        if (nextTask.membros?.some((m) => m.id === memberId)) continue;
+        if (nextTask.responsavel?.id === memberId) {
+          toast.error('O responsável já está na tarefa; colaboradores são outras pessoas.');
+          continue;
+        }
+        const row = await tasksService.adicionarColaborador(nextTask.id, memberId);
+        const newMember: TaskMember = {
+          id: row.userId,
+          name: row.user?.name ?? member.name,
+          role: 'Colaborador',
+          picture: row.user?.picture ?? undefined,
+        };
+        nextTask = {
+          ...nextTask,
+          membros: [...(nextTask.membros || []), newMember],
+        };
+      }
+      setTasks((prev) => {
+        const next = prev.map((t) => (t.id === nextTask.id ? nextTask : t));
+        savePersistedTasksRaw(projectId, next);
+        return next;
+      });
+      setSelectedTask(nextTask);
+      setPendingAddMemberIds([]);
+      setShowAddMember(false);
+      const addedCount = (nextTask.membros?.length ?? 0) - membrosAntes;
+      if (addedCount === 1) toast.success('Colaborador adicionado');
+      else if (addedCount > 1) toast.success(`${addedCount} colaboradores adicionados`);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+        'Não foi possível adicionar o colaborador.';
+      toast.error(msg);
+    } finally {
+      setSavingCollaborator(false);
+    }
   };
 
-  const handleRemoveMember = (memberId: string) => {
+  /** Rodapé das abas não-detalhes: em Pessoas com seleção pendente, Salvar persiste os colaboradores. */
+  const handleFooterSalvarNaoDetalhes = async () => {
+    if (detailTab === 'pessoas' && pendingAddMemberIds.length > 0) {
+      await handleConfirmAddCollaborator();
+      return;
+    }
+    setSelectedTask(null);
+  };
+
+  const handleFooterCancelarNaoDetalhes = () => {
+    setPendingAddMemberIds([]);
+    setShowAddMember(false);
+    setSelectedTask(null);
+  };
+
+  const handleRemoveMember = async (memberId: string) => {
     if (!selectedTask) return;
-    
-    const updatedTask = {
-      ...selectedTask,
-      membros: selectedTask.membros?.filter(m => m.id !== memberId) || [],
-    };
-    
-    setTasks(tasks.map(t => t.id === selectedTask.id ? updatedTask : t));
-    setSelectedTask(updatedTask);
+
+    try {
+      await tasksService.removerColaborador(selectedTask.id, memberId);
+      const updatedTask = {
+        ...selectedTask,
+        membros: selectedTask.membros?.filter((m) => m.id !== memberId) || [],
+      };
+      setTasks((prev) => {
+        const next = prev.map((t) => (t.id === selectedTask.id ? updatedTask : t));
+        savePersistedTasksRaw(projectId, next);
+        return next;
+      });
+      setSelectedTask(updatedTask);
+      toast.success('Colaborador removido');
+    } catch {
+      toast.error('Não foi possível remover o colaborador.');
+    }
   };
 
   const renderStatsInline = () => (
@@ -1270,7 +1330,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
         <td className="py-3.5 px-4">
           {task.responsavel ? (
             <div className="flex items-center gap-2">
-              <Avatar initials={task.responsavel.name.slice(0, 2).toUpperCase()} alt={task.responsavel.name} size="sm" />
+              <Avatar src={(task.responsavel as { picture?: string | null }).picture} initials={task.responsavel.name.slice(0, 2).toUpperCase()} alt={task.responsavel.name} size="sm" />
               <span className="text-sm text-zinc-700 font-medium">{task.responsavel.name}</span>
             </div>
           ) : (
@@ -1367,7 +1427,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
         <div className="flex items-center justify-between mb-3">
           <Badge variant={priorityConfig.variant} className="text-xs">{priorityConfig.label}</Badge>
           {task.responsavel && (
-            <Avatar initials={task.responsavel.name.slice(0, 2).toUpperCase()} size="sm" />
+            <Avatar src={(task.responsavel as { picture?: string | null }).picture} initials={task.responsavel.name.slice(0, 2).toUpperCase()} size="sm" />
           )}
         </div>
         {task.prazo && (
@@ -1602,7 +1662,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                         <div className="flex items-center gap-3">
                           {selectedTask.responsavel ? (
                             <>
-                              <Avatar initials={selectedTask.responsavel.name.slice(0, 2).toUpperCase()} alt={selectedTask.responsavel.name} size="md" />
+                              <Avatar src={(selectedTask.responsavel as { picture?: string | null }).picture} initials={selectedTask.responsavel.name.slice(0, 2).toUpperCase()} alt={selectedTask.responsavel.name} size="md" />
                               <div>
                                 <p className={STYLES.label}>Responsável</p>
                                 <p className="font-medium text-zinc-900">{selectedTask.responsavel.name}</p>
@@ -1648,7 +1708,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
             {detailTab === 'notas' && (
               <div className="space-y-4">
                 <div className="flex items-start gap-3">
-                  <Avatar initials="V" alt="Você" size="sm" />
+                  <Avatar src={user?.picture} initials="V" alt="Você" size="sm" />
                   <div className="flex-1 space-y-3">
                     <textarea
                       value={newNote}
@@ -1717,7 +1777,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                       
                       return (
                         <div key={note.id} className="flex items-start gap-3">
-                          <Avatar initials={note.author.slice(0, 2).toUpperCase()} alt={note.author} size="sm" />
+                          <Avatar src={(note as { picture?: string | null }).picture} initials={note.author.slice(0, 2).toUpperCase()} alt={note.author} size="sm" />
                           <div className={clsx('flex-1 rounded-xl p-4 border-2', getRelevanciaColor(note.relevancia))}>
                             <div className="flex items-center justify-between mb-2">
                               <div className="flex items-center gap-2">
@@ -1869,7 +1929,8 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
               <div className="space-y-4">
                 <div className="relative">
                   <button
-                    onClick={() => setShowAddMember(!showAddMember)}
+                    type="button"
+                    onClick={() => setShowAddMember((open) => !open)}
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-dashed border-zinc-300 text-zinc-600 text-sm hover:border-zinc-400 hover:bg-zinc-50 transition-colors"
                   >
                     <UserPlus className="h-4 w-4" />
@@ -1879,53 +1940,176 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
                   {showAddMember && (
                     <>
                       <div className="fixed inset-0 z-10" onClick={() => setShowAddMember(false)} />
-                      <div className="absolute left-0 top-full mt-2 w-64 bg-white border border-zinc-200 rounded-xl shadow-xl z-20 py-2">
-                        {responsaveis.filter(r => !selectedTask.membros?.some(m => m.id === r.id)).map((person) => (
-                          <button
-                            key={person.id}
-                            onClick={() => handleAddMember(person.id)}
-                            className="w-full flex items-center gap-3 px-4 py-2 hover:bg-zinc-50 transition-colors"
-                          >
-                            <Avatar initials={person.name.slice(0, 2).toUpperCase()} alt={person.name} size="sm" />
-                            <span className="text-sm text-zinc-700">{person.name}</span>
-                          </button>
-                        ))}
-                        {responsaveis.filter(r => !selectedTask.membros?.some(m => m.id === r.id)).length === 0 && (
-                          <p className="px-4 py-2 text-sm text-zinc-400">Todos já foram adicionados</p>
-                        )}
+                      <div className="absolute left-0 top-full mt-2 w-72 bg-white border border-zinc-200 rounded-xl shadow-xl z-20 overflow-hidden flex flex-col">
+                        <p className="px-3 pt-3 pb-1 text-xs text-zinc-500">
+                          Selecione uma ou mais pessoas e confirme com <span className="font-medium">Salvar</span> no rodapé
+                        </p>
+                        <div className="max-h-56 overflow-y-auto py-1">
+                          {responsaveis
+                            .filter(
+                              (r) =>
+                                !pendingAddMemberIds.includes(r.id) &&
+                                !selectedTask.membros?.some((m) => m.id === r.id) &&
+                                r.id !== selectedTask.responsavel?.id
+                            )
+                            .map((person) => (
+                              <button
+                                key={person.id}
+                                type="button"
+                                onClick={() => {
+                                  setPendingAddMemberIds((prev) => [...prev, person.id]);
+                                }}
+                                className="w-full flex items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-zinc-50"
+                              >
+                                <Avatar
+                                  src={members.find((m) => m.userId === person.id)?.user?.picture}
+                                  initials={person.name.slice(0, 2).toUpperCase()}
+                                  alt={person.name}
+                                  size="sm"
+                                />
+                                <span className="text-sm text-zinc-700">{person.name}</span>
+                              </button>
+                            ))}
+                          {responsaveis.filter(
+                            (r) =>
+                              !pendingAddMemberIds.includes(r.id) &&
+                              !selectedTask.membros?.some((m) => m.id === r.id) &&
+                              r.id !== selectedTask.responsavel?.id
+                          ).length === 0 && (
+                            <p className="px-4 py-2 text-sm text-zinc-400">Todos já foram adicionados</p>
+                          )}
+                        </div>
                       </div>
                     </>
                   )}
                 </div>
 
-                {selectedTask.membros && selectedTask.membros.length > 0 ? (
+                {pendingAddMemberIds.length > 0 ? (
                   <div className="space-y-2">
-                    {selectedTask.membros.map((member) => (
-                      <div key={member.id} className="flex items-center justify-between p-3 bg-zinc-50 rounded-xl">
-                        <div className="flex items-center gap-3">
-                          <Avatar initials={member.name.slice(0, 2).toUpperCase()} alt={member.name} size="md" />
-                          <div>
-                            <p className="font-medium text-zinc-900 text-sm">{member.name}</p>
-                            <p className={STYLES.small}>{member.role}</p>
+                    {pendingAddMemberIds.map((pid) => {
+                      const pend = responsaveis.find((r) => r.id === pid);
+                      if (!pend) return null;
+                      return (
+                        <div
+                          key={pid}
+                          className="flex items-center justify-between p-3 bg-zinc-50 border-2 border-dashed border-zinc-300 rounded-xl"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <Avatar
+                              src={members.find((m) => m.userId === pend.id)?.user?.picture}
+                              initials={pend.name.slice(0, 2).toUpperCase()}
+                              alt={pend.name}
+                              size="md"
+                            />
+                            <div className="min-w-0">
+                              <p className="font-medium text-zinc-900 text-sm truncate">{pend.name}</p>
+                              <p className={clsx(STYLES.small, 'text-amber-700')}>
+                                Será colaborador ao clicar em Salvar
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                        {member.role !== 'Responsável' && (
                           <button
-                            onClick={() => handleRemoveMember(member.id)}
-                            className="p-2 rounded-lg hover:bg-white text-zinc-400 hover:text-red-500 transition-colors"
+                            type="button"
+                            onClick={() =>
+                              setPendingAddMemberIds((prev) => prev.filter((id) => id !== pid))
+                            }
+                            className="p-2 rounded-lg hover:bg-white text-zinc-400 hover:text-red-500 transition-colors shrink-0"
+                            aria-label={`Remover ${pend.name} da seleção`}
                           >
                             <X className="h-4 w-4" />
                           </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
+
+                {(() => {
+                  const colaboradoresList = (selectedTask.membros ?? []).filter(
+                    (m) => m.id !== selectedTask.responsavel?.id
+                  );
+                  const totalmenteVazio =
+                    !selectedTask.responsavel &&
+                    colaboradoresList.length === 0 &&
+                    pendingAddMemberIds.length === 0;
+
+                  if (totalmenteVazio) {
+                    return (
+                      <div className="text-center py-8 text-zinc-400">
+                        <Users className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                        <p>Nenhuma pessoa atribuída</p>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="space-y-5">
+                      <div className="space-y-2">
+                        <p className={clsx(STYLES.small, 'font-medium text-zinc-500')}>Responsável</p>
+                        {selectedTask.responsavel ? (
+                          <div className="flex items-center gap-3 p-3 bg-zinc-50 rounded-xl border border-zinc-200/80">
+                            <Avatar
+                              src={
+                                members.find((m) => m.userId === selectedTask.responsavel!.id)?.user
+                                  ?.picture
+                              }
+                              initials={selectedTask.responsavel.name.slice(0, 2).toUpperCase()}
+                              alt={selectedTask.responsavel.name}
+                              size="md"
+                            />
+                            <div className="min-w-0">
+                              <p className="font-medium text-zinc-900 text-sm truncate">
+                                {selectedTask.responsavel.name}
+                              </p>
+                              <p className={STYLES.small}>Responsável pela tarefa</p>
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="text-sm text-zinc-400 px-1">Sem responsável definido</p>
                         )}
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-8 text-zinc-400">
-                    <Users className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                    <p>Nenhuma pessoa atribuída</p>
-                  </div>
-                )}
+
+                      <div className="space-y-2">
+                        <p className={clsx(STYLES.small, 'font-medium text-zinc-500')}>
+                          Colaboradores
+                        </p>
+                        {colaboradoresList.length > 0 ? (
+                          colaboradoresList.map((member) => (
+                            <div
+                              key={member.id}
+                              className="flex items-center justify-between p-3 bg-zinc-50 rounded-xl"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <Avatar
+                                  src={(member as TaskMember & { picture?: string | null }).picture}
+                                  initials={member.name.slice(0, 2).toUpperCase()}
+                                  alt={member.name}
+                                  size="md"
+                                />
+                                <div className="min-w-0">
+                                  <p className="font-medium text-zinc-900 text-sm truncate">
+                                    {member.name}
+                                  </p>
+                                  <p className={STYLES.small}>{member.role}</p>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveMember(member.id)}
+                                className="p-2 rounded-lg hover:bg-white text-zinc-400 hover:text-red-500 transition-colors shrink-0"
+                                aria-label={`Remover ${member.name}`}
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
+                            </div>
+                          ))
+                        ) : (
+                          <p className="text-sm text-zinc-400 px-1">Nenhum colaborador</p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             )}
           </div>
@@ -1970,16 +2154,24 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
               {detailTab !== 'detalhes' && (
                 <>
                   <button
-                    onClick={() => setSelectedTask(null)}
-                    className="px-4 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-white transition-colors"
+                    type="button"
+                    onClick={handleFooterCancelarNaoDetalhes}
+                    disabled={detailTab === 'pessoas' && savingCollaborator}
+                    className="px-4 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-white transition-colors disabled:opacity-50"
                   >
                     Cancelar
                   </button>
                   <button
-                    onClick={() => setSelectedTask(null)}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors"
+                    type="button"
+                    onClick={() => void handleFooterSalvarNaoDetalhes()}
+                    disabled={detailTab === 'pessoas' && savingCollaborator}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:pointer-events-none"
                   >
-                    <CheckCircle className="h-4 w-4" />
+                    {detailTab === 'pessoas' && savingCollaborator ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                    ) : (
+                      <CheckCircle className="h-4 w-4" />
+                    )}
                     Salvar
                   </button>
                 </>

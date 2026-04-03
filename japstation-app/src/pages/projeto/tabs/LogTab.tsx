@@ -27,21 +27,29 @@ interface LogTabProps {
 }
 
 const ACTION_ICONS: Record<string, React.ElementType> = {
-  criação: Plus,
-  conclusão: CheckCircle,
-  edição: Edit,
-  exclusão: Trash2,
-  atribuição: Users,
-  alteração: Edit,
+  criou: Plus,
+  atualizou: Edit,
+  removeu: Trash2,
+  arquivou: Trash2,
+  reabriu: RefreshCw,
+  'mudou status': CheckCircle,
+  'adicionou membro': Users,
+  'removeu membro': Users,
+  'atualizou membro': Users,
+  comentou: FileText,
 };
 
 const ACTION_COLORS: Record<string, string> = {
-  criação: 'bg-emerald-100 text-emerald-600',
-  conclusão: 'bg-blue-100 text-blue-600',
-  edição: 'bg-amber-100 text-amber-600',
-  exclusão: 'bg-red-100 text-red-600',
-  atribuição: 'bg-violet-100 text-violet-600',
-  alteração: 'bg-zinc-100 text-zinc-600',
+  criou: 'bg-emerald-100 text-emerald-600',
+  atualizou: 'bg-amber-100 text-amber-600',
+  removeu: 'bg-red-100 text-red-600',
+  arquivou: 'bg-red-100 text-red-600',
+  reabriu: 'bg-blue-100 text-blue-600',
+  'mudou status': 'bg-blue-100 text-blue-600',
+  'adicionou membro': 'bg-violet-100 text-violet-600',
+  'removeu membro': 'bg-violet-100 text-violet-600',
+  'atualizou membro': 'bg-violet-100 text-violet-600',
+  comentou: 'bg-zinc-100 text-zinc-600',
 };
 
 const REF_ICONS: Record<string, React.ElementType> = {
@@ -50,6 +58,65 @@ const REF_ICONS: Record<string, React.ElementType> = {
   note: FileText,
   project: Activity,
 };
+
+const REF_LABELS: Record<string, string> = {
+  task: 'tarefa', milestone: 'marco', project: 'projeto',
+  member: 'membro', comment: 'comentário',
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  NAO_INICIADA: 'Não iniciada', EM_ANDAMENTO: 'Em andamento', EM_REVISAO: 'Em revisão',
+  BLOQUEADA: 'Bloqueada', CONCLUIDA: 'Concluída',
+  BACKLOG_IDEIAS: 'Backlog', ANALISE_MAPEAMENTO_DOR: 'Análise', ARQUITETURA_SOLUCAO: 'Arquitetura',
+  DESIGN_UX_PROTOTIPACAO: 'Design/UX', PLANEJAMENTO_TECNICO: 'Planejamento',
+  DESENVOLVIMENTO: 'Desenvolvimento', AUTOMACOES_INTEGRACOES: 'Automações', CODE_REVIEW: 'Code Review',
+  TESTES: 'Testes', DEPLOY: 'Deploy', MONITORAMENTO_MELHORIAS: 'Monitoramento',
+  CONCLUIDO: 'Concluído', PAUSADO: 'Pausado', CANCELADO: 'Cancelado',
+  NO_TRILHO: 'No trilho', ATENCAO: 'Atenção', EM_RISCO: 'Em risco',
+};
+
+const FIELD_LABELS: Record<string, string> = {
+  status: 'status', saude: 'saúde', prioridade: 'prioridade', nome: 'nome',
+  titulo: 'título', responsavelId: 'responsável', prazo: 'prazo',
+  dataFim: 'data de entrega', dataInicio: 'data de início',
+  dataTerminoPlanejada: 'prazo planejado', milestoneId: 'marco',
+  estimativaHoras: 'estimativa', horasRealizadas: 'horas realizadas',
+};
+
+function friendlyValue(key: string, val: unknown): string {
+  if (typeof val === 'string' && STATUS_LABELS[val]) return STATUS_LABELS[val];
+  if (val instanceof Date || (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val))) {
+    return new Date(val as string).toLocaleDateString('pt-BR');
+  }
+  return String(val ?? '');
+}
+
+function entityName(item: JapActivityLogItem): string | null {
+  const novo = item.valorNovo as Record<string, unknown> | null | undefined;
+  const anterior = item.valorAnterior as Record<string, unknown> | null | undefined;
+  return (novo?.titulo ?? novo?.nome ?? novo?.userName
+    ?? anterior?.titulo ?? anterior?.nome ?? anterior?.userName ?? null) as string | null;
+}
+
+function describeChanges(item: JapActivityLogItem): string | null {
+  const novo = item.valorNovo as Record<string, unknown> | null | undefined;
+  const anterior = item.valorAnterior as Record<string, unknown> | null | undefined;
+  if (!novo || !anterior) return null;
+
+  const changes: string[] = [];
+  for (const key of Object.keys(novo)) {
+    if (key === 'titulo' || key === 'nome' || key === 'userName') continue;
+    const label = FIELD_LABELS[key] ?? key;
+    const oldVal = anterior[key];
+    const newVal = novo[key];
+    if (oldVal != null && newVal != null && oldVal !== newVal) {
+      changes.push(`${label}: ${friendlyValue(key, oldVal)} → ${friendlyValue(key, newVal)}`);
+    } else if (newVal != null && oldVal == null) {
+      changes.push(`${label}: ${friendlyValue(key, newVal)}`);
+    }
+  }
+  return changes.length > 0 ? changes.slice(0, 3).join(', ') : null;
+}
 
 function groupByDate(items: JapActivityLogItem[]): { label: string; date: string; items: JapActivityLogItem[] }[] {
   const groups: { label: string; date: string; items: JapActivityLogItem[] }[] = [];
@@ -85,23 +152,41 @@ function groupByDate(items: JapActivityLogItem[]): { label: string; date: string
   return groups;
 }
 
-function getActionText(item: JapActivityLogItem): { action: string; target: string } {
-  const tipo = item.tipoAcao ?? 'alteração';
-  const ref = item.refTipo === 'task' ? 'tarefa' : item.refTipo === 'milestone' ? 'marco' : item.refTipo === 'note' ? 'nota' : 'projeto';
-  
-  const actionMap: Record<string, string> = {
-    criação: 'criou',
-    conclusão: 'concluiu',
-    edição: 'editou',
-    exclusão: 'excluiu',
-    atribuição: 'atribuiu',
-    alteração: 'alterou',
-  };
+function getActionDescription(item: JapActivityLogItem): { text: string; detail: string | null } {
+  const acao = item.tipoAcao ?? 'alteração';
+  const ref = REF_LABELS[item.refTipo] ?? 'item';
+  const nome = entityName(item);
 
-  return {
-    action: actionMap[tipo] ?? tipo,
-    target: ref,
-  };
+  if (acao === 'mudou status') {
+    const anterior = item.valorAnterior as Record<string, unknown> | null | undefined;
+    const novo = item.valorNovo as Record<string, unknown> | null | undefined;
+    const from = anterior?.status ? friendlyValue('status', anterior.status) : null;
+    const to = novo?.status ? friendlyValue('status', novo.status) : null;
+    const base = nome ? `mudou status da ${ref} "${nome}"` : `mudou status de ${ref}`;
+    return { text: base, detail: from && to ? `${from} → ${to}` : null };
+  }
+
+  if (acao === 'comentou') {
+    return { text: nome ? `comentou na ${ref} "${nome}"` : `comentou em ${ref}`, detail: null };
+  }
+
+  if (acao === 'adicionou membro' || acao === 'removeu membro') {
+    const data = (item.valorNovo ?? item.valorAnterior) as Record<string, unknown> | null | undefined;
+    const taskName = (data?.titulo as string) ?? null;
+    const memberName = (data?.userName as string) ?? null;
+    const verb = acao === 'adicionou membro' ? 'adicionou' : 'removeu';
+    const person = memberName ? `"${memberName}"` : 'colaborador';
+    const base = taskName ? `${verb} ${person} na ${ref} "${taskName}"` : `${verb} ${person} em ${ref}`;
+    return { text: base, detail: null };
+  }
+
+  if (acao === 'atualizou') {
+    const base = nome ? `atualizou ${ref} "${nome}"` : `atualizou ${ref}`;
+    return { text: base, detail: describeChanges(item) };
+  }
+
+  const base = nome ? `${acao} ${ref} "${nome}"` : `${acao} em ${ref}`;
+  return { text: base, detail: null };
 }
 
 export function LogTab({ projectId, onShowHistory }: LogTabProps) {
@@ -300,11 +385,10 @@ export function LogTab({ projectId, onShowHistory }: LogTabProps) {
                 </div>
                 <div className={DesignTokens.spacing.gapSmall}>
                   {g.items.map((item) => {
-                    const { action, target } = getActionText(item);
-                    const tipo = item.tipoAcao ?? 'alteração';
+                    const desc = getActionDescription(item);
+                    const tipo = item.tipoAcao ?? 'atualizou';
                     const ActionIcon = ACTION_ICONS[tipo] ?? Activity;
                     const colorClass = ACTION_COLORS[tipo] ?? 'bg-zinc-100 text-zinc-600';
-                    const RefIcon = REF_ICONS[item.refTipo ?? 'project'] ?? Activity;
 
                     return (
                       <div
@@ -317,16 +401,16 @@ export function LogTab({ projectId, onShowHistory }: LogTabProps) {
                         <div className="min-w-0 flex-1">
                           <div className={clsx('flex items-center flex-wrap', DesignTokens.spacing.gapSmall)}>
                             <Avatar
+                              src={item.autor?.picture}
                               initials={item.autor?.name?.slice(0, 2).toUpperCase() ?? '?'}
                               size="sm"
                             />
                             <span className={clsx('font-semibold', DesignTokens.text.primary)}>{item.autor?.name ?? 'Usuário'}</span>
-                            <span className={STYLES.body}>{action}</span>
-                            <span className={clsx('inline-flex items-center gap-1 px-2 py-0.5 rounded-lg', DesignTokens.bg.secondary, 'border-0', DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.secondary)}>
-                              <RefIcon className="h-3 w-3" />
-                              {target}
-                            </span>
+                            <span className={STYLES.body}>{desc.text}</span>
                           </div>
+                          {desc.detail && (
+                            <p className={clsx(STYLES.small, 'mt-1 truncate text-zinc-500')}>{desc.detail}</p>
+                          )}
                           <p className={clsx(STYLES.small, 'mt-1')}>
                             {formatDistanceToNow(new Date(item.criadoEm), { addSuffix: true, locale: ptBR })}
                             {' · '}

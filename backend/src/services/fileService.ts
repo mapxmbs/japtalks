@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { logger } from '../utils/logger';
-import { getSupabase, FILES_BUCKET } from '../lib/supabase';
+import { supabase, FILES_BUCKET, getSupabase } from '../lib/supabase';
 import * as fs from 'fs';
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
@@ -26,6 +26,14 @@ const ALLOWED_MIME_TYPES = [
   'application/vnd.ms-excel', // .xls
   'application/msword', // .doc
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // .docx
+  'application/vnd.ms-powerpoint', // .ppt
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation', // .pptx
+  'text/plain',
+  'text/csv',
+  'image/svg+xml',
+  'image/heic',
+  'image/heif',
+  'application/zip',
 ];
 
 // Mapeamento de extensões para mimetypes (fallback para validação)
@@ -46,6 +54,14 @@ const EXTENSION_TO_MIME_TYPE: Record<string, string> = {
   '.xls': 'application/vnd.ms-excel',
   '.doc': 'application/msword',
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.ppt': 'application/vnd.ms-powerpoint',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.txt': 'text/plain',
+  '.csv': 'text/csv',
+  '.svg': 'image/svg+xml',
+  '.heic': 'image/heic',
+  '.heif': 'image/heif',
+  '.zip': 'application/zip',
 };
 
 // Garantir que o diretório de upload existe
@@ -131,6 +147,12 @@ export class FileService {
 
     const uniqueFilename = `${uuidv4()}${fileExtension}`;
 
+    if (!supabase) {
+      throw new Error(
+        'Armazenamento não configurado no servidor: defina SUPABASE_URL (https://xxx.supabase.co) e SUPABASE_SERVICE_ROLE_KEY nas variáveis de ambiente do deploy (ex.: Railway). O limite de 50 MB só vale depois que o Storage estiver ativo.'
+      );
+    }
+
     logger.info('📤 Fazendo upload para Supabase Storage...', {
       filename: uniqueFilename,
       size: file.size,
@@ -138,7 +160,7 @@ export class FileService {
       bucket: FILES_BUCKET,
     });
 
-    const { data: buckets, error: listError } = await getSupabase().storage.listBuckets();
+    const { data: buckets, error: listError } = await supabase.storage.listBuckets();
     if (listError) {
       logger.error('❌ Erro ao listar buckets do Supabase:', listError);
       throw new Error(`Erro ao verificar buckets: ${listError.message}`);
@@ -152,7 +174,7 @@ export class FileService {
       );
     }
 
-    const { data: uploadData, error: uploadError } = await getSupabase().storage
+    const { data: uploadData, error: uploadError } = await supabase.storage
       .from(FILES_BUCKET)
       .upload(uniqueFilename, file.buffer, {
         contentType: finalMimeType,

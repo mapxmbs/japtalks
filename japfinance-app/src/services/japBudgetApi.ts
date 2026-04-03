@@ -152,13 +152,6 @@ export interface DepartmentStats {
   byStatus: Array<{ status: string; count: number; amount: number }>;
 }
 
-export interface BudgetImportResult {
-  success: boolean;
-  processed: number;
-  rejected: number;
-  errors?: Array<{ row: number; message: string }>;
-}
-
 // --- Endpoints (retornam vazio/placeholder até o backend existir) ---
 
 const BUDGET_BASE = '/api/budget';
@@ -285,26 +278,6 @@ export const japBudgetApi = {
     await api.patch(`${BUDGET_BASE}/alerts/${alertId}`, { observation });
   },
 
-  async importExcel(file: File): Promise<BudgetImportResult> {
-    const form = new FormData();
-    form.append('file', file);
-    const { data } = await api.post<{ success: boolean; data?: BudgetImportResult }>(`${BUDGET_BASE}/import`, form, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
-    return data.data ?? { success: false, processed: 0, rejected: 0 };
-  },
-
-  async getImportHistory(filters?: { year?: number }): Promise<Array<{ id: string; importedAt: string; importedBy: string; processed: number; rejected: number }>> {
-    try {
-      const params: Record<string, unknown> = {};
-      if (filters?.year) params.year = filters.year;
-      const res = await api.get<{ success: boolean; data: any[] }>(`${BUDGET_BASE}/history`, { params });
-      return res.data.data ?? [];
-    } catch (e: any) {
-      if (e?.response?.status === 404 || e?.response?.status === 501) return [];
-      throw e;
-    }
-  },
 
   async getDepartmentStats(filters: { year?: number }): Promise<DepartmentStats[]> {
     try {

@@ -14,6 +14,15 @@ export const japApi = axios.create({
 japApi.interceptors.request.use((config) => {
   const token = getToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  // FormData precisa de multipart com boundary; o default application/json quebra upload (multer não recebe file/taskId).
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    const h = config.headers;
+    if (h && typeof (h as { delete?: (k: string) => void }).delete === 'function') {
+      (h as { delete: (k: string) => void }).delete('Content-Type');
+    } else {
+      delete (h as Record<string, unknown>)['Content-Type'];
+    }
+  }
   return config;
 });
 

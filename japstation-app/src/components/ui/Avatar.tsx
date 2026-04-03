@@ -6,6 +6,7 @@ interface AvatarProps {
   initials?: string;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
+  style?: React.CSSProperties;
 }
 
 const sizeClasses = {
@@ -14,7 +15,7 @@ const sizeClasses = {
   lg: 'w-12 h-12 text-base',
 };
 
-export function Avatar({ src, alt = '', initials, size = 'md', className }: AvatarProps) {
+export function Avatar({ src, alt = '', initials, size = 'md', className, style }: AvatarProps) {
   const displayInitials = initials ?? (alt ? alt.slice(0, 2).toUpperCase() : '?');
 
   return (
@@ -26,6 +27,7 @@ export function Avatar({ src, alt = '', initials, size = 'md', className }: Avat
       )}
       role="img"
       aria-label={alt || undefined}
+      style={style}
     >
       {src ? (
         <img

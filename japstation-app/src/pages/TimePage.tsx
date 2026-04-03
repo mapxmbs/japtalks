@@ -6,6 +6,7 @@ import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { teamService, type TeamMember, type WorkloadItem, type MemberTaskItem, type MemberProfileStats } from '@/services/team.service';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
+import { Avatar } from '@/components/ui/Avatar';
 import { LoadingView } from '@/components/ui/LoadingView';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
@@ -300,12 +301,14 @@ export const TimePage = () => {
                       className={clsx('text-left', DesignTokens.card.base, DesignTokens.card.paddingSmall, DesignTokens.card.hover)}
                     >
                       <div className="flex items-start gap-3">
-                        <div
-                          className={clsx('w-12 h-12 rounded-full flex items-center justify-center text-white font-semibold text-lg flex-shrink-0')}
-                          style={{ backgroundColor: hashToColor(m.name) }}
-                        >
-                          {m.name.slice(0, 2).toUpperCase()}
-                        </div>
+                        <Avatar
+                          src={m.picture}
+                          initials={m.name.slice(0, 2).toUpperCase()}
+                          alt={m.name}
+                          size="lg"
+                          className={m.picture ? '' : 'text-white font-semibold'}
+                          style={m.picture ? undefined : { backgroundColor: hashToColor(m.name) }}
+                        />
                         <div className="min-w-0 flex-1">
                           <p className={clsx('font-medium', DesignTokens.text.primary, 'truncate')}>{m.apelido || m.name}</p>
                           {m.apelido && <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary, 'truncate')}>{m.name}</p>}
@@ -445,12 +448,14 @@ export const TimePage = () => {
                           <tr key={w.userId} className="border-b border-zinc-50 last:border-0 hover:bg-zinc-50/60 transition-colors">
                             <td className="py-3 px-4">
                               <div className="flex items-center gap-2.5">
-                                <div
-                                  className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-semibold flex-shrink-0"
-                                  style={{ backgroundColor: hashToColor(w.name) }}
-                                >
-                                  {w.name.slice(0, 2).toUpperCase()}
-                                </div>
+                                <Avatar
+                                  src={w.picture}
+                                  initials={w.name.slice(0, 2).toUpperCase()}
+                                  alt={w.name}
+                                  size="sm"
+                                  className={w.picture ? '' : 'text-white'}
+                                  style={w.picture ? undefined : { backgroundColor: hashToColor(w.name) }}
+                                />
                                 <span className={clsx('font-medium truncate max-w-[140px]', DesignTokens.text.primary)}>{w.name}</span>
                               </div>
                             </td>
@@ -502,12 +507,14 @@ export const TimePage = () => {
             {/* Header */}
             <div className={clsx('flex items-center justify-between', DesignTokens.modal.header)}>
               <div className="flex items-center gap-3">
-                <div
-                  className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold text-sm"
-                  style={{ backgroundColor: hashToColor(modalMember.name) }}
-                >
-                  {modalMember.name.slice(0, 2).toUpperCase()}
-                </div>
+                <Avatar
+                  src={modalMember.picture}
+                  initials={modalMember.name.slice(0, 2).toUpperCase()}
+                  alt={modalMember.name}
+                  size="md"
+                  className={modalMember.picture ? '' : 'text-white font-semibold'}
+                  style={modalMember.picture ? undefined : { backgroundColor: hashToColor(modalMember.name) }}
+                />
                 <div>
                   <h2 className={DesignTokens.typography.sectionTitle}>{modalMember.apelido || modalMember.name}</h2>
                   {modalMember.apelido && <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>{modalMember.name}</p>}

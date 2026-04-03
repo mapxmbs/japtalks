@@ -23,7 +23,6 @@ const BudgetTopSuppliersPage = lazy(() => import('./modules/cost-centers/pages/B
 const BudgetTopItemsPage = lazy(() => import('./modules/cost-centers/pages/BudgetTopItemsPage').then(m => ({ default: m.BudgetTopItemsPage })));
 const BudgetPaymentsPage = lazy(() => import('./modules/cost-centers/pages/BudgetPaymentsPage').then(m => ({ default: m.BudgetPaymentsPage })));
 const BudgetAlertsPage = lazy(() => import('./modules/cost-centers/pages/BudgetAlertsPage').then(m => ({ default: m.BudgetAlertsPage })));
-const BudgetImportPage = lazy(() => import('./modules/cost-centers/pages/BudgetImportPage').then(m => ({ default: m.BudgetImportPage })));
 const DepartmentsPage = lazy(() => import('./modules/cost-centers/pages/DepartmentsPage').then(m => ({ default: m.DepartmentsPage })));
 const DepartmentDetailPage = lazy(() => import('./modules/cost-centers/pages/DepartmentDetailPage').then(m => ({ default: m.DepartmentDetailPage })));
 const JapReceiveLandingPage = lazy(() => import('./modules/japreceive/pages/JapReceiveLandingPage').then(m => ({ default: m.JapReceiveLandingPage })));
@@ -154,7 +153,6 @@ const App = () => {
                       <Route path="/cost-centers/top-items" element={<ModulePermissionGuard requireAccess moduleName="japfinance"><BudgetTopItemsPage /></ModulePermissionGuard>} />
                       <Route path="/cost-centers/payments" element={<ModulePermissionGuard requireAccess moduleName="japfinance"><BudgetPaymentsPage /></ModulePermissionGuard>} />
                       <Route path="/cost-centers/alerts" element={<ModulePermissionGuard requireAccess moduleName="japfinance"><BudgetAlertsPage /></ModulePermissionGuard>} />
-                      <Route path="/cost-centers/import" element={<ModulePermissionGuard requireAccess moduleName="japfinance"><BudgetImportPage /></ModulePermissionGuard>} />
                       <Route path="/cost-centers/departments" element={<ModulePermissionGuard requireAccess moduleName="japfinance"><DepartmentsPage /></ModulePermissionGuard>} />
                       <Route path="/cost-centers/departments/:id" element={<ModulePermissionGuard requireAccess moduleName="japfinance"><DepartmentDetailPage /></ModulePermissionGuard>} />
                       

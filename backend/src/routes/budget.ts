@@ -1,25 +1,50 @@
 import { Router, Request, Response } from 'express';
 import { authenticateToken } from '../middleware/auth';
+import { requireModuleAccess, type ModulePermissionRequest } from '../middleware/modulePermission';
 import { logger } from '../utils/logger';
 import { prisma } from '../lib/prisma';
 
-interface AuthenticatedRequest extends Request {
-  user?: { id: string; email: string; role: string };
-}
-
 const router = Router();
 router.use(authenticateToken);
+router.use(requireModuleAccess('japfinance'));
+
+async function getAllowedCostCenterIds(req: ModulePermissionRequest, year: number): Promise<string[] | null> {
+  const isAdmin = req.user?.role === 'admin';
+  const canViewAll = isAdmin || req.modulePermissions?.canViewAllCostCenters;
+  if (canViewAll) return null;
+
+  const departmentIds = req.modulePermissions?.departmentIds ?? [];
+  if (departmentIds.length === 0) return [];
+
+  const ccs = await prisma.costCenter.findMany({
+    where: { departmentId: { in: departmentIds }, budgetYear: year },
+    select: { id: true },
+  });
+  return ccs.map(c => c.id);
+}
 
 // GET /api/budget/summary
-router.get('/summary', async (req: AuthenticatedRequest, res: Response) => {
+router.get('/summary', async (req: Request, res: Response) => {
+  const mReq = req as ModulePermissionRequest;
   try {
     const year = req.query['year'] ? Number(req.query['year']) : new Date().getFullYear();
     const month = req.query['month'] ? Number(req.query['month']) : undefined;
     const period = (req.query['period'] as string) || 'year';
+
+    const allowedCcIds = await getAllowedCostCenterIds(mReq, year);
+    if (allowedCcIds !== null && allowedCcIds.length === 0) {
+      return res.json({ success: true, data: { period, year, month, totalOrcado: 0, totalRealizado: 0, totalSaldo: 0, pctConsumido: 0, byCostCenter: [] } });
+    }
+
     const costCenterIdsRaw = req.query['costCenterIds'];
-    const costCenterIds = costCenterIdsRaw
+    let costCenterIds = costCenterIdsRaw
       ? Array.isArray(costCenterIdsRaw) ? costCenterIdsRaw as string[] : [costCenterIdsRaw as string]
       : undefined;
+
+    if (allowedCcIds !== null) {
+      const allowed = new Set(allowedCcIds);
+      costCenterIds = costCenterIds ? costCenterIds.filter(id => allowed.has(id)) : allowedCcIds;
+    }
 
     const balanceWhere: any = { budgetYear: year };
     if (costCenterIds?.length) {
@@ -120,12 +145,20 @@ router.get('/summary', async (req: AuthenticatedRequest, res: Response) => {
 });
 
 // GET /api/budget/lines
-router.get('/lines', async (req: AuthenticatedRequest, res: Response) => {
+router.get('/lines', async (req: Request, res: Response) => {
+  const mReq = req as ModulePermissionRequest;
   try {
     const year = req.query['year'] ? Number(req.query['year']) : new Date().getFullYear();
+    const allowedCcIds = await getAllowedCostCenterIds(mReq, year);
+    if (allowedCcIds !== null && allowedCcIds.length === 0) {
+      return res.json({ success: true, data: [] });
+    }
+
+    const ccWhere: any = { budgetYear: year };
+    if (allowedCcIds !== null) ccWhere.id = { in: allowedCcIds };
 
     const costCenters = await prisma.costCenter.findMany({
-      where: { budgetYear: year },
+      where: ccWhere,
       select: { id: true, code: true, metadata: true, balances: { where: { budgetYear: year } } },
     });
 
@@ -166,7 +199,8 @@ router.get('/lines', async (req: AuthenticatedRequest, res: Response) => {
 });
 
 // GET /api/budget/payments
-router.get('/payments', async (req: AuthenticatedRequest, res: Response) => {
+router.get('/payments', async (req: Request, res: Response) => {
+  const mReq = req as ModulePermissionRequest;
   try {
     const page = req.query['page'] ? Number(req.query['page']) : 1;
     const limit = req.query['limit'] ? Number(req.query['limit']) : 50;
@@ -178,6 +212,11 @@ router.get('/payments', async (req: AuthenticatedRequest, res: Response) => {
       ? Array.isArray(statusRaw) ? statusRaw as string[] : [statusRaw as string]
       : undefined;
 
+    const allowedCcIds = await getAllowedCostCenterIds(mReq, year ?? new Date().getFullYear());
+    if (allowedCcIds !== null && allowedCcIds.length === 0) {
+      return res.json({ success: true, data: [], pagination: { page, limit, total: 0 } });
+    }
+
     const where: any = {};
     if (statusFilter?.length) {
       where.status = { in: statusFilter };
@@ -188,7 +227,12 @@ router.get('/payments', async (req: AuthenticatedRequest, res: Response) => {
       where.dueDate = { gte: startDate, lt: endDate };
     }
     if (costCenterId) {
+      if (allowedCcIds !== null && !allowedCcIds.includes(costCenterId)) {
+        return res.json({ success: true, data: [], pagination: { page, limit, total: 0 } });
+      }
       where.costCenterId = costCenterId;
+    } else if (allowedCcIds !== null) {
+      where.costCenterId = { in: allowedCcIds };
     }
 
     const [requests, total] = await Promise.all([
@@ -244,28 +288,39 @@ router.get('/payments', async (req: AuthenticatedRequest, res: Response) => {
 });
 
 // GET /api/budget/top-items
-router.get('/top-items', async (req: AuthenticatedRequest, res: Response) => {
+router.get('/top-items', async (req: Request, res: Response) => {
+  const mReq = req as ModulePermissionRequest;
   try {
     const year = req.query['year'] ? Number(req.query['year']) : new Date().getFullYear();
+    const allowedCcIds = await getAllowedCostCenterIds(mReq, year);
+    if (allowedCcIds !== null && allowedCcIds.length === 0) {
+      return res.json({ success: true, data: [] });
+    }
 
     const startDate = new Date(year, 0, 1);
     const endDate = new Date(year + 1, 0, 1);
 
+    const prWhere: any = {
+      status: { notIn: ['DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED'] },
+      dueDate: { gte: startDate, lt: endDate },
+      item: { not: null },
+    };
+    if (allowedCcIds !== null) prWhere.costCenterId = { in: allowedCcIds };
+
+    const ccWhere: any = { budgetYear: year };
+    if (allowedCcIds !== null) ccWhere.id = { in: allowedCcIds };
+
     const [requests, costCenters] = await Promise.all([
       prisma.paymentRequest.groupBy({
         by: ['item', 'itemCategory'],
-        where: {
-          status: { notIn: ['DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED'] },
-          dueDate: { gte: startDate, lt: endDate },
-          item: { not: null },
-        },
+        where: prWhere,
         _sum: { grossAmount: true },
         _count: true,
         orderBy: { _sum: { grossAmount: 'desc' } },
         take: 20,
       }),
       prisma.costCenter.findMany({
-        where: { budgetYear: year },
+        where: ccWhere,
         select: { metadata: true },
       }),
     ]);
@@ -304,9 +359,14 @@ router.get('/top-items', async (req: AuthenticatedRequest, res: Response) => {
 });
 
 // GET /api/budget/top-suppliers
-router.get('/top-suppliers', async (req: AuthenticatedRequest, res: Response) => {
+router.get('/top-suppliers', async (req: Request, res: Response) => {
+  const mReq = req as ModulePermissionRequest;
   try {
     const year = req.query['year'] ? Number(req.query['year']) : new Date().getFullYear();
+    const allowedCcIds = await getAllowedCostCenterIds(mReq, year);
+    if (allowedCcIds !== null && allowedCcIds.length === 0) {
+      return res.json({ success: true, data: [] });
+    }
 
     const startDate = new Date(year, 0, 1);
     const endDate = new Date(year + 1, 0, 1);
@@ -316,6 +376,11 @@ router.get('/top-suppliers', async (req: AuthenticatedRequest, res: Response) =>
       dueDate: { gte: startDate, lt: endDate },
       supplierName: { not: null },
     };
+    if (allowedCcIds !== null) whereClause.costCenterId = { in: allowedCcIds };
+
+    const ccFilter = allowedCcIds !== null
+      ? `AND cost_center_id IN (${allowedCcIds.map(id => `'${id}'`).join(',')})`
+      : '';
 
     const [grouped, lastPayments] = await Promise.all([
       prisma.paymentRequest.groupBy({
@@ -326,14 +391,16 @@ router.get('/top-suppliers', async (req: AuthenticatedRequest, res: Response) =>
         orderBy: { _sum: { grossAmount: 'desc' } },
         take: 20,
       }),
-      prisma.$queryRaw<Array<{ supplier_name: string; last_date: Date }>>`
-        SELECT supplier_name, MAX(due_date) as last_date
-        FROM payment_requests
-        WHERE status NOT IN ('DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED')
-          AND due_date >= ${startDate} AND due_date < ${endDate}
-          AND supplier_name IS NOT NULL
-        GROUP BY supplier_name
-      `,
+      prisma.$queryRawUnsafe<Array<{ supplier_name: string; last_date: Date }>>(
+        `SELECT supplier_name, MAX(due_date) as last_date
+         FROM payment_requests
+         WHERE status NOT IN ('DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED')
+           AND due_date >= $1 AND due_date < $2
+           AND supplier_name IS NOT NULL
+           ${ccFilter}
+         GROUP BY supplier_name`,
+        startDate, endDate
+      ),
     ]);
 
     const lastDateMap: Record<string, string> = {};
@@ -360,16 +427,22 @@ router.get('/top-suppliers', async (req: AuthenticatedRequest, res: Response) =>
 });
 
 // GET /api/budget/alerts
-router.get('/alerts', async (req: AuthenticatedRequest, res: Response) => {
+router.get('/alerts', async (req: Request, res: Response) => {
+  const mReq = req as ModulePermissionRequest;
   try {
     const year = req.query['year'] ? Number(req.query['year']) : new Date().getFullYear();
+    const allowedCcIds = await getAllowedCostCenterIds(mReq, year);
+    if (allowedCcIds !== null && allowedCcIds.length === 0) {
+      return res.json({ success: true, data: [] });
+    }
     const startDate = new Date(year, 0, 1);
     const endDate = new Date(year + 1, 0, 1);
 
+    const alertWhere: any = { createdAt: { gte: startDate, lt: endDate } };
+    if (allowedCcIds !== null) alertWhere.costCenterId = { in: allowedCcIds };
+
     const alerts = await prisma.budgetAlert.findMany({
-      where: {
-        createdAt: { gte: startDate, lt: endDate },
-      },
+      where: alertWhere,
       orderBy: { createdAt: 'desc' },
       take: 100,
       include: {
@@ -400,10 +473,11 @@ router.get('/alerts', async (req: AuthenticatedRequest, res: Response) => {
 });
 
 // PATCH /api/budget/alerts/:id
-router.patch('/alerts/:id', async (req: AuthenticatedRequest, res: Response) => {
+router.patch('/alerts/:id', async (req: Request, res: Response) => {
+  const mReq = req as ModulePermissionRequest;
   try {
     const id = req.params['id']!;
-    const userId = req.user?.id ?? null;
+    const userId = mReq.user?.id ?? null;
 
     await prisma.budgetAlert.update({
       where: { id },
@@ -422,19 +496,33 @@ router.patch('/alerts/:id', async (req: AuthenticatedRequest, res: Response) => 
 });
 
 // GET /api/budget/department-stats
-router.get('/department-stats', async (req: AuthenticatedRequest, res: Response) => {
+router.get('/department-stats', async (req: Request, res: Response) => {
+  const mReq = req as ModulePermissionRequest;
   try {
     const year = req.query['year'] ? Number(req.query['year']) : new Date().getFullYear();
+    const isAdmin = mReq.user?.role === 'admin';
+    const canViewAll = isAdmin || mReq.modulePermissions?.canViewAllCostCenters;
+    const departmentIds = mReq.modulePermissions?.departmentIds ?? [];
     const startDate = new Date(year, 0, 1);
     const endDate = new Date(year + 1, 0, 1);
 
+    if (!canViewAll && departmentIds.length === 0) {
+      return res.json({ success: true, data: [] });
+    }
+
+    const deptWhere: any = { isActive: true };
+    if (!canViewAll && departmentIds.length > 0) deptWhere.id = { in: departmentIds };
+
     const departments = await prisma.department.findMany({
-      where: { isActive: true },
+      where: deptWhere,
       select: { id: true, name: true, description: true },
     });
 
+    const ccWhere: any = { budgetYear: year };
+    if (!canViewAll && departmentIds.length > 0) ccWhere.departmentId = { in: departmentIds };
+
     const costCenters = await prisma.costCenter.findMany({
-      where: { budgetYear: year },
+      where: ccWhere,
       select: {
         id: true,
         departmentId: true,

@@ -2,7 +2,11 @@ import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess, isJapStationElevatedRole } from './japstationAuth';
-import { userCanAccessJapProject, collectAccessibleProjectIdsForUser } from '../../utils/japstationProjectAccess';
+import {
+  userCanAccessJapProject,
+  collectAccessibleProjectIdsForUser,
+  userIsPmOrMemberOfProjectOrAncestor,
+} from '../../utils/japstationProjectAccess';
 import {
   validateStatusTransition,
   JapStationRulesError,
@@ -80,8 +84,9 @@ router.get('/', async (req: AuthRequest, res: Response) => {
         include: {
           projeto: { select: { id: true, nome: true, codigoInterno: true, projetoPaiId: true, projetoPai: { select: { id: true, nome: true } } } },
           milestone: { select: { id: true, nome: true, ordem: true } },
-          responsavel: { select: { id: true, name: true, email: true } },
+          responsavel: { select: { id: true, name: true, email: true, picture: true } },
           subtarefas: { select: { id: true } },
+          colaboradores: { include: { user: { select: { id: true, name: true, picture: true } } } },
         },
         orderBy: [{ criadoEm: 'asc' }],
         take: 1000,
@@ -113,10 +118,10 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       include: {
         projeto: { select: { id: true, nome: true, codigoInterno: true, projetoPaiId: true, projetoPai: { select: { id: true, nome: true } } } },
         milestone: { select: { id: true, nome: true, ordem: true } },
-        responsavel: { select: { id: true, name: true, email: true } },
-        subtarefas: { select: { id: true } },
-      },
-      orderBy: [{ prioridade: 'desc' }, { prazo: 'asc' }, { criadoEm: 'desc' }],
+          responsavel: { select: { id: true, name: true, email: true, picture: true } },
+          subtarefas: { select: { id: true } },
+        },
+        orderBy: [{ prioridade: 'desc' }, { prazo: 'asc' }, { criadoEm: 'desc' }],
       take: 500,
     });
 
@@ -170,7 +175,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         dataConclusao: taskStatus === 'CONCLUIDA' ? new Date() : null,
       },
       include: {
-        responsavel: { select: { id: true, name: true, email: true } },
+        responsavel: { select: { id: true, name: true, email: true, picture: true } },
         milestone: { select: { id: true, nome: true, ordem: true } },
       },
     });
@@ -200,14 +205,14 @@ router.get('/:id', async (req: AuthRequest, res: Response) => {
       include: {
         projeto: { select: { id: true, nome: true, codigoInterno: true } },
         milestone: { select: { id: true, nome: true, ordem: true } },
-        responsavel: { select: { id: true, name: true, email: true } },
-        revisadoPor: { select: { id: true, name: true, email: true } },
+        responsavel: { select: { id: true, name: true, email: true, picture: true } },
+        revisadoPor: { select: { id: true, name: true, email: true, picture: true } },
         taskPai: { select: { id: true, titulo: true } },
         subtarefas: true,
-        colaboradores: { include: { user: { select: { id: true, name: true } } } },
+        colaboradores: { include: { user: { select: { id: true, name: true, picture: true } } } },
         dependencias: { include: { dependeDe: { select: { id: true, titulo: true } } } },
         comentarios: {
-          include: { autor: { select: { id: true, name: true } } },
+          include: { autor: { select: { id: true, name: true, picture: true } } },
           orderBy: { criadoEm: 'desc' },
         },
       },
@@ -247,24 +252,29 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
         }
       }
     }
-    const previous = await prisma.japTask.findUnique({ where: { id }, select: { titulo: true, status: true, prioridade: true, responsavelId: true, projetoId: true } });
+    const changedKeys = Object.keys(data);
+    const selectPrevious: Record<string, boolean> = { titulo: true, projetoId: true };
+    for (const k of changedKeys) selectPrevious[k] = true;
+    const previous = await prisma.japTask.findUnique({ where: { id }, select: selectPrevious });
     const task = await prisma.japTask.update({
       where: { id },
       data,
       include: {
-        responsavel: { select: { id: true, name: true } },
+        responsavel: { select: { id: true, name: true, picture: true } },
         milestone: { select: { id: true, nome: true } },
       },
     });
     const userId = req.user!.id;
+    const prevSnapshot: Record<string, unknown> = { titulo: (previous as any)?.titulo };
+    for (const k of changedKeys) prevSnapshot[k] = (previous as any)?.[k];
     logActivity({
       autorId: userId,
       tipoAcao: 'atualizou',
       refTipo: 'task',
       refId: id,
-      projetoId: previous?.projetoId ?? task.projetoId,
-      valorAnterior: previous ? { titulo: previous.titulo, status: previous.status, prioridade: previous.prioridade } : null,
-      valorNovo: { ...data },
+      projetoId: (previous as any)?.projetoId ?? task.projetoId,
+      valorAnterior: previous ? prevSnapshot : null,
+      valorNovo: { titulo: (previous as any)?.titulo, ...data },
     });
     return res.json({ success: true, data: task });
   } catch (e: any) {
@@ -295,7 +305,7 @@ router.patch('/:id/status', async (req: AuthRequest, res: Response) => {
         dataConclusao: status === 'CONCLUIDA' ? new Date() : null,
       },
       include: {
-        responsavel: { select: { id: true, name: true } },
+        responsavel: { select: { id: true, name: true, picture: true } },
         projeto: { select: { id: true } },
       },
     });
@@ -366,7 +376,7 @@ router.post('/:id/comments', async (req: AuthRequest, res: Response) => {
         parentId: parentId ?? null,
       },
       include: {
-        autor: { select: { id: true, name: true } },
+        autor: { select: { id: true, name: true, picture: true } },
       },
     });
     logActivity({
@@ -379,6 +389,95 @@ router.post('/:id/comments', async (req: AuthRequest, res: Response) => {
     return res.status(201).json({ success: true, data: comment });
   } catch (e: any) {
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao adicionar comentário' });
+  }
+});
+
+// POST /api/japstation/tasks/:id/collaborators — adicionar pessoa à tarefa (persiste em jap_task_collaborators)
+router.post('/:id/collaborators', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    const taskCtx = await ensureTaskProjectAccess(req, res, id);
+    if (!taskCtx) return;
+    const userIdToAdd = (req.body as { userId?: string })['userId'];
+    if (!userIdToAdd || typeof userIdToAdd !== 'string') {
+      return res.status(400).json({ success: false, message: 'userId é obrigatório' });
+    }
+    if (!(await userIsPmOrMemberOfProjectOrAncestor(taskCtx.projetoId, userIdToAdd))) {
+      return res.status(400).json({
+        success: false,
+        message: 'Apenas membros do projeto (ou PM), incluindo no projeto pai, podem ser colaboradores.',
+      });
+    }
+    const task = await prisma.japTask.findUnique({
+      where: { id },
+      select: { responsavelId: true, titulo: true },
+    });
+    if (task?.responsavelId === userIdToAdd) {
+      return res.status(400).json({
+        success: false,
+        message: 'O responsável já está atribuído à tarefa; use colaboradores para outras pessoas.',
+      });
+    }
+    try {
+      await prisma.japTaskCollaborator.create({
+        data: { taskId: id, userId: userIdToAdd },
+      });
+    } catch (e: any) {
+      if (e?.code === 'P2002') {
+        return res.status(409).json({ success: false, message: 'Esta pessoa já é colaboradora desta tarefa.' });
+      }
+      throw e;
+    }
+    const row = await prisma.japTaskCollaborator.findUnique({
+      where: { taskId_userId: { taskId: id, userId: userIdToAdd } },
+      include: { user: { select: { id: true, name: true, picture: true } } },
+    });
+    logActivity({
+      autorId: req.user!.id,
+      tipoAcao: 'adicionou membro',
+      refTipo: 'task',
+      refId: id,
+      projetoId: taskCtx.projetoId,
+      valorNovo: { titulo: task?.titulo, userName: row?.user?.name, colaboradorId: userIdToAdd },
+    });
+    return res.status(201).json({ success: true, data: row });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao adicionar colaborador' });
+  }
+});
+
+// DELETE /api/japstation/tasks/:id/collaborators/:userId
+router.delete('/:id/collaborators/:userId', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    const userId = req.params['userId'];
+    if (!id || !userId) {
+      return res.status(400).json({ success: false, message: 'id e userId são obrigatórios' });
+    }
+    const taskCtx = await ensureTaskProjectAccess(req, res, id);
+    if (!taskCtx) return;
+    const collab = await prisma.japTaskCollaborator.findUnique({
+      where: { taskId_userId: { taskId: id, userId } },
+      include: { user: { select: { name: true } }, task: { select: { titulo: true } } },
+    });
+    await prisma.japTaskCollaborator.delete({
+      where: { taskId_userId: { taskId: id, userId } },
+    });
+    logActivity({
+      autorId: req.user!.id,
+      tipoAcao: 'removeu membro',
+      refTipo: 'task',
+      refId: id,
+      projetoId: taskCtx.projetoId,
+      valorAnterior: { titulo: collab?.task?.titulo, userName: collab?.user?.name, colaboradorId: userId },
+    });
+    return res.json({ success: true });
+  } catch (e: any) {
+    if (e?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Colaborador não encontrado nesta tarefa.' });
+    }
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao remover colaborador' });
   }
 });
 

@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import toast from 'react-hot-toast';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
+import { Avatar } from '@/components/ui/Avatar';
 import { fetchTeamForProjectForm, type TeamMember } from '@/services/team.service';
 import { projetosService } from '@/services/projetos.service';
 import type { JapProject, JapProjectStatus, JapProjectSaude } from '@/types/japstation';
@@ -67,6 +68,7 @@ interface ProjectMemberEditable {
   userId: string;
   name: string;
   email: string;
+  picture?: string | null;
   role: string;
   atribuicoes: string[];
   dirty: boolean;
@@ -170,6 +172,7 @@ export function ModalEditarProjeto({ project, onClose, onSave, opcoesMacro = [] 
           userId: m.userId,
           name: m.user?.name ?? 'Membro',
           email: m.user?.email ?? '',
+          picture: (m.user as { picture?: string | null } | undefined)?.picture,
           role: m.role,
           atribuicoes: m.atribuicao ? m.atribuicao.split(', ').filter(Boolean) : [],
           dirty: false,
@@ -456,9 +459,13 @@ export function ModalEditarProjeto({ project, onClose, onSave, opcoesMacro = [] 
                 {editableMembers.map((m) => (
                   <div key={m.userId} className={clsx('rounded-xl border border-zinc-200 bg-zinc-50/80 p-3')}>
                     <div className="flex items-center gap-2 mb-2">
-                      <div className={clsx('flex items-center justify-center w-7 h-7 rounded-full text-xs font-semibold', DesignTokens.bg.dark, DesignTokens.text.white)}>
-                        {m.name.slice(0, 2).toUpperCase()}
-                      </div>
+                      <Avatar
+                        size="sm"
+                        className={clsx('!w-7 !h-7 text-xs font-semibold', DesignTokens.bg.dark, DesignTokens.text.white)}
+                        src={m.picture}
+                        initials={m.name.slice(0, 2).toUpperCase()}
+                        alt={m.name}
+                      />
                       <div className="min-w-0 flex-1">
                         <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, 'font-medium truncate')}>{m.name}</p>
                         <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>

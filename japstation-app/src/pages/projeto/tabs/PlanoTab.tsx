@@ -136,7 +136,7 @@ index: number;
                   >
                     <td className="py-2 font-medium text-zinc-900">{t.titulo}</td>
                     <td className="py-2">
-                      <Avatar size="sm" initials={t.responsavel?.name?.slice(0, 2).toUpperCase() ?? '—'} />
+                      <Avatar size="sm" src={t.responsavel?.picture} initials={t.responsavel?.name?.slice(0, 2).toUpperCase() ?? '—'} />
                     </td>
                     <td className="py-2">
                       <Badge variant={TASK_STATUS_VARIANT[t.status] ?? 'neutral'}>{t.status}</Badge>

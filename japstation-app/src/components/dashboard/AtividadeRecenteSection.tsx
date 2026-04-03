@@ -84,6 +84,16 @@ function actionDescription(item: DashboardActivityItem): { text: string; detail:
     return { text: nome ? `comentou na ${ref} "${nome}"` : `comentou em ${ref}`, detail: null };
   }
 
+  if (acao === 'adicionou membro' || acao === 'removeu membro') {
+    const data = (item.valorNovo ?? item.valorAnterior) as Record<string, unknown> | null | undefined;
+    const taskName = (data?.titulo as string) ?? null;
+    const memberName = (data?.userName as string) ?? null;
+    const verb = acao === 'adicionou membro' ? 'adicionou' : 'removeu';
+    const person = memberName ? `"${memberName}"` : 'colaborador';
+    const base = taskName ? `${verb} ${person} na ${ref} "${taskName}"` : `${verb} ${person} em ${ref}`;
+    return { text: base, detail: null };
+  }
+
   if (acao === 'atualizou') {
     const base = nome ? `atualizou ${ref} "${nome}"` : `atualizou ${ref}`;
     return { text: base, detail: describeChanges(item) };
@@ -158,7 +168,13 @@ export function AtividadeRecenteSection({ items, loading, maxItems = 6 }: Ativid
               {groupItems.slice(0, maxItems).map((item) => (
                 <li key={item.id}>
                   <div className="flex items-start gap-3 rounded-3xl bg-white/95 backdrop-blur-sm border border-zinc-200/80 p-3.5 shadow-dashboard-card">
-                    <Avatar size="sm" className="bg-zinc-200 text-zinc-700 flex-shrink-0" initials={item.autor?.name?.slice(0, 2).toUpperCase() ?? '?'} />
+                    <Avatar
+                      size="sm"
+                      className="bg-zinc-200 text-zinc-700 flex-shrink-0"
+                      src={(item.autor as { picture?: string | null } | undefined)?.picture}
+                      initials={item.autor?.name?.slice(0, 2).toUpperCase() ?? '?'}
+                      alt={item.autor?.name ?? ''}
+                    />
                     <div className="min-w-0 flex-1">
                       {(() => {
                         const desc = actionDescription(item);

@@ -84,10 +84,6 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
     title: 'Central de Alertas',
     subtitle: 'Estouro, pagamento sem orçamento e saldo inativo.',
   },
-  '/cost-centers/import': {
-    title: 'Importar Orçamento',
-    subtitle: 'Upload da planilha Excel (Item · Código CC · Categoria · Jan–Dez).',
-  },
   '/japreceive': {
     title: 'JAPReceive',
     subtitle: 'Gestão de cobrança, metas e desempenho de colaboradores.',
