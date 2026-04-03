@@ -21,6 +21,17 @@ router.get('/', async (_req: AuthRequest, res: Response) => {
   }
 });
 
+router.post('/', async (req: AuthRequest, res: Response) => {
+  try {
+    const { label } = req.body;
+    if (!label) { res.status(400).json({ success: false, message: 'label é obrigatório.' }); return; }
+    const area = await prisma.dailyArea.create({ data: { label, gestorTipo: 'GESTOR' } });
+    res.status(201).json({ success: true, data: area });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 router.get('/:id/metrics', async (req: AuthRequest, res: Response) => {
   try {
     const areaId = req.params['id']!;

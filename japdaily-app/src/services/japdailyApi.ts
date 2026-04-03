@@ -278,6 +278,11 @@ export const japdailyApi = {
     return data.data;
   },
 
+  async createArea(body: { label: string }): Promise<DailyAreaData> {
+    const { data } = await axios.post(apiUrl.build('/japdaily/areas'), body, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
   async getAreaMetrics(areaId: string): Promise<AreaMetricsData> {
     const { data } = await axios.get(apiUrl.build(`/japdaily/areas/${areaId}/metrics`), { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;

@@ -1247,23 +1247,21 @@ export function OrganizerPanel() {
   const userIsAdmin = currentUser?.role === 'admin';
   const [selectedBoardId, setSelectedBoardId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [createModal, setCreateModal] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [areaFilter, setAreaFilter] = useState('all');
+  const [sortAsc, setSortAsc] = useState(true);
   const [contextMenu, setContextMenu] = useState<string | null>(null);
-
-  const areaFilters = useMemo(() => {
-    const base = [{ id: 'all', label: 'Todos', icon: LayoutDashboard }];
-    if (areas) areas.forEach(a => base.push({ id: a.id, label: a.label, icon: Users }));
-    return base;
-  }, [areas]);
 
   const filteredBoards = useMemo(() => {
     if (!boards) return [];
-    let list = boards;
+    let list = [...boards];
     if (search) list = list.filter(b => b.name.toLowerCase().includes(search.toLowerCase()) || b.area?.label?.toLowerCase().includes(search.toLowerCase()));
     if (areaFilter !== 'all') list = list.filter(b => b.areaId === areaFilter);
+    list.sort((a, b) => sortAsc ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name));
     return list;
-  }, [boards, search, areaFilter]);
+  }, [boards, search, areaFilter, sortAsc]);
 
   const handleCreateBoard = async (data: { name: string; areaId: string; description?: string; visibility?: string; memberIds?: string[]; coverImage?: string; boardColor?: string }) => {
     try {
@@ -1295,14 +1293,68 @@ export function OrganizerPanel() {
   return (
     <JappayPageScaffold
       toolbar={
-        <PageToolbar
-          filters={areaFilters}
-          activeFilter={areaFilter}
-          onFilterChange={setAreaFilter}
-          onSearchChange={setSearch}
-          searchValue={search}
-          searchPlaceholder="Buscar quadro ou setor..."
-        />
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Dropdown de setor */}
+          <div className="relative">
+            <select
+              value={areaFilter}
+              onChange={e => setAreaFilter(e.target.value)}
+              className="h-10 appearance-none rounded-xl border border-zinc-200 bg-white pl-3 pr-8 text-sm font-semibold text-zinc-800 shadow-sm outline-none focus:ring-2 focus:ring-zinc-300 cursor-pointer"
+            >
+              <option value="all">Todos os setores</option>
+              {areas?.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+            </select>
+            <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 pointer-events-none" />
+          </div>
+
+          {/* Novo Quadro */}
+          <button onClick={() => setCreateModal(true)} className="h-10 inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 text-sm font-bold text-white shadow-sm hover:bg-zinc-800 transition-colors">
+            <Plus className="h-4 w-4" /> Novo Quadro
+          </button>
+
+          <div className="flex-1" />
+
+          {/* Ordenação */}
+          <button
+            onClick={() => setSortAsc(!sortAsc)}
+            className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-600 shadow-sm hover:bg-zinc-50 transition-colors"
+            title={sortAsc ? 'Ordem crescente (A→Z)' : 'Ordem decrescente (Z→A)'}
+          >
+            <ArrowDownUp className="h-4 w-4" strokeWidth={2} />
+          </button>
+
+          {/* Configurações */}
+          <button
+            onClick={() => setSettingsOpen(true)}
+            className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-600 shadow-sm hover:bg-zinc-50 transition-colors"
+            title="Configurações"
+          >
+            <Settings className="h-4 w-4" strokeWidth={2} />
+          </button>
+
+          {/* Busca */}
+          {searchOpen ? (
+            <div className="relative">
+              <input
+                autoFocus
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                onBlur={() => { if (!search) setSearchOpen(false); }}
+                placeholder="Buscar quadro..."
+                className="h-10 w-56 rounded-xl border border-zinc-200 bg-white pl-3 pr-9 text-sm text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-300 shadow-sm placeholder:text-zinc-400"
+              />
+              <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+            </div>
+          ) : (
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-600 shadow-sm hover:bg-zinc-50 transition-colors"
+              title="Buscar"
+            >
+              <Search className="h-4 w-4" strokeWidth={2} />
+            </button>
+          )}
+        </div>
       }
     >
       {/* Board grid */}
@@ -1312,8 +1364,8 @@ export function OrganizerPanel() {
             <div className="w-14 h-14 rounded-2xl bg-zinc-100 flex items-center justify-center mb-4">
               <LayoutDashboard className="h-7 w-7 text-zinc-400" strokeWidth={1.5} />
             </div>
-            <h3 className="text-base font-bold text-zinc-700 mb-1">Nenhum quadro encontrado</h3>
-            <p className="text-sm text-zinc-500 max-w-xs">Crie seu primeiro quadro para organizar tarefas do setor.</p>
+            <h3 className={clsx(DesignTokens.typography.sectionTitle, 'text-base mb-1')}>Nenhum quadro encontrado</h3>
+            <p className={DesignTokens.typography.bodySmall + ' max-w-xs'}>Crie seu primeiro quadro para organizar tarefas do setor.</p>
             <button onClick={() => setCreateModal(true)} className={clsx(DesignTokens.button.primary, 'mt-5')}>
               <Plus className="h-4 w-4" /> Criar Quadro
             </button>
@@ -1326,14 +1378,14 @@ export function OrganizerPanel() {
                 <div key={board.id} className="relative group" onClick={() => setSelectedBoardId(board.id)}>
                   <div className="cursor-pointer overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-md hover:shadow-xl transition-all duration-200">
                     {/* Cover */}
-                    <div className="h-32 w-full relative" style={{
+                    <div className="h-36 w-full relative" style={{
                       background: board.coverImage
                         ? `url(${board.coverImage}) center/cover`
                         : boardBg,
                     }}>
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                       <div className="absolute bottom-3 left-4 right-12">
-                        <h3 className="text-white font-extrabold text-base tracking-tight truncate drop-shadow-lg">{board.name}</h3>
+                        <h3 className="text-white font-bold text-lg tracking-tight truncate drop-shadow-lg" style={{ fontFamily: 'inherit' }}>{board.name}</h3>
                       </div>
                       <div className="absolute top-2.5 left-3">
                         {board.visibility === 'public'
@@ -1343,23 +1395,23 @@ export function OrganizerPanel() {
                       </div>
                     </div>
                     {/* Info */}
-                    <div className="px-4 py-3.5">
-                      <p className="text-[12px] text-zinc-500 font-semibold mb-1">{board.area?.label}</p>
-                      {board.description && <p className="text-[12px] text-zinc-400 line-clamp-2 mb-2">{board.description}</p>}
-                      <div className="flex items-center justify-between mt-2">
+                    <div className="px-4 py-4">
+                      <p className="text-sm font-semibold text-zinc-600 mb-0.5">{board.area?.label}</p>
+                      {board.description && <p className="text-sm text-zinc-400 line-clamp-2 mb-2">{board.description}</p>}
+                      <div className="flex items-center justify-between mt-2.5">
                         <div className="flex -space-x-1.5">
                           {board.members?.slice(0, 4).map(m => (
-                            <div key={m.id} className="h-6 w-6 rounded-full bg-zinc-200 text-zinc-600 text-[10px] font-bold flex items-center justify-center border-2 border-white" title={m.user.name}>
+                            <div key={m.id} className="h-7 w-7 rounded-full bg-zinc-200 text-zinc-600 text-[11px] font-bold flex items-center justify-center border-2 border-white" title={m.user.name}>
                               {m.user.name?.charAt(0).toUpperCase()}
                             </div>
                           ))}
                           {(board.memberCount ?? 0) > 4 && (
-                            <div className="h-6 w-6 rounded-full bg-zinc-100 text-zinc-400 text-[10px] font-bold flex items-center justify-center border-2 border-white">+{(board.memberCount ?? 0) - 4}</div>
+                            <div className="h-7 w-7 rounded-full bg-zinc-100 text-zinc-400 text-[11px] font-bold flex items-center justify-center border-2 border-white">+{(board.memberCount ?? 0) - 4}</div>
                           )}
                         </div>
-                        <div className="flex items-center gap-2.5 text-[12px] text-zinc-500 font-medium">
-                          <span className="flex items-center gap-0.5"><FileText className="h-3.5 w-3.5" />{board.cardCount ?? 0}</span>
-                          <span className="flex items-center gap-0.5"><Users className="h-3.5 w-3.5" />{board.memberCount ?? 0}</span>
+                        <div className="flex items-center gap-3 text-sm text-zinc-500 font-medium">
+                          <span className="flex items-center gap-1"><FileText className="h-4 w-4" />{board.cardCount ?? 0}</span>
+                          <span className="flex items-center gap-1"><Users className="h-4 w-4" />{board.memberCount ?? 0}</span>
                         </div>
                       </div>
                     </div>
@@ -1374,20 +1426,20 @@ export function OrganizerPanel() {
 
                   {contextMenu === board.id && (
                     <div className="absolute top-10 right-2.5 bg-white rounded-xl shadow-2xl border border-zinc-200 py-1.5 z-20 min-w-[160px]" onClick={e => e.stopPropagation()}>
-                      <button onClick={() => { setSelectedBoardId(board.id); setContextMenu(null); }} className="w-full text-left px-3.5 py-2 text-[13px] text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5 font-medium">
-                        <LayoutDashboard className="h-3.5 w-3.5" /> Abrir
+                      <button onClick={() => { setSelectedBoardId(board.id); setContextMenu(null); }} className="w-full text-left px-3.5 py-2 text-sm text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5 font-medium">
+                        <LayoutDashboard className="h-4 w-4" /> Abrir
                       </button>
-                      <button onClick={() => { setContextMenu(null); }} className="w-full text-left px-3.5 py-2 text-[13px] text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5 font-medium">
-                        <Edit3 className="h-3.5 w-3.5" /> Editar
+                      <button onClick={() => { setContextMenu(null); }} className="w-full text-left px-3.5 py-2 text-sm text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5 font-medium">
+                        <Edit3 className="h-4 w-4" /> Editar
                       </button>
-                      <button onClick={() => { setContextMenu(null); }} className="w-full text-left px-3.5 py-2 text-[13px] text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5 font-medium">
-                        <Globe className="h-3.5 w-3.5" /> Compartilhar
+                      <button onClick={() => { setContextMenu(null); }} className="w-full text-left px-3.5 py-2 text-sm text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5 font-medium">
+                        <Globe className="h-4 w-4" /> Compartilhar
                       </button>
                       {(userIsAdmin || board.createdById === currentUser?.id) && (
                         <>
                           <div className="h-px bg-zinc-100 mx-3 my-1" />
-                          <button onClick={() => handleDeleteBoard(board.id)} className="w-full text-left px-3.5 py-2 text-[13px] text-red-600 hover:bg-red-50 flex items-center gap-2.5 font-medium">
-                            <Trash2 className="h-3.5 w-3.5" /> Excluir
+                          <button onClick={() => handleDeleteBoard(board.id)} className="w-full text-left px-3.5 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2.5 font-medium">
+                            <Trash2 className="h-4 w-4" /> Excluir
                           </button>
                         </>
                       )}
@@ -1399,12 +1451,12 @@ export function OrganizerPanel() {
 
             <button
               onClick={() => setCreateModal(true)}
-              className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 bg-zinc-50/50 hover:bg-zinc-100/80 hover:border-zinc-400 transition-all duration-200 min-h-[200px] cursor-pointer"
+              className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 bg-zinc-50/50 hover:bg-zinc-100/80 hover:border-zinc-400 transition-all duration-200 min-h-[220px] cursor-pointer"
             >
               <div className="h-12 w-12 rounded-xl bg-zinc-200 flex items-center justify-center mb-2.5">
                 <Plus className="h-6 w-6 text-zinc-500" />
               </div>
-              <span className="text-[14px] font-semibold text-zinc-500">Novo Quadro</span>
+              <span className="text-sm font-semibold text-zinc-500">Novo Quadro</span>
             </button>
           </div>
         )}
@@ -1417,7 +1469,183 @@ export function OrganizerPanel() {
           onCreate={handleCreateBoard}
         />
       )}
+
+      {/* Settings Modal */}
+      {settingsOpen && (
+        <DeskSettingsModal
+          areas={areas ?? []}
+          boards={boards ?? []}
+          onClose={() => setSettingsOpen(false)}
+          onReload={reload}
+        />
+      )}
     </JappayPageScaffold>
+  );
+}
+
+function DeskSettingsModal({ areas, boards, onClose, onReload }: {
+  areas: { id: string; label: string }[];
+  boards: any[];
+  onClose: () => void;
+  onReload: () => void;
+}) {
+  const [tab, setTab] = useState<'sectors' | 'users'>('sectors');
+  const [newSectorName, setNewSectorName] = useState('');
+  const [allUsers, setAllUsers] = useState<{ id: string; name: string; email: string }[]>([]);
+  const [userSearch, setUserSearch] = useState('');
+  const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
+  const [selectedBoards, setSelectedBoards] = useState<Record<string, string[]>>({});
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => { japdailyApi.getUsers().then(setAllUsers).catch(() => {}); }, []);
+
+  const filteredUsers = allUsers.filter(u =>
+    u.name.toLowerCase().includes(userSearch.toLowerCase()) || u.email.toLowerCase().includes(userSearch.toLowerCase())
+  );
+
+  const handleCreateSector = async () => {
+    if (!newSectorName.trim()) return toast.error('Nome do setor é obrigatório.');
+    setSaving(true);
+    try {
+      await japdailyApi.createArea({ label: newSectorName.trim() });
+      toast.success('Setor criado!');
+      setNewSectorName('');
+      onReload();
+    } catch { toast.error('Erro ao criar setor.'); }
+    finally { setSaving(false); }
+  };
+
+  const handleInviteUsers = async () => {
+    if (selectedUsers.length === 0) return toast.error('Selecione pelo menos um usuário.');
+    setSaving(true);
+    try {
+      for (const boardId of Object.keys(selectedBoards)) {
+        const userIds = selectedBoards[boardId] ?? [];
+        if (userIds.length > 0) {
+          try { await japdailyApi.addBoardMembers(boardId, userIds, 'MEMBER'); } catch {}
+        }
+      }
+      toast.success('Usuários adicionados!');
+      setSelectedUsers([]);
+      setSelectedBoards({});
+      onReload();
+    } catch { toast.error('Erro ao convidar.'); }
+    finally { setSaving(false); }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
+      <div className="relative w-full max-w-lg mx-4 rounded-2xl bg-white shadow-2xl border border-zinc-200 overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-6 pt-5 pb-3">
+          <h2 className="text-xl font-bold text-zinc-900">Configurações</h2>
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-zinc-100 transition-colors"><X className="h-5 w-5 text-zinc-500" /></button>
+        </div>
+
+        {/* Tabs */}
+        <div className="flex gap-1 px-6 mb-4">
+          <button onClick={() => setTab('sectors')} className={clsx('px-4 py-2 rounded-lg text-sm font-semibold transition-colors', tab === 'sectors' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-100')}>
+            Setores
+          </button>
+          <button onClick={() => setTab('users')} className={clsx('px-4 py-2 rounded-lg text-sm font-semibold transition-colors', tab === 'users' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-100')}>
+            Convidar Usuários
+          </button>
+        </div>
+
+        <div className="px-6 pb-6 max-h-[60vh] overflow-y-auto">
+          {tab === 'sectors' && (
+            <div className="space-y-4">
+              <div>
+                <label className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1.5 block">Criar novo setor</label>
+                <div className="flex gap-2">
+                  <input value={newSectorName} onChange={e => setNewSectorName(e.target.value)} placeholder="Nome do setor..."
+                    className="flex-1 h-10 rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400"
+                    onKeyDown={e => e.key === 'Enter' && handleCreateSector()} />
+                  <button onClick={handleCreateSector} disabled={saving} className="h-10 px-4 rounded-xl bg-zinc-900 text-sm font-bold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors">
+                    {saving ? '...' : 'Criar'}
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 block">Setores existentes ({areas.length})</label>
+                <div className="space-y-1.5">
+                  {areas.map(a => (
+                    <div key={a.id} className="flex items-center gap-3 rounded-xl bg-zinc-50 px-3 py-2.5">
+                      <div className="h-8 w-8 rounded-lg bg-zinc-200 flex items-center justify-center text-zinc-600 text-xs font-bold">{a.label.charAt(0)}</div>
+                      <span className="text-sm font-semibold text-zinc-800">{a.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {tab === 'users' && (
+            <div className="space-y-4">
+              <div>
+                <label className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1.5 block">Buscar usuário</label>
+                <div className="relative">
+                  <UserPlus className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                  <input value={userSearch} onChange={e => setUserSearch(e.target.value)} placeholder="Nome ou e-mail..."
+                    className="w-full h-10 rounded-xl border border-zinc-300 bg-white pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400" />
+                </div>
+              </div>
+              {userSearch && (
+                <div className="max-h-40 overflow-y-auto rounded-xl border border-zinc-200">
+                  {filteredUsers.slice(0, 8).map(u => (
+                    <button key={u.id} onClick={() => { if (!selectedUsers.includes(u.id)) setSelectedUsers(prev => [...prev, u.id]); setUserSearch(''); }}
+                      className="w-full text-left px-3 py-2 text-sm hover:bg-zinc-50 flex items-center gap-2.5">
+                      <div className="h-7 w-7 rounded-full bg-zinc-200 text-zinc-700 text-[11px] font-bold flex items-center justify-center">{u.name.charAt(0).toUpperCase()}</div>
+                      <div>
+                        <p className="text-sm font-medium text-zinc-800">{u.name}</p>
+                        <p className="text-xs text-zinc-400">{u.email}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {selectedUsers.length > 0 && (
+                <div>
+                  <label className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 block">Usuários selecionados</label>
+                  <div className="flex flex-wrap gap-1.5 mb-3">
+                    {selectedUsers.map(uid => {
+                      const u = allUsers.find(u => u.id === uid);
+                      return (
+                        <span key={uid} className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 text-zinc-700 px-2.5 py-1 text-sm font-medium">
+                          {u?.name ?? uid}
+                          <button onClick={() => setSelectedUsers(prev => prev.filter(i => i !== uid))} className="text-zinc-400 hover:text-zinc-600"><X className="h-3 w-3" /></button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                  <label className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 block">Quadros que poderão ver</label>
+                  <div className="space-y-1.5">
+                    {boards.map(b => (
+                      <label key={b.id} className="flex items-center gap-2.5 rounded-xl bg-zinc-50 px-3 py-2.5 cursor-pointer hover:bg-zinc-100 transition-colors">
+                        <input type="checkbox"
+                          checked={selectedUsers.every(uid => (selectedBoards[b.id] ?? []).includes(uid))}
+                          onChange={e => {
+                            setSelectedBoards(prev => ({
+                              ...prev,
+                              [b.id]: e.target.checked ? selectedUsers : [],
+                            }));
+                          }}
+                          className="rounded border-zinc-300" />
+                        <span className="text-sm font-medium text-zinc-800">{b.name}</span>
+                        <span className="text-xs text-zinc-400 ml-auto">{b.area?.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <button onClick={handleInviteUsers} disabled={saving}
+                    className="mt-3 w-full h-10 rounded-xl bg-zinc-900 text-sm font-bold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors">
+                    {saving ? 'Adicionando...' : 'Adicionar aos quadros selecionados'}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
