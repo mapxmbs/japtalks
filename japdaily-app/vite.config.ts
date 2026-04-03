@@ -14,8 +14,26 @@ function handleConnReset(): Plugin {
   };
 }
 
+function redirectBaseWithoutSlash(): Plugin {
+  return {
+    name: 'redirect-base-without-slash',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const url = req.url ?? '';
+        if (url === '/japdaily' || url.startsWith('/japdaily?')) {
+          const qs = url.indexOf('?') >= 0 ? url.slice(url.indexOf('?')) : '';
+          _res.writeHead(302, { Location: `/japdaily/${qs}` });
+          _res.end();
+          return;
+        }
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), handleConnReset()],
+  plugins: [react(), handleConnReset(), redirectBaseWithoutSlash()],
   base: process.env.VERCEL ? '/' : '/japdaily/',
   resolve: {
     alias: {
