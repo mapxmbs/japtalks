@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Clock,
   Edit3,
-  GripVertical,
   Image as ImageIcon,
   KanbanSquare,
   LayoutList,
@@ -29,13 +28,16 @@ import {
 import {
   DndContext,
   DragOverlay,
-  closestCorners,
+  pointerWithin,
+  rectIntersection,
+  closestCenter,
   PointerSensor,
   useSensor,
   useSensors,
   useDroppable,
   type DragStartEvent,
   type DragEndEvent,
+  type CollisionDetection,
 } from '@dnd-kit/core';
 import {
   SortableContext,
@@ -553,9 +555,12 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete }: {
 
 // ── Sortable Kanban Card ──
 
-function SortableCard({ card, listColor, onClick, onDuplicate }: { card: BoardCard; listColor: string; onClick: () => void; onDuplicate?: (card: BoardCard) => void }) {
+function SortableCard({ card, listColor, onClick, onDuplicate, onToggleComplete }: {
+  card: BoardCard; listColor: string; onClick: () => void; onDuplicate?: (card: BoardCard) => void; onToggleComplete?: (id: string) => void;
+}) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id, data: { card } });
-  const style = { transform: CSS.Transform.toString(transform), transition, backgroundColor: getCardBg(card.cardColor) };
+  const cardBg = getCardBg(card.cardColor);
+  const style: React.CSSProperties = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1, backgroundColor: cardBg };
   const isOverdue = card.dueDate && new Date(card.dueDate) < new Date() && !card.completed;
   const colorCfg = getColorCfg(listColor);
   const totalCheck = card.checklists.reduce((s, cl) => s + cl.items.length, 0);
@@ -564,53 +569,46 @@ function SortableCard({ card, listColor, onClick, onDuplicate }: { card: BoardCa
   const dateStr = formatDateRange(card.startDate, card.dueDate);
 
   return (
-    <div ref={setNodeRef} style={style} className={clsx('rounded-xl border border-zinc-200 shadow-md hover:shadow-lg transition-all cursor-pointer group relative', isDragging && 'opacity-50 ring-2 ring-zinc-400 shadow-xl')}>
+    <div ref={setNodeRef} style={style} {...attributes} {...listeners}
+      className={clsx('rounded-xl border border-zinc-200 shadow-md hover:shadow-lg cursor-grab active:cursor-grabbing transition-all group relative touch-none',
+        isDragging && 'ring-2 ring-zinc-400 shadow-xl', card.completed && 'border-green-200', isOverdue && 'border-l-4 border-l-red-400')}>
       {onDuplicate && (
-        <button
-          onClick={e => { e.stopPropagation(); onDuplicate(card); }}
-          className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-lg bg-white/90 border border-zinc-200 shadow-sm hover:bg-zinc-100"
-          title="Duplicar card"
-        >
+        <button onClick={e => { e.stopPropagation(); onDuplicate(card); }}
+          className="absolute top-2 right-8 z-10 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-lg bg-white/90 border border-zinc-200 shadow-sm hover:bg-zinc-100" title="Duplicar card">
           <Copy className="h-3 w-3 text-zinc-500" />
+        </button>
+      )}
+      {onToggleComplete && (
+        <button onClick={e => { e.stopPropagation(); onToggleComplete(card.id); }}
+          className={clsx('absolute top-2 right-2 z-10 h-5 w-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors',
+            card.completed ? 'bg-emerald-500 border-emerald-500' : 'border-zinc-300 bg-white opacity-0 group-hover:opacity-100 hover:border-emerald-400')}
+          title={card.completed ? 'Marcar como pendente' : 'Marcar como concluído'}>
+          {card.completed && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
         </button>
       )}
       <div onClick={onClick}>
         <div className={clsx('h-1 rounded-t-xl', colorCfg.bg)} />
-        {card.coverImage && <img src={card.coverImage} alt="" className="w-full h-28 object-cover" />}
+        {card.coverImage && <img src={card.coverImage} alt="" className="w-full h-24 object-cover pointer-events-none" />}
         <div className="p-3">
-          <div className="flex items-start gap-1.5">
-            <div {...attributes} {...listeners} className="mt-0.5 cursor-grab active:cursor-grabbing p-0.5 rounded opacity-0 group-hover:opacity-60 transition-opacity shrink-0" onClick={e => e.stopPropagation()}>
-              <GripVertical className="h-3 w-3 text-zinc-400" />
-            </div>
-            <div className="flex-1 min-w-0">
-              {card.labels.length > 0 && (
-                <div className="flex flex-wrap gap-1 mb-1.5">
-                  {card.labels.map(l => <span key={l.id} className={clsx('rounded-full px-2 py-0.5 text-[10px] font-bold', l.color, LABEL_COLORS.find(lc => lc.color === l.color)?.text ?? 'text-white')}>{l.name}</span>)}
-                </div>
-              )}
-              <p className={clsx('text-[13px] font-bold text-zinc-800 leading-snug', card.completed && 'line-through opacity-50')}>{card.title}</p>
-              {card.description && <p className="text-[11px] text-zinc-500 mt-1 line-clamp-2">{card.description}</p>}
-              <div className="flex items-center gap-2.5 mt-2 flex-wrap">
-                {dateStr && (
-                  <span className={clsx('flex items-center gap-1 text-[10px] font-semibold rounded-md px-1.5 py-0.5', isOverdue ? 'bg-red-100 text-red-700' : card.completed ? 'bg-emerald-100 text-emerald-700' : 'bg-zinc-100 text-zinc-500')}>
-                    <Clock className="h-3 w-3" />{dateStr}
-                  </span>
-                )}
-                {totalCheck > 0 && (
-                  <span className={clsx('flex items-center gap-0.5 text-[10px] font-semibold', doneCheck === totalCheck ? 'text-emerald-600' : overdueItems > 0 ? 'text-red-600' : 'text-zinc-500')}>
-                    <CheckSquare className="h-3 w-3" />{doneCheck}/{totalCheck}
-                  </span>
-                )}
-                {overdueItems > 0 && (
-                  <span className="flex items-center gap-0.5 text-[10px] font-semibold text-red-600 bg-red-50 rounded px-1 py-0.5">
-                    <Clock className="h-3 w-3" />{overdueItems} atrasada{overdueItems > 1 ? 's' : ''}
-                  </span>
-                )}
-                {card.comments.length > 0 && <span className="flex items-center gap-0.5 text-[10px] text-zinc-400"><MessageSquare className="h-3 w-3" />{card.comments.length}</span>}
-                {card.attachments.length > 0 && <span className="flex items-center gap-0.5 text-[10px] text-zinc-400"><Paperclip className="h-3 w-3" />{card.attachments.length}</span>}
+          <div className="flex-1 min-w-0">
+            {card.labels.length > 0 && (
+              <div className="flex flex-wrap gap-1 mb-1.5">
+                {card.labels.map(l => <span key={l.id} className={clsx('rounded-full px-1.5 py-0.5 text-[10px] font-bold', l.color, LABEL_COLORS.find(lc => lc.color === l.color)?.text ?? 'text-white')}>{l.name}</span>)}
               </div>
+            )}
+            <p className={clsx('text-sm font-semibold text-zinc-800 leading-snug pr-10', card.completed && 'line-through opacity-60')}>{card.title}</p>
+            {card.description && <p className="text-[11px] text-zinc-500 mt-1 line-clamp-2">{card.description}</p>}
+            <div className="flex items-center gap-2.5 mt-1.5 flex-wrap text-[11px] text-zinc-500">
+              {dateStr && (
+                <span className={clsx('flex items-center gap-0.5', isOverdue ? 'text-red-500 font-semibold' : card.completed ? 'text-emerald-600' : '')}>
+                  <Clock className="h-3 w-3" />{dateStr}
+                </span>
+              )}
+              {totalCheck > 0 && <span className={clsx('flex items-center gap-0.5', doneCheck === totalCheck ? 'text-emerald-600' : overdueItems > 0 ? 'text-red-600' : '')}><CheckSquare className="h-3 w-3" />{doneCheck}/{totalCheck}</span>}
+              {overdueItems > 0 && <span className="flex items-center gap-0.5 text-red-600"><Clock className="h-3 w-3" />{overdueItems} atrasada{overdueItems > 1 ? 's' : ''}</span>}
+              {card.comments.length > 0 && <span className="flex items-center gap-0.5 text-zinc-400"><MessageSquare className="h-3 w-3" />{card.comments.length}</span>}
+              {card.attachments.length > 0 && <span className="flex items-center gap-0.5 text-zinc-400"><Paperclip className="h-3 w-3" />{card.attachments.length}</span>}
             </div>
-            {card.completed && <Check className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />}
           </div>
         </div>
       </div>
@@ -621,16 +619,16 @@ function SortableCard({ card, listColor, onClick, onDuplicate }: { card: BoardCa
 function CardOverlay({ card, listColor }: { card: BoardCard; listColor: string }) {
   const colorCfg = getColorCfg(listColor);
   return (
-    <div className="w-72 rounded-xl bg-white border border-zinc-200 shadow-2xl" style={{ backgroundColor: getCardBg(card.cardColor) }}>
+    <div className="w-72 rounded-xl bg-white border border-zinc-200 shadow-2xl rotate-2" style={{ backgroundColor: getCardBg(card.cardColor) }}>
       <div className={clsx('h-1 rounded-t-xl', colorCfg.bg)} />
       {card.coverImage && <img src={card.coverImage} alt="" className="w-full h-20 object-cover" />}
       <div className="p-3">
         {card.labels.length > 0 && (
           <div className="flex flex-wrap gap-1 mb-1.5">
-            {card.labels.map(l => <span key={l.id} className={clsx('rounded-full px-2 py-0.5 text-[10px] font-bold', l.color, LABEL_COLORS.find(lc => lc.color === l.color)?.text ?? 'text-white')}>{l.name}</span>)}
+            {card.labels.map(l => <span key={l.id} className={clsx('rounded-full px-1.5 py-0.5 text-[10px] font-bold', l.color, LABEL_COLORS.find(lc => lc.color === l.color)?.text ?? 'text-white')}>{l.name}</span>)}
           </div>
         )}
-        <p className="text-[13px] font-bold text-zinc-800">{card.title}</p>
+        <p className="text-sm font-semibold text-zinc-800">{card.title}</p>
       </div>
     </div>
   );
@@ -890,6 +888,14 @@ export function PersonalBoard() {
     return board.cards.find(c => c.id === selectedCard.id) ?? null;
   }, [selectedCard, board.cards]);
 
+  const multiContainerCollision: CollisionDetection = useCallback((args) => {
+    const pointerHits = pointerWithin(args);
+    if (pointerHits.length > 0) return pointerHits;
+    const rectHits = rectIntersection(args);
+    if (rectHits.length > 0) return rectHits;
+    return closestCenter(args);
+  }, []);
+
   function handleDragStart(e: DragStartEvent) {
     const card = (e.active.data.current as any)?.card as BoardCard | undefined;
     if (card) setActiveCard(card);
@@ -901,17 +907,39 @@ export function PersonalBoard() {
     if (!over) return;
     const draggedCard = (active.data.current as any)?.card as BoardCard | undefined;
     if (!draggedCard) return;
+
     let targetListId: string | null = null;
+    let targetPosition: number | undefined;
+
     if (board.lists.some(l => l.id === over.id)) {
       targetListId = over.id as string;
+      targetPosition = getListCards(targetListId).length;
     } else {
       const overCard = board.cards.find(c => c.id === over.id);
-      if (overCard) targetListId = overCard.listId;
+      if (overCard) {
+        targetListId = overCard.listId;
+        const targetCards = getListCards(overCard.listId);
+        const idx = targetCards.findIndex(c => c.id === overCard.id);
+        targetPosition = idx >= 0 ? idx : targetCards.length;
+      }
     }
-    if (targetListId && targetListId !== draggedCard.listId) {
-      const targetCards = getListCards(targetListId);
-      persist({ ...board, cards: board.cards.map(c => c.id === draggedCard.id ? { ...c, listId: targetListId!, position: targetCards.length } : c) });
-    }
+
+    if (!targetListId) return;
+    if (targetListId === draggedCard.listId && targetPosition === undefined) return;
+
+    const updatedCards = board.cards.map(c => {
+      if (c.id === draggedCard.id) return { ...c, listId: targetListId!, position: targetPosition ?? 0 };
+      return c;
+    });
+
+    const targetCards = updatedCards
+      .filter(c => c.listId === targetListId && c.id !== draggedCard.id)
+      .sort((a, b) => a.position - b.position);
+    const movedCard = updatedCards.find(c => c.id === draggedCard.id)!;
+    targetCards.splice(targetPosition ?? targetCards.length, 0, movedCard);
+    targetCards.forEach((c, i) => { c.position = i; });
+
+    persist({ ...board, cards: updatedCards });
   }
 
   function toggleExpand(listId: string) {
@@ -972,7 +1000,7 @@ export function PersonalBoard() {
 
       {/* KANBAN */}
       {viewMode === 'kanban' && sortedLists.length > 0 && (
-        <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+        <DndContext sensors={sensors} collisionDetection={multiContainerCollision} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
           <div className="overflow-x-auto -mx-1 px-1 pb-4">
             <div className="flex gap-4 min-w-max">
               {sortedLists.map(list => {
@@ -995,7 +1023,7 @@ export function PersonalBoard() {
                         {cards.length === 0 && (
                           <div className="rounded-xl border-2 border-dashed border-zinc-300 bg-white/80 p-6 text-center"><p className="text-[11px] text-zinc-400">Arraste cards aqui</p></div>
                         )}
-                        {cards.map(card => <SortableCard key={card.id} card={card} listColor={list.color} onClick={() => openCard(card)} onDuplicate={duplicateCard} />)}
+                        {cards.map(card => <SortableCard key={card.id} card={card} listColor={list.color} onClick={() => openCard(card)} onDuplicate={duplicateCard} onToggleComplete={toggleCardComplete} />)}
                         <InlineAddCard listId={list.id} isAdding={addingCardToList === list.id} onStartAdd={() => setAddingCardToList(list.id)} onAdd={title => addCard(list.id, title)} onCancel={() => setAddingCardToList(null)} />
                       </div>
                     </SortableContext>
@@ -1041,34 +1069,37 @@ export function PersonalBoard() {
                       const doneCheck = card.checklists.reduce((s, cl) => s + cl.items.filter(i => i.checked).length, 0);
                       const overdueItems = card.checklists.reduce((s, cl) => s + cl.items.filter(i => i.dueDate && !i.checked && new Date(i.dueDate) < new Date()).length, 0);
                       return (
-                        <div key={card.id} onClick={() => openCard(card)} style={{ backgroundColor: getCardBg(card.cardColor) }} className={clsx('rounded-xl border border-zinc-200 p-4 cursor-pointer hover:shadow-lg transition-all group shadow-md relative', isOverdue && 'border-l-4 border-l-red-500')}>
-                          <button onClick={e => { e.stopPropagation(); duplicateCard(card); }} className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-lg bg-white/90 border border-zinc-200 shadow-sm hover:bg-zinc-100" title="Duplicar card">
+                        <div key={card.id} onClick={() => openCard(card)} style={{ backgroundColor: getCardBg(card.cardColor) }}
+                          className={clsx('rounded-xl border border-zinc-200 p-3 cursor-pointer hover:shadow-lg transition-all group shadow-md relative', card.completed && 'border-green-200', isOverdue && 'border-l-4 border-l-red-400')}>
+                          <button onClick={e => { e.stopPropagation(); duplicateCard(card); }}
+                            className="absolute top-2 right-8 z-10 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-lg bg-white/90 border border-zinc-200 shadow-sm hover:bg-zinc-100" title="Duplicar card">
                             <Copy className="h-3 w-3 text-zinc-500" />
                           </button>
-                          {card.coverImage && <img src={card.coverImage} alt="" className="w-full h-28 object-cover rounded-lg mb-3 -mt-1" />}
-                          <div className="flex items-start gap-3">
-                            <button onClick={e => { e.stopPropagation(); toggleCardComplete(card.id); }} className={clsx('mt-0.5 h-5 w-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors', card.completed ? 'bg-emerald-500 border-emerald-500' : 'border-zinc-300 hover:border-zinc-400')}>
-                              {card.completed && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
-                            </button>
-                            <div className="flex-1 min-w-0">
-                              {card.labels.length > 0 && (
-                                <div className="flex flex-wrap gap-1 mb-1.5">
-                                  {card.labels.map(l => <span key={l.id} className={clsx('rounded-full px-2 py-0.5 text-[10px] font-bold', l.color, LABEL_COLORS.find(lc => lc.color === l.color)?.text ?? 'text-white')}>{l.name}</span>)}
-                                </div>
-                              )}
-                              <p className={clsx('text-[13px] font-bold text-zinc-800', card.completed && 'line-through opacity-50')}>{card.title}</p>
-                              {card.description && <p className="text-[11px] text-zinc-500 mt-0.5 line-clamp-1">{card.description}</p>}
-                              <div className="flex items-center gap-2.5 mt-2 flex-wrap">
-                                {dateStr && (
-                                  <span className={clsx('flex items-center gap-1 text-[10px] font-semibold rounded-md px-1.5 py-0.5', isOverdue ? 'bg-red-100 text-red-700' : card.completed ? 'bg-emerald-100 text-emerald-700' : 'bg-zinc-100 text-zinc-500')}>
-                                    <Clock className="h-3 w-3" />{dateStr}
-                                  </span>
-                                )}
-                                {totalCheck > 0 && <span className={clsx('flex items-center gap-0.5 text-[10px] font-semibold', doneCheck === totalCheck ? 'text-emerald-600' : overdueItems > 0 ? 'text-red-600' : 'text-zinc-500')}><CheckSquare className="h-3 w-3" />{doneCheck}/{totalCheck}</span>}
-                                {overdueItems > 0 && <span className="flex items-center gap-0.5 text-[10px] font-semibold text-red-600 bg-red-50 rounded px-1 py-0.5"><Clock className="h-3 w-3" />{overdueItems} atrasada{overdueItems > 1 ? 's' : ''}</span>}
-                                {card.comments.length > 0 && <span className="flex items-center gap-0.5 text-[10px] text-zinc-400"><MessageSquare className="h-3 w-3" />{card.comments.length}</span>}
-                                {card.attachments.length > 0 && <span className="flex items-center gap-0.5 text-[10px] text-zinc-400"><Paperclip className="h-3 w-3" />{card.attachments.length}</span>}
+                          <button onClick={e => { e.stopPropagation(); toggleCardComplete(card.id); }}
+                            className={clsx('absolute top-2 right-2 z-10 h-5 w-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors',
+                              card.completed ? 'bg-emerald-500 border-emerald-500' : 'border-zinc-300 bg-white opacity-0 group-hover:opacity-100 hover:border-emerald-400')}
+                            title={card.completed ? 'Marcar como pendente' : 'Marcar como concluído'}>
+                            {card.completed && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
+                          </button>
+                          {card.coverImage && <img src={card.coverImage} alt="" className="w-full h-24 object-cover rounded-lg mb-2 -mt-0.5 pointer-events-none" />}
+                          <div className="flex-1 min-w-0">
+                            {card.labels.length > 0 && (
+                              <div className="flex flex-wrap gap-1 mb-1.5">
+                                {card.labels.map(l => <span key={l.id} className={clsx('rounded-full px-1.5 py-0.5 text-[10px] font-bold', l.color, LABEL_COLORS.find(lc => lc.color === l.color)?.text ?? 'text-white')}>{l.name}</span>)}
                               </div>
+                            )}
+                            <p className={clsx('text-sm font-semibold text-zinc-800 pr-10', card.completed && 'line-through opacity-60')}>{card.title}</p>
+                            {card.description && <p className="text-[11px] text-zinc-500 mt-0.5 line-clamp-1">{card.description}</p>}
+                            <div className="flex items-center gap-2.5 mt-1.5 flex-wrap text-[11px] text-zinc-500">
+                              {dateStr && (
+                                <span className={clsx('flex items-center gap-0.5', isOverdue ? 'text-red-500 font-semibold' : card.completed ? 'text-emerald-600' : '')}>
+                                  <Clock className="h-3 w-3" />{dateStr}
+                                </span>
+                              )}
+                              {totalCheck > 0 && <span className={clsx('flex items-center gap-0.5', doneCheck === totalCheck ? 'text-emerald-600' : overdueItems > 0 ? 'text-red-600' : '')}><CheckSquare className="h-3 w-3" />{doneCheck}/{totalCheck}</span>}
+                              {overdueItems > 0 && <span className="flex items-center gap-0.5 text-red-600"><Clock className="h-3 w-3" />{overdueItems} atrasada{overdueItems > 1 ? 's' : ''}</span>}
+                              {card.comments.length > 0 && <span className="flex items-center gap-0.5 text-zinc-400"><MessageSquare className="h-3 w-3" />{card.comments.length}</span>}
+                              {card.attachments.length > 0 && <span className="flex items-center gap-0.5 text-zinc-400"><Paperclip className="h-3 w-3" />{card.attachments.length}</span>}
                             </div>
                           </div>
                         </div>
