@@ -27,12 +27,15 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import {
   Calendar,
+  CalendarClock,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
   Edit3,
   FileText,
+  Image as ImageIcon,
+  ListChecks,
   Globe,
   Grip,
   LayoutDashboard,
@@ -44,6 +47,7 @@ import {
   Plus,
   Search,
   Settings,
+  Tag,
   Trash2,
   UserPlus,
   Users,
@@ -527,6 +531,7 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
   const [dueDate, setDueDate] = useState(card.dueDate ? card.dueDate.split('T')[0] : '');
   const [startDate, setStartDate] = useState(card.startDate ? card.startDate.split('T')[0] : '');
   const [cardColor, setCardColor] = useState(card.cardColor ?? '');
+  const [coverImage, setCoverImage] = useState(card.coverImage ?? '');
   const [assignedToId, setAssignedToId] = useState(card.assignedToId ?? '');
   const [completed, setCompleted] = useState(card.completed);
   const [checklists, setChecklists] = useState<OrgChecklistData[]>(card.checklists ?? []);
@@ -534,7 +539,10 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
   const [newComment, setNewComment] = useState('');
   const [saving, setSaving] = useState(false);
   const [newChecklistTitle, setNewChecklistTitle] = useState('');
-  const [addingChecklist, setAddingChecklist] = useState(false);
+
+  const isOverdue = dueDate && new Date(dueDate) < new Date() && !completed;
+  const totalCheckItems = checklists.reduce((s, cl) => s + (cl.items?.length ?? 0), 0);
+  const checkedItems = checklists.reduce((s, cl) => s + (cl.items?.filter(i => i.checked).length ?? 0), 0);
 
   const handleSave = async () => {
     setSaving(true);
@@ -542,6 +550,7 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
       await onUpdate(card.id, {
         title, description: description || null, dueDate: dueDate || null,
         startDate: startDate || null, cardColor: cardColor || null,
+        coverImage: coverImage || null,
         assignedToId: assignedToId || null, completed,
       });
       toast.success('Card atualizado!');
@@ -556,19 +565,22 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
       const cl = await japdailyApi.createOrganizerChecklist(card.id, newChecklistTitle.trim());
       setChecklists(prev => [...prev, cl]);
       setNewChecklistTitle('');
-      setAddingChecklist(false);
     } catch { toast.error('Erro ao criar checklist.'); }
+  };
+
+  const handleDeleteChecklist = async (clId: string) => {
+    setChecklists(prev => prev.filter(c => c.id !== clId));
+    try { await japdailyApi.deleteOrganizerChecklist?.(clId); } catch { /* best effort */ }
   };
 
   const handleToggleItem = async (checklistIdx: number, itemIdx: number) => {
     const cl = checklists[checklistIdx];
     const item = cl.items[itemIdx];
-    try {
-      const updated = await japdailyApi.updateChecklistItem(item.id, { checked: !item.checked });
-      setChecklists(prev => prev.map((c, ci) => ci !== checklistIdx ? c : {
-        ...c, items: c.items.map((it, ii) => ii !== itemIdx ? it : { ...it, checked: updated.checked }),
-      }));
-    } catch { toast.error('Erro ao atualizar item.'); }
+    setChecklists(prev => prev.map((c, ci) => ci !== checklistIdx ? c : {
+      ...c, items: c.items.map((it, ii) => ii !== itemIdx ? it : { ...it, checked: !it.checked }),
+    }));
+    try { await japdailyApi.updateChecklistItem(item.id, { checked: !item.checked }); }
+    catch { toast.error('Erro ao atualizar item.'); }
   };
 
   const handleAddItem = async (checklistIdx: number, text: string) => {
@@ -588,143 +600,182 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
     } catch { toast.error('Erro ao adicionar comentário.'); }
   };
 
-  const inputClass = 'w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-[13px] text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-300/60 placeholder:text-zinc-400';
-  const labelClass = 'block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5';
+  const sectionTitle = 'text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5';
+  const inputBase = 'rounded-lg border border-zinc-300 bg-white px-3 py-2 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-8 bg-black/40 overflow-y-auto backdrop-blur-[2px]" onClick={onClose}>
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl mb-10 border border-zinc-200" onClick={e => e.stopPropagation()}>
-        {card.coverImage && <img src={card.coverImage} alt="" className="w-full h-40 object-cover rounded-t-2xl" />}
-        {cardColor && !card.coverImage && <div className="h-2 rounded-t-2xl" style={{ backgroundColor: toPastel(cardColor) }} />}
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[5vh] bg-black/50 backdrop-blur-sm animate-fade-in overflow-y-auto pb-10" onClick={onClose}>
+      <div className="relative w-full max-w-2xl mx-4 rounded-2xl bg-white shadow-2xl border border-zinc-200" onClick={e => e.stopPropagation()} style={{ backgroundColor: cardColor ? toCardPastel(cardColor) : undefined }}>
+        {/* Color bar */}
+        <div className="h-2 rounded-t-2xl" style={{ backgroundColor: toPastel(cardColor || '#d1d5db') }} />
+
+        {/* Cover image */}
+        {coverImage && (
+          <div className="relative h-40 overflow-hidden">
+            <img src={coverImage} alt="Capa" className="w-full h-full object-cover" />
+            <button onClick={() => setCoverImage('')} className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/40 text-white hover:bg-black/60 transition-colors"><X className="h-4 w-4" /></button>
+          </div>
+        )}
 
         <div className="p-6 space-y-5">
-          {/* Title + Close */}
-          <div className="flex items-center gap-3">
-            <button onClick={() => setCompleted(!completed)}
-              className={clsx('h-6 w-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors',
-                completed ? 'bg-emerald-500 border-emerald-500' : 'border-zinc-300 hover:border-emerald-400')}>
-              {completed && <CheckCircle2 className="h-3.5 w-3.5 text-white" strokeWidth={3} />}
-            </button>
-            <input value={title} onChange={e => setTitle(e.target.value)}
-              className={clsx('text-lg font-bold text-zinc-800 bg-transparent border-b-2 border-transparent hover:border-zinc-200 focus:border-zinc-400 outline-none flex-1', completed && 'line-through opacity-60')} />
-            <button onClick={onClose} className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100"><X className="h-5 w-5" /></button>
+          {/* Title */}
+          <div className="flex items-start gap-3">
+            <div className="flex-1">
+              <div className="flex items-center gap-2">
+                <button onClick={() => setCompleted(!completed)}
+                  className={clsx('h-6 w-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors',
+                    completed ? 'bg-emerald-500 border-emerald-500' : 'border-zinc-300 hover:border-emerald-400')}>
+                  {completed && <CheckCircle2 className="h-3.5 w-3.5 text-white" strokeWidth={3} />}
+                </button>
+                <input type="text" value={title} onChange={e => setTitle(e.target.value)}
+                  className={clsx('w-full text-lg font-bold text-zinc-900 bg-transparent border-none outline-none placeholder:text-zinc-400 focus:ring-0', completed && 'line-through opacity-60')} placeholder="Título do card..." />
+              </div>
+              {card.assignedTo && <p className="text-[11px] text-zinc-500 mt-1 ml-8">Responsável: <span className="font-semibold text-zinc-700">{card.assignedTo.name}</span></p>}
+            </div>
+            <button onClick={onClose} className="p-2 rounded-xl hover:bg-zinc-100 transition-colors"><X className="h-5 w-5 text-zinc-400" /></button>
           </div>
 
           {/* Labels */}
           {card.labels?.length > 0 && (
-            <div className="flex gap-1.5 flex-wrap">
-              {card.labels.map(cl => (
-                <span key={cl.label.id} className="px-2 py-0.5 rounded-md text-[11px] font-bold text-white" style={{ backgroundColor: cl.label.color }}>{cl.label.name}</span>
-              ))}
+            <div>
+              <h4 className={sectionTitle}><Tag className="h-3.5 w-3.5" /> Labels</h4>
+              <div className="flex flex-wrap gap-1.5">
+                {card.labels.map(cl => (
+                  <span key={cl.label.id} className="inline-flex items-center rounded-full px-3 py-1 text-[11px] font-bold text-white" style={{ backgroundColor: cl.label.color }}>{cl.label.name}</span>
+                ))}
+              </div>
             </div>
           )}
 
-          {/* Fields grid */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className={labelClass}>Data Início</label>
-              <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className={inputClass} />
-            </div>
-            <div>
-              <label className={labelClass}>Prazo Final</label>
-              <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className={inputClass} />
-            </div>
-            <div>
-              <label className={labelClass}>Responsável</label>
-              <select value={assignedToId} onChange={e => setAssignedToId(e.target.value)} className={inputClass}>
-                <option value="">Nenhum</option>
-                {boardMembers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className={labelClass}>Cor do Card</label>
-              <div className="flex gap-1.5 flex-wrap items-center h-[38px]">
-                <button onClick={() => setCardColor('')} className={clsx('h-7 w-7 rounded-full border-2 flex items-center justify-center', !cardColor ? 'border-zinc-500' : 'border-zinc-200')}>
-                  <X className="h-3 w-3 text-zinc-400" />
-                </button>
-                {CARD_COLORS.map(c => (
-                  <button key={c} onClick={() => setCardColor(c)} className={clsx('h-7 w-7 rounded-full border-2 transition-transform', cardColor === c ? 'border-zinc-600 ring-2 ring-offset-1 ring-zinc-400 scale-110' : 'border-zinc-200 hover:scale-110')} style={{ backgroundColor: c }} />
-                ))}
+          {/* Dates */}
+          <div>
+            <h4 className={sectionTitle}><CalendarClock className="h-3.5 w-3.5" /> Prazo</h4>
+            <div className="flex items-center gap-3 flex-wrap">
+              <div>
+                <label className="text-[10px] text-zinc-600 font-semibold block mb-1">Início</label>
+                <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className={inputBase} />
               </div>
+              <span className="text-zinc-300 mt-4">→</span>
+              <div>
+                <label className="text-[10px] text-zinc-600 font-semibold block mb-1">Fim</label>
+                <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)}
+                  className={clsx(inputBase, isOverdue ? 'border-red-300 text-red-700 focus:ring-red-200' : '')} />
+              </div>
+              {isOverdue && <span className="text-[11px] font-semibold text-red-600 mt-4">Vencido!</span>}
+            </div>
+          </div>
+
+          {/* Assignee */}
+          <div>
+            <h4 className={sectionTitle}><Users className="h-3.5 w-3.5" /> Responsável</h4>
+            <select value={assignedToId} onChange={e => setAssignedToId(e.target.value)} className={clsx(inputBase, 'w-full')}>
+              <option value="">Nenhum</option>
+              {boardMembers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+          </div>
+
+          {/* Cover image */}
+          <div>
+            <h4 className={sectionTitle}><ImageIcon className="h-3.5 w-3.5" /> Foto de capa</h4>
+            {coverImage ? (
+              <div className="relative rounded-xl overflow-hidden border border-zinc-200">
+                <img src={coverImage} alt="Capa" className="w-full h-32 object-cover" />
+                <button onClick={() => setCoverImage('')} className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/50 text-white hover:bg-black/70 transition-colors"><X className="h-4 w-4" /></button>
+              </div>
+            ) : (
+              <label className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 bg-white px-4 py-5 cursor-pointer hover:border-zinc-400 hover:bg-zinc-50 transition-all">
+                <ImageIcon className="h-6 w-6 text-zinc-400" />
+                <span className="text-[13px] font-medium text-zinc-600">Clique para escolher uma imagem</span>
+                <span className="text-[11px] text-zinc-400">JPG, PNG ou WebP</span>
+                <input type="file" accept="image/*" className="hidden" onChange={e => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = ev => { if (ev.target?.result) setCoverImage(ev.target.result as string); };
+                  reader.readAsDataURL(file);
+                }} />
+              </label>
+            )}
+          </div>
+
+          {/* Card color */}
+          <div>
+            <h4 className={sectionTitle}><Palette className="h-3.5 w-3.5" /> Cor do card</h4>
+            <div className="flex gap-2.5 flex-wrap">
+              <button onClick={() => setCardColor('')} className={clsx('h-8 w-8 rounded-full transition-all flex items-center justify-center', !cardColor ? 'scale-110 ring-2 ring-offset-2 ring-zinc-500' : 'hover:scale-110')} style={{ backgroundColor: '#ffffff', border: '2.5px solid #d4d4d8' }}>
+                <X className="h-3 w-3 text-zinc-400" />
+              </button>
+              {CARD_COLORS.map(c => (
+                <button key={c} onClick={() => setCardColor(c)} className={clsx('h-8 w-8 rounded-full transition-all', cardColor === c ? 'scale-110 ring-2 ring-offset-2 ring-zinc-500' : 'hover:scale-110')} style={{ backgroundColor: c, border: `2.5px solid ${toPastel(c)}` }} />
+              ))}
             </div>
           </div>
 
           {/* Description */}
           <div>
-            <label className={labelClass}>Descrição</label>
-            <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3}
-              className={clsx(inputClass, 'resize-none min-h-[72px]')} placeholder="Adicione uma descrição..." />
+            <h4 className={sectionTitle}><Edit3 className="h-3.5 w-3.5" /> Descrição</h4>
+            <textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Adicione uma descrição detalhada..."
+              className={clsx(inputBase, 'w-full min-h-[80px] resize-y placeholder:text-zinc-400')} />
           </div>
 
           {/* Checklists */}
           <div>
-            <h4 className={labelClass}>Checklists</h4>
-            <div className="space-y-3">
-              {checklists.map((cl, clIdx) => (
-                <ChecklistSection key={cl.id} checklist={cl} onToggle={(ii) => handleToggleItem(clIdx, ii)} onAddItem={(text) => handleAddItem(clIdx, text)} />
-              ))}
+            <h4 className={sectionTitle}>
+              <ListChecks className="h-3.5 w-3.5" /> Checklists
+              {totalCheckItems > 0 && <span className="text-[10px] text-zinc-500 font-normal ml-1">({checkedItems}/{totalCheckItems})</span>}
+            </h4>
+            {checklists.map((cl, clIdx) => (
+              <OrgChecklistSection key={cl.id} checklist={cl} onToggle={(ii) => handleToggleItem(clIdx, ii)} onAddItem={(text) => handleAddItem(clIdx, text)} onDelete={() => handleDeleteChecklist(cl.id)} />
+            ))}
+            <div className="flex items-center gap-2">
+              <input type="text" value={newChecklistTitle} onChange={e => setNewChecklistTitle(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') handleAddChecklist(); }}
+                placeholder="Nome do checklist..." className={clsx(inputBase, 'flex-1 placeholder:text-zinc-400')} />
+              <button onClick={handleAddChecklist} disabled={!newChecklistTitle.trim()} className="rounded-xl bg-zinc-900 px-4 py-2 text-[11px] font-bold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors"><Plus className="h-3.5 w-3.5" /></button>
             </div>
-            {addingChecklist ? (
-              <div className="flex gap-2 mt-3">
-                <input value={newChecklistTitle} onChange={e => setNewChecklistTitle(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') handleAddChecklist(); if (e.key === 'Escape') setAddingChecklist(false); }}
-                  placeholder="Nome do checklist..." className={clsx(inputClass, 'flex-1')} autoFocus />
-                <button onClick={handleAddChecklist} className="px-4 py-2 text-[13px] font-bold text-white bg-zinc-900 rounded-xl hover:bg-zinc-800">Criar</button>
-                <button onClick={() => setAddingChecklist(false)} className="p-2 text-zinc-400 hover:text-zinc-600"><X className="h-4 w-4" /></button>
-              </div>
-            ) : (
-              <button onClick={() => setAddingChecklist(true)} className="flex items-center gap-1.5 text-[12px] text-zinc-500 hover:text-zinc-700 mt-2 font-medium">
-                <Plus className="h-3.5 w-3.5" /> Novo Checklist
-              </button>
-            )}
           </div>
 
           {/* Comments */}
           <div>
-            <h4 className={labelClass}>Comentários</h4>
-            <div className="flex gap-2 mb-3">
-              <input value={newComment} onChange={e => setNewComment(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') handleAddComment(); }}
-                placeholder="Escreva um comentário..." className={clsx(inputClass, 'flex-1')} />
-              <button onClick={handleAddComment} className="px-4 py-2 text-[13px] font-bold text-white bg-zinc-900 rounded-xl hover:bg-zinc-800 shrink-0">Enviar</button>
-            </div>
-            <div className="space-y-2.5">
+            <h4 className={sectionTitle}><MessageSquare className="h-3.5 w-3.5" /> Comentários ({comments.length})</h4>
+            <div className="space-y-2 mb-3">
               {comments.map(c => (
-                <div key={c.id} className="flex gap-2.5">
-                  <div className="h-7 w-7 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                    {(c.user?.name ?? '?').charAt(0).toUpperCase()}
+                <div key={c.id} className="rounded-xl bg-white border border-zinc-200 p-3 shadow-sm">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-800 text-[10px] font-bold text-white">{(c.user?.name ?? '?').charAt(0).toUpperCase()}</span>
+                    <span className="text-[11px] font-bold text-zinc-700">{c.user?.name ?? '—'}</span>
+                    <span className="text-[10px] text-zinc-400 ml-auto">{new Date(c.createdAt).toLocaleDateString('pt-BR')}</span>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[12px]"><span className="font-semibold text-zinc-700">{c.user?.name ?? '—'}</span> <span className="text-zinc-400">{new Date(c.createdAt).toLocaleDateString('pt-BR')}</span></p>
-                    <p className="text-[13px] text-zinc-600 mt-0.5">{c.text}</p>
-                  </div>
+                  <p className="text-[13px] text-zinc-600 pl-8">{c.text}</p>
                 </div>
               ))}
             </div>
-          </div>
-
-          {/* Actions */}
-          <div className="flex items-center justify-between pt-4 border-t border-zinc-100">
-            <button onClick={async () => { await onDelete(card.id); onClose(); }} className="flex items-center gap-1.5 text-[12px] text-red-500 hover:text-red-700 font-medium">
-              <Trash2 className="h-3.5 w-3.5" /> Excluir card
-            </button>
             <div className="flex gap-2">
-              <button onClick={onClose} className="px-5 py-2.5 text-[13px] font-medium text-zinc-600 hover:bg-zinc-100 rounded-xl transition-colors">Cancelar</button>
-              <button onClick={handleSave} disabled={saving} className="px-5 py-2.5 text-[13px] font-bold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl shadow-lg shadow-zinc-900/20 disabled:opacity-50 transition-colors">
-                {saving ? 'Salvando...' : 'Salvar'}
-              </button>
+              <input type="text" value={newComment} onChange={e => setNewComment(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') handleAddComment(); }}
+                placeholder="Escreva um comentário..." className={clsx(inputBase, 'flex-1 placeholder:text-zinc-400')} />
+              <button onClick={handleAddComment} disabled={!newComment.trim()} className="rounded-xl bg-zinc-900 px-4 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors">Enviar</button>
             </div>
           </div>
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-between border-t border-zinc-200 px-6 py-4">
+          <button onClick={async () => { await onDelete(card.id); onClose(); }} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold text-red-600 hover:bg-red-50 transition-colors"><Trash2 className="h-3.5 w-3.5" /> Excluir card</button>
+          <button onClick={handleSave} disabled={saving} className="rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 disabled:opacity-50 transition-all">
+            {saving ? 'Salvando...' : 'Salvar alterações'}
+          </button>
         </div>
       </div>
     </div>
   );
 }
 
-function ChecklistSection({ checklist, onToggle, onAddItem }: {
+function OrgChecklistSection({ checklist, onToggle, onAddItem, onDelete }: {
   checklist: OrgChecklistData;
   onToggle: (idx: number) => void;
   onAddItem: (text: string) => void;
+  onDelete: () => void;
 }) {
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState('');
@@ -733,37 +784,48 @@ function ChecklistSection({ checklist, onToggle, onAddItem }: {
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
   return (
-    <div className="mb-3 bg-zinc-50 rounded-lg p-3 border border-zinc-100">
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-xs font-bold text-zinc-600">{checklist.title}</span>
-        <span className="text-[10px] text-zinc-400">{done}/{total}</span>
+    <div className="mb-3 rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
+      <div className="flex items-center gap-2 px-4 py-2.5 border-b border-zinc-100">
+        <CheckCircle2 className="h-3.5 w-3.5 text-zinc-400" />
+        <span className="text-[13px] font-bold text-zinc-800 flex-1">{checklist.title}</span>
+        <span className="text-[10px] text-zinc-400 tabular-nums">{done}/{total}</span>
+        <button onClick={onDelete} className="p-1 rounded hover:bg-red-50 text-zinc-400 hover:text-red-500 transition-colors"><Trash2 className="h-3 w-3" /></button>
       </div>
-      <div className="w-full h-1.5 rounded-full bg-zinc-200 mb-2">
-        <div className="h-full rounded-full bg-zinc-700 transition-all" style={{ width: `${pct}%` }} />
-      </div>
-      {checklist.items.map((item, idx) => {
-        const overdue = item.dueDate && !item.checked && new Date(item.dueDate) < new Date();
-        return (
-          <label key={item.id} className="flex items-center gap-2 py-0.5 cursor-pointer">
-            <input type="checkbox" checked={item.checked} onChange={() => onToggle(idx)} className="h-3.5 w-3.5 rounded border-zinc-300 accent-zinc-900" />
-            <span className={clsx('text-sm flex-1', item.checked ? 'line-through text-zinc-400' : 'text-zinc-700')}>{item.text}</span>
-            {item.dueDate && (
-              <span className={clsx('text-[10px]', overdue ? 'text-red-500 font-semibold' : 'text-zinc-400')}>
-                {new Date(item.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
-              </span>
-            )}
-          </label>
-        );
-      })}
-      {adding ? (
-        <div className="flex gap-1 mt-1">
-          <input value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && text.trim()) { onAddItem(text.trim()); setText(''); } if (e.key === 'Escape') { setAdding(false); setText(''); } }}
-            className="flex-1 rounded border border-zinc-300 px-2 py-1 text-xs outline-none focus:ring-1 focus:ring-zinc-300/70" autoFocus placeholder="Novo item..." />
-          <button onClick={() => { if (text.trim()) { onAddItem(text.trim()); setText(''); } }} className="text-xs text-zinc-600 font-bold">+</button>
-        </div>
-      ) : (
-        <button onClick={() => setAdding(true)} className="text-[11px] text-zinc-400 hover:text-zinc-700 mt-1">+ Adicionar item</button>
+      {total > 0 && (
+        <div className="h-1 bg-zinc-100"><div className="h-full bg-emerald-500 transition-all duration-300" style={{ width: `${pct}%` }} /></div>
       )}
+      <div className="px-4 py-2 space-y-1">
+        {checklist.items.map((item, idx) => {
+          const overdue = item.dueDate && !item.checked && new Date(item.dueDate) < new Date();
+          return (
+            <div key={item.id} className={clsx('flex items-center gap-2 group py-1 rounded-lg px-1 -mx-1 transition-colors', overdue && 'bg-red-50')}>
+              <button onClick={() => onToggle(idx)} className="shrink-0">
+                {item.checked ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : <div className="h-4 w-4 rounded border-2 border-zinc-300 hover:border-zinc-400 transition-colors" />}
+              </button>
+              <div className="flex-1 min-w-0">
+                <span className={clsx('text-[13px] block', item.checked ? 'line-through text-zinc-400' : 'text-zinc-700')}>{item.text}</span>
+                {item.dueDate && (
+                  <span className={clsx('text-[10px] font-semibold flex items-center gap-0.5 mt-0.5', overdue ? 'text-red-600' : item.checked ? 'text-emerald-600' : 'text-zinc-500')}>
+                    <Clock className="h-2.5 w-2.5" />
+                    {overdue ? 'Atrasada · ' : ''}{new Date(item.dueDate).toLocaleDateString('pt-BR')}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+        {adding ? (
+          <div className="flex items-center gap-2 mt-1">
+            <input type="text" value={text} onChange={e => setText(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && text.trim()) { onAddItem(text.trim()); setText(''); } if (e.key === 'Escape') { setAdding(false); setText(''); } }}
+              placeholder="Novo item..." className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-[13px] outline-none focus:ring-2 focus:ring-zinc-300" autoFocus />
+            <button onClick={() => { if (text.trim()) { onAddItem(text.trim()); setText(''); } }} disabled={!text.trim()} className="rounded-lg bg-zinc-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-zinc-800 disabled:opacity-40">OK</button>
+            <button onClick={() => setAdding(false)} className="text-[11px] text-zinc-500">✕</button>
+          </div>
+        ) : (
+          <button onClick={() => { setAdding(true); setText(''); }} className="flex items-center gap-1.5 text-[11px] text-zinc-400 hover:text-zinc-600 py-1 transition-colors"><Plus className="h-3 w-3" /> Adicionar item</button>
+        )}
+      </div>
     </div>
   );
 }
