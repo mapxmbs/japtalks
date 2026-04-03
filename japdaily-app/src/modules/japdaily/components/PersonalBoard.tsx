@@ -166,7 +166,11 @@ function formatDateRange(start: string, end: string) {
 function ensureCardFields(c: any): BoardCard {
   return {
     ...c,
+    description: c.description ?? '',
     startDate: c.startDate ?? '',
+    labels: c.labels ?? [],
+    comments: c.comments ?? [],
+    attachments: c.attachments ?? [],
     checklists: (c.checklists ?? []).map((cl: any) => ({
       ...cl,
       items: (cl.items ?? []).map((it: any) => ({ ...it, dueDate: it.dueDate ?? '' })),
@@ -915,7 +919,7 @@ export function PersonalBoard() {
               <div key={a.id} className="flex items-center gap-2 text-sm">
                 <span className={clsx('h-2 w-2 rounded-full shrink-0', a.severity === 'CRITICAL' ? 'bg-red-500' : a.severity === 'WARNING' ? 'bg-amber-500' : 'bg-blue-500')} />
                 <span className="text-amber-900 truncate flex-1">{a.title}</span>
-                <span className="text-[10px] text-amber-500">{a.area.label}</span>
+                <span className="text-[10px] text-amber-500">{a.area?.label ?? '—'}</span>
               </div>
             ))}
             {pendingAlerts!.length > 5 && <p className="text-[11px] text-amber-600">e mais {pendingAlerts!.length - 5}...</p>}
@@ -1063,7 +1067,7 @@ export function PersonalBoard() {
                 <p className="text-[13px] text-zinc-400 text-center py-6">Nenhum quadro disponível.</p>
               ) : orgBoards.map(b => (
                 <button key={b.id} onClick={() => shareListWithBoard(shareListId, b.id)} className="w-full text-left rounded-xl border border-zinc-200 px-4 py-3 hover:bg-zinc-50 hover:border-zinc-300 transition-all flex items-center gap-3">
-                  <div className="h-8 w-8 rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0" style={{ backgroundColor: b.area?.color ?? '#6366f1' }}>
+                  <div className="h-8 w-8 rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0" style={{ backgroundColor: b.boardColor ?? '#6366f1' }}>
                     {b.name.charAt(0).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">

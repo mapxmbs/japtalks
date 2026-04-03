@@ -235,6 +235,7 @@ export interface OrgBoardData {
   name: string;
   description: string | null;
   coverImage: string | null;
+  boardColor: string | null;
   areaId: string;
   createdById: string;
   isActive: boolean;

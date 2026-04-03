@@ -284,7 +284,7 @@ function KanbanCard({ card, onClick, onDuplicate }: { card: OrgCardData; onClick
     ...(hasColor ? { backgroundColor: card.cardColor! } : {}),
   };
   const overdue = card.dueDate && !card.completed && new Date(card.dueDate) < new Date();
-  const totalItems = card.checklists?.reduce((s, cl) => s + cl.items.length, 0) ?? 0;
+  const totalItems = card.checklists?.reduce((s, cl) => s + (cl.items?.length ?? 0), 0) ?? 0;
   const doneItems = card.checklists?.reduce((s, cl) => s + cl.items.filter(i => i.checked).length, 0) ?? 0;
   const textClass = hasColor ? 'text-white' : 'text-zinc-800';
   const subtextClass = hasColor ? 'text-white/70' : 'text-zinc-400';
@@ -345,9 +345,9 @@ function KanbanCard({ card, onClick, onDuplicate }: { card: OrgCardData; onClick
               {card.assignedTo && (
                 <div className="flex items-center gap-1.5 mt-2">
                   <div className={clsx('h-5 w-5 rounded-full text-[9px] font-bold flex items-center justify-center', hasColor ? 'bg-white/20 text-white' : 'bg-zinc-200 text-zinc-700')}>
-                    {card.assignedTo.name.charAt(0).toUpperCase()}
+                    {(card.assignedTo.name ?? '?').charAt(0).toUpperCase()}
                   </div>
-                  <span className={clsx('text-[11px]', subtextClass)}>{card.assignedTo.name.split(' ')[0]}</span>
+                  <span className={clsx('text-[11px]', subtextClass)}>{(card.assignedTo.name ?? '').split(' ')[0]}</span>
                 </div>
               )}
             </div>
@@ -654,10 +654,10 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
             {comments.map(c => (
               <div key={c.id} className="flex gap-2 mb-2">
                 <div className="h-6 w-6 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                  {c.user.name.charAt(0).toUpperCase()}
+                  {(c.user?.name ?? '?').charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <p className="text-xs"><span className="font-semibold text-zinc-700">{c.user.name}</span> <span className="text-zinc-400">{new Date(c.createdAt).toLocaleDateString('pt-BR')}</span></p>
+                  <p className="text-xs"><span className="font-semibold text-zinc-700">{c.user?.name ?? '—'}</span> <span className="text-zinc-400">{new Date(c.createdAt).toLocaleDateString('pt-BR')}</span></p>
                   <p className="text-sm text-zinc-600">{c.text}</p>
                 </div>
               </div>
@@ -820,7 +820,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   );
 
   const allCards = useMemo(() => board?.lists?.flatMap(l => l.cards) ?? [], [board]);
-  const memberOptions = useMemo(() => board?.members?.map(m => ({ id: m.userId, name: m.user.name })) ?? [], [board]);
+  const memberOptions = useMemo(() => board?.members?.map(m => ({ id: m.userId, name: m.user?.name ?? '—' })) ?? [], [board]);
 
   const filteredLists = useMemo(() => {
     if (!board?.lists) return [];
@@ -828,14 +828,14 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     if (memberFilter) {
       lists = lists.map(l => ({
         ...l,
-        cards: l.cards.filter(c => c.assignedToId === memberFilter || c.createdById === memberFilter),
+        cards: (l.cards ?? []).filter(c => c.assignedToId === memberFilter || c.createdById === memberFilter),
       }));
     }
     if (boardSearch.trim()) {
       const q = boardSearch.toLowerCase();
       lists = lists.map(l => ({
         ...l,
-        cards: l.cards.filter(c => c.title.toLowerCase().includes(q)),
+        cards: (l.cards ?? []).filter(c => c.title.toLowerCase().includes(q)),
       }));
     }
     if (sortDir === 'desc') lists = [...lists].reverse();
@@ -907,10 +907,10 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     try {
       await japdailyApi.createOrganizerCard(listId, {
         title: `${card.title} (cópia)`,
-        description: card.description,
-        dueDate: card.dueDate,
-        startDate: card.startDate,
-        cardColor: card.cardColor,
+        description: card.description ?? undefined,
+        dueDate: card.dueDate ?? undefined,
+        startDate: card.startDate ?? undefined,
+        cardColor: card.cardColor ?? undefined,
       });
       await reload();
       toast.success('Card duplicado!');
@@ -977,9 +977,15 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     } catch { toast.error('Erro ao renomear lista.'); }
   };
 
-  if (loading || !board) return <LoadingView />;
+  const memberFilters = useMemo(() => {
+    const base: Array<{ id: string; label: string }> = [{ id: '', label: 'Todos' }];
+    memberOptions.forEach(m => base.push({ id: m.id, label: m.name }));
+    return base;
+  }, [memberOptions]);
 
   const draggedCard = activeId ? allCards.find(c => c.id === activeId) : null;
+
+  if (loading || !board) return <LoadingView />;
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -1025,8 +1031,8 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
       {/* Members */}
       <div className="flex -space-x-2 ml-1">
         {board.members?.slice(0, 5).map(m => (
-          <div key={m.id} className="h-7 w-7 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold flex items-center justify-center border-2 border-white shadow-sm" title={`${m.user.name} (${m.role})`}>
-            {m.user.name?.charAt(0).toUpperCase()}
+          <div key={m.id} className="h-7 w-7 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold flex items-center justify-center border-2 border-white shadow-sm" title={`${m.user?.name ?? ''} (${m.role})`}>
+            {m.user?.name?.charAt(0).toUpperCase() ?? '?'}
           </div>
         ))}
         {(board.members?.length ?? 0) > 5 && (
@@ -1051,12 +1057,6 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
       )}
     </div>
   );
-
-  const memberFilters = useMemo(() => {
-    const base: Array<{ id: string; label: string }> = [{ id: '', label: 'Todos' }];
-    memberOptions.forEach(m => base.push({ id: m.id, label: m.name }));
-    return base;
-  }, [memberOptions]);
 
   return (
     <JappayPageScaffold

@@ -170,7 +170,7 @@ function SortableKanbanCard({ task, todos, onToggleTodo, onAddTodo, onRemoveTodo
               {task.title}
             </p>
             <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-              <span className="text-[10px] text-japhub-gray-medium">{task.area.label}</span>
+              <span className="text-[10px] text-japhub-gray-medium">{task.area?.label ?? '—'}</span>
               <span className={clsx('rounded px-1 py-px text-[10px] font-medium', pCfg.color, pCfg.bg)}>{pCfg.label}</span>
             </div>
             <div className="flex items-center justify-between mt-2">
@@ -255,7 +255,7 @@ function KanbanCardOverlay({ task }: { task: DailyTaskData }) {
         {task.title}
       </p>
       <div className="flex items-center gap-2 mt-1.5">
-        <span className="text-[10px] text-japhub-gray-medium">{task.area.label}</span>
+        <span className="text-[10px] text-japhub-gray-medium">{task.area?.label ?? '—'}</span>
         <span className={clsx('rounded px-1 py-px text-[10px] font-medium', pCfg.color, pCfg.bg)}>{pCfg.label}</span>
       </div>
     </div>

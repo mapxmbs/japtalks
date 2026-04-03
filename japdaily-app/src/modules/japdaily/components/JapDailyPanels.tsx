@@ -354,7 +354,7 @@ function enrichMember(m: any, areaLabel: string, idx: number): TeamMemberProfile
     workDays: schedules[idx % schedules.length]!,
     workHours: hours[idx % hours.length]!,
     joinedAt: joinDates[idx % joinDates.length]!,
-    email: `${m.name.split(' ')[0]?.toLowerCase() ?? 'user'}@japhub.com`,
+    email: `${(m.name ?? 'user').split(' ')[0]?.toLowerCase() ?? 'user'}@japhub.com`,
   };
 }
 
@@ -757,7 +757,7 @@ function TaskDetailModal({ task, onClose, onStatusChange, onDelete }: { task: Da
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg border border-japhub-gray-medium/12 bg-japhub-gray-light/30 p-3">
               <p className="text-xs text-japhub-gray-medium mb-1">Área</p>
-              <p className="text-sm font-medium text-japhub-gray-dark flex items-center gap-1.5"><Hash className="h-3.5 w-3.5 text-japhub-gray-medium" />{task.area.label}</p>
+              <p className="text-sm font-medium text-japhub-gray-dark flex items-center gap-1.5"><Hash className="h-3.5 w-3.5 text-japhub-gray-medium" />{task.area?.label ?? '—'}</p>
             </div>
             <div className="rounded-lg border border-japhub-gray-medium/12 bg-japhub-gray-light/30 p-3">
               <p className="text-xs text-japhub-gray-medium mb-1">Responsável</p>
@@ -848,7 +848,7 @@ export function JapDailyTasksPanel() {
 
   const tasks = useMemo(() => {
     let arr = allTasks;
-    if (selectedArea) arr = arr.filter(t => t.area.id === selectedArea || t.area.label === selectedArea);
+    if (selectedArea) arr = arr.filter(t => t.area?.id === selectedArea || t.area?.label === selectedArea);
     if (priorityFilter !== 'ALL') arr = arr.filter(t => t.priority === priorityFilter);
     return arr;
   }, [allTasks, selectedArea, priorityFilter]);
@@ -861,7 +861,7 @@ export function JapDailyTasksPanel() {
       score: a.score,
       metrics: {
         total: a.totalTasks,
-        inProgress: allTasks.filter(t => (t.area.id === a.areaId || t.area.label === a.area) && t.status === 'EM_ANDAMENTO').length,
+        inProgress: allTasks.filter(t => (t.area?.id === a.areaId || t.area?.label === a.area) && t.status === 'EM_ANDAMENTO').length,
         completed: a.completed,
         overdue: a.overdue,
         blocked: a.blocked,
@@ -1225,7 +1225,7 @@ export function JapDailyMeetingsPanel() {
     const emAndamento = allMeetings.filter(m => m.status === 'EM_ANDAMENTO').length;
     const atas = allMeetings.filter(m => m.ataContent).length;
     const tarefas = allMeetings.reduce((s, m) => s + (m.tasks?.length ?? 0), 0);
-    const participantesUnicos = new Set(allMeetings.flatMap(m => m.participants.map(p => p.userId))).size;
+    const participantesUnicos = new Set(allMeetings.flatMap(m => (m.participants ?? []).map(p => p.userId))).size;
     return { total, agendadas, concluidas, emAndamento, atas, tarefas, participantesUnicos };
   }, [allMeetings]);
 
@@ -1469,19 +1469,19 @@ export function JapDailyMeetingsPanel() {
                     <span className="font-medium text-zinc-600">{m.duration}</span>
                   </div>
                   <div className="flex items-center gap-1.5 mb-3">
-                    <span className="rounded-lg bg-zinc-100 text-zinc-700 px-2 py-0.5 text-[10px] font-bold">{m.area.label}</span>
+                    <span className="rounded-lg bg-zinc-100 text-zinc-700 px-2 py-0.5 text-[10px] font-bold">{m.area?.label ?? '—'}</span>
                     {m.ataContent && <span className="rounded-lg bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[10px] font-bold">Ata</span>}
                     {(m.tasks?.length ?? 0) > 0 && <span className="rounded-lg bg-sky-50 text-sky-700 px-2 py-0.5 text-[10px] font-bold">{m.tasks.length} tarefa(s)</span>}
                   </div>
                   <div className="flex items-center justify-between">
                     <div className="flex -space-x-2">
-                      {m.participants.slice(0, 4).map(p => (
+                      {(m.participants ?? []).slice(0, 4).map(p => (
                         <div key={p.userId} className="h-6 w-6 rounded-full bg-zinc-200 text-zinc-700 text-[9px] font-bold flex items-center justify-center border-2 border-white" title={p.user.name}>
                           {p.user.name.charAt(0).toUpperCase()}
                         </div>
                       ))}
-                      {m.participants.length > 4 && (
-                        <div className="h-6 w-6 rounded-full bg-zinc-100 text-zinc-500 text-[9px] font-bold flex items-center justify-center border-2 border-white">+{m.participants.length - 4}</div>
+                      {(m.participants?.length ?? 0) > 4 && (
+                        <div className="h-6 w-6 rounded-full bg-zinc-100 text-zinc-500 text-[9px] font-bold flex items-center justify-center border-2 border-white">+{(m.participants?.length ?? 0) - 4}</div>
                       )}
                     </div>
                     <span className="text-[10px] text-zinc-400">por {m.createdBy.name}</span>
@@ -1524,15 +1524,15 @@ export function JapDailyMeetingsPanel() {
                               <div className="flex items-center gap-3 text-xs text-zinc-500">
                                 <span className="flex items-center gap-1 font-semibold text-zinc-700"><CalendarClock className="h-3 w-3" />{formatDate(m.date)} · {m.time}</span>
                                 <span>{m.duration}</span>
-                                <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-medium text-zinc-600">{m.area.label}</span>
+                                <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-medium text-zinc-600">{m.area?.label ?? '—'}</span>
                               </div>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                               <div className="flex -space-x-1.5">
-                                {m.participants.slice(0, 3).map(p => (
-                                  <div key={p.userId} className="h-6 w-6 rounded-full bg-zinc-200 text-zinc-700 text-[9px] font-bold flex items-center justify-center border-2 border-white">{p.user.name.charAt(0)}</div>
+                                {(m.participants ?? []).slice(0, 3).map(p => (
+                                  <div key={p.userId} className="h-6 w-6 rounded-full bg-zinc-200 text-zinc-700 text-[9px] font-bold flex items-center justify-center border-2 border-white">{p.user?.name?.charAt(0) ?? '?'}</div>
                                 ))}
-                                {m.participants.length > 3 && <div className="h-6 w-6 rounded-full bg-zinc-100 text-zinc-500 text-[9px] font-bold flex items-center justify-center border-2 border-white">+{m.participants.length - 3}</div>}
+                                {(m.participants?.length ?? 0) > 3 && <div className="h-6 w-6 rounded-full bg-zinc-100 text-zinc-500 text-[9px] font-bold flex items-center justify-center border-2 border-white">+{(m.participants?.length ?? 0) - 3}</div>}
                               </div>
                               {isExp ? <ChevronUp className="h-4 w-4 text-zinc-400" /> : <ChevronDown className="h-4 w-4 text-zinc-400" />}
                             </div>
@@ -1575,11 +1575,11 @@ export function JapDailyMeetingsPanel() {
                               <div className="flex items-center gap-3 text-xs text-zinc-400">
                                 <span>{new Date(m.date).toLocaleDateString('pt-BR')} · {m.time}</span>
                                 <span>{m.duration}</span>
-                                <span className="rounded bg-zinc-50 px-1.5 py-0.5 text-zinc-500">{m.area.label}</span>
+                                <span className="rounded bg-zinc-50 px-1.5 py-0.5 text-zinc-500">{m.area?.label ?? '—'}</span>
                               </div>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-xs text-zinc-400">{m.participants.length} part.</span>
+                              <span className="text-xs text-zinc-400">{m.participants?.length ?? 0} part.</span>
                               {isExp ? <ChevronUp className="h-4 w-4 text-zinc-300" /> : <ChevronDown className="h-4 w-4 text-zinc-300" />}
                             </div>
                           </div>
@@ -1628,9 +1628,9 @@ function MeetingDetailExpanded({ meeting: m, statusColors, onStatusChange, onDel
 
       {/* Participants */}
       <div>
-        <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-2">Participantes ({m.participants.length})</p>
+        <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-2">Participantes ({m.participants?.length ?? 0})</p>
         <div className="flex flex-wrap gap-1.5">
-          {m.participants.map((p: any) => (
+          {(m.participants ?? []).map((p: any) => (
             <span key={p.userId} className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 shadow-sm">
               <div className="h-4 w-4 rounded-full bg-zinc-200 text-zinc-700 text-[8px] font-bold flex items-center justify-center">{p.user.name.charAt(0)}</div>
               {p.user.name}
@@ -1811,7 +1811,7 @@ export function JapDailyBoardPanel() {
             return (
               <div key={delib.id} className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
                 <button type="button" onClick={() => setExpanded(isExp ? null : delib.id)} className="w-full text-left p-4 hover:bg-japhub-gray-light/30 transition-colors">
-                  <div className="flex items-start gap-3"><div className={clsx('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', sCfg.bg)}><Gavel className={clsx('h-4 w-4', sCfg.color)} strokeWidth={1.8} /></div><div className="flex-1 min-w-0"><h4 className={clsx(DesignTokens.typography.label, '!text-japhub-black mb-0.5')}>{delib.title}</h4><p className={DesignTokens.typography.bodySmall}>{new Date(delib.date).toLocaleDateString('pt-BR')} · {delib.responsible.name}{delib.deadline && ` · Prazo: ${new Date(delib.deadline).toLocaleDateString('pt-BR')}`}</p></div><div className="flex items-center gap-2 shrink-0"><span className={clsx('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium', sCfg.color, sCfg.bg)}><span className={clsx('h-1.5 w-1.5 rounded-full shrink-0', sCfg.dot)} />{sCfg.label}</span>{isExp ? <ChevronUp className="h-4 w-4 text-japhub-gray-medium" /> : <ChevronDown className="h-4 w-4 text-japhub-gray-medium" />}</div></div>
+                  <div className="flex items-start gap-3"><div className={clsx('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', sCfg.bg)}><Gavel className={clsx('h-4 w-4', sCfg.color)} strokeWidth={1.8} /></div><div className="flex-1 min-w-0"><h4 className={clsx(DesignTokens.typography.label, '!text-japhub-black mb-0.5')}>{delib.title}</h4><p className={DesignTokens.typography.bodySmall}>{new Date(delib.date).toLocaleDateString('pt-BR')} · {delib.responsible?.name ?? '—'}{delib.deadline && ` · Prazo: ${new Date(delib.deadline).toLocaleDateString('pt-BR')}`}</p></div><div className="flex items-center gap-2 shrink-0"><span className={clsx('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium', sCfg.color, sCfg.bg)}><span className={clsx('h-1.5 w-1.5 rounded-full shrink-0', sCfg.dot)} />{sCfg.label}</span>{isExp ? <ChevronUp className="h-4 w-4 text-japhub-gray-medium" /> : <ChevronDown className="h-4 w-4 text-japhub-gray-medium" />}</div></div>
                 </button>
                 {isExp && (
                   <div className="px-4 pb-4 border-t border-japhub-gray-medium/8 pt-3 animate-fade-in space-y-3">
@@ -1983,8 +1983,8 @@ export function JapDailyAlertsPanel() {
                     </div>
                     {alert.description && <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1.5')}>{alert.description}</p>}
                     <div className={clsx('flex items-center gap-3 flex-wrap', DesignTokens.typography.bodySmall)}>
-                      <span className="flex items-center gap-1"><Users className="h-3 w-3" /> {alert.person.name}</span>
-                      <span className="flex items-center gap-1"><Hash className="h-3 w-3" /> {alert.area.label}</span>
+                      <span className="flex items-center gap-1"><Users className="h-3 w-3" /> {alert.person?.name ?? '—'}</span>
+                      <span className="flex items-center gap-1"><Hash className="h-3 w-3" /> {alert.area?.label ?? '—'}</span>
                       <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {formatAlertTime(alert.createdAt)}</span>
                       {(alert as any).createdBy && <span className="flex items-center gap-1 text-zinc-500"><Edit3 className="h-3 w-3" /> {(alert as any).createdBy.name}</span>}
                     </div>
@@ -2005,7 +2005,7 @@ export function JapDailyAlertsPanel() {
       {grouped.silenced.length > 0 && (
         <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4 mt-4')}>
           <div className="flex items-center gap-2 mb-3"><BellOff className="h-3.5 w-3.5 text-japhub-gray-medium" /><SectionLabel>Alertas silenciados</SectionLabel></div>
-          <div className="space-y-2">{grouped.silenced.map(a => <div key={a.id} className="flex items-center gap-2 rounded-lg bg-japhub-gray-light/50 px-3 py-2 opacity-60"><AlertTriangle className="h-3.5 w-3.5 text-japhub-gray-medium shrink-0" /><span className="text-sm text-japhub-gray-dark truncate">{a.title}</span><span className="text-xs text-japhub-gray-medium ml-auto shrink-0">{a.area.label}</span></div>)}</div>
+          <div className="space-y-2">{grouped.silenced.map(a => <div key={a.id} className="flex items-center gap-2 rounded-lg bg-japhub-gray-light/50 px-3 py-2 opacity-60"><AlertTriangle className="h-3.5 w-3.5 text-japhub-gray-medium shrink-0" /><span className="text-sm text-japhub-gray-dark truncate">{a.title}</span><span className="text-xs text-japhub-gray-medium ml-auto shrink-0">{a.area?.label ?? '—'}</span></div>)}</div>
         </section>
       )}
     </JappayPageScaffold>
@@ -2495,7 +2495,7 @@ export function JapDailyAreaDetailPanel() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-japhub-gray-dark truncate">{m.title}</p>
-                    <p className="text-xs text-japhub-gray-medium">{new Date(m.date).toLocaleDateString('pt-BR')} às {m.time} · {m.duration} · {m.participants.length} participantes</p>
+                    <p className="text-xs text-japhub-gray-medium">{new Date(m.date).toLocaleDateString('pt-BR')} às {m.time} · {m.duration} · {m.participants?.length ?? 0} participantes</p>
                   </div>
                   <span className={clsx('rounded-md px-2 py-0.5 text-xs font-medium shrink-0', mCfg.color, mCfg.bg)}>{mCfg.label}</span>
                 </div>
