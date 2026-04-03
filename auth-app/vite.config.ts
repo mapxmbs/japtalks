@@ -50,6 +50,11 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:3001',
         changeOrigin: true
+      },
+      '/japdaily': {
+        target: 'http://localhost:5180',
+        changeOrigin: true,
+        ws: true
       }
     }
   }

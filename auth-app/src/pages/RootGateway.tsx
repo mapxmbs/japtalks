@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { TransitionOverlay } from '../components/layout/TransitionOverlay'
 
 /**
@@ -8,6 +8,7 @@ import { TransitionOverlay } from '../components/layout/TransitionOverlay'
  */
 function ConsumeAuthFromQuery({ authParam }: { authParam: string }) {
   const navigate = useNavigate()
+  const location = useLocation()
 
   useLayoutEffect(() => {
     let token: string | null = null
@@ -33,6 +34,12 @@ function ConsumeAuthFromQuery({ authParam }: { authParam: string }) {
           localStorage.setItem('japhub_refresh_token', refreshToken)
         }
         window.history.replaceState({}, document.title, window.location.pathname)
+        // SSO para sub-apps: manter rota (ex.: /japdaily/) para o proxy Vite 5175 repassar ao app correto
+        const path = location.pathname || ''
+        if (path.startsWith('/japdaily')) {
+          window.location.replace(`${window.location.origin}${path}`)
+          return
+        }
         navigate('/apps', { replace: true })
         return
       }
@@ -40,7 +47,7 @@ function ConsumeAuthFromQuery({ authParam }: { authParam: string }) {
       /* fallthrough */
     }
     navigate('/login', { replace: true })
-  }, [authParam, navigate])
+  }, [authParam, navigate, location.pathname])
 
   return <TransitionOverlay />
 }

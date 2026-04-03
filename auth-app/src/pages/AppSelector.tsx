@@ -155,7 +155,10 @@ export const AppSelector: React.FC = () => {
         }
 
         if (isTokenExpired(token)) {
-          const refreshedToken = await ensureValidToken()
+          const refreshedToken = await Promise.race([
+            ensureValidToken(),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 15_000)),
+          ])
           if (!refreshedToken) {
             clearAuth()
             navigate('/login', { replace: true })
@@ -169,7 +172,7 @@ export const AppSelector: React.FC = () => {
         
         const response = await axios.get(
           apiUrl.permissions.userApps(userData.id),
-          { headers: { Authorization: `Bearer ${token}` } }
+          { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 }
         )
         
         if (response.data.success) {
