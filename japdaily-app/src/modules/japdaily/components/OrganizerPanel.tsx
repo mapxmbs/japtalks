@@ -96,11 +96,31 @@ const BOARD_COLORS = [
   '#fed7aa', '#fecaca', '#fbcfe8', '#e9d5ff', '#d1d5db',
 ];
 
-/** Gradientes leves para teste (prefixo `css:` no localStorage) */
+/** Gradientes leves (prefixo `css:` no armazenamento). */
 const BOARD_WALLPAPER_PRESETS: { label: string; css: string }[] = [
   { label: 'Aurora', css: 'linear-gradient(160deg, #e8eeff 0%, #f5e8ff 45%, #fff5eb 100%)' },
   { label: 'Oceano', css: 'linear-gradient(145deg, #dbeafe 0%, #e0f2fe 50%, #f0fdfa 100%)' },
   { label: 'Pôr do sol', css: 'linear-gradient(135deg, #fff1f2 0%, #fff7ed 40%, #fef9c3 100%)' },
+  { label: 'Lavanda', css: 'linear-gradient(145deg, #f3e8ff 0%, #ede9fe 50%, #faf5ff 100%)' },
+  { label: 'Menta', css: 'linear-gradient(150deg, #ecfdf5 0%, #d1fae5 40%, #f0fdf4 100%)' },
+  { label: 'Pêssego', css: 'linear-gradient(135deg, #fff7ed 0%, #ffedd5 50%, #fef3c7 100%)' },
+  { label: 'Rosa', css: 'linear-gradient(140deg, #fdf2f8 0%, #fce7f3 45%, #fff1f2 100%)' },
+  { label: 'Céu', css: 'linear-gradient(165deg, #eff6ff 0%, #dbeafe 35%, #f0f9ff 100%)' },
+  { label: 'Sálvia', css: 'linear-gradient(150deg, #f7fee7 0%, #ecfccb 50%, #f7fee7 100%)' },
+  { label: 'Ametista', css: 'linear-gradient(145deg, #ede9fe 0%, #ddd6fe 40%, #f5f3ff 100%)' },
+  { label: 'Coral', css: 'linear-gradient(135deg, #fff7ed 0%, #fed7aa 35%, #fecaca 100%)' },
+  { label: 'Areia', css: 'linear-gradient(180deg, #fafaf9 0%, #f5f5f4 50%, #e7e5e4 100%)' },
+  { label: 'Gelo', css: 'linear-gradient(160deg, #f8fafc 0%, #e2e8f0 45%, #f1f5f9 100%)' },
+  { label: 'Uva', css: 'linear-gradient(145deg, #fae8ff 0%, #e9d5ff 40%, #f3e8ff 100%)' },
+  { label: 'Limão', css: 'linear-gradient(160deg, #fefce8 0%, #fef08a 50%, #fef9c3 100%)' },
+  { label: 'Água-marinha', css: 'linear-gradient(150deg, #ecfeff 0%, #cffafe 45%, #a5f3fc 100%)' },
+  { label: 'Floresta', css: 'linear-gradient(145deg, #f0fdf4 0%, #bbf7d0 40%, #d9f99d 100%)' },
+  { label: 'Ametista escuro', css: 'linear-gradient(160deg, #ede9fe 0%, #c4b5fd 35%, #e9d5ff 100%)' },
+  { label: 'Magenta suave', css: 'linear-gradient(135deg, #fdf4ff 0%, #fae8ff 50%, #fce7f3 100%)' },
+  { label: 'Âmbar', css: 'linear-gradient(145deg, #fffbeb 0%, #fde68a 40%, #fcd34d 100%)' },
+  { label: 'Índigo', css: 'linear-gradient(160deg, #eef2ff 0%, #c7d2fe 35%, #e0e7ff 100%)' },
+  { label: 'Turquesa', css: 'linear-gradient(150deg, #f0fdfa 0%, #99f6e4 40%, #ccfbf1 100%)' },
+  { label: 'Cereja', css: 'linear-gradient(135deg, #fff1f2 0%, #fecdd3 40%, #fda4af 100%)' },
 ];
 
 /** Meta razoável para data URL (IndexedDB aguenta mais que localStorage, mas mantemos leve). */
@@ -1750,18 +1770,17 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                 </div>
                 <div>
                   <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-600">Presets</p>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="flex flex-wrap gap-2.5">
                     {BOARD_WALLPAPER_PRESETS.map(p => (
                       <button
                         key={p.label}
                         type="button"
                         onClick={() => void saveWallpaper(`css:${p.css}`)}
-                        className="flex h-20 flex-col gap-1 overflow-hidden rounded-xl border-2 border-zinc-200 shadow-sm transition hover:border-zinc-400"
                         title={p.label}
-                      >
-                        <span className="block h-14 w-full" style={{ background: p.css }} />
-                        <span className="truncate px-1 text-center text-[10px] font-semibold text-zinc-600">{p.label}</span>
-                      </button>
+                        aria-label={`Papel de parede ${p.label}`}
+                        className="h-9 w-9 shrink-0 rounded-full border border-zinc-300/90 shadow-sm ring-1 ring-black/5 transition hover:scale-110 hover:ring-2 hover:ring-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2"
+                        style={{ background: p.css }}
+                      />
                     ))}
                   </div>
                 </div>
