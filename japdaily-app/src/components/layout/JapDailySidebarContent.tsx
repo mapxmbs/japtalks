@@ -69,8 +69,10 @@ export const JapDailySidebarContent = ({
   const pathname = location.pathname;
   const search = location.search;
 
-  const sectionParam = new URLSearchParams(search).get('section');
-  const showBackButton = !!sectionParam && sectionParam !== 'executive' && sectionParam !== 'my-day';
+  const params = new URLSearchParams(search);
+  const sectionParam = params.get('section');
+  const hasBoardId = params.has('boardId');
+  const showBackButton = hasBoardId || (!!sectionParam && sectionParam !== 'executive' && sectionParam !== 'my-day');
 
   const handleBack = useCallback(() => {
     navigate(-1);

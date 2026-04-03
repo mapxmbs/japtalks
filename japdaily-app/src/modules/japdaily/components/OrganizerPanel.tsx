@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
 import { DesignTokens, PageToolbar, getUser } from '@japhub/shared';
 import toast from 'react-hot-toast';
@@ -1261,7 +1262,26 @@ export function OrganizerPanel() {
   const { data: areas } = useAreas();
   const currentUser = getUser();
   const userIsAdmin = currentUser?.role === 'admin';
-  const [selectedBoardId, setSelectedBoardId] = useState<string | null>(null);
+  const [urlParams, setUrlParams] = useSearchParams();
+  const routerNavigate = useNavigate();
+  const selectedBoardId = urlParams.get('boardId');
+
+  const setSelectedBoardId = useCallback((id: string | null) => {
+    if (id) {
+      setUrlParams(prev => {
+        const next = new URLSearchParams(prev);
+        next.set('boardId', id);
+        return next;
+      });
+    } else {
+      setUrlParams(prev => {
+        const next = new URLSearchParams(prev);
+        next.delete('boardId');
+        return next;
+      }, { replace: true });
+    }
+  }, [setUrlParams]);
+
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [createModal, setCreateModal] = useState(false);
@@ -1301,7 +1321,7 @@ export function OrganizerPanel() {
   };
 
   if (selectedBoardId) {
-    return <BoardDetail boardId={selectedBoardId} onBack={() => { setSelectedBoardId(null); reload(); }} />;
+    return <BoardDetail boardId={selectedBoardId} onBack={() => { routerNavigate(-1); reload(); }} />;
   }
 
   if (loading) return <LoadingView />;
