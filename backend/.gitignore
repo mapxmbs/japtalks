@@ -76,6 +76,9 @@ jspm_packages/
 # Prisma (README da pasta de migrações é versionado; demais entradas novas costumam ser locais)
 prisma/migrations/**
 !prisma/migrations/README.md
+# JapDaily organizer — checklist item assignments (versionado para deploy)
+!prisma/migrations/20260403140000_organizer_checklist_item_assignments/
+!prisma/migrations/20260403140000_organizer_checklist_item_assignments/migration.sql
 
 # Debug dumps (JotForm raw JSON)
 debug/
