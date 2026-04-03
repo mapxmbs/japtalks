@@ -67,6 +67,7 @@ import {
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { jappayToolbarIconClass } from '../../jappay/jappayUi';
 import { useJapDailyHeader } from '../../../contexts/JapDailyHeaderContext';
+import { getBoardWallpaper, setBoardWallpaper } from '../boardWallpaperStorage';
 import { LoadingView } from '../../../components/ui/LoadingView';
 import { useOrganizerBoards, useOrganizerBoardDetail, invalidateCache } from '../../../hooks/useJapDailyData';
 import {
@@ -95,10 +96,6 @@ const BOARD_COLORS = [
   '#fed7aa', '#fecaca', '#fbcfe8', '#e9d5ff', '#d1d5db',
 ];
 
-function boardWallpaperStorageKey(boardId: string) {
-  return `japdaily-board-wallpaper:${boardId}`;
-}
-
 /** Gradientes leves para teste (prefixo `css:` no localStorage) */
 const BOARD_WALLPAPER_PRESETS: { label: string; css: string }[] = [
   { label: 'Aurora', css: 'linear-gradient(160deg, #e8eeff 0%, #f5e8ff 45%, #fff5eb 100%)' },
@@ -106,8 +103,8 @@ const BOARD_WALLPAPER_PRESETS: { label: string; css: string }[] = [
   { label: 'Pôr do sol', css: 'linear-gradient(135deg, #fff1f2 0%, #fff7ed 40%, #fef9c3 100%)' },
 ];
 
-/** Redimensiona e comprime para caber no localStorage (~5MB total por origem). */
-const MAX_WALLPAPER_DATA_URL_CHARS = 900_000;
+/** Meta razoável para data URL (IndexedDB aguenta mais que localStorage, mas mantemos leve). */
+const MAX_WALLPAPER_DATA_URL_CHARS = 600_000;
 
 function compressImageFileToWallpaperDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -123,9 +120,9 @@ function compressImageFileToWallpaperDataUrl(file: File): Promise<string> {
           return;
         }
         const { naturalWidth: nw, naturalHeight: nh } = img;
-        let maxSide = 1920;
-        let quality = 0.85;
-        for (let i = 0; i < 14; i++) {
+        let maxSide = 1600;
+        let quality = 0.78;
+        for (let i = 0; i < 28; i++) {
           const scale = Math.min(1, maxSide / Math.max(nw, nh));
           const tw = Math.max(1, Math.round(nw * scale));
           const th = Math.max(1, Math.round(nh * scale));
@@ -134,14 +131,19 @@ function compressImageFileToWallpaperDataUrl(file: File): Promise<string> {
           ctx.imageSmoothingEnabled = true;
           ctx.drawImage(img, 0, 0, tw, th);
           const dataUrl = canvas.toDataURL('image/jpeg', quality);
-          if (dataUrl.length <= MAX_WALLPAPER_DATA_URL_CHARS || (tw <= 400 && quality <= 0.5)) {
+          if (dataUrl.length <= MAX_WALLPAPER_DATA_URL_CHARS) {
             resolve(dataUrl);
             return;
           }
-          maxSide = Math.floor(maxSide * 0.82);
-          quality = Math.max(0.42, quality * 0.88);
+          maxSide = Math.floor(maxSide * 0.78);
+          quality = Math.max(0.38, quality * 0.9);
         }
-        resolve(canvas.toDataURL('image/jpeg', 0.42));
+        const w = 360;
+        const h = Math.max(1, Math.round((nh / nw) * w));
+        canvas.width = w;
+        canvas.height = h;
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.38));
       } catch (e) {
         reject(e);
       }
@@ -1145,19 +1147,24 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   }, [reload]);
 
   useEffect(() => {
-    try {
-      const v = localStorage.getItem(boardWallpaperStorageKey(boardId));
-      setWallpaper(v);
-    } catch {
-      setWallpaper(null);
-    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const v = await getBoardWallpaper(boardId);
+        if (!cancelled) setWallpaper(v);
+      } catch {
+        if (!cancelled) setWallpaper(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [boardId]);
 
   const saveWallpaper = useCallback(
-    (value: string | null) => {
+    async (value: string | null) => {
       try {
-        if (value) localStorage.setItem(boardWallpaperStorageKey(boardId), value);
-        else localStorage.removeItem(boardWallpaperStorageKey(boardId));
+        await setBoardWallpaper(boardId, value);
         setWallpaper(value);
         toast.success(value ? 'Papel de parede aplicado.' : 'Papel de parede removido.');
       } catch (e) {
@@ -1730,7 +1737,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                         void (async () => {
                           try {
                             const dataUrl = await compressImageFileToWallpaperDataUrl(file);
-                            saveWallpaper(dataUrl);
+                            await saveWallpaper(dataUrl);
                           } catch {
                             toast.error('Não foi possível processar a imagem.');
                           } finally {
@@ -1748,7 +1755,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                       <button
                         key={p.label}
                         type="button"
-                        onClick={() => saveWallpaper(`css:${p.css}`)}
+                        onClick={() => void saveWallpaper(`css:${p.css}`)}
                         className="flex h-20 flex-col gap-1 overflow-hidden rounded-xl border-2 border-zinc-200 shadow-sm transition hover:border-zinc-400"
                         title={p.label}
                       >
@@ -1760,7 +1767,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                 </div>
                 <button
                   type="button"
-                  onClick={() => saveWallpaper(null)}
+                  onClick={() => void saveWallpaper(null)}
                   className="w-full rounded-xl border border-zinc-300 bg-white py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50"
                 >
                   Remover papel de parede
