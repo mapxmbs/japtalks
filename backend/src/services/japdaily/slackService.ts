@@ -180,7 +180,7 @@ export async function notifyLowScoreCOO(cooId: string, personName: string, areaN
   await notifyUser(cooId, 'LOW_SCORE_COO', text);
 }
 
-export async function notifyBlockedTask(managerId: string, task: { title: string; assignedTo?: string }) {
+export async function notifyBlockedTask(managerId: string, task: { title: string; assignedTo?: string | undefined }) {
   const text = `🚫 *Tarefa bloqueada há 24h+*\n\n*${task.title}*\nResponsável: ${task.assignedTo ?? '—'}\n\nVerifique e desbloqueie se possível.`;
   await notifyUser(managerId, 'BLOCKED_TASK_MANAGER', text);
 }
@@ -197,7 +197,7 @@ export async function sendApprovalRequest(task: {
   title: string;
   assignedToId: string;
   assignedToName: string;
-  conclusion?: string;
+  conclusionText?: string | undefined;
 }, managerId: string): Promise<boolean> {
   const botToken = await getBotToken();
   if (!botToken) return false;
@@ -231,7 +231,7 @@ export async function sendApprovalRequest(task: {
       type: 'section',
       text: {
         type: 'mrkdwn',
-        text: `*${task.title}*\n\nSolicitante: *${task.assignedToName}*${task.conclusion ? `\n\n_Conclusão:_ ${task.conclusion.substring(0, 200)}${task.conclusion.length > 200 ? '...' : ''}` : ''}`,
+        text: `*${task.title}*\n\nSolicitante: *${task.assignedToName}*${task.conclusionText ? `\n\n_Conclusão:_ ${task.conclusionText.substring(0, 200)}${task.conclusionText.length > 200 ? '...' : ''}` : ''}`,
       },
     },
     {

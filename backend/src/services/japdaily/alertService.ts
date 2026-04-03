@@ -1,9 +1,19 @@
 import { prisma } from '../../lib/prisma';
 import { logger } from '../../utils/logger';
+import {
+  notifyOverdueTask,
+  notifyUrgentTaskStalled,
+  notifyBlockedTask,
+  notifyNoDeadline,
+  notifyLowScoreManager,
+  notifyLowScoreCOO,
+} from './slackService';
 
 export async function generateAlerts(): Promise<number> {
   let created = 0;
   const now = new Date();
+
+  // ── Tarefas vencidas ──────────────────────────────────────────────────────
 
   const overdueTasks = await prisma.dailyTask.findMany({
     where: {
@@ -33,14 +43,56 @@ export async function generateAlerts(): Promise<number> {
       },
     });
     created++;
+
+    notifyOverdueTask({
+      id: t.id,
+      title: t.title,
+      dueDate: t.dueDate!,
+      assignedToId: t.assignedToId,
+    }).catch(() => {});
   }
+
+  // ── Tarefas URGENTES sem movimentação há 4h ───────────────────────────────
+
+  const urgentStalled = await prisma.dailyTask.findMany({
+    where: {
+      priority: 'URGENTE',
+      status: { in: ['ABERTA', 'EM_ANDAMENTO'] },
+      updatedAt: { lt: new Date(now.getTime() - 4 * 60 * 60 * 1000) },
+    },
+  });
+
+  for (const t of urgentStalled) {
+    if (!t.assignedToId) continue;
+    const exists = await prisma.dailyAlert.findFirst({
+      where: { taskId: t.id, type: 'URGENT_STALLED', status: 'ATIVO' },
+    });
+    if (exists) continue;
+
+    await prisma.dailyAlert.create({
+      data: {
+        type: 'URGENT_STALLED',
+        severity: 'CRITICAL',
+        title: `URGENTE sem movimentação há 4h+`,
+        description: `${t.title} sem atualização desde ${t.updatedAt.toLocaleString('pt-BR')}.`,
+        personId: t.assignedToId,
+        areaId: t.areaId,
+        taskId: t.id,
+      },
+    });
+    created++;
+
+    notifyUrgentTaskStalled({ id: t.id, title: t.title, assignedToId: t.assignedToId }).catch(() => {});
+  }
+
+  // ── Tarefas bloqueadas há 24h+ ────────────────────────────────────────────
 
   const blockedTasks = await prisma.dailyTask.findMany({
     where: {
       status: 'BLOQUEADA',
       updatedAt: { lt: new Date(now.getTime() - 24 * 60 * 60 * 1000) },
     },
-    include: { area: true },
+    include: { area: true, assignedTo: { select: { name: true } } },
   });
 
   for (const t of blockedTasks) {
@@ -62,7 +114,13 @@ export async function generateAlerts(): Promise<number> {
       },
     });
     created++;
+
+    if (t.area?.managerId) {
+      notifyBlockedTask(t.area.managerId, { title: t.title, assignedTo: t.assignedTo?.name ?? undefined }).catch(() => {});
+    }
   }
+
+  // ── Tarefas sem prazo ─────────────────────────────────────────────────────
 
   const noDeadlineTasks = await prisma.dailyTask.findMany({
     where: {
@@ -72,6 +130,7 @@ export async function generateAlerts(): Promise<number> {
     },
   });
 
+  const noDeadlineByUser = new Map<string, number>();
   for (const t of noDeadlineTasks) {
     if (!t.assignedToId) continue;
     const exists = await prisma.dailyAlert.findFirst({
@@ -91,7 +150,16 @@ export async function generateAlerts(): Promise<number> {
       },
     });
     created++;
+    noDeadlineByUser.set(t.assignedToId, (noDeadlineByUser.get(t.assignedToId) ?? 0) + 1);
   }
+
+  for (const [userId, count] of noDeadlineByUser) {
+    if (count >= 5) {
+      notifyNoDeadline(userId, count).catch(() => {});
+    }
+  }
+
+  // ── Aprovação pendente há 48h ─────────────────────────────────────────────
 
   const pendingApproval = await prisma.dailyTask.findMany({
     where: {
@@ -121,14 +189,61 @@ export async function generateAlerts(): Promise<number> {
     created++;
   }
 
-  // Auto-resolve alerts for tasks that are now completed/cancelled
-  await prisma.dailyAlert.updateMany({
-    where: {
-      status: 'ATIVO',
-      taskId: { not: null },
-    },
-    data: {},
-  });
+  // ── Score baixo — alertas para gestor e COO ───────────────────────────────
+
+  try {
+    const threeDaysAgo = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
+
+    const recentScores = await prisma.dailyScore.findMany({
+      where: { date: { gte: threeDaysAgo } },
+      orderBy: { date: 'desc' },
+      include: {
+        user: { select: { id: true, name: true } },
+        area: { select: { id: true, label: true, managerId: true } },
+      },
+    });
+
+    const scoresByUser = new Map<string, typeof recentScores>();
+    for (const s of recentScores) {
+      const arr = scoresByUser.get(s.userId) ?? [];
+      arr.push(s);
+      scoresByUser.set(s.userId, arr);
+    }
+
+    const cooUsers = await prisma.user.findMany({
+      where: { role: 'admin' },
+      select: { id: true },
+    });
+    const cooId = cooUsers[0]?.id;
+
+    for (const [_userId, scores] of scoresByUser) {
+      const sorted = scores.sort((a, b) => b.date.getTime() - a.date.getTime());
+      const lowDays = sorted.filter(s => s.score < 60);
+
+      if (lowDays.length >= 3 && sorted[0]?.area?.managerId) {
+        notifyLowScoreManager(
+          sorted[0].area.managerId,
+          sorted[0].user?.name ?? '—',
+          sorted[0].score,
+          lowDays.length,
+        ).catch(() => {});
+      }
+
+      const criticalDays = sorted.filter(s => s.score < 40);
+      if (criticalDays.length >= 2 && cooId) {
+        notifyLowScoreCOO(
+          cooId,
+          sorted[0]?.user?.name ?? '—',
+          sorted[0]?.area?.label ?? '—',
+          sorted[0]?.score ?? 0,
+        ).catch(() => {});
+      }
+    }
+  } catch (err) {
+    logger.warn('DailyAlerts: erro ao verificar scores baixos', err);
+  }
+
+  // ── Auto-resolve de alertas com tarefas concluídas/canceladas ─────────────
 
   const activeAlerts = await prisma.dailyAlert.findMany({
     where: { status: 'ATIVO', taskId: { not: null } },
@@ -143,6 +258,6 @@ export async function generateAlerts(): Promise<number> {
     }
   }
 
-  logger.info(`DailyAlerts: generated ${created} new alerts`);
+  logger.info(`DailyAlerts: generated ${created} new alerts (with Slack notifications)`);
   return created;
 }

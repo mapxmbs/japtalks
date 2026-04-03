@@ -81,7 +81,7 @@ router.post('/authorize', authenticateToken, requireModuleAccess('japdaily'), as
         title: task.title,
         assignedToId: task.assignedToId!,
         assignedToName: task.assignedTo?.name ?? '—',
-        conclusion: task.conclusion ?? undefined,
+        conclusionText: task.conclusionText || undefined,
       },
       task.area.managerId,
     );

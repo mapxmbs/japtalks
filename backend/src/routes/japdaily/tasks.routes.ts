@@ -4,6 +4,7 @@ import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireModuleAccess } from '../../middleware/modulePermission';
 import { transitionTaskStatus, DailyTaskServiceError } from '../../services/japdaily/taskService';
 import type { DailyTaskStatus, DailyTaskPriority, DailyTaskComplexity } from '@prisma/client';
+import { notifyTaskAssigned, notifyTaskStatusChanged } from '../../services/japdaily/slackService';
 
 const router = Router();
 router.use(authenticateToken);
@@ -105,6 +106,15 @@ router.post('/', async (req: AuthRequest, res: Response) => {
       },
     });
 
+    notifyTaskAssigned({
+      id: task.id,
+      title: task.title,
+      priority: task.priority,
+      dueDate: task.dueDate,
+      assignedToId: task.assignedToId,
+      createdById: req.user!.id,
+    }).catch(() => {});
+
     res.status(201).json({ success: true, data: task });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -149,6 +159,13 @@ router.patch('/:id/status', async (req: AuthRequest, res: Response) => {
       return;
     }
     const task = await transitionTaskStatus(id, status as DailyTaskStatus, req.user!.id, { conclusionText, blockReason });
+
+    const changer = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { name: true } });
+    notifyTaskStatusChanged(
+      { id: task.id, title: task.title, status: task.status, assignedToId: task.assignedToId, createdById: task.createdById },
+      changer?.name ?? 'Sistema',
+    ).catch(() => {});
+
     res.json({ success: true, data: task });
   } catch (err: any) {
     if (err instanceof DailyTaskServiceError) {
