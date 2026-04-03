@@ -1399,9 +1399,6 @@ export function OrganizerPanel() {
                         ? `url(${board.coverImage}) center/cover`
                         : boardBg,
                     }}>
-                      <div className="absolute bottom-3 left-4 right-12">
-                        <h3 className={clsx(DesignTokens.typography.mainHeaderSubtitle, '!text-zinc-600 truncate')}>{board.name}</h3>
-                      </div>
                       <div className="absolute top-2.5 left-3">
                         {board.visibility === 'public'
                           ? <span className="inline-flex items-center gap-0.5 rounded-md bg-white/80 px-1.5 py-0.5 text-[10px] font-bold text-zinc-600"><Globe className="h-2.5 w-2.5" /></span>
@@ -1411,7 +1408,8 @@ export function OrganizerPanel() {
                     </div>
                     {/* Info */}
                     <div className="px-4 py-4">
-                      <p className="text-sm font-semibold text-zinc-600 mb-0.5">{board.area?.label}</p>
+                      <h3 className={clsx(DesignTokens.typography.mainHeaderSubtitle, '!text-zinc-700 truncate mb-1')}>{board.name}</h3>
+                      <p className="text-sm font-semibold text-zinc-500 mb-0.5">{board.area?.label}</p>
                       {board.description && <p className="text-sm text-zinc-400 line-clamp-2 mb-2">{board.description}</p>}
                       <div className="flex items-center justify-between mt-2.5">
                         <div className="flex -space-x-1.5">
