@@ -22,7 +22,6 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
-  ArrowLeft,
   Calendar,
   CheckCircle2,
   ChevronDown,
@@ -77,13 +76,13 @@ import { useAreas } from '../../../hooks/useJapDailyData';
 // ─── Card Colors ─────────────────────────────────────────────────────────────
 
 const CARD_COLORS = [
-  '#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4',
-  '#3b82f6', '#8b5cf6', '#ec4899', '#6b7280', '#1e293b',
+  '#fca5a5', '#fdba74', '#fde68a', '#86efac', '#67e8f9',
+  '#93c5fd', '#c4b5fd', '#f9a8d4', '#d1d5db', '#94a3b8',
 ];
 
 const BOARD_COLORS = [
-  '#374151', '#1e3a5f', '#3b1e5f', '#5f3b1e', '#1e5f3b', '#1e2d5f',
-  '#6366f1', '#ef4444', '#22c55e', '#eab308', '#06b6d4', '#ec4899', '#8b5cf6', '#f97316',
+  '#c7d2fe', '#bfdbfe', '#a5f3fc', '#bbf7d0', '#fde68a',
+  '#fed7aa', '#fecaca', '#fbcfe8', '#e9d5ff', '#d1d5db',
 ];
 
 function CreateBoardModal({ areas, onClose, onCreate }: {
@@ -133,9 +132,8 @@ function CreateBoardModal({ areas, onClose, onCreate }: {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in" onClick={onClose}>
       <div className="relative w-full max-w-md mx-4 rounded-2xl bg-white shadow-2xl border border-zinc-200 overflow-hidden" onClick={e => e.stopPropagation()}>
         {/* Preview header */}
-        <div className="h-28 w-full relative" style={{ background: previewBg }}>
-          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
-          {name && <p className="absolute bottom-3 left-5 text-white font-bold text-lg drop-shadow truncate pr-12">{name}</p>}
+        <div className="aspect-square max-h-48 w-full relative" style={{ background: previewBg }}>
+          {name && <p className="absolute bottom-3 left-5 text-zinc-800 font-bold text-lg truncate pr-12">{name}</p>}
           <button onClick={onClose} className="absolute top-3 right-3 p-1.5 rounded-lg bg-black/30 text-white hover:bg-black/50 transition-colors"><X className="h-4 w-4" /></button>
         </div>
 
@@ -178,7 +176,7 @@ function CreateBoardModal({ areas, onClose, onCreate }: {
             <label className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 block">Foto de capa</label>
             {coverImage ? (
               <div className="relative rounded-xl overflow-hidden border border-zinc-200">
-                <img src={coverImage} alt="Capa" className="w-full h-24 object-cover" />
+                <img src={coverImage} alt="Capa" className="w-full aspect-square max-h-48 object-cover" />
                 <button onClick={() => setCoverImage('')} className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/50 text-white hover:bg-black/70"><X className="h-3.5 w-3.5" /></button>
               </div>
             ) : (
@@ -286,20 +284,20 @@ function KanbanCard({ card, onClick, onDuplicate }: { card: OrgCardData; onClick
   const overdue = card.dueDate && !card.completed && new Date(card.dueDate) < new Date();
   const totalItems = card.checklists?.reduce((s, cl) => s + (cl.items?.length ?? 0), 0) ?? 0;
   const doneItems = card.checklists?.reduce((s, cl) => s + cl.items.filter(i => i.checked).length, 0) ?? 0;
-  const textClass = hasColor ? 'text-white' : 'text-zinc-800';
-  const subtextClass = hasColor ? 'text-white/70' : 'text-zinc-400';
+  const textClass = 'text-zinc-800';
+  const subtextClass = 'text-zinc-500';
 
   return (
     <div ref={setNodeRef} style={style}
-      className={clsx('rounded-xl border shadow-md hover:shadow-lg cursor-pointer transition-all group relative', hasColor ? 'border-white/20' : card.completed ? 'border-green-200 bg-white' : overdue ? 'border-red-300 bg-white' : 'border-zinc-200 bg-white')}
+      className={clsx('rounded-xl border shadow-md hover:shadow-lg cursor-pointer transition-all group relative', hasColor ? 'border-zinc-200/60' : card.completed ? 'border-green-200 bg-white' : overdue ? 'border-red-300 bg-white' : 'border-zinc-200 bg-white')}
     >
       {onDuplicate && (
         <button
           onClick={e => { e.stopPropagation(); onDuplicate(card); }}
-          className={clsx('absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-lg shadow-sm', hasColor ? 'bg-white/20 hover:bg-white/30 border border-white/20' : 'bg-white/90 border border-zinc-200 hover:bg-zinc-100')}
+          className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-lg shadow-sm bg-white/80 border border-zinc-200 hover:bg-zinc-100"
           title="Duplicar card"
         >
-          <Copy className={clsx('h-3 w-3', hasColor ? 'text-white' : 'text-zinc-500')} />
+          <Copy className="h-3 w-3 text-zinc-500" />
         </button>
       )}
       <div onClick={onClick}>
@@ -308,8 +306,8 @@ function KanbanCard({ card, onClick, onDuplicate }: { card: OrgCardData; onClick
         )}
         <div className="p-3">
           <div className="flex items-start gap-1.5">
-            <div {...attributes} {...listeners} className={clsx('mt-0.5 cursor-grab active:cursor-grabbing p-0.5 rounded opacity-0 group-hover:opacity-60 transition-opacity shrink-0')} onClick={e => e.stopPropagation()}>
-              <Grip className={clsx('h-3 w-3', hasColor ? 'text-white/60' : 'text-zinc-400')} />
+            <div {...attributes} {...listeners} className="mt-0.5 cursor-grab active:cursor-grabbing p-0.5 rounded opacity-0 group-hover:opacity-60 transition-opacity shrink-0" onClick={e => e.stopPropagation()}>
+              <Grip className="h-3 w-3 text-zinc-400" />
             </div>
             <div className="flex-1 min-w-0">
               <p className={clsx('text-[15px] font-semibold leading-snug', card.completed ? 'line-through opacity-60' : '', textClass)}>{card.title}</p>
@@ -324,7 +322,7 @@ function KanbanCard({ card, onClick, onDuplicate }: { card: OrgCardData; onClick
               )}
               <div className={clsx('flex items-center gap-3 mt-2 text-xs', subtextClass)}>
                 {card.dueDate && (
-                  <span className={clsx('flex items-center gap-1', overdue && !hasColor ? 'text-red-500 font-semibold' : '')}>
+                  <span className={clsx('flex items-center gap-1', overdue ? 'text-red-500 font-semibold' : '')}>
                     <Clock className="h-3 w-3" />
                     {new Date(card.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
                   </span>
@@ -344,7 +342,7 @@ function KanbanCard({ card, onClick, onDuplicate }: { card: OrgCardData; onClick
               </div>
               {card.assignedTo && (
                 <div className="flex items-center gap-1.5 mt-2">
-                  <div className={clsx('h-5 w-5 rounded-full text-[9px] font-bold flex items-center justify-center', hasColor ? 'bg-white/20 text-white' : 'bg-zinc-200 text-zinc-700')}>
+                  <div className="h-5 w-5 rounded-full text-[9px] font-bold flex items-center justify-center bg-zinc-200 text-zinc-700">
                     {(card.assignedTo.name ?? '?').charAt(0).toUpperCase()}
                   </div>
                   <span className={clsx('text-[11px]', subtextClass)}>{(card.assignedTo.name ?? '').split(' ')[0]}</span>
@@ -360,16 +358,7 @@ function KanbanCard({ card, onClick, onDuplicate }: { card: OrgCardData; onClick
 
 // ─── Kanban Column ───────────────────────────────────────────────────────────
 
-const ORG_LIST_COLORS: Record<string, { header: string; text: string }> = {
-  '#6366f1': { header: 'bg-indigo-600', text: 'text-white' },
-  '#ef4444': { header: 'bg-red-600', text: 'text-white' },
-  '#22c55e': { header: 'bg-emerald-600', text: 'text-white' },
-  '#eab308': { header: 'bg-yellow-500', text: 'text-white' },
-  '#06b6d4': { header: 'bg-cyan-600', text: 'text-white' },
-  '#ec4899': { header: 'bg-pink-600', text: 'text-white' },
-  '#8b5cf6': { header: 'bg-violet-600', text: 'text-white' },
-  '#f97316': { header: 'bg-orange-600', text: 'text-white' },
-};
+const ORG_LIST_COLORS: Record<string, { header: string; text: string }> = {};
 
 function getOrgColorCfg(hex: string) {
   return ORG_LIST_COLORS[hex] ?? { header: '', text: 'text-white' };
@@ -383,7 +372,7 @@ function OrgListContextMenu({ onRename, onDelete, isOpen, onToggle }: {
 }) {
   return (
     <div className="relative">
-      <button onClick={e => { e.stopPropagation(); onToggle(); }} className="p-1.5 rounded-lg hover:bg-white/30 transition-colors">
+      <button onClick={e => { e.stopPropagation(); onToggle(); }} className="p-1.5 rounded-lg hover:bg-zinc-800/10 transition-colors text-zinc-600">
         <MoreHorizontal className="h-4 w-4" />
       </button>
       {isOpen && (
@@ -427,8 +416,8 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
   };
 
   return (
-    <div ref={setNodeRef} className={clsx('w-[300px] shrink-0 flex flex-col rounded-2xl border border-white/30 shadow-xl overflow-hidden transition-all max-h-full', isOver && 'ring-2 ring-white/60')} style={{ backgroundColor: list.color }}>
-      <div className="px-4 py-3 flex items-center gap-2 text-white">
+    <div ref={setNodeRef} className={clsx('w-[300px] shrink-0 flex flex-col rounded-2xl border border-zinc-200/60 shadow-lg overflow-hidden transition-all max-h-full', isOver && 'ring-2 ring-zinc-400/40')} style={{ backgroundColor: list.color ?? '#f4f4f5' }}>
+      <div className="px-4 py-3 flex items-center gap-2 text-zinc-800">
         {editing ? (
           <input
             type="text"
@@ -436,13 +425,13 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
             onChange={e => setEditName(e.target.value)}
             onBlur={() => { if (editName.trim() && onRenameList) onRenameList(list.id, editName.trim()); setEditing(false); }}
             onKeyDown={e => { if (e.key === 'Enter' && editName.trim() && onRenameList) { onRenameList(list.id, editName.trim()); setEditing(false); } if (e.key === 'Escape') setEditing(false); }}
-            className="flex-1 bg-white/20 rounded-lg px-2 py-1 text-lg font-bold text-white outline-none placeholder:text-white/60"
+            className="flex-1 bg-white/60 rounded-lg px-2 py-1 text-lg font-bold text-zinc-800 outline-none placeholder:text-zinc-400"
             autoFocus
           />
         ) : (
           <h3 className="flex-1 text-lg font-bold tracking-wide truncate">{list.name}</h3>
         )}
-        <span className="rounded-lg bg-white/20 px-2 py-0.5 text-[11px] font-bold tabular-nums">{list.cards?.length ?? 0}</span>
+        <span className="rounded-lg bg-zinc-800/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-zinc-600">{list.cards?.length ?? 0}</span>
         <OrgListContextMenu
           isOpen={menuOpen}
           onToggle={() => setMenuOpen(!menuOpen)}
@@ -450,28 +439,28 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
           onDelete={() => { if (onDeleteList) onDeleteList(list.id); setMenuOpen(false); }}
         />
       </div>
-      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2.5 max-h-[calc(100vh-320px)] bg-white/10 backdrop-blur-sm">
+      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2.5 max-h-[calc(100vh-320px)] bg-white/30">
         <SortableContext items={list.cards?.map(c => c.id) ?? []} strategy={verticalListSortingStrategy}>
           {list.cards?.map(card => (
             <KanbanCard key={card.id} card={card} onClick={() => onCardClick(card)} onDuplicate={onDuplicateCard} />
           ))}
           {(list.cards?.length ?? 0) === 0 && (
-            <div className="rounded-xl border-2 border-dashed border-white/30 bg-white/10 p-6 text-center">
-              <p className="text-[11px] text-white/60">Arraste cards aqui</p>
+            <div className="rounded-xl border-2 border-dashed border-zinc-300/60 bg-white/40 p-6 text-center">
+              <p className="text-[11px] text-zinc-400">Arraste cards aqui</p>
             </div>
           )}
         </SortableContext>
         {adding ? (
           <div className="space-y-1.5">
             <input ref={inputRef} value={title} onChange={e => setTitle(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleAdd(); if (e.key === 'Escape') { setAdding(false); setTitle(''); } }}
-              placeholder="Título do card..." className="w-full rounded-xl border border-white/30 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-white/30 outline-none" />
+              placeholder="Título do card..." className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-zinc-300/50 outline-none" />
             <div className="flex gap-1.5">
               <button onClick={handleAdd} className="px-3 py-1.5 text-[11px] font-bold text-zinc-900 bg-white rounded-lg hover:bg-zinc-100">Adicionar</button>
               <button onClick={() => { setAdding(false); setTitle(''); }} className="p-1.5 text-white/60 hover:text-white"><X className="h-3.5 w-3.5" /></button>
             </div>
           </div>
         ) : (
-          <button onClick={() => setAdding(true)} className="flex items-center gap-1.5 text-[11px] text-white/70 hover:text-white w-full px-2 py-1.5 rounded-lg hover:bg-white/10 transition font-medium">
+          <button onClick={() => setAdding(true)} className="flex items-center gap-1.5 text-[11px] text-zinc-500 hover:text-zinc-800 w-full px-2 py-1.5 rounded-lg hover:bg-white/50 transition font-medium">
             <Plus className="h-3.5 w-3.5" /> Novo card
           </button>
         )}
@@ -1072,12 +1061,8 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
         />
       }
     >
-      {/* Back button + Board name */}
-      <button onClick={onBack} className="flex items-center gap-1.5 mb-3 rounded-lg px-3 py-1.5 text-sm font-medium text-japhub-gray-medium hover:text-japhub-gray-dark hover:bg-japhub-gray-light transition-colors -ml-1">
-        <ArrowLeft className="h-4 w-4" /> Voltar para quadros
-      </button>
       <div className="flex items-center gap-3 mb-4">
-        <h2 className="text-xl font-bold text-zinc-800">{board.name}</h2>
+        <h2 className={DesignTokens.typography.mainHeaderSubtitle + ' !text-zinc-800'}>{board.name}</h2>
         {board.area?.label && <span className="text-xs text-zinc-400 bg-zinc-100 rounded-md px-2 py-0.5 font-medium">{board.area.label}</span>}
         {board.visibility === 'PUBLIC' && <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 rounded-md px-2 py-0.5 flex items-center gap-1"><Globe className="h-3 w-3" /> Público</span>}
         {board.visibility === 'PRIVATE' && <span className="text-[10px] font-bold text-zinc-500 bg-zinc-100 rounded-md px-2 py-0.5 flex items-center gap-1"><Lock className="h-3 w-3" /> Privado</span>}
@@ -1097,7 +1082,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
               <div>
                 <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-wider mb-1.5">Cor</p>
                 <div className="flex gap-1.5 flex-wrap">
-                  {['#6366f1','#ef4444','#22c55e','#eab308','#06b6d4','#ec4899','#8b5cf6','#f97316'].map(c => (
+                  {['#c7d2fe','#bfdbfe','#a5f3fc','#bbf7d0','#fde68a','#fed7aa','#fecaca','#fbcfe8','#e9d5ff','#d1d5db'].map(c => (
                     <button key={c} onClick={() => setNewListColor(c)} className={clsx('h-6 w-6 rounded-full transition-transform', newListColor === c ? 'ring-2 ring-offset-2 ring-zinc-500 scale-110' : 'hover:scale-110')} style={{ backgroundColor: c }} />
                   ))}
                 </div>
@@ -1378,19 +1363,18 @@ export function OrganizerPanel() {
                 <div key={board.id} className="relative group" onClick={() => setSelectedBoardId(board.id)}>
                   <div className="cursor-pointer overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-md hover:shadow-xl transition-all duration-200">
                     {/* Cover */}
-                    <div className="h-36 w-full relative" style={{
+                    <div className="aspect-square w-full relative" style={{
                       background: board.coverImage
                         ? `url(${board.coverImage}) center/cover`
                         : boardBg,
                     }}>
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                       <div className="absolute bottom-3 left-4 right-12">
-                        <h3 className="text-white font-bold text-lg tracking-tight truncate drop-shadow-lg" style={{ fontFamily: 'inherit' }}>{board.name}</h3>
+                        <h3 className={clsx(DesignTokens.typography.mainHeaderSubtitle, '!text-zinc-800 truncate')}>{board.name}</h3>
                       </div>
                       <div className="absolute top-2.5 left-3">
                         {board.visibility === 'public'
-                          ? <span className="inline-flex items-center gap-0.5 rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-zinc-600"><Globe className="h-2.5 w-2.5" /></span>
-                          : <span className="inline-flex items-center gap-0.5 rounded-md bg-black/30 px-1.5 py-0.5 text-[10px] font-bold text-white"><Lock className="h-2.5 w-2.5" /></span>
+                          ? <span className="inline-flex items-center gap-0.5 rounded-md bg-white/80 px-1.5 py-0.5 text-[10px] font-bold text-zinc-600"><Globe className="h-2.5 w-2.5" /></span>
+                          : <span className="inline-flex items-center gap-0.5 rounded-md bg-zinc-800/20 px-1.5 py-0.5 text-[10px] font-bold text-zinc-700"><Lock className="h-2.5 w-2.5" /></span>
                         }
                       </div>
                     </div>
@@ -1651,18 +1635,9 @@ function DeskSettingsModal({ areas, boards, onClose, onReload }: {
 
 function getAreaColor(label?: string): string {
   const colors: Record<string, string> = {
-    'Administrativo': '#374151', 'Financeiro': '#1e3a5f', 'Contabilidade': '#1e3a3f',
-    'Pessoal': '#3b1e5f', 'Comercial': '#5f3b1e', 'Marketing': '#1e5f3b',
-    'TI': '#1e2d5f', 'Jurídico': '#4a1e1e', 'Operações': '#2d3a1e',
+    'Administrativo': '#c7d2fe', 'Financeiro': '#bfdbfe', 'Contabilidade': '#a5f3fc',
+    'Pessoal': '#e9d5ff', 'Comercial': '#fed7aa', 'Marketing': '#bbf7d0',
+    'TI': '#bfdbfe', 'Jurídico': '#fecaca', 'Operações': '#fde68a',
   };
-  return colors[label ?? ''] ?? '#374151';
-}
-
-function getAreaColorEnd(label?: string): string {
-  const colors: Record<string, string> = {
-    'Administrativo': '#52525b', 'Financeiro': '#334155', 'Contabilidade': '#334145',
-    'Pessoal': '#553366', 'Comercial': '#6b4930', 'Marketing': '#306b49',
-    'TI': '#303d6b', 'Jurídico': '#5a3030', 'Operações': '#3d4a30',
-  };
-  return colors[label ?? ''] ?? '#52525b';
+  return colors[label ?? ''] ?? '#d1d5db';
 }

@@ -24,9 +24,11 @@ const JAPDAILY_SECTION_METADATA: Record<string, { title: string; subtitle: strin
   team: { title: 'Meu time', subtitle: 'Gestão: acompanhamento do time e aprovações.' },
   'my-day': { title: 'Meu dia', subtitle: 'Suas prioridades, score e tarefas do dia.' },
   tasks: { title: 'Tarefas', subtitle: 'Lista e fluxo de status do JapDaily.' },
+  organizer: { title: 'JAPDesk', subtitle: 'Quadros, listas e cards do seu setor.' },
   meetings: { title: 'JapMeeting', subtitle: 'Reuniões, transcrição e atas com IA.' },
   board: { title: 'Área de diretoria', subtitle: 'Deliberações, votações e governança.' },
   alerts: { title: 'Alertas', subtitle: 'Central de alertas e políticas de notificação.' },
+  settings: { title: 'Configurações', subtitle: 'Preferências e ajustes da sua conta.' },
 };
 
 export const JapDailyLayout = ({ children, user }: JapDailyLayoutProps) => {
