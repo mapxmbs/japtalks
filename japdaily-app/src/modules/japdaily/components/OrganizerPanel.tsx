@@ -974,7 +974,7 @@ function AddMemberModal({ currentMemberIds, onClose, onAdd }: {
 // ─── Board Detail (Kanban) ───────────────────────────────────────────────────
 
 function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void }) {
-  const { setHeader } = useJapDailyHeader();
+  const { setHeader, setHideFooter } = useJapDailyHeader();
   const { data: board, loading, reload, setData: setBoard } = useOrganizerBoardDetail(boardId);
   const [selectedCard, setSelectedCard] = useState<OrgCardData | null>(null);
   const [addingCardToList, setAddingCardToList] = useState<string | null>(null);
@@ -1127,6 +1127,11 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     setHeader(board.name, `JapDaily · Quadro · ${board.name}`);
     return () => setHeader(null);
   }, [board, setHeader]);
+
+  useEffect(() => {
+    setHideFooter(!!wallpaper);
+    return () => setHideFooter(false);
+  }, [wallpaper, setHideFooter]);
 
   const handleAddCard = async (listId: string, title: string) => {
     try {
@@ -1386,15 +1391,33 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
       <div className="relative z-[2] min-w-0">
         <JappayPageScaffold
           toolbar={
-            <PageToolbar
-              filters={memberFilters}
-              activeFilter={memberFilter}
-              onFilterChange={setMemberFilter}
-              onSearchChange={setBoardSearch}
-              searchValue={boardSearch}
-              searchPlaceholder="Buscar cards..."
-              rightActions={toolbarRightActions}
-            />
+            wallpaper ? (
+              <div
+                className={clsx(
+                  'sticky top-0 z-30 -mx-6 border-b border-zinc-200/70 bg-japhub-gray-light/92 px-6 py-2 shadow-sm backdrop-blur-md lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10',
+                )}
+              >
+                <PageToolbar
+                  filters={memberFilters}
+                  activeFilter={memberFilter}
+                  onFilterChange={setMemberFilter}
+                  onSearchChange={setBoardSearch}
+                  searchValue={boardSearch}
+                  searchPlaceholder="Buscar cards..."
+                  rightActions={toolbarRightActions}
+                />
+              </div>
+            ) : (
+              <PageToolbar
+                filters={memberFilters}
+                activeFilter={memberFilter}
+                onFilterChange={setMemberFilter}
+                onSearchChange={setBoardSearch}
+                searchValue={boardSearch}
+                searchPlaceholder="Buscar cards..."
+                rightActions={toolbarRightActions}
+              />
+            )
           }
         >
           <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -1414,7 +1437,12 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
           </div>
 
       <DndContext sensors={sensors} collisionDetection={multiContainerCollision} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-        <div className="flex gap-4 overflow-x-auto pb-4 items-start" style={{ minHeight: 'calc(100vh - 300px)' }}>
+        <div
+          className="flex gap-4 overflow-x-auto pb-4 items-start"
+          style={{
+            minHeight: wallpaper ? 'calc(100dvh - 200px)' : 'calc(100vh - 300px)',
+          }}
+        >
           {filteredLists.map(list => (
             <KanbanColumn key={list.id} list={list} onCardClick={setSelectedCard} onAddCard={handleAddCard} onDuplicateCard={handleDuplicateCard} onDeleteList={handleDeleteList} onRenameList={handleRenameList} onChangeListColor={handleChangeListColor} onToggleComplete={handleToggleComplete}
               isAdding={addingCardToList === list.id} onStartAdd={() => setAddingCardToList(list.id)} onCancelAdd={() => setAddingCardToList(null)} />

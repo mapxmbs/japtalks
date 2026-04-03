@@ -5,12 +5,16 @@ export type JapDailyHeaderOverride = { title: string; subtitle: string };
 type JapDailyHeaderContextValue = {
   override: JapDailyHeaderOverride | null;
   setHeader: (title: string | null, subtitle?: string | null) => void;
+  /** Quando true, o rodapé global (HubArosFooter) é oculto — ex.: quadro com papel de parede. */
+  hideFooter: boolean;
+  setHideFooter: (hide: boolean) => void;
 };
 
 const JapDailyHeaderContext = createContext<JapDailyHeaderContextValue | null>(null);
 
 export function JapDailyHeaderProvider({ children }: { children: ReactNode }) {
   const [override, setOverride] = useState<JapDailyHeaderOverride | null>(null);
+  const [hideFooter, setHideFooter] = useState(false);
 
   const setHeader = useCallback((title: string | null, subtitle?: string | null) => {
     if (title == null || title === '') {
@@ -20,7 +24,10 @@ export function JapDailyHeaderProvider({ children }: { children: ReactNode }) {
     setOverride({ title, subtitle: subtitle ?? '' });
   }, []);
 
-  const value = useMemo(() => ({ override, setHeader }), [override, setHeader]);
+  const value = useMemo(
+    () => ({ override, setHeader, hideFooter, setHideFooter }),
+    [override, hideFooter, setHeader],
+  );
 
   return <JapDailyHeaderContext.Provider value={value}>{children}</JapDailyHeaderContext.Provider>;
 }

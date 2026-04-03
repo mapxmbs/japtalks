@@ -35,7 +35,7 @@ const JAPDAILY_SECTION_METADATA: Record<string, { title: string; subtitle: strin
 export const JapDailyLayout = ({ children, user }: JapDailyLayoutProps) => {
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const { override: headerOverride } = useJapDailyHeader();
+  const { override: headerOverride, hideFooter } = useJapDailyHeader();
 
   const handleLogout = useCallback(() => {
     clearAuth();
@@ -76,7 +76,7 @@ export const JapDailyLayout = ({ children, user }: JapDailyLayoutProps) => {
               <div className="mx-auto w-full max-w-[1440px] space-y-6 md:space-y-8">{children}</div>
             </div>
           </main>
-          <HubArosFooter maskImageSrc={icons.arosPlus1975} />
+          {!hideFooter && <HubArosFooter maskImageSrc={icons.arosPlus1975} />}
         </div>
       </div>
     </div>
