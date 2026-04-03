@@ -552,7 +552,7 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
   const { setNodeRef, isOver } = useDroppable({ id: list.id });
 
   return (
-    <div ref={setNodeRef} className={clsx('w-[300px] shrink-0 flex flex-col rounded-2xl bg-white border border-zinc-200 shadow-xl overflow-hidden transition-all max-h-full', isOver && 'ring-2 ring-zinc-400/40')}>
+    <div ref={setNodeRef} className={clsx('w-[264px] shrink-0 flex flex-col rounded-2xl bg-white border border-zinc-200 shadow-xl overflow-hidden transition-all max-h-full', isOver && 'ring-2 ring-zinc-400/40')}>
       <div className="px-4 py-3 flex items-center gap-2 text-zinc-800" style={{ backgroundColor: toPastel(list.color) }}>
         {editing ? (
           <input type="text" value={editName} onChange={e => setEditName(e.target.value)}
@@ -1526,7 +1526,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
           ))}
 
           {addingList ? (
-            <div className="w-[300px] shrink-0 rounded-2xl bg-white border border-zinc-200 shadow-xl p-4 space-y-3">
+            <div className="w-[264px] shrink-0 rounded-2xl bg-white border border-zinc-200 shadow-xl p-4 space-y-3">
               <h3 className="text-[13px] font-bold text-zinc-800">Nova lista</h3>
               <input value={newListName} onChange={e => setNewListName(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && newListName.trim()) handleAddList(); if (e.key === 'Escape') { setAddingList(false); setNewListName(''); } }}
@@ -1545,7 +1545,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
               </div>
             </div>
           ) : (
-            <button onClick={() => setAddingList(true)} className="flex flex-col items-center justify-center gap-2 min-w-[220px] h-[120px] px-4 py-3 rounded-2xl border-2 border-dashed border-zinc-300 text-zinc-400 hover:text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50 transition-all shrink-0">
+            <button onClick={() => setAddingList(true)} className="flex flex-col items-center justify-center gap-2 min-w-[200px] h-[112px] px-4 py-3 rounded-2xl border-2 border-dashed border-zinc-300 text-zinc-400 hover:text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50 transition-all shrink-0">
               <Plus className="h-5 w-5" />
               <span className="text-[13px] font-bold">Nova lista</span>
             </button>
@@ -1555,7 +1555,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
 
         <DragOverlay>
           {draggedCard && (
-            <div className="bg-white rounded-lg border border-zinc-300 shadow-xl p-3 max-w-[280px] rotate-2">
+            <div className="bg-white rounded-lg border border-zinc-300 shadow-xl p-3 max-w-[248px] rotate-2">
               <p className="text-sm font-medium text-zinc-800">{draggedCard.title}</p>
             </div>
           )}
