@@ -10,7 +10,7 @@ import {
   JapDailyTeamPanel,
   JapDailyMyDayPanel,
   JapDailyMeetingsPanel,
-  JapDailyBoardPanel,
+
   JapDailyAlertsPanel,
   JapDailyAreasReference,
   JapDailySettingsPanel,
@@ -23,7 +23,7 @@ const SECTION_ORDER = [
   'my-day',
   'organizer',
   'team',
-  'board',
+
   'meetings',
   'alerts',
   'settings',
@@ -50,7 +50,7 @@ export function JapDailyLandingPage() {
     ids.push('my-day', 'organizer', 'settings');
     if (japdaily.canAccessJapDailyTeam) ids.push('alerts');
     if (japdaily.canAccessJapDailyMeetings) ids.push('meetings');
-    if (japdaily.canAccessJapDailyBoard) ids.push('board');
+
     return ids;
   }, [japdaily, isAdmin]);
 
@@ -111,8 +111,7 @@ export function JapDailyLandingPage() {
         return <OrganizerPanel />;
       case 'meetings':
         return <JapDailyMeetingsPanel />;
-      case 'board':
-        return <JapDailyBoardPanel />;
+
       case 'alerts':
         return <JapDailyAlertsPanel />;
       case 'settings':

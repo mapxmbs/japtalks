@@ -197,8 +197,14 @@ function loadBoard(): BoardData {
   return { lists: [], cards: [] };
 }
 
-function saveBoard(data: BoardData) {
-  localStorage.setItem(BOARD_STORAGE_KEY, JSON.stringify(data));
+function saveBoard(data: BoardData): boolean {
+  try {
+    localStorage.setItem(BOARD_STORAGE_KEY, JSON.stringify(data));
+    return true;
+  } catch (err) {
+    console.error('Erro ao salvar no localStorage:', err);
+    return false;
+  }
 }
 
 // ── Inline Add Card (OUTSIDE main component to avoid re-render bug) ──
@@ -282,8 +288,9 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete }: {
   const isOverdue = dueDate && new Date(dueDate) < new Date() && !card.completed;
 
   function handleSave() {
-    onUpdate({ ...card, title: title.trim() || card.title, description, startDate, dueDate, labels, comments, checklists, coverImage, cardColor, attachments });
-    onClose();
+    const updated = { ...card, title: title.trim() || card.title, description, startDate, dueDate, labels, comments, checklists, coverImage, cardColor, attachments };
+    onUpdate(updated);
+    toast.success('Card salvo!');
   }
 
   function handleAddAttachment(files: FileList | null) {
@@ -793,7 +800,9 @@ export function PersonalBoard() {
 
   const persist = useCallback((next: BoardData) => {
     setBoard(next);
-    saveBoard(next);
+    if (!saveBoard(next)) {
+      toast.error('Erro ao salvar dados localmente. Tente limpar o cache.');
+    }
   }, []);
 
   const sortedLists = useMemo(() => [...board.lists].sort((a, b) => a.position - b.position), [board.lists]);

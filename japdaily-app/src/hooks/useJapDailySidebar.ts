@@ -25,7 +25,7 @@ const JAPDAILY_MODULE: Module = {
     { to: '/?section=my-day', label: 'My Day', description: 'Colaborador: prioridades e score pessoal.', icon: 'Sun' },
     { to: '/?section=organizer', label: 'JAPDesk', description: 'Boards de tarefas por setor e equipe.', icon: 'LayoutDashboard' },
     { to: '/?section=team', label: 'JapTeam', description: 'Gestor: score e tarefas do time.', icon: 'Users', requiredPermission: 'canAccessJapDailyTeam' },
-    { to: '/?section=board', label: 'JapBoard', description: 'Deliberações e votações restritas.', icon: 'Gavel', requiredPermission: 'canAccessJapDailyBoard' },
+
     { to: '/?section=meetings', label: 'JapMeeting', description: 'Reuniões, transcrição e atas.', icon: 'Mic', requiredPermission: 'canAccessJapDailyMeetings' },
     { to: '/?section=alerts', label: 'Alerts', description: 'Central de alertas e silenciamentos.', icon: 'Bell', requiredPermission: 'canAccessJapDailyTeam' },
     { to: '/?section=settings', label: 'Settings', description: 'Configurações pessoais e perfil.', icon: 'Settings' },

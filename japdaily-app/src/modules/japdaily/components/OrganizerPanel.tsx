@@ -568,8 +568,13 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
       });
       toast.success('Card atualizado!');
       onClose();
-    } catch { toast.error('Erro ao salvar.'); }
-    finally { setSaving(false); }
+    } catch (err: any) {
+      console.error('Erro ao salvar card:', err);
+      const msg = err?.response?.data?.message || err?.message || 'Erro desconhecido';
+      toast.error(`Erro ao salvar: ${msg}`);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleAddChecklist = async () => {
