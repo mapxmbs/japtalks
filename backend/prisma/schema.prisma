@@ -122,6 +122,8 @@ model User {
   organizerAttachments       OrganizerAttachment[]     @relation("OrgAttachmentUploader")
   organizerJoinRequests      OrganizerBoardJoinRequest[] @relation("OrgJoinRequester")
   organizerJoinReviews       OrganizerBoardJoinRequest[] @relation("OrgJoinReviewer")
+  delegationsAssignedToMe    OrganizerCardDelegation[]   @relation("DelegationAssignee")
+  delegationsCreated         OrganizerCardDelegation[]   @relation("DelegationAssigner")
 
   @@map("users")
 }
@@ -3198,6 +3200,20 @@ model DailyAlert {
 // JAPOrganizer — Boards, Lists, Cards (estilo Trello)
 // ═══════════════════════════════════════════════════════════════════════════════
 
+// Delegação de card para outro quadro (espelho + acompanhamento cross-board)
+enum OrgDelegationStatus {
+  PENDING
+  DONE
+  CANCELLED
+}
+
+enum OrgExtensionRequestStatus {
+  NONE
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum OrgBoardMemberRole {
   ADMIN
   MEMBER
@@ -3222,6 +3238,7 @@ model OrganizerBoard {
   lists        OrganizerList[]
   labels       OrganizerLabel[]
   joinRequests OrganizerBoardJoinRequest[]
+  delegationsToTarget OrganizerCardDelegation[] @relation("DelegationTargetBoard")
 
   @@index([areaId])
   @@index([createdById])
@@ -3310,10 +3327,43 @@ model OrganizerCard {
   checklists  OrganizerChecklist[]
   comments    OrganizerComment[]
   attachments OrganizerAttachment[]
+  delegationAsSource OrganizerCardDelegation? @relation("DelegationSourceCard")
+  delegationAsMirror OrganizerCardDelegation? @relation("DelegationMirrorCard")
 
   @@index([listId])
   @@index([assignedToId])
   @@map("organizer_cards")
+}
+
+model OrganizerCardDelegation {
+  id                    String   @id @default(uuid())
+  sourceCardId          String   @unique @map("source_card_id")
+  targetBoardId         String   @map("target_board_id")
+  targetListId          String   @map("target_list_id")
+  mirrorCardId          String?  @unique @map("mirror_card_id")
+  assigneeUserId        String   @map("assignee_user_id")
+  assignedByUserId      String   @map("assigned_by_user_id")
+  dueDate               DateTime? @map("due_date")
+  status                OrgDelegationStatus @default(PENDING)
+  extensionRequestedAt  DateTime? @map("extension_requested_at")
+  extensionRequestedDue DateTime? @map("extension_requested_due")
+  extensionNote         String?  @map("extension_note")
+  extensionStatus       OrgExtensionRequestStatus @default(NONE) @map("extension_status")
+  completedAt           DateTime? @map("completed_at")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  sourceCard   OrganizerCard @relation("DelegationSourceCard", fields: [sourceCardId], references: [id], onDelete: Cascade)
+  mirrorCard   OrganizerCard? @relation("DelegationMirrorCard", fields: [mirrorCardId], references: [id], onDelete: SetNull)
+  targetBoard  OrganizerBoard @relation("DelegationTargetBoard", fields: [targetBoardId], references: [id], onDelete: Cascade)
+  assignee     User @relation("DelegationAssignee", fields: [assigneeUserId], references: [id])
+  assignedBy   User @relation("DelegationAssigner", fields: [assignedByUserId], references: [id])
+
+  @@index([targetBoardId])
+  @@index([assigneeUserId])
+  @@index([assignedByUserId])
+  @@index([status])
+  @@map("organizer_card_delegations")
 }
 
 model OrganizerLabel {

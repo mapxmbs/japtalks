@@ -203,6 +203,36 @@ export interface OrgCardData {
   comments?: OrgCommentData[];
   attachments?: OrgAttachmentData[];
   _count?: { comments: number; attachments: number };
+  delegationAsSource?: OrgCardDelegationData | null;
+}
+
+/** Delegação cross-board (card espelhado em outro quadro) */
+export interface OrgCardDelegationData {
+  id: string;
+  sourceCardId: string;
+  targetBoardId: string;
+  targetListId: string;
+  mirrorCardId: string | null;
+  assigneeUserId: string;
+  assignedByUserId: string;
+  dueDate: string | null;
+  status: 'PENDING' | 'DONE' | 'CANCELLED';
+  extensionRequestedAt: string | null;
+  extensionRequestedDue: string | null;
+  extensionNote: string | null;
+  extensionStatus: 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED';
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  sourceCard?: {
+    id: string;
+    title: string;
+    list: { board: { id: string; name: string } };
+  };
+  mirrorCard?: { id: string; title: string; completed: boolean; dueDate: string | null } | null;
+  targetBoard: { id: string; name: string };
+  assignee: { id: string; name: string; email: string };
+  assignedBy: { id: string; name: string; email: string };
 }
 
 export interface OrgListData {
@@ -544,6 +574,48 @@ export const japdailyApi = {
 
   async deleteOrganizerAttachment(id: string): Promise<void> {
     await axios.delete(apiUrl.build(`/japdaily/organizer/attachments/${id}`), { headers: authHeaders(), timeout: TIMEOUT });
+  },
+
+  // Organizer — delegações cross-board
+  async delegateCard(
+    cardId: string,
+    body: { targetBoardId: string; targetListId: string; assigneeUserId: string; dueDate?: string | null },
+  ): Promise<OrgCardDelegationData> {
+    const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/cards/${cardId}/delegate`), body, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async getDelegationsIncoming(): Promise<OrgCardDelegationData[]> {
+    const { data } = await axios.get(apiUrl.build('/japdaily/organizer/delegations/incoming'), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async getDelegationsOutgoing(): Promise<OrgCardDelegationData[]> {
+    const { data } = await axios.get(apiUrl.build('/japdaily/organizer/delegations/outgoing'), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async getBoardDelegationsIncoming(boardId: string): Promise<OrgCardDelegationData[]> {
+    const { data } = await axios.get(apiUrl.build(`/japdaily/organizer/boards/${boardId}/delegations/incoming`), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async completeDelegation(delegationId: string): Promise<OrgCardDelegationData> {
+    const { data } = await axios.patch(apiUrl.build(`/japdaily/organizer/delegations/${delegationId}/complete`), {}, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async requestDelegationExtension(
+    delegationId: string,
+    body: { extensionRequestedDue?: string | null; extensionNote?: string | null },
+  ): Promise<OrgCardDelegationData> {
+    const { data } = await axios.patch(apiUrl.build(`/japdaily/organizer/delegations/${delegationId}/request-extension`), body, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async resolveDelegationExtension(delegationId: string, approve: boolean): Promise<OrgCardDelegationData> {
+    const { data } = await axios.patch(apiUrl.build(`/japdaily/organizer/delegations/${delegationId}/resolve-extension`), { approve }, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
   },
 
   // Users (for autocomplete)

@@ -34,6 +34,7 @@ import {
   Clock,
   Edit3,
   FileText,
+  GitBranch,
   Image as ImageIcon,
   ListChecks,
   Globe,
@@ -81,6 +82,7 @@ import {
   type OrgLabelData,
   type OrgAttachmentData,
   type OrgJoinRequestData,
+  type OrgCardDelegationData,
 } from '../../../services/japdailyApi';
 import { useAreas } from '../../../hooks/useJapDailyData';
 
@@ -418,6 +420,9 @@ function KanbanCard({ card, listColor, onClick, onDuplicate, onToggleComplete }:
                 ))}
               </div>
             )}
+            {card.delegationAsSource && (
+              <span className="inline-block rounded-md bg-indigo-100 px-1.5 py-0.5 text-[9px] font-bold text-indigo-800 mb-1">↗ Delegado · {card.delegationAsSource.targetBoard.name}</span>
+            )}
             <p className={clsx('text-sm font-semibold text-zinc-800 leading-snug pr-10', card.completed && 'line-through opacity-60')}>{card.title}</p>
             {card.description && <p className="text-[11px] text-zinc-500 mt-1 line-clamp-2">{card.description}</p>}
             <div className="flex items-center gap-2.5 mt-1.5 flex-wrap text-[11px] text-zinc-500">
@@ -612,10 +617,14 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
 
 // ─── Card Detail Modal ───────────────────────────────────────────────────────
 
-function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate, onDelete }: {
+function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoards, canDelegate, onDelegated, onClose, onUpdate, onDelete }: {
   card: OrgCardData;
+  boardId: string;
   boardLabels: OrgLabelData[];
   boardMembers: { id: string; name: string }[];
+  allBoards: OrgBoardData[];
+  canDelegate: boolean;
+  onDelegated?: () => void;
   onClose: () => void;
   onUpdate: (id: string, data: Record<string, unknown>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
@@ -634,6 +643,32 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
   const [newComment, setNewComment] = useState('');
   const [saving, setSaving] = useState(false);
   const [newChecklistTitle, setNewChecklistTitle] = useState('');
+  const [delBoardId, setDelBoardId] = useState('');
+  const [delListId, setDelListId] = useState('');
+  const [delAssigneeId, setDelAssigneeId] = useState('');
+  const [delDue, setDelDue] = useState('');
+  const [delBoardDetail, setDelBoardDetail] = useState<OrgBoardDetailData | null>(null);
+  const [delLoading, setDelLoading] = useState(false);
+
+  useEffect(() => {
+    if (!delBoardId) {
+      setDelBoardDetail(null);
+      setDelListId('');
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const b = await japdailyApi.getOrganizerBoard(delBoardId);
+        if (!cancelled) setDelBoardDetail(b);
+      } catch {
+        if (!cancelled) setDelBoardDetail(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [delBoardId]);
 
   const isOverdue = dueDate && new Date(dueDate) < new Date() && !completed;
   const totalCheckItems = checklists.reduce((s, cl) => s + (cl.items?.length ?? 0), 0);
@@ -720,6 +755,29 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
     try { await japdailyApi.deleteOrganizerAttachment(id); } catch { toast.error('Erro ao excluir anexo.'); }
   };
 
+  const handleCreateDelegation = async () => {
+    if (!delBoardId || !delListId || !delAssigneeId) {
+      toast.error('Selecione quadro, lista e responsável.');
+      return;
+    }
+    setDelLoading(true);
+    try {
+      await japdailyApi.delegateCard(card.id, {
+        targetBoardId: delBoardId,
+        targetListId: delListId,
+        assigneeUserId: delAssigneeId,
+        dueDate: delDue ? new Date(delDue + 'T12:00:00').toISOString() : null,
+      });
+      toast.success('Delegação criada: card espelho adicionado ao outro quadro.');
+      onDelegated?.();
+      onClose();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Erro ao delegar.');
+    } finally {
+      setDelLoading(false);
+    }
+  };
+
   const sectionTitle = 'text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5';
   const inputBase = 'rounded-lg border border-zinc-300 bg-white px-3 py-2 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300';
 
@@ -793,6 +851,66 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
               {boardMembers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
           </div>
+
+          {card.delegationAsSource && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-[13px] text-emerald-900">
+              <p className="font-bold flex items-center gap-2">
+                <GitBranch className="h-4 w-4" />
+                Delegado para {card.delegationAsSource.targetBoard.name}
+              </p>
+              <p className="text-xs mt-1 text-emerald-800">
+                Responsável no outro quadro: {card.delegationAsSource.assignee.name}
+                {card.delegationAsSource.mirrorCard?.completed ? ' · Concluído' : ' · Pendente'}
+              </p>
+            </div>
+          )}
+
+          {canDelegate && !card.delegationAsSource && (
+            <div className="rounded-xl border border-dashed border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
+              <h4 className={sectionTitle}><GitBranch className="h-3.5 w-3.5" /> Delegar a outro quadro</h4>
+              <p className="text-xs text-zinc-600">
+                Cria um card espelho no quadro escolhido (ex.: Financeiro) com prazo e responsável. Quem recebe conclui por lá; este card também é marcado como feito.
+              </p>
+              <select
+                value={delBoardId}
+                onChange={e => { setDelBoardId(e.target.value); setDelListId(''); setDelAssigneeId(''); }}
+                className={clsx(inputBase, 'w-full')}
+              >
+                <option value="">Quadro de destino…</option>
+                {allBoards.filter(b => b.id !== boardId).map(b => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </select>
+              {delBoardDetail && (
+                <>
+                  <select value={delListId} onChange={e => setDelListId(e.target.value)} className={clsx(inputBase, 'w-full')}>
+                    <option value="">Lista no quadro de destino…</option>
+                    {delBoardDetail.lists.map(l => (
+                      <option key={l.id} value={l.id}>{l.name}</option>
+                    ))}
+                  </select>
+                  <select value={delAssigneeId} onChange={e => setDelAssigneeId(e.target.value)} className={clsx(inputBase, 'w-full')}>
+                    <option value="">Responsável (membro do quadro de destino)…</option>
+                    {delBoardDetail.members?.map(m => (
+                      <option key={m.userId} value={m.userId}>{m.user.name}</option>
+                    ))}
+                  </select>
+                  <div>
+                    <label className="text-[10px] text-zinc-600 font-semibold block mb-1">Prazo (opcional)</label>
+                    <input type="date" value={delDue} onChange={e => setDelDue(e.target.value)} className={clsx(inputBase, 'w-full')} />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={delLoading}
+                    onClick={() => void handleCreateDelegation()}
+                    className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                  >
+                    {delLoading ? 'Criando…' : 'Criar delegação'}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
 
           {/* Cover image */}
           <div>
@@ -1046,6 +1164,8 @@ function AddMemberModal({ currentMemberIds, onClose, onAdd }: {
 function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void }) {
   const { setHeader, setHideFooter, setHideTopbar } = useJapDailyHeader();
   const { data: board, loading, error: boardLoadError, reload, setData: setBoard } = useOrganizerBoardDetail(boardId);
+  const { data: allBoards } = useOrganizerBoards();
+  const [boardIncomingDel, setBoardIncomingDel] = useState<OrgCardDelegationData[]>([]);
   const [selectedCard, setSelectedCard] = useState<OrgCardData | null>(null);
   const [addingCardToList, setAddingCardToList] = useState<string | null>(null);
   const [addingList, setAddingList] = useState(false);
@@ -1165,6 +1285,21 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     invalidateCache('org-board');
     reload();
   }, [reload]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const v = await japdailyApi.getBoardDelegationsIncoming(boardId);
+        if (!cancelled) setBoardIncomingDel(v);
+      } catch {
+        if (!cancelled) setBoardIncomingDel([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [boardId, board?.updatedAt]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1608,11 +1743,48 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
         </DragOverlay>
       </DndContext>
 
+      {boardIncomingDel.length > 0 && (
+        <section className="mt-5 rounded-2xl border border-amber-200/80 bg-amber-50/50 px-4 py-3">
+          <h3 className="text-[12px] font-bold uppercase tracking-wide text-amber-900 mb-2">Tarefas atribuídas a mim neste quadro</h3>
+          <ul className="space-y-2">
+            {boardIncomingDel.map(d => (
+              <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/80 border border-amber-100 px-3 py-2 text-[13px]">
+                <span className="text-zinc-800 font-medium truncate min-w-0">
+                  {d.sourceCard?.title ?? 'Card'}
+                  <span className="block text-[11px] font-normal text-zinc-500">De: {d.sourceCard?.list?.board?.name ?? '—'}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!window.confirm('Concluir esta tarefa? O card de origem também será marcado como feito.')) return;
+                    try {
+                      await japdailyApi.completeDelegation(d.id);
+                      toast.success('Concluído.');
+                      softReload();
+                      setBoardIncomingDel(prev => prev.filter(x => x.id !== d.id));
+                    } catch (e: any) {
+                      toast.error(e?.response?.data?.message || 'Erro.');
+                    }
+                  }}
+                  className="shrink-0 rounded-lg bg-zinc-900 px-3 py-1 text-[11px] font-semibold text-white hover:bg-zinc-800"
+                >
+                  Concluir
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {selectedCard && (
         <OrgCardDetailModal
           card={selectedCard}
+          boardId={board.id}
           boardLabels={board.labels ?? []}
           boardMembers={memberOptions}
+          allBoards={allBoards ?? []}
+          canDelegate={canManageBoard}
+          onDelegated={softReload}
           onClose={() => setSelectedCard(null)}
           onUpdate={handleUpdateCard}
           onDelete={handleDeleteCard}

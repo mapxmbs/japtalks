@@ -85,6 +85,14 @@ const BOARD_DETAIL_INCLUDE = {
             include: { items: { orderBy: { position: 'asc' as const } } },
           },
           _count: { select: { comments: true, attachments: true } },
+          delegationAsSource: {
+            include: {
+              targetBoard: { select: { id: true, name: true } },
+              mirrorCard: { select: { id: true, title: true, completed: true, dueDate: true } },
+              assignee: { select: { id: true, name: true, email: true } },
+              assignedBy: { select: { id: true, name: true, email: true } },
+            },
+          },
         },
       },
     },
@@ -808,6 +816,287 @@ router.delete('/attachments/:attachmentId', async (req: AuthRequest, res: Respon
 
     await prisma.organizerAttachment.delete({ where: { id: attachment.id } });
     res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ── Delegações cross-board (espelho + acompanhamento) ───────────────────────
+
+const DELEGATION_FULL = {
+  sourceCard: {
+    select: {
+      id: true,
+      title: true,
+      list: { select: { board: { select: { id: true, name: true } } } },
+    },
+  },
+  mirrorCard: { select: { id: true, title: true, completed: true, dueDate: true } },
+  targetBoard: { select: { id: true, name: true } },
+  assignee: { select: { id: true, name: true, email: true } },
+  assignedBy: { select: { id: true, name: true, email: true } },
+} as const;
+
+/** Cria card espelho no quadro alvo e registro de delegação */
+router.post('/cards/:cardId/delegate', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const cardId = req.params['cardId']!;
+    const { targetBoardId, targetListId, assigneeUserId, dueDate } = req.body ?? {};
+    if (!targetBoardId || !targetListId || !assigneeUserId) {
+      res.status(400).json({ success: false, message: 'targetBoardId, targetListId e assigneeUserId são obrigatórios.' });
+      return;
+    }
+
+    const source = await prisma.organizerCard.findUnique({
+      where: { id: cardId },
+      include: { list: { include: { board: { select: { id: true, name: true } } } } },
+    });
+    if (!source) {
+      res.status(404).json({ success: false, message: 'Card não encontrado.' });
+      return;
+    }
+
+    const srcBoardId = source.list.boardId;
+    if (!(await requireBoardWriteAccess(req, res, srcBoardId))) return;
+
+    const existing = await prisma.organizerCardDelegation.findUnique({ where: { sourceCardId: cardId } });
+    if (existing) {
+      res.status(400).json({ success: false, message: 'Este card já possui uma delegação ativa.' });
+      return;
+    }
+
+    const list = await prisma.organizerList.findUnique({ where: { id: targetListId } });
+    if (!list || list.boardId !== targetBoardId) {
+      res.status(400).json({ success: false, message: 'Lista inválida para o quadro informado.' });
+      return;
+    }
+
+    if (!(await requireBoardWriteAccess(req, res, targetBoardId))) return;
+
+    const assigneeMember = await prisma.organizerBoardMember.findUnique({
+      where: { boardId_userId: { boardId: targetBoardId, userId: assigneeUserId } },
+    });
+    if (!assigneeMember && !isAdmin(req)) {
+      res.status(403).json({ success: false, message: 'O responsável precisa ser membro do quadro de destino.' });
+      return;
+    }
+
+    const maxPos = await prisma.organizerCard.aggregate({ where: { listId: targetListId }, _max: { position: true } });
+    const due = dueDate ? new Date(dueDate) : null;
+    const descSnippet = [
+      '(Delegado de outro quadro)',
+      `Quadro de origem: ${source.list.board.name}`,
+      `Título original: ${source.title}`,
+      source.description ? `\n\n${source.description}` : '',
+    ].join('\n');
+
+    const delegation = await prisma.$transaction(async (tx) => {
+      const mirror = await tx.organizerCard.create({
+        data: {
+          listId: targetListId,
+          title: `[↗] ${source.title}`.slice(0, 500),
+          description: descSnippet.slice(0, 8000),
+          assignedToId: assigneeUserId,
+          dueDate: due,
+          createdById: req.user!.id,
+          position: (maxPos._max.position ?? -1) + 1,
+        },
+      });
+      return tx.organizerCardDelegation.create({
+        data: {
+          sourceCardId: cardId,
+          targetBoardId,
+          targetListId,
+          mirrorCardId: mirror.id,
+          assigneeUserId,
+          assignedByUserId: req.user!.id,
+          dueDate: due,
+        },
+        include: DELEGATION_FULL,
+      });
+    });
+
+    res.status(201).json({ success: true, data: delegation });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.get('/delegations/incoming', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const list = await prisma.organizerCardDelegation.findMany({
+      where: { assigneeUserId: req.user!.id, status: 'PENDING' },
+      orderBy: { createdAt: 'desc' },
+      include: DELEGATION_FULL,
+    });
+    res.json({ success: true, data: list });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.get('/delegations/outgoing', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const list = await prisma.organizerCardDelegation.findMany({
+      where: { assignedByUserId: req.user!.id, status: 'PENDING' },
+      orderBy: { createdAt: 'desc' },
+      include: DELEGATION_FULL,
+    });
+    res.json({ success: true, data: list });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+/** Tarefas delegadas a mim neste quadro (faixa no rodapé do kanban) */
+router.get('/boards/:boardId/delegations/incoming', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const boardId = req.params['boardId']!;
+    const board = await prisma.organizerBoard.findUnique({
+      where: { id: boardId },
+      select: { id: true, visibility: true, members: { select: { userId: true } } },
+    });
+    if (!board) {
+      res.status(404).json({ success: false, message: 'Quadro não encontrado.' });
+      return;
+    }
+    const isMember = board.members.some(m => m.userId === req.user!.id);
+    if (!isAdmin(req) && !isMember && board.visibility !== 'public') {
+      res.status(403).json({ success: false, message: 'Access denied.' });
+      return;
+    }
+
+    const list = await prisma.organizerCardDelegation.findMany({
+      where: { targetBoardId: boardId, assigneeUserId: req.user!.id, status: 'PENDING' },
+      orderBy: { dueDate: 'asc' },
+      include: DELEGATION_FULL,
+    });
+    res.json({ success: true, data: list });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.patch('/delegations/:id/complete', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const id = req.params['id']!;
+    const del = await prisma.organizerCardDelegation.findUnique({ where: { id } });
+    if (!del) {
+      res.status(404).json({ success: false, message: 'Delegação não encontrada.' });
+      return;
+    }
+    if (del.assigneeUserId !== req.user!.id && !isAdmin(req)) {
+      res.status(403).json({ success: false, message: 'Apenas o responsável pode concluir.' });
+      return;
+    }
+    if (del.status !== 'PENDING') {
+      res.status(400).json({ success: false, message: 'Delegação já finalizada.' });
+      return;
+    }
+
+    const now = new Date();
+    await prisma.$transaction([
+      prisma.organizerCardDelegation.update({
+        where: { id },
+        data: { status: 'DONE', completedAt: now, extensionStatus: 'NONE' },
+      }),
+      prisma.organizerCard.update({
+        where: { id: del.sourceCardId },
+        data: { completed: true, completedAt: now },
+      }),
+      ...(del.mirrorCardId
+        ? [
+            prisma.organizerCard.update({
+              where: { id: del.mirrorCardId },
+              data: { completed: true, completedAt: now },
+            }),
+          ]
+        : []),
+    ]);
+
+    const updated = await prisma.organizerCardDelegation.findUnique({ where: { id }, include: DELEGATION_FULL });
+    res.json({ success: true, data: updated });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.patch('/delegations/:id/request-extension', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const id = req.params['id']!;
+    const { extensionRequestedDue, extensionNote } = req.body ?? {};
+    const del = await prisma.organizerCardDelegation.findUnique({ where: { id } });
+    if (!del) {
+      res.status(404).json({ success: false, message: 'Delegação não encontrada.' });
+      return;
+    }
+    if (del.assigneeUserId !== req.user!.id && !isAdmin(req)) {
+      res.status(403).json({ success: false, message: 'Apenas o responsável pode solicitar prorrogação.' });
+      return;
+    }
+    if (del.status !== 'PENDING') {
+      res.status(400).json({ success: false, message: 'Delegação não está pendente.' });
+      return;
+    }
+
+    const updated = await prisma.organizerCardDelegation.update({
+      where: { id },
+      data: {
+        extensionRequestedAt: new Date(),
+        extensionRequestedDue: extensionRequestedDue ? new Date(extensionRequestedDue) : null,
+        extensionNote: typeof extensionNote === 'string' ? extensionNote.slice(0, 2000) : null,
+        extensionStatus: 'PENDING',
+      },
+      include: DELEGATION_FULL,
+    });
+    res.json({ success: true, data: updated });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.patch('/delegations/:id/resolve-extension', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const id = req.params['id']!;
+    const { approve } = req.body ?? {};
+    if (typeof approve !== 'boolean') {
+      res.status(400).json({ success: false, message: 'approve (boolean) é obrigatório.' });
+      return;
+    }
+
+    const del = await prisma.organizerCardDelegation.findUnique({ where: { id } });
+    if (!del) {
+      res.status(404).json({ success: false, message: 'Delegação não encontrada.' });
+      return;
+    }
+    if (del.assignedByUserId !== req.user!.id && !isAdmin(req)) {
+      res.status(403).json({ success: false, message: 'Apenas quem delegou pode aprovar ou recusar.' });
+      return;
+    }
+    if (del.extensionStatus !== 'PENDING') {
+      res.status(400).json({ success: false, message: 'Não há solicitação de prorrogação pendente.' });
+      return;
+    }
+
+    const newDue = approve && del.extensionRequestedDue ? del.extensionRequestedDue : undefined;
+
+    await prisma.organizerCardDelegation.update({
+      where: { id },
+      data: {
+        extensionStatus: approve ? 'APPROVED' : 'REJECTED',
+        ...(newDue ? { dueDate: newDue } : {}),
+      },
+    });
+
+    if (newDue && del.mirrorCardId) {
+      await prisma.organizerCard.update({
+        where: { id: del.mirrorCardId },
+        data: { dueDate: newDue },
+      });
+    }
+
+    const updated = await prisma.organizerCardDelegation.findUnique({ where: { id }, include: DELEGATION_FULL });
+    res.json({ success: true, data: updated });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
