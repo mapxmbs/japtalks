@@ -1,0 +1,7 @@
+{
+  "buildCommand": "cd ../shared && npm install && npm run build && cd ../japdaily-app && npm install && npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
