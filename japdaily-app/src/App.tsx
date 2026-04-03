@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { JapDailyHeaderProvider } from './contexts/JapDailyHeaderContext';
 import { JapDailyLayout } from './components/layout/JapDailyLayout';
 import { useAuthGuard } from './hooks/useAuthGuard';
 import { LoadingView } from './components/ui/LoadingView';
@@ -30,12 +31,14 @@ const App = () => {
   }
 
   return (
-    <JapDailyLayout user={user}>
-      <Routes>
-        <Route path="/" element={<JapDailyLandingPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </JapDailyLayout>
+    <JapDailyHeaderProvider>
+      <JapDailyLayout user={user}>
+        <Routes>
+          <Route path="/" element={<JapDailyLandingPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </JapDailyLayout>
+    </JapDailyHeaderProvider>
   );
 };
 

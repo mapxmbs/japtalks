@@ -2,6 +2,7 @@ import { ReactNode, useCallback, useMemo } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { clearAuth, HubArosFooter, redirectTo } from '@japhub/shared';
+import { useJapDailyHeader } from '../../contexts/JapDailyHeaderContext';
 import { JapDailySidebar } from './JapDailySidebar';
 import { Topbar } from './Topbar';
 import { icons } from '../../config/icons';
@@ -34,6 +35,7 @@ const JAPDAILY_SECTION_METADATA: Record<string, { title: string; subtitle: strin
 export const JapDailyLayout = ({ children, user }: JapDailyLayoutProps) => {
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const { override: headerOverride } = useJapDailyHeader();
 
   const handleLogout = useCallback(() => {
     clearAuth();
@@ -42,6 +44,9 @@ export const JapDailyLayout = ({ children, user }: JapDailyLayoutProps) => {
   }, []);
 
   const current = useMemo(() => {
+    if (headerOverride) {
+      return { title: headerOverride.title, subtitle: headerOverride.subtitle };
+    }
     const pathname = location.pathname;
     if (pathname === '/' || pathname === '') {
       const section = searchParams.get('section');
@@ -51,7 +56,7 @@ export const JapDailyLayout = ({ children, user }: JapDailyLayoutProps) => {
       return JAPDAILY_SECTION_METADATA[section] ?? PAGE_METADATA['/'];
     }
     return PAGE_METADATA['/'];
-  }, [location.pathname, searchParams]);
+  }, [headerOverride, location.pathname, searchParams]);
 
   return (
     <div

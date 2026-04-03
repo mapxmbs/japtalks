@@ -66,6 +66,7 @@ import {
 } from 'lucide-react';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { jappayToolbarIconClass } from '../../jappay/jappayUi';
+import { useJapDailyHeader } from '../../../contexts/JapDailyHeaderContext';
 import { LoadingView } from '../../../components/ui/LoadingView';
 import { useOrganizerBoards, useOrganizerBoardDetail, invalidateCache } from '../../../hooks/useJapDailyData';
 import {
@@ -973,6 +974,7 @@ function AddMemberModal({ currentMemberIds, onClose, onAdd }: {
 // ─── Board Detail (Kanban) ───────────────────────────────────────────────────
 
 function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void }) {
+  const { setHeader } = useJapDailyHeader();
   const { data: board, loading, reload, setData: setBoard } = useOrganizerBoardDetail(boardId);
   const [selectedCard, setSelectedCard] = useState<OrgCardData | null>(null);
   const [addingCardToList, setAddingCardToList] = useState<string | null>(null);
@@ -1116,6 +1118,15 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     },
     [boardId],
   );
+
+  useEffect(() => {
+    if (!board) {
+      setHeader(null);
+      return;
+    }
+    setHeader(board.name, `JapDaily · Quadro · ${board.name}`);
+    return () => setHeader(null);
+  }, [board, setHeader]);
 
   const handleAddCard = async (listId: string, title: string) => {
     try {
@@ -1386,12 +1397,21 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
             />
           }
         >
-          <div className="flex items-center gap-3 mb-4">
-        <h2 className={DesignTokens.typography.mainHeaderSubtitle + ' !text-zinc-600'}>{board.name}</h2>
-        {board.area?.label && <span className="text-xs text-zinc-400 bg-zinc-100 rounded-md px-2 py-0.5 font-medium">{board.area.label}</span>}
-        {board.visibility === 'PUBLIC' && <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 rounded-md px-2 py-0.5 flex items-center gap-1"><Globe className="h-3 w-3" /> Público</span>}
-        {board.visibility === 'PRIVATE' && <span className="text-[10px] font-bold text-zinc-500 bg-zinc-100 rounded-md px-2 py-0.5 flex items-center gap-1"><Lock className="h-3 w-3" /> Privado</span>}
-      </div>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            {board.area?.label && (
+              <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-500">{board.area.label}</span>
+            )}
+            {board.visibility === 'PUBLIC' && (
+              <span className="flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
+                <Globe className="h-3 w-3" /> Público
+              </span>
+            )}
+            {board.visibility === 'PRIVATE' && (
+              <span className="flex items-center gap-1 rounded-md bg-zinc-100 px-2 py-0.5 text-[10px] font-bold text-zinc-500">
+                <Lock className="h-3 w-3" /> Privado
+              </span>
+            )}
+          </div>
 
       <DndContext sensors={sensors} collisionDetection={multiContainerCollision} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <div className="flex gap-4 overflow-x-auto pb-4 items-start" style={{ minHeight: 'calc(100vh - 300px)' }}>
