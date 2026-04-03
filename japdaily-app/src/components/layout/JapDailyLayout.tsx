@@ -13,19 +13,19 @@ interface JapDailyLayoutProps {
 
 const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
   '/': {
-    title: 'JAPDaily',
-    subtitle: 'Tarefas rastreáveis, score de produtividade, JapMeeting e diretoria.',
+    title: 'JapDaily',
+    subtitle: 'Tarefas, produtividade, reuniões e governança.',
   },
 };
 
 const JAPDAILY_SECTION_METADATA: Record<string, { title: string; subtitle: string }> = {
-  executive: { title: 'Visão executiva', subtitle: 'Painel COO — onze áreas, scores e alertas.' },
+  executive: { title: 'Dashboard', subtitle: 'Painel executivo, áreas e indicadores.' },
   'area-detail': { title: 'Detalhe da área', subtitle: 'Visão completa do setor: time, tarefas, alertas e logs.' },
-  team: { title: 'Meu time', subtitle: 'Gestão: acompanhamento do time e aprovações.' },
-  'my-day': { title: 'Meu dia', subtitle: 'Suas prioridades, score e tarefas do dia.' },
-  tasks: { title: 'Tarefas', subtitle: 'Lista e fluxo de status do JapDaily.' },
-  organizer: { title: 'JAPDesk', subtitle: 'Quadros, listas e cards do seu setor.' },
-  meetings: { title: 'JapMeeting', subtitle: 'Reuniões, transcrição e atas com IA.' },
+  team: { title: 'Time', subtitle: 'Acompanhamento do time e aprovações.' },
+  'my-day': { title: 'Minhas listas', subtitle: 'Prioridades, score e tarefas do seu dia.' },
+  tasks: { title: 'Tarefas', subtitle: 'Lista e fluxo de status.' },
+  organizer: { title: 'Quadros', subtitle: 'Quadros, listas e cards do seu setor.' },
+  meetings: { title: 'Reuniões', subtitle: 'Reuniões, transcrição e atas.' },
   board: { title: 'Área de diretoria', subtitle: 'Deliberações, votações e governança.' },
   alerts: { title: 'Alertas', subtitle: 'Central de alertas e políticas de notificação.' },
   settings: { title: 'Configurações', subtitle: 'Preferências e ajustes da sua conta.' },

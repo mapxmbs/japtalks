@@ -19,16 +19,15 @@ export interface Module {
 
 const JAPDAILY_MODULE: Module = {
   id: 'japdaily',
-  label: 'JapDaily',
+  label: 'Navegação',
   routes: [
-    { to: '/?section=executive', label: 'Dashboard', description: 'Painel COO — 11 áreas, score e alertas.', icon: 'BarChart3', requiredPermission: 'canAccessJapDailyExecutive' },
-    { to: '/?section=my-day', label: 'My Day', description: 'Colaborador: prioridades e score pessoal.', icon: 'Sun' },
-    { to: '/?section=organizer', label: 'JAPDesk', description: 'Boards de tarefas por setor e equipe.', icon: 'LayoutDashboard' },
-    { to: '/?section=team', label: 'JapTeam', description: 'Gestor: score e tarefas do time.', icon: 'Users', requiredPermission: 'canAccessJapDailyTeam' },
-
-    { to: '/?section=meetings', label: 'JapMeeting', description: 'Reuniões, transcrição e atas.', icon: 'Mic', requiredPermission: 'canAccessJapDailyMeetings' },
-    { to: '/?section=alerts', label: 'Alerts', description: 'Central de alertas e silenciamentos.', icon: 'Bell', requiredPermission: 'canAccessJapDailyTeam' },
-    { to: '/?section=settings', label: 'Settings', description: 'Configurações pessoais e perfil.', icon: 'Settings' },
+    { to: '/?section=executive', label: 'Dashboard', description: 'Painel executivo, áreas e indicadores.', icon: 'BarChart3', requiredPermission: 'canAccessJapDailyExecutive' },
+    { to: '/?section=my-day', label: 'Minhas listas', description: 'Prioridades, score e tarefas do seu dia.', icon: 'Sun' },
+    { to: '/?section=organizer', label: 'Quadros', description: 'Quadros de tarefas por setor e equipe.', icon: 'LayoutDashboard' },
+    { to: '/?section=team', label: 'Time', description: 'Acompanhamento do time e aprovações.', icon: 'Users', requiredPermission: 'canAccessJapDailyTeam' },
+    { to: '/?section=meetings', label: 'Reuniões', description: 'Reuniões, transcrição e atas.', icon: 'Mic', requiredPermission: 'canAccessJapDailyMeetings' },
+    { to: '/?section=alerts', label: 'Alertas', description: 'Central de alertas e notificações.', icon: 'Bell', requiredPermission: 'canAccessJapDailyTeam' },
+    { to: '/?section=settings', label: 'Configurações', description: 'Preferências e perfil.', icon: 'Settings' },
   ],
 };
 
