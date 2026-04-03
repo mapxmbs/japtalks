@@ -1,4 +1,5 @@
 import { Router, Response } from 'express';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireModuleAccess } from '../../middleware/modulePermission';
@@ -88,9 +89,14 @@ async function getCardIdFromChecklistItem(itemId: string): Promise<string | null
 
 /** Card criado como espelho de uma delegação (restrições de edição). */
 async function getMirrorDelegationByMirrorCardId(cardId: string) {
-  return prisma.organizerCardDelegation.findUnique({
-    where: { mirrorCardId: cardId },
-  });
+  try {
+    return await prisma.organizerCardDelegation.findUnique({
+      where: { mirrorCardId: cardId },
+    });
+  } catch (err) {
+    if (isMissingOrganizerOptionalTableError(err)) return null;
+    throw err;
+  }
 }
 
 async function isMirrorCard(cardId: string): Promise<boolean> {
@@ -103,7 +109,20 @@ async function completeDelegationForUser(
   userId: string,
   isAdminUser: boolean,
 ): Promise<{ ok: false; status: number; message: string } | { ok: true }> {
-  const del = await prisma.organizerCardDelegation.findUnique({ where: { id: delegationId } });
+  let del: Awaited<ReturnType<typeof prisma.organizerCardDelegation.findUnique>>;
+  try {
+    del = await prisma.organizerCardDelegation.findUnique({ where: { id: delegationId } });
+  } catch (err) {
+    if (isMissingOrganizerOptionalTableError(err)) {
+      return {
+        ok: false,
+        status: 503,
+        message:
+          'Tabela de delegações não existe neste banco. Execute no backend: npm run db:japdaily-organizer-bootstrap (ou aplique as migrações Prisma do organizer).',
+      };
+    }
+    throw err;
+  }
   if (!del) return { ok: false, status: 404, message: 'Delegação não encontrada.' };
   if (!isAdminUser && del.assigneeUserId !== userId) {
     return { ok: false, status: 403, message: 'Apenas o responsável pode concluir.' };
@@ -238,17 +257,27 @@ const CHECKLIST_ITEM_DETAIL_INCLUDE = {
   },
 } as const;
 
-function isMissingChecklistRelationTablesError(err: unknown): boolean {
+/** Tabelas opcionais do organizer (migração/bootstrap ainda não aplicados no Postgres). */
+function isMissingOrganizerOptionalTableError(err: unknown): boolean {
   if (typeof err === 'object' && err !== null && 'code' in err) {
     const code = (err as { code?: string }).code;
-    if (code === 'P2021' || code === 'P2010') return true;
+    if (code === 'P2021' || code === 'P2010') {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (
+        msg.includes('organizer_checklist_item_') ||
+        msg.includes('organizer_card_delegations')
+      ) {
+        return true;
+      }
+    }
   }
   const msg = err instanceof Error ? err.message : String(err);
   if (!/does not exist|relation .* does not exist/i.test(msg)) return false;
   return (
     msg.includes('organizer_checklist_item_assignments') ||
     msg.includes('organizer_checklist_item_comments') ||
-    msg.includes('organizer_checklist_item_attachments')
+    msg.includes('organizer_checklist_item_attachments') ||
+    msg.includes('organizer_card_delegations')
   );
 }
 
@@ -260,7 +289,7 @@ async function findChecklistItemForResponse(itemId: string) {
       include: CHECKLIST_ITEM_DETAIL_INCLUDE,
     });
   } catch (err) {
-    if (!isMissingChecklistRelationTablesError(err)) throw err;
+    if (!isMissingOrganizerOptionalTableError(err)) throw err;
     const row = await prisma.organizerChecklistItem.findUnique({ where: { id: itemId } });
     if (!row) return null;
     return {
@@ -314,6 +343,28 @@ const CI_ASSIGNMENT_HUB_INCLUDE = {
   assignedBy: { select: { id: true, name: true, email: true } },
 } as const;
 
+/** Cards no detalhe do quadro sem JOIN em organizer_card_delegations (DB legado). */
+const BOARD_CARD_DETAIL_INCLUDE_WITHOUT_DELEGATIONS = {
+  assignedTo: { select: { id: true, name: true, email: true } },
+  createdBy: { select: { id: true, name: true } },
+  labels: { include: { label: true } },
+  checklists: CHECKLISTS_CARD_INCLUDE_LIGHT,
+  _count: { select: { comments: true, attachments: true } },
+} as const;
+
+const BOARD_CARD_DETAIL_INCLUDE = {
+  ...BOARD_CARD_DETAIL_INCLUDE_WITHOUT_DELEGATIONS,
+  delegationAsSource: {
+    include: {
+      targetBoard: { select: { id: true, name: true } },
+      mirrorCard: { select: { id: true, title: true, completed: true, dueDate: true } },
+      assignee: { select: { id: true, name: true, email: true } },
+      assignedBy: { select: { id: true, name: true, email: true } },
+    },
+  },
+  delegationAsMirror: { include: DELEGATION_FULL },
+} as const;
+
 const BOARD_DETAIL_INCLUDE = {
   area: { select: { id: true, label: true } },
   createdBy: { select: { id: true, name: true, email: true } },
@@ -327,22 +378,7 @@ const BOARD_DETAIL_INCLUDE = {
     include: {
       cards: {
         orderBy: { position: 'asc' as const },
-        include: {
-          assignedTo: { select: { id: true, name: true, email: true } },
-          createdBy: { select: { id: true, name: true } },
-          labels: { include: { label: true } },
-          checklists: CHECKLISTS_CARD_INCLUDE_LIGHT,
-          _count: { select: { comments: true, attachments: true } },
-          delegationAsSource: {
-            include: {
-              targetBoard: { select: { id: true, name: true } },
-              mirrorCard: { select: { id: true, title: true, completed: true, dueDate: true } },
-              assignee: { select: { id: true, name: true, email: true } },
-              assignedBy: { select: { id: true, name: true, email: true } },
-            },
-          },
-          delegationAsMirror: { include: DELEGATION_FULL },
-        },
+        include: BOARD_CARD_DETAIL_INCLUDE,
       },
     },
   },
@@ -351,7 +387,49 @@ const BOARD_DETAIL_INCLUDE = {
     include: { user: { select: { id: true, name: true, email: true } } },
     orderBy: { createdAt: 'desc' as const },
   },
-};
+} as const;
+
+const BOARD_DETAIL_INCLUDE_WITHOUT_DELEGATIONS = {
+  area: { select: { id: true, label: true } },
+  createdBy: { select: { id: true, name: true, email: true } },
+  members: {
+    include: { user: { select: { id: true, name: true, email: true } } },
+    orderBy: { addedAt: 'asc' as const },
+  },
+  labels: true,
+  lists: {
+    orderBy: { position: 'asc' as const },
+    include: {
+      cards: {
+        orderBy: { position: 'asc' as const },
+        include: BOARD_CARD_DETAIL_INCLUDE_WITHOUT_DELEGATIONS,
+      },
+    },
+  },
+  joinRequests: {
+    where: { status: 'PENDING' as const },
+    include: { user: { select: { id: true, name: true, email: true } } },
+    orderBy: { createdAt: 'desc' as const },
+  },
+} as const;
+
+async function findBoardDetailForResponse(where: Prisma.OrganizerBoardWhereUniqueInput) {
+  try {
+    return await prisma.organizerBoard.findUnique({
+      where,
+      include: BOARD_DETAIL_INCLUDE,
+    });
+  } catch (err) {
+    if (!isMissingOrganizerOptionalTableError(err)) throw err;
+    return prisma.organizerBoard.findUnique({
+      where,
+      include: BOARD_DETAIL_INCLUDE_WITHOUT_DELEGATIONS,
+    });
+  }
+}
+
+const MSG_ORGANIZER_DELEGATION_TABLE_MISSING =
+  'A tabela organizer_card_delegations não existe neste banco. Na pasta backend execute: npm run db:japdaily-organizer-bootstrap (ou aplique as migrações Prisma do organizer).';
 
 // ── Boards ────────────────────────────────────────────────────────────────────
 
@@ -402,7 +480,7 @@ router.post('/boards', async (req: AuthRequest, res: Response): Promise<void> =>
       }
     }
 
-    const board = await prisma.organizerBoard.create({
+    const created = await prisma.organizerBoard.create({
       data: {
         name,
         description: description || null,
@@ -413,8 +491,8 @@ router.post('/boards', async (req: AuthRequest, res: Response): Promise<void> =>
         createdById: req.user!.id,
         members: { create: memberCreates },
       },
-      include: BOARD_DETAIL_INCLUDE,
     });
+    const board = await findBoardDetailForResponse({ id: created.id });
 
     res.status(201).json({ success: true, data: board });
   } catch (err: any) {
@@ -424,10 +502,7 @@ router.post('/boards', async (req: AuthRequest, res: Response): Promise<void> =>
 
 router.get('/boards/:id', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const board = await prisma.organizerBoard.findUnique({
-      where: { id: req.params['id']! },
-      include: BOARD_DETAIL_INCLUDE,
-    });
+    const board = await findBoardDetailForResponse({ id: req.params['id']! });
     if (!board) { res.status(404).json({ success: false, message: 'Board not found.' }); return; }
 
     const isMember = board.members.some(m => m.userId === req.user!.id);
@@ -448,7 +523,7 @@ router.patch('/boards/:id', async (req: AuthRequest, res: Response): Promise<voi
     if (!(await requireBoardAdminAccess(req, res, boardId))) return;
 
     const { name, description, coverImage, boardColor, isActive, visibility } = req.body;
-    const board = await prisma.organizerBoard.update({
+    await prisma.organizerBoard.update({
       where: { id: boardId },
       data: {
         ...(name !== undefined && { name }),
@@ -458,8 +533,8 @@ router.patch('/boards/:id', async (req: AuthRequest, res: Response): Promise<voi
         ...(isActive !== undefined && { isActive }),
         ...(visibility !== undefined && { visibility }),
       },
-      include: BOARD_DETAIL_INCLUDE,
     });
+    const board = await findBoardDetailForResponse({ id: boardId });
     res.json({ success: true, data: board });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -498,10 +573,7 @@ router.post('/boards/:id/members', async (req: AuthRequest, res: Response): Prom
     );
     await Promise.all(creates);
 
-    const board = await prisma.organizerBoard.findUnique({
-      where: { id: boardId },
-      include: BOARD_DETAIL_INCLUDE,
-    });
+    const board = await findBoardDetailForResponse({ id: boardId });
     res.json({ success: true, data: board });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -1390,7 +1462,16 @@ router.post('/cards/:cardId/delegate', async (req: AuthRequest, res: Response): 
       return;
     }
 
-    const existing = await prisma.organizerCardDelegation.findUnique({ where: { sourceCardId: cardId } });
+    let existing: Awaited<ReturnType<typeof prisma.organizerCardDelegation.findUnique>>;
+    try {
+      existing = await prisma.organizerCardDelegation.findUnique({ where: { sourceCardId: cardId } });
+    } catch (err) {
+      if (isMissingOrganizerOptionalTableError(err)) {
+        res.status(503).json({ success: false, message: MSG_ORGANIZER_DELEGATION_TABLE_MISSING });
+        return;
+      }
+      throw err;
+    }
     if (existing) {
       res.status(400).json({ success: false, message: 'Este card já possui uma delegação ativa.' });
       return;
@@ -1421,31 +1502,40 @@ router.post('/cards/:cardId/delegate', async (req: AuthRequest, res: Response): 
       source.description ? `\n\n${source.description}` : '',
     ].join('\n');
 
-    const delegation = await prisma.$transaction(async (tx) => {
-      const mirror = await tx.organizerCard.create({
-        data: {
-          listId: targetListId,
-          title: `[↗] ${source.title}`.slice(0, 500),
-          description: descSnippet.slice(0, 8000),
-          assignedToId: assigneeUserId,
-          dueDate: due,
-          createdById: req.user!.id,
-          position: (maxPos._max.position ?? -1) + 1,
-        },
+    let delegation;
+    try {
+      delegation = await prisma.$transaction(async (tx) => {
+        const mirror = await tx.organizerCard.create({
+          data: {
+            listId: targetListId,
+            title: `[↗] ${source.title}`.slice(0, 500),
+            description: descSnippet.slice(0, 8000),
+            assignedToId: assigneeUserId,
+            dueDate: due,
+            createdById: req.user!.id,
+            position: (maxPos._max.position ?? -1) + 1,
+          },
+        });
+        return tx.organizerCardDelegation.create({
+          data: {
+            sourceCardId: cardId,
+            targetBoardId,
+            targetListId,
+            mirrorCardId: mirror.id,
+            assigneeUserId,
+            assignedByUserId: req.user!.id,
+            dueDate: due,
+          },
+          include: DELEGATION_FULL,
+        });
       });
-      return tx.organizerCardDelegation.create({
-        data: {
-          sourceCardId: cardId,
-          targetBoardId,
-          targetListId,
-          mirrorCardId: mirror.id,
-          assigneeUserId,
-          assignedByUserId: req.user!.id,
-          dueDate: due,
-        },
-        include: DELEGATION_FULL,
-      });
-    });
+    } catch (err) {
+      if (isMissingOrganizerOptionalTableError(err)) {
+        res.status(503).json({ success: false, message: MSG_ORGANIZER_DELEGATION_TABLE_MISSING });
+        return;
+      }
+      throw err;
+    }
 
     const assignerLabel = (req.user?.name && req.user.name.trim()) || req.user?.email || 'Alguém';
     const targetBoardName = delegation.targetBoard.name;
@@ -1470,11 +1560,16 @@ router.post('/cards/:cardId/delegate', async (req: AuthRequest, res: Response): 
 router.get('/delegations/incoming', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    const cards = await prisma.organizerCardDelegation.findMany({
-      where: { assigneeUserId: userId, status: 'PENDING' },
-      orderBy: { createdAt: 'desc' },
-      include: DELEGATION_FULL,
-    });
+    let cards: Awaited<ReturnType<typeof prisma.organizerCardDelegation.findMany>> = [];
+    try {
+      cards = await prisma.organizerCardDelegation.findMany({
+        where: { assigneeUserId: userId, status: 'PENDING' },
+        orderBy: { createdAt: 'desc' },
+        include: DELEGATION_FULL,
+      });
+    } catch (e) {
+      if (!isMissingOrganizerOptionalTableError(e)) throw e;
+    }
     let checklistAssignments: Awaited<ReturnType<typeof prisma.organizerChecklistItemAssignment.findMany>> = [];
     try {
       checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
@@ -1483,7 +1578,7 @@ router.get('/delegations/incoming', async (req: AuthRequest, res: Response): Pro
         include: CI_ASSIGNMENT_HUB_INCLUDE,
       });
     } catch (e) {
-      if (!isMissingChecklistRelationTablesError(e)) throw e;
+      if (!isMissingOrganizerOptionalTableError(e)) throw e;
     }
     const data = [
       ...cards.map(d => ({ kind: 'CARD' as const, ...d })),
@@ -1498,11 +1593,16 @@ router.get('/delegations/incoming', async (req: AuthRequest, res: Response): Pro
 router.get('/delegations/outgoing', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    const cards = await prisma.organizerCardDelegation.findMany({
-      where: { assignedByUserId: userId, status: 'PENDING' },
-      orderBy: { createdAt: 'desc' },
-      include: DELEGATION_FULL,
-    });
+    let cards: Awaited<ReturnType<typeof prisma.organizerCardDelegation.findMany>> = [];
+    try {
+      cards = await prisma.organizerCardDelegation.findMany({
+        where: { assignedByUserId: userId, status: 'PENDING' },
+        orderBy: { createdAt: 'desc' },
+        include: DELEGATION_FULL,
+      });
+    } catch (e) {
+      if (!isMissingOrganizerOptionalTableError(e)) throw e;
+    }
     let checklistAssignments: Awaited<ReturnType<typeof prisma.organizerChecklistItemAssignment.findMany>> = [];
     try {
       checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
@@ -1511,7 +1611,7 @@ router.get('/delegations/outgoing', async (req: AuthRequest, res: Response): Pro
         include: CI_ASSIGNMENT_HUB_INCLUDE,
       });
     } catch (e) {
-      if (!isMissingChecklistRelationTablesError(e)) throw e;
+      if (!isMissingOrganizerOptionalTableError(e)) throw e;
     }
     const data = [
       ...cards.map(d => ({ kind: 'CARD' as const, ...d })),
@@ -1542,11 +1642,16 @@ router.get('/boards/:boardId/delegations/incoming', async (req: AuthRequest, res
     }
 
     const userId = req.user!.id;
-    const cards = await prisma.organizerCardDelegation.findMany({
-      where: { targetBoardId: boardId, assigneeUserId: userId, status: 'PENDING' },
-      orderBy: { dueDate: 'asc' },
-      include: DELEGATION_FULL,
-    });
+    let cards: Awaited<ReturnType<typeof prisma.organizerCardDelegation.findMany>> = [];
+    try {
+      cards = await prisma.organizerCardDelegation.findMany({
+        where: { targetBoardId: boardId, assigneeUserId: userId, status: 'PENDING' },
+        orderBy: { dueDate: 'asc' },
+        include: DELEGATION_FULL,
+      });
+    } catch (e) {
+      if (!isMissingOrganizerOptionalTableError(e)) throw e;
+    }
     let checklistAssignments: Awaited<ReturnType<typeof prisma.organizerChecklistItemAssignment.findMany>> = [];
     try {
       checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
@@ -1559,7 +1664,7 @@ router.get('/boards/:boardId/delegations/incoming', async (req: AuthRequest, res
         include: CI_ASSIGNMENT_HUB_INCLUDE,
       });
     } catch (e) {
-      if (!isMissingChecklistRelationTablesError(e)) throw e;
+      if (!isMissingOrganizerOptionalTableError(e)) throw e;
     }
     const data = [
       ...cards.map(d => ({ kind: 'CARD' as const, ...d })),
@@ -1578,7 +1683,16 @@ router.get('/boards/:boardId/delegations/incoming', async (req: AuthRequest, res
 router.patch('/delegations/:id/complete', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const id = req.params['id']!;
-    const delBefore = await prisma.organizerCardDelegation.findUnique({ where: { id } });
+    let delBefore: Awaited<ReturnType<typeof prisma.organizerCardDelegation.findUnique>>;
+    try {
+      delBefore = await prisma.organizerCardDelegation.findUnique({ where: { id } });
+    } catch (err) {
+      if (isMissingOrganizerOptionalTableError(err)) {
+        res.status(503).json({ success: false, message: MSG_ORGANIZER_DELEGATION_TABLE_MISSING });
+        return;
+      }
+      throw err;
+    }
     if (!delBefore) {
       res.status(404).json({ success: false, message: 'Delegação não encontrada.' });
       return;
@@ -1591,7 +1705,16 @@ router.patch('/delegations/:id/complete', async (req: AuthRequest, res: Response
 
     void notifyDelegationCompletedToAssigner(id, delBefore.assignedByUserId, req.user!.id);
 
-    const updated = await prisma.organizerCardDelegation.findUnique({ where: { id }, include: DELEGATION_FULL });
+    let updated;
+    try {
+      updated = await prisma.organizerCardDelegation.findUnique({ where: { id }, include: DELEGATION_FULL });
+    } catch (err) {
+      if (isMissingOrganizerOptionalTableError(err)) {
+        res.status(503).json({ success: false, message: MSG_ORGANIZER_DELEGATION_TABLE_MISSING });
+        return;
+      }
+      throw err;
+    }
     res.json({ success: true, data: updated });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -1602,7 +1725,16 @@ router.patch('/delegations/:id/request-extension', async (req: AuthRequest, res:
   try {
     const id = req.params['id']!;
     const { extensionRequestedDue, extensionNote } = req.body ?? {};
-    const del = await prisma.organizerCardDelegation.findUnique({ where: { id } });
+    let del: Awaited<ReturnType<typeof prisma.organizerCardDelegation.findUnique>>;
+    try {
+      del = await prisma.organizerCardDelegation.findUnique({ where: { id } });
+    } catch (err) {
+      if (isMissingOrganizerOptionalTableError(err)) {
+        res.status(503).json({ success: false, message: MSG_ORGANIZER_DELEGATION_TABLE_MISSING });
+        return;
+      }
+      throw err;
+    }
     if (!del) {
       res.status(404).json({ success: false, message: 'Delegação não encontrada.' });
       return;
@@ -1658,7 +1790,16 @@ router.patch('/delegations/:id/resolve-extension', async (req: AuthRequest, res:
       return;
     }
 
-    const del = await prisma.organizerCardDelegation.findUnique({ where: { id } });
+    let del: Awaited<ReturnType<typeof prisma.organizerCardDelegation.findUnique>>;
+    try {
+      del = await prisma.organizerCardDelegation.findUnique({ where: { id } });
+    } catch (err) {
+      if (isMissingOrganizerOptionalTableError(err)) {
+        res.status(503).json({ success: false, message: MSG_ORGANIZER_DELEGATION_TABLE_MISSING });
+        return;
+      }
+      throw err;
+    }
     if (!del) {
       res.status(404).json({ success: false, message: 'Delegação não encontrada.' });
       return;
@@ -1689,7 +1830,16 @@ router.patch('/delegations/:id/resolve-extension', async (req: AuthRequest, res:
       });
     }
 
-    const updated = await prisma.organizerCardDelegation.findUnique({ where: { id }, include: DELEGATION_FULL });
+    let updated;
+    try {
+      updated = await prisma.organizerCardDelegation.findUnique({ where: { id }, include: DELEGATION_FULL });
+    } catch (err) {
+      if (isMissingOrganizerOptionalTableError(err)) {
+        res.status(503).json({ success: false, message: MSG_ORGANIZER_DELEGATION_TABLE_MISSING });
+        return;
+      }
+      throw err;
+    }
 
     void NotificationService.createNotification({
       userId: del.assigneeUserId,
