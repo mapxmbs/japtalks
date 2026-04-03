@@ -94,6 +94,17 @@ const BOARD_COLORS = [
   '#fed7aa', '#fecaca', '#fbcfe8', '#e9d5ff', '#d1d5db',
 ];
 
+function boardWallpaperStorageKey(boardId: string) {
+  return `japdaily-board-wallpaper:${boardId}`;
+}
+
+/** Gradientes leves para teste (prefixo `css:` no localStorage) */
+const BOARD_WALLPAPER_PRESETS: { label: string; css: string }[] = [
+  { label: 'Aurora', css: 'linear-gradient(160deg, #e8eeff 0%, #f5e8ff 45%, #fff5eb 100%)' },
+  { label: 'Oceano', css: 'linear-gradient(145deg, #dbeafe 0%, #e0f2fe 50%, #f0fdfa 100%)' },
+  { label: 'Pôr do sol', css: 'linear-gradient(135deg, #fff1f2 0%, #fff7ed 40%, #fef9c3 100%)' },
+];
+
 function CreateBoardModal({ areas, onClose, onCreate }: {
   areas: { id: string; label: string }[];
   onClose: () => void;
@@ -972,7 +983,9 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   const [memberFilter, setMemberFilter] = useState('');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showJoinRequests, setShowJoinRequests] = useState(false);
-  const [showMemberManager, setShowMemberManager] = useState(false);
+  const [showBoardSettings, setShowBoardSettings] = useState(false);
+  const [boardSettingsTab, setBoardSettingsTab] = useState<'members' | 'appearance'>('members');
+  const [wallpaper, setWallpaper] = useState<string | null>(null);
   const [boardSearch, setBoardSearch] = useState('');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [showShareMenu, setShowShareMenu] = useState(false);
@@ -1080,6 +1093,29 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     invalidateCache('org-board');
     reload();
   }, [reload]);
+
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem(boardWallpaperStorageKey(boardId));
+      setWallpaper(v);
+    } catch {
+      setWallpaper(null);
+    }
+  }, [boardId]);
+
+  const saveWallpaper = useCallback(
+    (value: string | null) => {
+      try {
+        if (value) localStorage.setItem(boardWallpaperStorageKey(boardId), value);
+        else localStorage.removeItem(boardWallpaperStorageKey(boardId));
+        setWallpaper(value);
+        toast.success(value ? 'Papel de parede aplicado.' : 'Papel de parede removido.');
+      } catch {
+        toast.error('Não foi possível salvar o papel de parede.');
+      }
+    },
+    [boardId],
+  );
 
   const handleAddCard = async (listId: string, title: string) => {
     try {
@@ -1273,9 +1309,16 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
         )}
       </div>
 
-      {/* Settings */}
+      {/* Settings (membros + papel de parede) */}
       {canManageBoard && (
-        <button onClick={() => setShowMemberManager(true)} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+        <button
+          type="button"
+          onClick={() => {
+            setBoardSettingsTab('members');
+            setShowBoardSettings(true);
+          }}
+          className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+        >
           <Settings2 className={jappayToolbarIconClass} strokeWidth={2} />
           <span className="hidden sm:inline">Configurações</span>
         </button>
@@ -1312,20 +1355,38 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   );
 
   return (
-    <JappayPageScaffold
-      toolbar={
-        <PageToolbar
-          filters={memberFilters}
-          activeFilter={memberFilter}
-          onFilterChange={setMemberFilter}
-          onSearchChange={setBoardSearch}
-          searchValue={boardSearch}
-          searchPlaceholder="Buscar cards..."
-          rightActions={toolbarRightActions}
+    <>
+      {wallpaper && (
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-0 z-[1] left-0 lg:left-[var(--sidebar-width,18rem)]"
+          style={
+            wallpaper.startsWith('css:')
+              ? { background: wallpaper.slice(4), backgroundAttachment: 'fixed' }
+              : {
+                  backgroundImage: `url(${wallpaper})`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                  backgroundAttachment: 'fixed',
+                }
+          }
         />
-      }
-    >
-      <div className="flex items-center gap-3 mb-4">
+      )}
+      <div className="relative z-[2] min-w-0">
+        <JappayPageScaffold
+          toolbar={
+            <PageToolbar
+              filters={memberFilters}
+              activeFilter={memberFilter}
+              onFilterChange={setMemberFilter}
+              onSearchChange={setBoardSearch}
+              searchValue={boardSearch}
+              searchPlaceholder="Buscar cards..."
+              rightActions={toolbarRightActions}
+            />
+          }
+        >
+          <div className="flex items-center gap-3 mb-4">
         <h2 className={DesignTokens.typography.mainHeaderSubtitle + ' !text-zinc-600'}>{board.name}</h2>
         {board.area?.label && <span className="text-xs text-zinc-400 bg-zinc-100 rounded-md px-2 py-0.5 font-medium">{board.area.label}</span>}
         {board.visibility === 'PUBLIC' && <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 rounded-md px-2 py-0.5 flex items-center gap-1"><Globe className="h-3 w-3" /> Público</span>}
@@ -1436,56 +1497,159 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
         </div>
       )}
 
-      {showMemberManager && board.members && (
-        <div className={DesignTokens.modal.overlay} onClick={() => setShowMemberManager(false)}>
+      {showBoardSettings && board && (
+        <div className={DesignTokens.modal.overlay} onClick={() => setShowBoardSettings(false)}>
           <div className={clsx(DesignTokens.modal.container, 'max-w-lg')} onClick={e => e.stopPropagation()}>
             <div className={DesignTokens.modal.header}>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h2 className={DesignTokens.typography.modalTitle}>Gerenciar membros</h2>
-                  <p className={DesignTokens.typography.bodySmall}>{board.members.length} membros no quadro</p>
+                  <h2 className={DesignTokens.typography.modalTitle}>Configurações do quadro</h2>
+                  <p className={DesignTokens.typography.bodySmall}>
+                    {boardSettingsTab === 'members'
+                      ? `${board.members.length} membros`
+                      : 'Papel de parede do fundo (listas permanecem com fundo branco)'}
+                  </p>
                 </div>
-                <button onClick={() => setShowMemberManager(false)} className={DesignTokens.button.icon}><X className="h-5 w-5" /></button>
+                <button type="button" onClick={() => setShowBoardSettings(false)} className={DesignTokens.button.icon}>
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="mt-4 flex gap-1 rounded-xl bg-zinc-100 p-1">
+                <button
+                  type="button"
+                  onClick={() => setBoardSettingsTab('members')}
+                  className={clsx(
+                    'flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
+                    boardSettingsTab === 'members' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-800',
+                  )}
+                >
+                  Membros
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBoardSettingsTab('appearance')}
+                  className={clsx(
+                    'flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
+                    boardSettingsTab === 'appearance' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-800',
+                  )}
+                >
+                  Aparência
+                </button>
               </div>
             </div>
-            <div className={clsx(DesignTokens.modal.body, 'space-y-2')}>
-              {board.members.map(m => (
-                <div key={m.id} className="flex items-center gap-3 rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3">
-                  <div className="h-9 w-9 rounded-full bg-zinc-200 text-zinc-700 text-sm font-bold flex items-center justify-center">
-                    {m.user.name?.charAt(0).toUpperCase()}
+            {boardSettingsTab === 'members' && (
+              <div className={clsx(DesignTokens.modal.body, 'space-y-2')}>
+                {board.members.map(m => (
+                  <div key={m.id} className="flex items-center gap-3 rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3">
+                    <div className="h-9 w-9 rounded-full bg-zinc-200 text-zinc-700 text-sm font-bold flex items-center justify-center">
+                      {m.user.name?.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-zinc-800 truncate">{m.user.name}</p>
+                      <p className="text-xs text-zinc-500">{m.user.email}</p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <select
+                        value={m.role}
+                        onChange={e => handleChangeMemberRole(m.userId, e.target.value as 'ADMIN' | 'MEMBER')}
+                        className="rounded-lg border border-zinc-300 px-2 py-1 text-xs font-medium outline-none"
+                        disabled={m.userId === board.createdById && !userIsAdmin}
+                      >
+                        <option value="ADMIN">Admin</option>
+                        <option value="MEMBER">Membro</option>
+                      </select>
+                      {(m.userId !== board.createdById || userIsAdmin) && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveMember(m.userId)}
+                          className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 transition"
+                          title="Remover membro"
+                        >
+                          <UserX className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-zinc-800 truncate">{m.user.name}</p>
-                    <p className="text-xs text-zinc-500">{m.user.email}</p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <select
-                      value={m.role}
-                      onChange={e => handleChangeMemberRole(m.userId, e.target.value as 'ADMIN' | 'MEMBER')}
-                      className="rounded-lg border border-zinc-300 px-2 py-1 text-xs font-medium outline-none"
-                      disabled={m.userId === board.createdById && !userIsAdmin}
-                    >
-                      <option value="ADMIN">Admin</option>
-                      <option value="MEMBER">Membro</option>
-                    </select>
-                    {(m.userId !== board.createdById || userIsAdmin) && (
-                      <button onClick={() => handleRemoveMember(m.userId)}
-                        className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 transition" title="Remover membro">
-                        <UserX className="h-3.5 w-3.5" />
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowBoardSettings(false);
+                    setMemberModal(true);
+                  }}
+                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 py-3 text-sm text-zinc-500 transition hover:border-zinc-400 hover:text-zinc-700"
+                >
+                  <UserPlus className="h-4 w-4" /> Adicionar membro
+                </button>
+              </div>
+            )}
+            {boardSettingsTab === 'appearance' && (
+              <div className={clsx(DesignTokens.modal.body, 'space-y-5')}>
+                <p className="text-sm text-zinc-600">
+                  O fundo cobre toda a área do quadro atrás do conteúdo; as listas e cabeçalhos continuam opacos. Apenas para
+                  este quadro.
+                </p>
+                <div>
+                  <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-zinc-600">
+                    Imagem do arquivo
+                  </label>
+                  <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 bg-zinc-50 px-4 py-6 transition hover:border-zinc-400 hover:bg-zinc-100">
+                    <ImageIcon className="h-8 w-8 text-zinc-400" />
+                    <span className="text-center text-sm font-medium text-zinc-600">Enviar imagem (PNG, JPG)</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={e => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        if (file.size > 2_500_000) {
+                          toast.error('Imagem muito grande (máx. ~2,5 MB).');
+                          return;
+                        }
+                        const reader = new FileReader();
+                        reader.onload = ev => {
+                          const r = ev.target?.result;
+                          if (typeof r === 'string') saveWallpaper(r);
+                        };
+                        reader.readAsDataURL(file);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                </div>
+                <div>
+                  <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-600">Presets</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {BOARD_WALLPAPER_PRESETS.map(p => (
+                      <button
+                        key={p.label}
+                        type="button"
+                        onClick={() => saveWallpaper(`css:${p.css}`)}
+                        className="flex h-20 flex-col gap-1 overflow-hidden rounded-xl border-2 border-zinc-200 shadow-sm transition hover:border-zinc-400"
+                        title={p.label}
+                      >
+                        <span className="block h-14 w-full" style={{ background: p.css }} />
+                        <span className="truncate px-1 text-center text-[10px] font-semibold text-zinc-600">{p.label}</span>
                       </button>
-                    )}
+                    ))}
                   </div>
                 </div>
-              ))}
-              <button onClick={() => { setShowMemberManager(false); setMemberModal(true); }}
-                className="w-full flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 py-3 text-sm text-zinc-500 hover:text-zinc-700 hover:border-zinc-400 transition mt-2">
-                <UserPlus className="h-4 w-4" /> Adicionar membro
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => saveWallpaper(null)}
+                  className="w-full rounded-xl border border-zinc-300 bg-white py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50"
+                >
+                  Remover papel de parede
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
-    </JappayPageScaffold>
+        </JappayPageScaffold>
+      </div>
+    </>
   );
 }
 
