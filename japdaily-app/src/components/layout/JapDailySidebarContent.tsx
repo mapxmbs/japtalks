@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   Bell,
@@ -65,8 +65,16 @@ export const JapDailySidebarContent = ({
   onToggleCollapsed,
 }: JapDailySidebarContentProps) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const pathname = location.pathname;
   const search = location.search;
+
+  const sectionParam = new URLSearchParams(search).get('section');
+  const showBackButton = !!sectionParam && sectionParam !== 'executive' && sectionParam !== 'my-day';
+
+  const handleBack = useCallback(() => {
+    navigate(-1);
+  }, [navigate]);
 
   const handleReturnToApps = () => {
     redirectTo.apps('japdaily');
@@ -142,8 +150,8 @@ export const JapDailySidebarContent = ({
         {onToggleCollapsed ? (
           <HubShellSidebarFooter
             collapsed={collapsed}
-            showBackButton={false}
-            onBack={() => {}}
+            showBackButton={showBackButton}
+            onBack={handleBack}
             onToggleCollapsed={onToggleCollapsed}
           />
         ) : null}
