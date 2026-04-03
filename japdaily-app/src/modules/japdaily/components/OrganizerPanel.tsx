@@ -1459,11 +1459,12 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
               <>
                 <div
                   className={clsx(
-                    'fixed top-0 z-[35] border-b border-zinc-200/80 bg-japhub-gray-light/95 px-6 py-1 shadow-sm backdrop-blur-md lg:px-8 xl:px-10',
+                    'fixed top-0 z-[35] bg-transparent px-6 pt-6 pb-2 lg:px-8 xl:px-10',
                     'left-0 right-0 lg:left-[var(--sidebar-width,18rem)]',
                   )}
                 >
                   <PageToolbar
+                    className="pb-0"
                     filters={memberFilters}
                     activeFilter={memberFilter}
                     onFilterChange={setMemberFilter}
@@ -1473,8 +1474,8 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                     rightActions={toolbarRightActions}
                   />
                 </div>
-                {/* Reserva espaço da barra fixa (altura ~48px) para o conteúdo não ficar por baixo */}
-                <div className="h-12 w-full shrink-0" aria-hidden />
+                {/* Reserva espaço da barra fixa (altura ~toolbar + padding) */}
+                <div className="h-20 w-full shrink-0" aria-hidden />
               </>
             ) : (
               <PageToolbar
