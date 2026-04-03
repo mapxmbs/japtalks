@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
 import { DesignTokens, PageToolbar, getUser } from '@japhub/shared';
@@ -941,9 +942,17 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
   const sectionTitle = 'text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5';
   const inputBase = 'rounded-lg border border-zinc-300 bg-white px-3 py-2 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300';
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[5vh] bg-black/50 backdrop-blur-sm animate-fade-in overflow-y-auto pb-10" onClick={onClose}>
-      <div className="relative w-full max-w-2xl mx-4 rounded-2xl bg-white shadow-2xl border border-zinc-200" onClick={e => e.stopPropagation()} style={{ backgroundColor: cardColor ? toCardPastel(cardColor) : undefined }}>
+  const modal = (
+    <div
+      className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/50 px-4 pb-10 pt-[5vh] backdrop-blur-sm"
+      role="presentation"
+      onClick={onClose}
+    >
+      <div
+        className="relative w-full max-w-2xl shrink-0 rounded-2xl border border-zinc-200 bg-white shadow-2xl"
+        onClick={e => e.stopPropagation()}
+        style={{ backgroundColor: cardColor ? toCardPastel(cardColor) : undefined }}
+      >
         {/* Color bar */}
         <div className="h-2 rounded-t-2xl" style={{ backgroundColor: toPastel(cardColor || '#d1d5db') }} />
 
@@ -1307,6 +1316,7 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
       </div>
     </div>
   );
+  return createPortal(modal, document.body);
 }
 
 function OrgChecklistSection({
