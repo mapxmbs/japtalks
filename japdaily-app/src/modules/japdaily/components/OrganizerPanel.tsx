@@ -61,6 +61,7 @@ import {
   Bell,
   Copy,
   Link2,
+  Loader2,
   LogIn,
   Share2,
   Settings2,
@@ -368,7 +369,11 @@ function CreateBoardModal({ areas, onClose, onCreate }: {
 function KanbanCard({ card, listColor, onClick, onDuplicate, onToggleComplete }: {
   card: OrgCardData; listColor?: string; onClick: () => void; onDuplicate?: (card: OrgCardData) => void; onToggleComplete?: (card: OrgCardData) => void;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
+  const isMirror = !!card.delegationAsMirror;
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: card.id,
+    disabled: isMirror,
+  });
   const cardBg = card.cardColor ? toCardPastel(card.cardColor) : '#ffffff';
   const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
@@ -392,9 +397,10 @@ function KanbanCard({ card, listColor, onClick, onDuplicate, onToggleComplete }:
 
   return (
     <div ref={setNodeRef} style={style} {...attributes} {...listeners}
-      className={clsx('rounded-xl border border-zinc-200 shadow-md hover:shadow-lg cursor-grab active:cursor-grabbing transition-all group relative touch-none',
+      className={clsx('rounded-xl border border-zinc-200 shadow-md hover:shadow-lg transition-all group relative touch-none',
+        isMirror ? 'cursor-default' : 'cursor-grab active:cursor-grabbing',
         isDragging && 'ring-2 ring-zinc-400 shadow-xl', card.completed && 'border-green-200', overdue && 'border-l-4 border-l-red-400')}>
-      {onDuplicate && (
+      {onDuplicate && !isMirror && (
         <button onClick={e => { e.stopPropagation(); onDuplicate(card); }}
           className="absolute top-2 right-8 z-10 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-lg bg-white/90 border border-zinc-200 shadow-sm hover:bg-zinc-100" title="Duplicar card">
           <Copy className="h-3 w-3 text-zinc-500" />
@@ -649,6 +655,12 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
   const [delDue, setDelDue] = useState('');
   const [delBoardDetail, setDelBoardDetail] = useState<OrgBoardDetailData | null>(null);
   const [delLoading, setDelLoading] = useState(false);
+  const mirrorDel = card.delegationAsMirror;
+  const isMirror = !!mirrorDel;
+  const [mirrorExtOpen, setMirrorExtOpen] = useState(false);
+  const [mirrorExtDate, setMirrorExtDate] = useState('');
+  const [mirrorExtNote, setMirrorExtNote] = useState('');
+  const [mirrorActionLoading, setMirrorActionLoading] = useState(false);
 
   useEffect(() => {
     if (!delBoardId) {
@@ -674,7 +686,45 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
   const totalCheckItems = checklists.reduce((s, cl) => s + (cl.items?.length ?? 0), 0);
   const checkedItems = checklists.reduce((s, cl) => s + (cl.items?.filter(i => i.checked).length ?? 0), 0);
 
+  const handleMirrorComplete = async () => {
+    if (!mirrorDel) return;
+    if (!window.confirm('Concluir esta delegação? O card original no outro quadro também será marcado como feito.')) return;
+    setMirrorActionLoading(true);
+    try {
+      await japdailyApi.completeDelegation(mirrorDel.id);
+      toast.success('Delegação concluída.');
+      onDelegated?.();
+      onClose();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || 'Erro ao concluir.');
+    } finally {
+      setMirrorActionLoading(false);
+    }
+  };
+
+  const handleMirrorRequestExt = async () => {
+    if (!mirrorDel || !mirrorExtDate) {
+      toast.error('Informe a nova data desejada.');
+      return;
+    }
+    setMirrorActionLoading(true);
+    try {
+      await japdailyApi.requestDelegationExtension(mirrorDel.id, {
+        extensionRequestedDue: new Date(mirrorExtDate).toISOString(),
+        extensionNote: mirrorExtNote || null,
+      });
+      toast.success('Solicitação enviada a quem delegou.');
+      setMirrorExtOpen(false);
+      onDelegated?.();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || 'Erro ao solicitar prorrogação.');
+    } finally {
+      setMirrorActionLoading(false);
+    }
+  };
+
   const handleSave = async () => {
+    if (isMirror) return;
     setSaving(true);
     try {
       await onUpdate(card.id, {
@@ -791,7 +841,9 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
         {coverImage && (
           <div className="relative h-40 overflow-hidden">
             <img src={coverImage} alt="Capa" className="w-full h-full object-cover" />
-            <button onClick={() => setCoverImage('')} className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/40 text-white hover:bg-black/60 transition-colors"><X className="h-4 w-4" /></button>
+            {!isMirror && (
+              <button onClick={() => setCoverImage('')} className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/40 text-white hover:bg-black/60 transition-colors"><X className="h-4 w-4" /></button>
+            )}
           </div>
         )}
 
@@ -800,15 +852,21 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
           <div className="flex items-start gap-3">
             <div className="flex-1">
               <div className="flex items-center gap-2">
-                <button onClick={() => setCompleted(!completed)}
-                  className={clsx('h-6 w-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors',
-                    completed ? 'bg-emerald-500 border-emerald-500' : 'border-zinc-300 hover:border-emerald-400')}>
-                  {completed && <CheckCircle2 className="h-3.5 w-3.5 text-white" strokeWidth={3} />}
-                </button>
-                <input type="text" value={title} onChange={e => setTitle(e.target.value)}
-                  className={clsx('w-full text-lg font-bold text-zinc-900 bg-transparent border-none outline-none placeholder:text-zinc-400 focus:ring-0', completed && 'line-through opacity-60')} placeholder="Título do card..." />
+                {!isMirror && (
+                  <button onClick={() => setCompleted(!completed)}
+                    className={clsx('h-6 w-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors',
+                      completed ? 'bg-emerald-500 border-emerald-500' : 'border-zinc-300 hover:border-emerald-400')}>
+                    {completed && <CheckCircle2 className="h-3.5 w-3.5 text-white" strokeWidth={3} />}
+                  </button>
+                )}
+                {isMirror ? (
+                  <h2 className={clsx('w-full text-lg font-bold text-zinc-900', completed && 'line-through opacity-60')}>{title}</h2>
+                ) : (
+                  <input type="text" value={title} onChange={e => setTitle(e.target.value)}
+                    className={clsx('w-full text-lg font-bold text-zinc-900 bg-transparent border-none outline-none placeholder:text-zinc-400 focus:ring-0', completed && 'line-through opacity-60')} placeholder="Título do card..." />
+                )}
               </div>
-              {card.assignedTo && <p className="text-[11px] text-zinc-500 mt-1 ml-8">Responsável: <span className="font-semibold text-zinc-700">{card.assignedTo.name}</span></p>}
+              {card.assignedTo && !isMirror && <p className="text-[11px] text-zinc-500 mt-1 ml-8">Responsável: <span className="font-semibold text-zinc-700">{card.assignedTo.name}</span></p>}
             </div>
             <button onClick={onClose} className="p-2 rounded-xl hover:bg-zinc-100 transition-colors"><X className="h-5 w-5 text-zinc-400" /></button>
           </div>
@@ -831,13 +889,13 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
             <div className="flex items-center gap-3 flex-wrap">
               <div>
                 <label className="text-[10px] text-zinc-600 font-semibold block mb-1">Início</label>
-                <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className={inputBase} />
+                <input type="date" readOnly={isMirror} value={startDate} onChange={e => setStartDate(e.target.value)} className={clsx(inputBase, isMirror && 'bg-zinc-50 cursor-not-allowed')} />
               </div>
               <span className="text-zinc-300 mt-4">→</span>
               <div>
                 <label className="text-[10px] text-zinc-600 font-semibold block mb-1">Fim</label>
-                <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)}
-                  className={clsx(inputBase, isOverdue ? 'border-red-300 text-red-700 focus:ring-red-200' : '')} />
+                <input type="date" readOnly={isMirror} value={dueDate} onChange={e => setDueDate(e.target.value)}
+                  className={clsx(inputBase, isOverdue ? 'border-red-300 text-red-700 focus:ring-red-200' : '', isMirror && 'bg-zinc-50 cursor-not-allowed')} />
               </div>
               {isOverdue && <span className="text-[11px] font-semibold text-red-600 mt-4">Vencido!</span>}
             </div>
@@ -846,10 +904,17 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
           {/* Assignee */}
           <div>
             <h4 className={sectionTitle}><Users className="h-3.5 w-3.5" /> Responsável</h4>
-            <select value={assignedToId} onChange={e => setAssignedToId(e.target.value)} className={clsx(inputBase, 'w-full')}>
-              <option value="">Nenhum</option>
-              {boardMembers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select>
+            {isMirror ? (
+              <p className="text-[13px] text-zinc-800">
+                {card.assignedTo?.name ?? '—'}
+                {card.assignedTo?.email && <span className="text-zinc-500 text-xs block mt-0.5">{card.assignedTo.email}</span>}
+              </p>
+            ) : (
+              <select value={assignedToId} onChange={e => setAssignedToId(e.target.value)} className={clsx(inputBase, 'w-full')}>
+                <option value="">Nenhum</option>
+                {boardMembers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+              </select>
+            )}
           </div>
 
           {card.delegationAsSource && (
@@ -865,7 +930,67 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
             </div>
           )}
 
-          {canDelegate && !card.delegationAsSource && (
+          {isMirror && mirrorDel && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-[13px] text-amber-950 space-y-3">
+              <p className="font-bold flex items-center gap-2">
+                <GitBranch className="h-4 w-4" />
+                Card espelho de delegação
+              </p>
+              <p className="text-xs text-amber-900">
+                Solicitado por <span className="font-semibold">{mirrorDel.assignedBy.name}</span> ({mirrorDel.assignedBy.email}) · Quadro de origem:{' '}
+                {mirrorDel.sourceCard?.list?.board?.name ?? '—'}
+              </p>
+              <p className="text-[11px] text-amber-800">
+                Você pode concluir, comentar, solicitar prorrogação de prazo e anexar arquivos. Não é possível editar título, descrição ou excluir este card.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={mirrorActionLoading || completed}
+                  onClick={() => void handleMirrorComplete()}
+                  className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+                >
+                  {mirrorActionLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
+                  Concluir delegação
+                </button>
+                <button
+                  type="button"
+                  disabled={mirrorActionLoading || completed}
+                  onClick={() => setMirrorExtOpen(!mirrorExtOpen)}
+                  className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+                >
+                  Solicitar alteração de prazo
+                </button>
+              </div>
+              {mirrorExtOpen && (
+                <div className="pt-2 border-t border-amber-200/80 space-y-2">
+                  <input
+                    type="datetime-local"
+                    value={mirrorExtDate}
+                    onChange={e => setMirrorExtDate(e.target.value)}
+                    className="w-full rounded-lg border border-amber-200 bg-white px-2 py-1.5 text-xs"
+                  />
+                  <textarea
+                    value={mirrorExtNote}
+                    onChange={e => setMirrorExtNote(e.target.value)}
+                    placeholder="Motivo (opcional)"
+                    rows={2}
+                    className="w-full rounded-lg border border-amber-200 bg-white px-2 py-1.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleMirrorRequestExt()}
+                    disabled={mirrorActionLoading}
+                    className="text-xs font-semibold text-amber-900 underline"
+                  >
+                    Enviar solicitação
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {canDelegate && !card.delegationAsSource && !isMirror && (
             <div className="rounded-xl border border-dashed border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
               <h4 className={sectionTitle}><GitBranch className="h-3.5 w-3.5" /> Delegar a outro quadro</h4>
               <p className="text-xs text-zinc-600">
@@ -913,65 +1038,80 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
           )}
 
           {/* Cover image */}
-          <div>
-            <h4 className={sectionTitle}><ImageIcon className="h-3.5 w-3.5" /> Foto de capa</h4>
-            {coverImage ? (
-              <div className="relative rounded-xl overflow-hidden border border-zinc-200">
-                <img src={coverImage} alt="Capa" className="w-full h-32 object-cover" />
-                <button onClick={() => setCoverImage('')} className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/50 text-white hover:bg-black/70 transition-colors"><X className="h-4 w-4" /></button>
+          {isMirror ? (
+            coverImage ? (
+              <div>
+                <h4 className={sectionTitle}><ImageIcon className="h-3.5 w-3.5" /> Foto de capa</h4>
+                <div className="relative rounded-xl overflow-hidden border border-zinc-200">
+                  <img src={coverImage} alt="Capa" className="w-full h-32 object-cover" />
+                </div>
               </div>
-            ) : (
-              <label className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 bg-white px-4 py-5 cursor-pointer hover:border-zinc-400 hover:bg-zinc-50 transition-all">
-                <ImageIcon className="h-6 w-6 text-zinc-400" />
-                <span className="text-[13px] font-medium text-zinc-600">Clique para escolher uma imagem</span>
-                <span className="text-[11px] text-zinc-400">JPG, PNG ou WebP</span>
-                <input type="file" accept="image/*" className="hidden" onChange={e => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = ev => { if (ev.target?.result) setCoverImage(ev.target.result as string); };
-                  reader.readAsDataURL(file);
-                }} />
-              </label>
-            )}
-          </div>
+            ) : null
+          ) : (
+            <div>
+              <h4 className={sectionTitle}><ImageIcon className="h-3.5 w-3.5" /> Foto de capa</h4>
+              {coverImage ? (
+                <div className="relative rounded-xl overflow-hidden border border-zinc-200">
+                  <img src={coverImage} alt="Capa" className="w-full h-32 object-cover" />
+                  <button onClick={() => setCoverImage('')} className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/50 text-white hover:bg-black/70 transition-colors"><X className="h-4 w-4" /></button>
+                </div>
+              ) : (
+                <label className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 bg-white px-4 py-5 cursor-pointer hover:border-zinc-400 hover:bg-zinc-50 transition-all">
+                  <ImageIcon className="h-6 w-6 text-zinc-400" />
+                  <span className="text-[13px] font-medium text-zinc-600">Clique para escolher uma imagem</span>
+                  <span className="text-[11px] text-zinc-400">JPG, PNG ou WebP</span>
+                  <input type="file" accept="image/*" className="hidden" onChange={e => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = ev => { if (ev.target?.result) setCoverImage(ev.target.result as string); };
+                    reader.readAsDataURL(file);
+                  }} />
+                </label>
+              )}
+            </div>
+          )}
 
           {/* Card color */}
-          <div>
-            <h4 className={sectionTitle}><Palette className="h-3.5 w-3.5" /> Cor do card</h4>
-            <div className="flex gap-2.5 flex-wrap">
-              <button onClick={() => setCardColor('')} className={clsx('h-8 w-8 rounded-full transition-all flex items-center justify-center', !cardColor ? 'scale-110 ring-2 ring-offset-2 ring-zinc-500' : 'hover:scale-110')} style={{ backgroundColor: '#ffffff', border: '2.5px solid #d4d4d8' }}>
-                <X className="h-3 w-3 text-zinc-400" />
-              </button>
-              {CARD_COLORS.map(c => (
-                <button key={c} onClick={() => setCardColor(c)} className={clsx('h-8 w-8 rounded-full transition-all', cardColor === c ? 'scale-110 ring-2 ring-offset-2 ring-zinc-500' : 'hover:scale-110')} style={{ backgroundColor: c, border: `2.5px solid ${toPastel(c)}` }} />
-              ))}
+          {!isMirror && (
+            <div>
+              <h4 className={sectionTitle}><Palette className="h-3.5 w-3.5" /> Cor do card</h4>
+              <div className="flex gap-2.5 flex-wrap">
+                <button onClick={() => setCardColor('')} className={clsx('h-8 w-8 rounded-full transition-all flex items-center justify-center', !cardColor ? 'scale-110 ring-2 ring-offset-2 ring-zinc-500' : 'hover:scale-110')} style={{ backgroundColor: '#ffffff', border: '2.5px solid #d4d4d8' }}>
+                  <X className="h-3 w-3 text-zinc-400" />
+                </button>
+                {CARD_COLORS.map(c => (
+                  <button key={c} onClick={() => setCardColor(c)} className={clsx('h-8 w-8 rounded-full transition-all', cardColor === c ? 'scale-110 ring-2 ring-offset-2 ring-zinc-500' : 'hover:scale-110')} style={{ backgroundColor: c, border: `2.5px solid ${toPastel(c)}` }} />
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Description */}
           <div>
             <h4 className={sectionTitle}><Edit3 className="h-3.5 w-3.5" /> Descrição</h4>
-            <textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Adicione uma descrição detalhada..."
-              className={clsx(inputBase, 'w-full min-h-[80px] resize-y placeholder:text-zinc-400')} />
+            <textarea value={description} readOnly={isMirror} onChange={e => setDescription(e.target.value)} placeholder="Adicione uma descrição detalhada..."
+              className={clsx(inputBase, 'w-full min-h-[80px] resize-y placeholder:text-zinc-400', isMirror && 'bg-zinc-50 cursor-not-allowed')} />
           </div>
 
           {/* Checklists */}
-          <div>
-            <h4 className={sectionTitle}>
-              <ListChecks className="h-3.5 w-3.5" /> Checklists
-              {totalCheckItems > 0 && <span className="text-[10px] text-zinc-500 font-normal ml-1">({checkedItems}/{totalCheckItems})</span>}
-            </h4>
-            {checklists.map((cl, clIdx) => (
-              <OrgChecklistSection key={cl.id} checklist={cl} onToggle={(ii) => handleToggleItem(clIdx, ii)} onAddItem={(text) => handleAddItem(clIdx, text)} onDelete={() => handleDeleteChecklist(cl.id)} />
-            ))}
-            <div className="flex items-center gap-2">
-              <input type="text" value={newChecklistTitle} onChange={e => setNewChecklistTitle(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') handleAddChecklist(); }}
-                placeholder="Nome do checklist..." className={clsx(inputBase, 'flex-1 placeholder:text-zinc-400')} />
-              <button onClick={handleAddChecklist} disabled={!newChecklistTitle.trim()} className="rounded-xl bg-zinc-900 px-4 py-2 text-[11px] font-bold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors"><Plus className="h-3.5 w-3.5" /></button>
+          {!isMirror && (
+            <div>
+              <h4 className={sectionTitle}>
+                <ListChecks className="h-3.5 w-3.5" /> Checklists
+                {totalCheckItems > 0 && <span className="text-[10px] text-zinc-500 font-normal ml-1">({checkedItems}/{totalCheckItems})</span>}
+              </h4>
+              {checklists.map((cl, clIdx) => (
+                <OrgChecklistSection key={cl.id} checklist={cl} onToggle={(ii) => handleToggleItem(clIdx, ii)} onAddItem={(text) => handleAddItem(clIdx, text)} onDelete={() => handleDeleteChecklist(cl.id)} />
+              ))}
+              <div className="flex items-center gap-2">
+                <input type="text" value={newChecklistTitle} onChange={e => setNewChecklistTitle(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') handleAddChecklist(); }}
+                  placeholder="Nome do checklist..." className={clsx(inputBase, 'flex-1 placeholder:text-zinc-400')} />
+                <button onClick={handleAddChecklist} disabled={!newChecklistTitle.trim()} className="rounded-xl bg-zinc-900 px-4 py-2 text-[11px] font-bold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors"><Plus className="h-3.5 w-3.5" /></button>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Attachments */}
           <div>
@@ -1028,11 +1168,19 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-zinc-200 px-6 py-4">
-          <button onClick={async () => { await onDelete(card.id); onClose(); }} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold text-red-600 hover:bg-red-50 transition-colors"><Trash2 className="h-3.5 w-3.5" /> Excluir card</button>
-          <button onClick={handleSave} disabled={saving} className="rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 disabled:opacity-50 transition-all">
-            {saving ? 'Salvando...' : 'Salvar alterações'}
-          </button>
+        <div className={clsx('flex items-center border-t border-zinc-200 px-6 py-4', isMirror ? 'justify-end' : 'justify-between')}>
+          {!isMirror && (
+            <button onClick={async () => { await onDelete(card.id); onClose(); }} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold text-red-600 hover:bg-red-50 transition-colors"><Trash2 className="h-3.5 w-3.5" /> Excluir card</button>
+          )}
+          {!isMirror ? (
+            <button onClick={handleSave} disabled={saving} className="rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 disabled:opacity-50 transition-all">
+              {saving ? 'Salvando...' : 'Salvar alterações'}
+            </button>
+          ) : (
+            <button type="button" onClick={onClose} className="rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 transition-all">
+              Fechar
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -1494,6 +1642,22 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   };
 
   const handleToggleComplete = async (card: OrgCardData) => {
+    if (card.delegationAsMirror) {
+      if (card.completed) {
+        toast.error('Cards espelho concluídos não podem ser reabertos por aqui.');
+        return;
+      }
+      if (!window.confirm('Concluir esta delegação? O card original no outro quadro também será marcado como feito.')) return;
+      try {
+        await japdailyApi.completeDelegation(card.delegationAsMirror.id);
+        toast.success('Delegação concluída.');
+        softReload();
+      } catch (err: any) {
+        toast.error(err?.response?.data?.message || 'Erro ao concluir.');
+        softReload();
+      }
+      return;
+    }
     const newCompleted = !card.completed;
     setBoard(prev => {
       if (!prev) return prev;

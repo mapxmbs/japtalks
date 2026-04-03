@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireModuleAccess } from '../../middleware/modulePermission';
+import { NotificationService } from '../../services/notificationService';
 
 const router = Router();
 router.use(authenticateToken);
@@ -61,7 +62,99 @@ async function getBoardIdFromChecklist(checklistId: string): Promise<string | nu
   return cl?.card?.list?.boardId ?? null;
 }
 
+async function getCardIdFromChecklist(checklistId: string): Promise<string | null> {
+  const cl = await prisma.organizerChecklist.findUnique({
+    where: { id: checklistId },
+    select: { cardId: true },
+  });
+  return cl?.cardId ?? null;
+}
+
+/** Card criado como espelho de uma delegação (restrições de edição). */
+async function getMirrorDelegationByMirrorCardId(cardId: string) {
+  return prisma.organizerCardDelegation.findUnique({
+    where: { mirrorCardId: cardId },
+  });
+}
+
+async function isMirrorCard(cardId: string): Promise<boolean> {
+  const d = await getMirrorDelegationByMirrorCardId(cardId);
+  return !!d;
+}
+
+async function completeDelegationForUser(
+  delegationId: string,
+  userId: string,
+  isAdminUser: boolean,
+): Promise<{ ok: false; status: number; message: string } | { ok: true }> {
+  const del = await prisma.organizerCardDelegation.findUnique({ where: { id: delegationId } });
+  if (!del) return { ok: false, status: 404, message: 'Delegação não encontrada.' };
+  if (!isAdminUser && del.assigneeUserId !== userId) {
+    return { ok: false, status: 403, message: 'Apenas o responsável pode concluir.' };
+  }
+  if (del.status !== 'PENDING') {
+    return { ok: false, status: 400, message: 'Delegação já finalizada.' };
+  }
+  const now = new Date();
+  await prisma.$transaction([
+    prisma.organizerCardDelegation.update({
+      where: { id: delegationId },
+      data: { status: 'DONE', completedAt: now, extensionStatus: 'NONE' },
+    }),
+    prisma.organizerCard.update({
+      where: { id: del.sourceCardId },
+      data: { completed: true, completedAt: now },
+    }),
+    ...(del.mirrorCardId
+      ? [
+          prisma.organizerCard.update({
+            where: { id: del.mirrorCardId },
+            data: { completed: true, completedAt: now },
+          }),
+        ]
+      : []),
+  ]);
+  return { ok: true };
+}
+
+async function notifyDelegationCompletedToAssigner(
+  delegationId: string,
+  assignedByUserId: string,
+  finisherUserId: string,
+): Promise<void> {
+  try {
+    const finisher = await prisma.user.findUnique({
+      where: { id: finisherUserId },
+      select: { name: true, email: true },
+    });
+    const finisherLabel = (finisher?.name && finisher.name.trim()) || finisher?.email || 'O responsável';
+    await NotificationService.createNotification({
+      userId: assignedByUserId,
+      title: 'Delegação concluída (JAP Daily)',
+      message: `${finisherLabel} marcou como concluída a tarefa que você havia delegado.`,
+      type: 'success',
+      data: { resourceType: 'organizer_delegation', resourceId: delegationId, actionUrl: '/japdaily' },
+    });
+  } catch {
+    /* best effort */
+  }
+}
+
 // ── Includes ─────────────────────────────────────────────────────────────────
+
+const DELEGATION_FULL = {
+  sourceCard: {
+    select: {
+      id: true,
+      title: true,
+      list: { select: { board: { select: { id: true, name: true } } } },
+    },
+  },
+  mirrorCard: { select: { id: true, title: true, completed: true, dueDate: true } },
+  targetBoard: { select: { id: true, name: true } },
+  assignee: { select: { id: true, name: true, email: true } },
+  assignedBy: { select: { id: true, name: true, email: true } },
+} as const;
 
 const BOARD_DETAIL_INCLUDE = {
   area: { select: { id: true, label: true } },
@@ -93,6 +186,7 @@ const BOARD_DETAIL_INCLUDE = {
               assignedBy: { select: { id: true, name: true, email: true } },
             },
           },
+          delegationAsMirror: { include: DELEGATION_FULL },
         },
       },
     },
@@ -111,6 +205,7 @@ const CARD_INCLUDE = {
   checklists: { include: { items: { orderBy: { position: 'asc' as const } } } },
   comments: { include: { user: { select: { id: true, name: true } } }, orderBy: { createdAt: 'desc' as const } },
   attachments: { include: { uploadedBy: { select: { id: true, name: true } } }, orderBy: { createdAt: 'desc' as const } },
+  delegationAsMirror: { include: DELEGATION_FULL },
 };
 
 // ── Boards ────────────────────────────────────────────────────────────────────
@@ -492,6 +587,34 @@ router.patch('/cards/:id', async (req: AuthRequest, res: Response): Promise<void
     if (!boardId) { res.status(404).json({ success: false, message: 'Card not found.' }); return; }
     if (!(await requireBoardWriteAccess(req, res, boardId))) return;
 
+    const mirrorDel = await getMirrorDelegationByMirrorCardId(cardId);
+    if (mirrorDel) {
+      const body = req.body ?? {};
+      const keys = Object.keys(body).filter((k) => body[k] !== undefined);
+      const onlyCompletedTrue =
+        keys.length === 1 && keys[0] === 'completed' && body.completed === true;
+      if (!onlyCompletedTrue) {
+        res.status(403).json({
+          success: false,
+          message:
+            'Card espelho de delegação: só é permitido concluir (checkbox ou hub). Não é possível editar título, descrição, prazo ou demais campos.',
+        });
+        return;
+      }
+      const r = await completeDelegationForUser(mirrorDel.id, req.user!.id, isAdmin(req));
+      if (!r.ok) {
+        res.status(r.status).json({ success: false, message: r.message });
+        return;
+      }
+      void notifyDelegationCompletedToAssigner(mirrorDel.id, mirrorDel.assignedByUserId, req.user!.id);
+      const card = await prisma.organizerCard.findUnique({
+        where: { id: cardId },
+        include: CARD_INCLUDE,
+      });
+      res.json({ success: true, data: card });
+      return;
+    }
+
     const { title, description, coverImage, cardColor, position, startDate, dueDate, assignedToId, completed } = req.body;
     const data: any = {};
     if (title !== undefined) data.title = title;
@@ -524,6 +647,10 @@ router.patch('/cards/:id/move', async (req: AuthRequest, res: Response): Promise
     const boardId = await getBoardIdFromCard(cardId);
     if (!boardId) { res.status(404).json({ success: false, message: 'Card not found.' }); return; }
     if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+    if (await isMirrorCard(cardId)) {
+      res.status(403).json({ success: false, message: 'Não é possível mover um card espelho de delegação.' });
+      return;
+    }
 
     const { listId, position } = req.body;
     const card = await prisma.organizerCard.update({
@@ -541,6 +668,10 @@ router.delete('/cards/:id', async (req: AuthRequest, res: Response): Promise<voi
     const cardId = req.params['id']!;
     const boardId = await getBoardIdFromCard(cardId);
     if (!boardId) { res.status(404).json({ success: false, message: 'Card not found.' }); return; }
+    if (await isMirrorCard(cardId)) {
+      res.status(403).json({ success: false, message: 'Cards espelho de delegação não podem ser excluídos.' });
+      return;
+    }
     if (!(await requireBoardAdminAccess(req, res, boardId))) return;
 
     await prisma.organizerCard.delete({ where: { id: cardId } });
@@ -558,6 +689,10 @@ router.post('/cards/:cardId/checklists', async (req: AuthRequest, res: Response)
     const boardId = await getBoardIdFromCard(cardId);
     if (!boardId) { res.status(404).json({ success: false, message: 'Card not found.' }); return; }
     if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+    if (await isMirrorCard(cardId)) {
+      res.status(403).json({ success: false, message: 'Checklists não podem ser alterados em cards espelho de delegação.' });
+      return;
+    }
 
     const { title } = req.body;
     const maxPos = await prisma.organizerChecklist.aggregate({ where: { cardId }, _max: { position: true } });
@@ -577,6 +712,11 @@ router.patch('/checklists/:id', async (req: AuthRequest, res: Response): Promise
     const boardId = await getBoardIdFromChecklist(clId);
     if (!boardId) { res.status(404).json({ success: false, message: 'Checklist not found.' }); return; }
     if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+    const cid = await getCardIdFromChecklist(clId);
+    if (cid && (await isMirrorCard(cid))) {
+      res.status(403).json({ success: false, message: 'Checklists não podem ser alterados em cards espelho de delegação.' });
+      return;
+    }
 
     const { title } = req.body;
     const checklist = await prisma.organizerChecklist.update({
@@ -595,6 +735,11 @@ router.delete('/checklists/:id', async (req: AuthRequest, res: Response): Promis
     const clId = req.params['id']!;
     const boardId = await getBoardIdFromChecklist(clId);
     if (!boardId) { res.status(404).json({ success: false, message: 'Checklist not found.' }); return; }
+    const cid = await getCardIdFromChecklist(clId);
+    if (cid && (await isMirrorCard(cid))) {
+      res.status(403).json({ success: false, message: 'Checklists não podem ser alterados em cards espelho de delegação.' });
+      return;
+    }
     if (!(await requireBoardAdminAccess(req, res, boardId))) return;
 
     await prisma.organizerChecklist.delete({ where: { id: clId } });
@@ -610,6 +755,11 @@ router.post('/checklists/:id/items', async (req: AuthRequest, res: Response): Pr
     const boardId = await getBoardIdFromChecklist(checklistId);
     if (!boardId) { res.status(404).json({ success: false, message: 'Checklist not found.' }); return; }
     if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+    const cid = await getCardIdFromChecklist(checklistId);
+    if (cid && (await isMirrorCard(cid))) {
+      res.status(403).json({ success: false, message: 'Checklists não podem ser alterados em cards espelho de delegação.' });
+      return;
+    }
 
     const { text, dueDate } = req.body;
     if (!text) { res.status(400).json({ success: false, message: 'text required.' }); return; }
@@ -628,11 +778,16 @@ router.patch('/checklist-items/:id', async (req: AuthRequest, res: Response): Pr
     const itemId = req.params['id']!;
     const item = await prisma.organizerChecklistItem.findUnique({
       where: { id: itemId },
-      select: { checklist: { select: { card: { select: { list: { select: { boardId: true } } } } } } },
+      select: { checklist: { select: { card: { select: { id: true, list: { select: { boardId: true } } } } } } },
     });
     const boardId = item?.checklist?.card?.list?.boardId;
     if (!boardId) { res.status(404).json({ success: false, message: 'Item not found.' }); return; }
     if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+    const cid = item?.checklist?.card?.id;
+    if (cid && (await isMirrorCard(cid))) {
+      res.status(403).json({ success: false, message: 'Checklists não podem ser alterados em cards espelho de delegação.' });
+      return;
+    }
 
     const { text, checked, dueDate, position } = req.body;
     const updated = await prisma.organizerChecklistItem.update({
@@ -655,11 +810,16 @@ router.delete('/checklist-items/:id', async (req: AuthRequest, res: Response): P
     const itemId = req.params['id']!;
     const item = await prisma.organizerChecklistItem.findUnique({
       where: { id: itemId },
-      select: { checklist: { select: { card: { select: { list: { select: { boardId: true } } } } } } },
+      select: { checklist: { select: { card: { select: { id: true, list: { select: { boardId: true } } } } } } },
     });
     const boardId = item?.checklist?.card?.list?.boardId;
     if (!boardId) { res.status(404).json({ success: false, message: 'Item not found.' }); return; }
     if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+    const cid = item?.checklist?.card?.id;
+    if (cid && (await isMirrorCard(cid))) {
+      res.status(403).json({ success: false, message: 'Checklists não podem ser alterados em cards espelho de delegação.' });
+      return;
+    }
 
     await prisma.organizerChecklistItem.delete({ where: { id: itemId } });
     res.json({ success: true });
@@ -747,6 +907,10 @@ router.post('/cards/:cardId/labels/:labelId', async (req: AuthRequest, res: Resp
     const boardId = await getBoardIdFromCard(cardId);
     if (!boardId) { res.status(404).json({ success: false, message: 'Card not found.' }); return; }
     if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+    if (await isMirrorCard(cardId)) {
+      res.status(403).json({ success: false, message: 'Labels não podem ser alteradas em cards espelho de delegação.' });
+      return;
+    }
 
     await prisma.organizerCardLabel.create({
       data: { cardId, labelId: req.params['labelId']! },
@@ -763,6 +927,10 @@ router.delete('/cards/:cardId/labels/:labelId', async (req: AuthRequest, res: Re
     const boardId = await getBoardIdFromCard(cardId);
     if (!boardId) { res.status(404).json({ success: false, message: 'Card not found.' }); return; }
     if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+    if (await isMirrorCard(cardId)) {
+      res.status(403).json({ success: false, message: 'Labels não podem ser alteradas em cards espelho de delegação.' });
+      return;
+    }
 
     await prisma.organizerCardLabel.delete({
       where: { cardId_labelId: { cardId, labelId: req.params['labelId']! } },
@@ -823,20 +991,6 @@ router.delete('/attachments/:attachmentId', async (req: AuthRequest, res: Respon
 
 // ── Delegações cross-board (espelho + acompanhamento) ───────────────────────
 
-const DELEGATION_FULL = {
-  sourceCard: {
-    select: {
-      id: true,
-      title: true,
-      list: { select: { board: { select: { id: true, name: true } } } },
-    },
-  },
-  mirrorCard: { select: { id: true, title: true, completed: true, dueDate: true } },
-  targetBoard: { select: { id: true, name: true } },
-  assignee: { select: { id: true, name: true, email: true } },
-  assignedBy: { select: { id: true, name: true, email: true } },
-} as const;
-
 /** Cria card espelho no quadro alvo e registro de delegação */
 router.post('/cards/:cardId/delegate', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
@@ -858,6 +1012,11 @@ router.post('/cards/:cardId/delegate', async (req: AuthRequest, res: Response): 
 
     const srcBoardId = source.list.boardId;
     if (!(await requireBoardWriteAccess(req, res, srcBoardId))) return;
+
+    if (await getMirrorDelegationByMirrorCardId(cardId)) {
+      res.status(403).json({ success: false, message: 'Não é possível delegar um card espelho.' });
+      return;
+    }
 
     const existing = await prisma.organizerCardDelegation.findUnique({ where: { sourceCardId: cardId } });
     if (existing) {
@@ -915,6 +1074,20 @@ router.post('/cards/:cardId/delegate', async (req: AuthRequest, res: Response): 
         include: DELEGATION_FULL,
       });
     });
+
+    const assignerLabel = (req.user?.name && req.user.name.trim()) || req.user?.email || 'Alguém';
+    const targetBoardName = delegation.targetBoard.name;
+    void NotificationService.createNotification({
+      userId: assigneeUserId,
+      title: 'Nova tarefa delegada (JAP Daily)',
+      message: `${assignerLabel} delegou "${source.title}" para você no quadro ${targetBoardName}.`,
+      type: 'action',
+      data: {
+        resourceType: 'organizer_delegation',
+        resourceId: delegation.id,
+        actionUrl: '/japdaily',
+      },
+    }).catch(() => {});
 
     res.status(201).json({ success: true, data: delegation });
   } catch (err: any) {
@@ -980,39 +1153,18 @@ router.get('/boards/:boardId/delegations/incoming', async (req: AuthRequest, res
 router.patch('/delegations/:id/complete', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const id = req.params['id']!;
-    const del = await prisma.organizerCardDelegation.findUnique({ where: { id } });
-    if (!del) {
+    const delBefore = await prisma.organizerCardDelegation.findUnique({ where: { id } });
+    if (!delBefore) {
       res.status(404).json({ success: false, message: 'Delegação não encontrada.' });
       return;
     }
-    if (del.assigneeUserId !== req.user!.id && !isAdmin(req)) {
-      res.status(403).json({ success: false, message: 'Apenas o responsável pode concluir.' });
-      return;
-    }
-    if (del.status !== 'PENDING') {
-      res.status(400).json({ success: false, message: 'Delegação já finalizada.' });
+    const r = await completeDelegationForUser(id, req.user!.id, isAdmin(req));
+    if (!r.ok) {
+      res.status(r.status).json({ success: false, message: r.message });
       return;
     }
 
-    const now = new Date();
-    await prisma.$transaction([
-      prisma.organizerCardDelegation.update({
-        where: { id },
-        data: { status: 'DONE', completedAt: now, extensionStatus: 'NONE' },
-      }),
-      prisma.organizerCard.update({
-        where: { id: del.sourceCardId },
-        data: { completed: true, completedAt: now },
-      }),
-      ...(del.mirrorCardId
-        ? [
-            prisma.organizerCard.update({
-              where: { id: del.mirrorCardId },
-              data: { completed: true, completedAt: now },
-            }),
-          ]
-        : []),
-    ]);
+    void notifyDelegationCompletedToAssigner(id, delBefore.assignedByUserId, req.user!.id);
 
     const updated = await prisma.organizerCardDelegation.findUnique({ where: { id }, include: DELEGATION_FULL });
     res.json({ success: true, data: updated });
@@ -1049,6 +1201,23 @@ router.patch('/delegations/:id/request-extension', async (req: AuthRequest, res:
       },
       include: DELEGATION_FULL,
     });
+
+    const requester = await prisma.user.findUnique({
+      where: { id: req.user!.id },
+      select: { name: true, email: true },
+    });
+    const requesterLabel = (requester?.name && requester.name.trim()) || requester?.email || 'O responsável';
+    const dueStr = updated.extensionRequestedDue
+      ? new Date(updated.extensionRequestedDue).toLocaleString('pt-BR')
+      : '—';
+    void NotificationService.createNotification({
+      userId: del.assignedByUserId,
+      title: 'Prorrogação de prazo solicitada (JAP Daily)',
+      message: `${requesterLabel} pediu alteração de prazo na delegação "${updated.sourceCard?.title ?? 'Tarefa'}". Nova data sugerida: ${dueStr}.`,
+      type: 'action',
+      data: { resourceType: 'organizer_delegation', resourceId: id, actionUrl: '/japdaily' },
+    }).catch(() => {});
+
     res.json({ success: true, data: updated });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -1096,6 +1265,17 @@ router.patch('/delegations/:id/resolve-extension', async (req: AuthRequest, res:
     }
 
     const updated = await prisma.organizerCardDelegation.findUnique({ where: { id }, include: DELEGATION_FULL });
+
+    void NotificationService.createNotification({
+      userId: del.assigneeUserId,
+      title: approve ? 'Prorrogação aprovada (JAP Daily)' : 'Prorrogação recusada (JAP Daily)',
+      message: approve
+        ? 'O prazo da delegação foi atualizado conforme solicitado.'
+        : 'Quem delegou recusou a alteração de prazo.',
+      type: approve ? 'success' : 'warning',
+      data: { resourceType: 'organizer_delegation', resourceId: id, actionUrl: '/japdaily' },
+    }).catch(() => {});
+
     res.json({ success: true, data: updated });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });

@@ -204,6 +204,8 @@ export interface OrgCardData {
   attachments?: OrgAttachmentData[];
   _count?: { comments: number; attachments: number };
   delegationAsSource?: OrgCardDelegationData | null;
+  /** Presente quando este card é o espelho criado por uma delegação (edição limitada). */
+  delegationAsMirror?: OrgCardDelegationData | null;
 }
 
 /** Delegação cross-board (card espelhado em outro quadro) */
