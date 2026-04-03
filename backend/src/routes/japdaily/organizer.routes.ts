@@ -238,14 +238,22 @@ const CHECKLIST_ITEM_DETAIL_INCLUDE = {
   },
 } as const;
 
-const CHECKLISTS_CARD_INCLUDE = {
+/** Itens de checklist sem assignment/comentários/anexos — evita JOIN em tabelas que podem não existir no DB legado. */
+const CHECKLISTS_CARD_INCLUDE_LIGHT = {
   orderBy: { position: 'asc' as const },
   include: {
-    items: {
-      orderBy: { position: 'asc' as const },
-      include: CHECKLIST_ITEM_DETAIL_INCLUDE,
-    },
+    items: { orderBy: { position: 'asc' as const } },
   },
+} as const;
+
+/** Resposta de card ao criar/editar — checklists só com itens básicos (sem JOIN em organizer_checklist_item_*). */
+const CARD_INCLUDE_LIGHT = {
+  assignedTo: { select: { id: true, name: true, email: true } },
+  createdBy: { select: { id: true, name: true } },
+  labels: { include: { label: true } },
+  checklists: CHECKLISTS_CARD_INCLUDE_LIGHT,
+  comments: { include: { user: { select: { id: true, name: true } } }, orderBy: { createdAt: 'desc' as const } },
+  attachments: { include: { uploadedBy: { select: { id: true, name: true } } }, orderBy: { createdAt: 'desc' as const } },
 } as const;
 
 const CI_ASSIGNMENT_HUB_INCLUDE = {
@@ -289,7 +297,7 @@ const BOARD_DETAIL_INCLUDE = {
           assignedTo: { select: { id: true, name: true, email: true } },
           createdBy: { select: { id: true, name: true } },
           labels: { include: { label: true } },
-          checklists: CHECKLISTS_CARD_INCLUDE,
+          checklists: CHECKLISTS_CARD_INCLUDE_LIGHT,
           _count: { select: { comments: true, attachments: true } },
           delegationAsSource: {
             include: {
@@ -309,16 +317,6 @@ const BOARD_DETAIL_INCLUDE = {
     include: { user: { select: { id: true, name: true, email: true } } },
     orderBy: { createdAt: 'desc' as const },
   },
-};
-
-const CARD_INCLUDE = {
-  assignedTo: { select: { id: true, name: true, email: true } },
-  createdBy: { select: { id: true, name: true } },
-  labels: { include: { label: true } },
-  checklists: CHECKLISTS_CARD_INCLUDE,
-  comments: { include: { user: { select: { id: true, name: true } } }, orderBy: { createdAt: 'desc' as const } },
-  attachments: { include: { uploadedBy: { select: { id: true, name: true } } }, orderBy: { createdAt: 'desc' as const } },
-  delegationAsMirror: { include: DELEGATION_FULL },
 };
 
 // ── Boards ────────────────────────────────────────────────────────────────────
@@ -685,7 +683,7 @@ router.post('/lists/:listId/cards', async (req: AuthRequest, res: Response): Pro
         createdById: req.user!.id,
         position: (maxPos._max.position ?? -1) + 1,
       },
-      include: CARD_INCLUDE,
+      include: CARD_INCLUDE_LIGHT,
     });
     res.status(201).json({ success: true, data: card });
   } catch (err: any) {
@@ -722,7 +720,7 @@ router.patch('/cards/:id', async (req: AuthRequest, res: Response): Promise<void
       void notifyDelegationCompletedToAssigner(mirrorDel.id, mirrorDel.assignedByUserId, req.user!.id);
       const card = await prisma.organizerCard.findUnique({
         where: { id: cardId },
-        include: CARD_INCLUDE,
+        include: CARD_INCLUDE_LIGHT,
       });
       res.json({ success: true, data: card });
       return;
@@ -746,7 +744,7 @@ router.patch('/cards/:id', async (req: AuthRequest, res: Response): Promise<void
     const card = await prisma.organizerCard.update({
       where: { id: cardId },
       data,
-      include: CARD_INCLUDE,
+      include: CARD_INCLUDE_LIGHT,
     });
     res.json({ success: true, data: card });
   } catch (err: any) {
