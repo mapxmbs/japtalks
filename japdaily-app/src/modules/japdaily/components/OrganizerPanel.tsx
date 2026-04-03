@@ -6,7 +6,9 @@ import toast from 'react-hot-toast';
 import {
   DndContext,
   DragOverlay,
-  closestCorners,
+  closestCenter,
+  pointerWithin,
+  rectIntersection,
   KeyboardSensor,
   PointerSensor,
   useSensor,
@@ -14,6 +16,7 @@ import {
   useDroppable,
   type DragStartEvent,
   type DragEndEvent,
+  type CollisionDetection,
 } from '@dnd-kit/core';
 import {
   SortableContext,
@@ -291,8 +294,8 @@ function KanbanCard({ card, onClick, onDuplicate }: { card: OrgCardData; onClick
   const subtextClass = 'text-zinc-500';
 
   return (
-    <div ref={setNodeRef} style={style}
-      className={clsx('rounded-xl border border-zinc-200 shadow-md hover:shadow-lg cursor-pointer transition-all group relative', card.completed && 'border-green-200', overdue && !hasColor && 'border-red-300')}
+    <div ref={setNodeRef} style={style} {...attributes} {...listeners}
+      className={clsx('rounded-xl border border-zinc-200 shadow-md hover:shadow-lg cursor-grab active:cursor-grabbing transition-all group relative touch-none', card.completed && 'border-green-200', overdue && !hasColor && 'border-red-300')}
     >
       {onDuplicate && (
         <button
@@ -305,13 +308,10 @@ function KanbanCard({ card, onClick, onDuplicate }: { card: OrgCardData; onClick
       )}
       <div onClick={onClick}>
         {card.coverImage && (
-          <img src={card.coverImage} alt="" className="w-full h-24 object-cover rounded-t-xl" />
+          <img src={card.coverImage} alt="" className="w-full h-24 object-cover rounded-t-xl pointer-events-none" />
         )}
         <div className="p-3">
           <div className="flex items-start gap-1.5">
-            <div {...attributes} {...listeners} className="mt-0.5 cursor-grab active:cursor-grabbing p-0.5 rounded opacity-0 group-hover:opacity-60 transition-opacity shrink-0" onClick={e => e.stopPropagation()}>
-              <Grip className="h-3 w-3 text-zinc-400" />
-            </div>
             <div className="flex-1 min-w-0">
               <p className={clsx('text-[15px] font-semibold leading-snug', card.completed ? 'line-through opacity-60' : '', textClass)}>{card.title}</p>
               {card.labels && card.labels.length > 0 && (
@@ -865,32 +865,47 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
 
   const handleDragStart = (e: DragStartEvent) => setActiveId(e.active.id as string);
 
+  const multiContainerCollision: CollisionDetection = useCallback((args) => {
+    const pointerHits = pointerWithin(args);
+    if (pointerHits.length > 0) return pointerHits;
+    const rectHits = rectIntersection(args);
+    if (rectHits.length > 0) return rectHits;
+    return closestCenter(args);
+  }, []);
+
   const handleDragEnd = async (e: DragEndEvent) => {
     setActiveId(null);
     const { active, over } = e;
     if (!over || active.id === over.id) return;
 
     const cardId = active.id as string;
-    const sourceList = board?.lists?.find(l => l.cards.some(c => c.id === cardId));
+    const sourceList = board?.lists?.find(l => (l.cards ?? []).some(c => c.id === cardId));
     if (!sourceList) return;
 
     let targetListId: string | null = null;
+    let targetPosition = 0;
+
     if (board?.lists?.some(l => l.id === over.id)) {
       targetListId = over.id as string;
+      const tl = board?.lists?.find(l => l.id === over.id);
+      targetPosition = tl?.cards?.length ?? 0;
     } else {
       const overCard = allCards.find(c => c.id === over.id);
       if (overCard) {
-        targetListId = board?.lists?.find(l => l.cards.some(c => c.id === overCard.id))?.id ?? null;
+        const tl = board?.lists?.find(l => (l.cards ?? []).some(c => c.id === overCard.id));
+        targetListId = tl?.id ?? null;
+        const overIdx = tl?.cards?.findIndex(c => c.id === overCard.id) ?? 0;
+        targetPosition = overIdx >= 0 ? overIdx : 0;
       }
     }
 
-    if (!targetListId || targetListId === sourceList.id) return;
-    const targetList = board?.lists?.find(l => l.id === targetListId);
-    if (!targetList) return;
+    if (!targetListId) return;
+    if (targetListId === sourceList.id) return;
 
     try {
-      await japdailyApi.moveOrganizerCard(cardId, targetListId, targetList.cards.length);
+      await japdailyApi.moveOrganizerCard(cardId, targetListId, targetPosition);
       await reload();
+      toast.success('Card movido!');
     } catch { toast.error('Erro ao mover card.'); }
   };
 
@@ -1100,7 +1115,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
         {board.visibility === 'PRIVATE' && <span className="text-[10px] font-bold text-zinc-500 bg-zinc-100 rounded-md px-2 py-0.5 flex items-center gap-1"><Lock className="h-3 w-3" /> Privado</span>}
       </div>
 
-      <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+      <DndContext sensors={sensors} collisionDetection={multiContainerCollision} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <div className="flex gap-4 overflow-x-auto pb-4 items-start" style={{ minHeight: 'calc(100vh - 300px)' }}>
           {filteredLists.map(list => (
             <KanbanColumn key={list.id} list={list} onCardClick={setSelectedCard} onAddCard={handleAddCard} onDuplicateCard={handleDuplicateCard} onDeleteList={handleDeleteList} onRenameList={handleRenameList} />
