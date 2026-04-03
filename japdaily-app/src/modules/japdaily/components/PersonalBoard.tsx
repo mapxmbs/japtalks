@@ -993,7 +993,7 @@ export function PersonalBoard() {
   return (
     <div className="space-y-0">
       {/* Toolbar */}
-      <div className="flex items-center gap-2 mb-4 flex-wrap">
+      <div className="flex items-center gap-2 mb-2 flex-wrap">
         <div className="flex items-center rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
           <button onClick={() => setViewMode('list')} className={clsx('flex items-center gap-2 px-4 py-2.5 text-[13px] font-semibold transition-colors', viewMode === 'list' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-100')}>
             <LayoutList className="h-4 w-4" /> Lista
