@@ -30,6 +30,7 @@ import {
   CalendarClock,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Clock,
   Edit3,
@@ -84,6 +85,8 @@ import {
   type OrgAttachmentData,
   type OrgJoinRequestData,
   type OrgCardDelegationData,
+  type OrgChecklistItemData,
+  type OrgDelegationHubRow,
 } from '../../../services/japdailyApi';
 import { useAreas } from '../../../hooks/useJapDailyData';
 
@@ -758,14 +761,121 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
     try { await japdailyApi.deleteOrganizerChecklist?.(clId); } catch { /* best effort */ }
   };
 
+  const patchChecklistItemInState = (itemId: string, next: OrgChecklistItemData) => {
+    setChecklists(prev =>
+      prev.map(cl => ({
+        ...cl,
+        items: cl.items.map(it => (it.id === itemId ? { ...it, ...next } : it)),
+      })),
+    );
+  };
+
   const handleToggleItem = async (checklistIdx: number, itemIdx: number) => {
     const cl = checklists[checklistIdx];
     const item = cl.items[itemIdx];
-    setChecklists(prev => prev.map((c, ci) => ci !== checklistIdx ? c : {
-      ...c, items: c.items.map((it, ii) => ii !== itemIdx ? it : { ...it, checked: !it.checked }),
-    }));
-    try { await japdailyApi.updateChecklistItem(item.id, { checked: !item.checked }); }
-    catch { toast.error('Erro ao atualizar item.'); }
+    const nextChecked = !item.checked;
+    setChecklists(prev =>
+      prev.map((c, ci) =>
+        ci !== checklistIdx
+          ? c
+          : {
+              ...c,
+              items: c.items.map((it, ii) => (ii !== itemIdx ? it : { ...it, checked: nextChecked })),
+            },
+      ),
+    );
+    try {
+      const updated = await japdailyApi.updateChecklistItem(item.id, { checked: nextChecked });
+      patchChecklistItemInState(item.id, updated);
+    } catch {
+      toast.error('Erro ao atualizar item.');
+      setChecklists(prev =>
+        prev.map((c, ci) =>
+          ci !== checklistIdx
+            ? c
+            : {
+                ...c,
+                items: c.items.map((it, ii) => (ii !== itemIdx ? it : { ...it, checked: item.checked })),
+              },
+        ),
+      );
+    }
+  };
+
+  const handleAssignChecklistItem = async (itemId: string, assigneeUserId: string | null) => {
+    try {
+      const updated = await japdailyApi.updateChecklistItem(itemId, { assigneeUserId: assigneeUserId ?? null });
+      patchChecklistItemInState(itemId, updated);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || 'Erro ao atribuir.');
+    }
+  };
+
+  const handleAddChecklistItemComment = async (itemId: string, text: string) => {
+    try {
+      const { item } = await japdailyApi.addChecklistItemComment(itemId, text);
+      patchChecklistItemInState(itemId, item);
+    } catch {
+      toast.error('Erro ao comentar.');
+    }
+  };
+
+  const handleDeleteChecklistItemComment = async (commentId: string, itemId: string) => {
+    try {
+      await japdailyApi.deleteChecklistItemComment(commentId);
+      setChecklists(prev =>
+        prev.map(cl => ({
+          ...cl,
+          items: cl.items.map(it =>
+            it.id === itemId
+              ? { ...it, comments: (it.comments ?? []).filter(c => c.id !== commentId) }
+              : it,
+          ),
+        })),
+      );
+    } catch {
+      toast.error('Erro ao excluir comentário.');
+    }
+  };
+
+  const handleAddChecklistItemAttachment = async (itemId: string, files: FileList | null) => {
+    if (!files?.length) return;
+    for (const file of Array.from(files)) {
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        if (!ev.target?.result) return;
+        try {
+          const { item } = await japdailyApi.addChecklistItemAttachment(
+            itemId,
+            file.name,
+            ev.target.result as string,
+            file.size,
+          );
+          patchChecklistItemInState(itemId, item);
+        } catch {
+          toast.error('Erro ao anexar arquivo.');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleDeleteChecklistItemAttachment = async (attachmentId: string, itemId: string) => {
+    try {
+      await japdailyApi.deleteChecklistItemAttachment(attachmentId);
+      setChecklists(prev =>
+        prev.map(cl => ({
+          ...cl,
+          items: cl.items.map(it =>
+            it.id === itemId
+              ? { ...it, attachments: (it.attachments ?? []).filter(a => a.id !== attachmentId) }
+              : it,
+          ),
+        })),
+      );
+    } catch {
+      toast.error('Erro ao excluir anexo.');
+    }
   };
 
   const handleAddItem = async (checklistIdx: number, text: string) => {
@@ -1102,7 +1212,19 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
                 {totalCheckItems > 0 && <span className="text-[10px] text-zinc-500 font-normal ml-1">({checkedItems}/{totalCheckItems})</span>}
               </h4>
               {checklists.map((cl, clIdx) => (
-                <OrgChecklistSection key={cl.id} checklist={cl} onToggle={(ii) => handleToggleItem(clIdx, ii)} onAddItem={(text) => handleAddItem(clIdx, text)} onDelete={() => handleDeleteChecklist(cl.id)} />
+                <OrgChecklistSection
+                  key={cl.id}
+                  checklist={cl}
+                  boardMembers={boardMembers}
+                  onToggle={ii => handleToggleItem(clIdx, ii)}
+                  onAddItem={text => handleAddItem(clIdx, text)}
+                  onDelete={() => handleDeleteChecklist(cl.id)}
+                  onAssignItem={handleAssignChecklistItem}
+                  onAddItemComment={handleAddChecklistItemComment}
+                  onDeleteItemComment={handleDeleteChecklistItemComment}
+                  onAddItemAttachment={handleAddChecklistItemAttachment}
+                  onDeleteItemAttachment={handleDeleteChecklistItemAttachment}
+                />
               ))}
               <div className="flex items-center gap-2">
                 <input type="text" value={newChecklistTitle} onChange={e => setNewChecklistTitle(e.target.value)}
@@ -1187,14 +1309,34 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
   );
 }
 
-function OrgChecklistSection({ checklist, onToggle, onAddItem, onDelete }: {
+function OrgChecklistSection({
+  checklist,
+  boardMembers,
+  onToggle,
+  onAddItem,
+  onDelete,
+  onAssignItem,
+  onAddItemComment,
+  onDeleteItemComment,
+  onAddItemAttachment,
+  onDeleteItemAttachment,
+}: {
   checklist: OrgChecklistData;
+  boardMembers: { id: string; name: string }[];
   onToggle: (idx: number) => void;
   onAddItem: (text: string) => void;
   onDelete: () => void;
+  onAssignItem: (itemId: string, assigneeUserId: string | null) => Promise<void>;
+  onAddItemComment: (itemId: string, text: string) => Promise<void>;
+  onDeleteItemComment: (commentId: string, itemId: string) => Promise<void>;
+  onAddItemAttachment: (itemId: string, files: FileList | null) => Promise<void>;
+  onDeleteItemAttachment: (attachmentId: string, itemId: string) => Promise<void>;
 }) {
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState('');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [commentDraft, setCommentDraft] = useState<Record<string, string>>({});
+  const me = getUser()?.id;
   const done = checklist.items.filter(i => i.checked).length;
   const total = checklist.items.length;
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
@@ -1213,20 +1355,135 @@ function OrgChecklistSection({ checklist, onToggle, onAddItem, onDelete }: {
       <div className="px-4 py-2 space-y-1">
         {checklist.items.map((item, idx) => {
           const overdue = item.dueDate && !item.checked && new Date(item.dueDate) < new Date();
+          const assigneeId = item.assignment?.assigneeUserId ?? '';
+          const comments = item.comments ?? [];
+          const attachments = item.attachments ?? [];
+          const expanded = expandedId === item.id;
           return (
-            <div key={item.id} className={clsx('flex items-center gap-2 group py-1 rounded-lg px-1 -mx-1 transition-colors', overdue && 'bg-red-50')}>
-              <button onClick={() => onToggle(idx)} className="shrink-0">
-                {item.checked ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : <div className="h-4 w-4 rounded border-2 border-zinc-300 hover:border-zinc-400 transition-colors" />}
-              </button>
-              <div className="flex-1 min-w-0">
-                <span className={clsx('text-[13px] block', item.checked ? 'line-through text-zinc-400' : 'text-zinc-700')}>{item.text}</span>
-                {item.dueDate && (
-                  <span className={clsx('text-[10px] font-semibold flex items-center gap-0.5 mt-0.5', overdue ? 'text-red-600' : item.checked ? 'text-emerald-600' : 'text-zinc-500')}>
-                    <Clock className="h-2.5 w-2.5" />
-                    {overdue ? 'Atrasada · ' : ''}{new Date(item.dueDate).toLocaleDateString('pt-BR')}
-                  </span>
-                )}
+            <div key={item.id} className={clsx('rounded-lg border border-transparent', overdue && 'bg-red-50/80', expanded && 'border-zinc-200 bg-zinc-50/80')}>
+              <div className={clsx('flex items-start gap-2 group py-1.5 px-1 -mx-1 transition-colors', overdue && !expanded && 'bg-red-50')}>
+                <button type="button" onClick={() => onToggle(idx)} className="shrink-0 mt-0.5">
+                  {item.checked ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : <div className="h-4 w-4 rounded border-2 border-zinc-300 hover:border-zinc-400 transition-colors" />}
+                </button>
+                <div className="flex-1 min-w-0">
+                  <span className={clsx('text-[13px] block', item.checked ? 'line-through text-zinc-400' : 'text-zinc-700')}>{item.text}</span>
+                  {item.dueDate && (
+                    <span className={clsx('text-[10px] font-semibold flex items-center gap-0.5 mt-0.5', overdue ? 'text-red-600' : item.checked ? 'text-emerald-600' : 'text-zinc-500')}>
+                      <Clock className="h-2.5 w-2.5" />
+                      {overdue ? 'Atrasada · ' : ''}{new Date(item.dueDate).toLocaleDateString('pt-BR')}
+                    </span>
+                  )}
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <label className="text-[10px] font-semibold text-zinc-500 whitespace-nowrap">Atribuir</label>
+                    <select
+                      value={assigneeId}
+                      onChange={e => {
+                        const v = e.target.value;
+                        void onAssignItem(item.id, v === '' ? null : v);
+                      }}
+                      className="max-w-[180px] rounded-md border border-zinc-200 bg-white px-2 py-1 text-[11px] text-zinc-800"
+                    >
+                      <option value="">—</option>
+                      {boardMembers.map(m => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}
+                        </option>
+                      ))}
+                    </select>
+                    {item.assignment?.assignee && (
+                      <span className="text-[10px] text-indigo-700 font-medium truncate max-w-[120px]">{item.assignment.assignee.name}</span>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setExpandedId(expanded ? null : item.id)}
+                  className="shrink-0 p-1 rounded-md text-zinc-400 hover:bg-zinc-200/60 hover:text-zinc-700"
+                  title="Comentários e anexos do item"
+                >
+                  {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                </button>
               </div>
+              {expanded && (
+                <div className="pl-7 pr-1 pb-3 space-y-2 border-t border-zinc-100/80 mt-1 pt-2">
+                  <div>
+                    <h5 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wide mb-1 flex items-center gap-1">
+                      <MessageSquare className="h-3 w-3" /> Comentários ({comments.length})
+                    </h5>
+                    <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                      {comments.map(c => (
+                        <div key={c.id} className="rounded-lg bg-white border border-zinc-100 px-2 py-1.5 text-[11px]">
+                          <div className="flex justify-between gap-2">
+                            <span className="font-semibold text-zinc-700">{c.user?.name ?? '—'}</span>
+                            {c.userId === me && (
+                              <button
+                                type="button"
+                                onClick={() => void onDeleteItemComment(c.id, item.id)}
+                                className="text-zinc-400 hover:text-red-500"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            )}
+                          </div>
+                          <p className="text-zinc-600 mt-0.5">{c.text}</p>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex gap-1.5 mt-1.5">
+                      <input
+                        type="text"
+                        value={commentDraft[item.id] ?? ''}
+                        onChange={e => setCommentDraft(prev => ({ ...prev, [item.id]: e.target.value }))}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter' && (commentDraft[item.id] ?? '').trim()) {
+                            void onAddItemComment(item.id, (commentDraft[item.id] ?? '').trim()).then(() =>
+                              setCommentDraft(prev => ({ ...prev, [item.id]: '' })),
+                            );
+                          }
+                        }}
+                        placeholder="Comentário neste item..."
+                        className="flex-1 rounded-md border border-zinc-200 px-2 py-1 text-[11px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const t = (commentDraft[item.id] ?? '').trim();
+                          if (!t) return;
+                          void onAddItemComment(item.id, t).then(() => setCommentDraft(prev => ({ ...prev, [item.id]: '' })));
+                        }}
+                        className="rounded-md bg-zinc-800 px-2 py-1 text-[10px] font-bold text-white"
+                      >
+                        OK
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <h5 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wide mb-1 flex items-center gap-1">
+                      <Paperclip className="h-3 w-3" /> Anexos ({attachments.length})
+                    </h5>
+                    {attachments.length > 0 && (
+                      <ul className="space-y-1 mb-1.5">
+                        {attachments.map(a => (
+                          <li key={a.id} className="flex items-center justify-between gap-2 text-[11px] text-zinc-700">
+                            <a href={a.fileUrl} download={a.fileName} className="truncate text-indigo-600 hover:underline" target="_blank" rel="noreferrer">
+                              {a.fileName}
+                            </a>
+                            {a.uploadedById === me && (
+                              <button type="button" onClick={() => void onDeleteItemAttachment(a.id, item.id)} className="text-zinc-400 hover:text-red-500 shrink-0">
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <label className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-zinc-300 px-2 py-1 text-[10px] text-zinc-500 cursor-pointer hover:border-zinc-400">
+                      <Paperclip className="h-3 w-3" /> Anexar ao item
+                      <input type="file" className="hidden" onChange={e => void onAddItemAttachment(item.id, e.target.files)} />
+                    </label>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}
@@ -1313,7 +1570,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   const { setHeader, setHideFooter, setHideTopbar } = useJapDailyHeader();
   const { data: board, loading, error: boardLoadError, reload, setData: setBoard } = useOrganizerBoardDetail(boardId);
   const { data: allBoards } = useOrganizerBoards();
-  const [boardIncomingDel, setBoardIncomingDel] = useState<OrgCardDelegationData[]>([]);
+  const [boardIncomingDel, setBoardIncomingDel] = useState<OrgDelegationHubRow[]>([]);
   const [selectedCard, setSelectedCard] = useState<OrgCardData | null>(null);
   const [addingCardToList, setAddingCardToList] = useState<string | null>(null);
   const [addingList, setAddingList] = useState(false);
@@ -1911,29 +2168,63 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
         <section className="mt-5 rounded-2xl border border-amber-200/80 bg-amber-50/50 px-4 py-3">
           <h3 className="text-[12px] font-bold uppercase tracking-wide text-amber-900 mb-2">Tarefas atribuídas a mim neste quadro</h3>
           <ul className="space-y-2">
-            {boardIncomingDel.map(d => (
-              <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/80 border border-amber-100 px-3 py-2 text-[13px]">
-                <span className="text-zinc-800 font-medium truncate min-w-0">
-                  {d.sourceCard?.title ?? 'Card'}
-                  <span className="block text-[11px] font-normal text-zinc-500">De: {d.sourceCard?.list?.board?.name ?? '—'}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (!window.confirm('Concluir esta tarefa? O card de origem também será marcado como feito.')) return;
-                    try {
-                      await japdailyApi.completeDelegation(d.id);
-                      toast.success('Concluído.');
-                      softReload();
-                      setBoardIncomingDel(prev => prev.filter(x => x.id !== d.id));
-                    } catch (e: any) {
-                      toast.error(e?.response?.data?.message || 'Erro.');
-                    }
-                  }}
-                  className="shrink-0 rounded-lg bg-zinc-900 px-3 py-1 text-[11px] font-semibold text-white hover:bg-zinc-800"
-                >
-                  Concluir
-                </button>
+            {boardIncomingDel.map(row => (
+              <li
+                key={row.kind === 'CARD' ? row.id : `ci-${row.id}`}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/80 border border-amber-100 px-3 py-2 text-[13px]"
+              >
+                {row.kind === 'CARD' ? (
+                  <>
+                    <span className="text-zinc-800 font-medium truncate min-w-0">
+                      {row.sourceCard?.title ?? 'Card'}
+                      <span className="block text-[11px] font-normal text-zinc-500">De: {row.sourceCard?.list?.board?.name ?? '—'}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!window.confirm('Concluir esta tarefa? O card de origem também será marcado como feito.')) return;
+                        try {
+                          await japdailyApi.completeDelegation(row.id);
+                          toast.success('Concluído.');
+                          softReload();
+                          setBoardIncomingDel(prev => prev.filter(x => x.kind !== 'CARD' || x.id !== row.id));
+                        } catch (e: any) {
+                          toast.error(e?.response?.data?.message || 'Erro.');
+                        }
+                      }}
+                      className="shrink-0 rounded-lg bg-zinc-900 px-3 py-1 text-[11px] font-semibold text-white hover:bg-zinc-800"
+                    >
+                      Concluir
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-zinc-800 font-medium truncate min-w-0">
+                      <span className="text-[10px] font-semibold text-indigo-600 uppercase">Checklist</span>
+                      <span className="block">{row.checklistItem.text}</span>
+                      <span className="block text-[11px] font-normal text-zinc-500">
+                        Card: {row.checklistItem.checklist.card.title}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!window.confirm('Marcar este item como concluído?')) return;
+                        try {
+                          await japdailyApi.updateChecklistItem(row.checklistItem.id, { checked: true });
+                          toast.success('Concluído.');
+                          softReload();
+                          setBoardIncomingDel(prev => prev.filter(x => x.kind !== 'CHECKLIST_ITEM' || x.id !== row.id));
+                        } catch (e: any) {
+                          toast.error(e?.response?.data?.message || 'Erro.');
+                        }
+                      }}
+                      className="shrink-0 rounded-lg bg-zinc-900 px-3 py-1 text-[11px] font-semibold text-white hover:bg-zinc-800"
+                    >
+                      Concluir
+                    </button>
+                  </>
+                )}
               </li>
             ))}
           </ul>

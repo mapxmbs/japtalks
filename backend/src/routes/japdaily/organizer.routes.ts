@@ -70,6 +70,22 @@ async function getCardIdFromChecklist(checklistId: string): Promise<string | nul
   return cl?.cardId ?? null;
 }
 
+async function getBoardIdFromChecklistItem(itemId: string): Promise<string | null> {
+  const row = await prisma.organizerChecklistItem.findUnique({
+    where: { id: itemId },
+    select: { checklist: { select: { card: { select: { list: { select: { boardId: true } } } } } } },
+  });
+  return row?.checklist?.card?.list?.boardId ?? null;
+}
+
+async function getCardIdFromChecklistItem(itemId: string): Promise<string | null> {
+  const row = await prisma.organizerChecklistItem.findUnique({
+    where: { id: itemId },
+    select: { checklist: { select: { cardId: true } } },
+  });
+  return row?.checklist?.cardId ?? null;
+}
+
 /** Card criado como espelho de uma delegação (restrições de edição). */
 async function getMirrorDelegationByMirrorCardId(cardId: string) {
   return prisma.organizerCardDelegation.findUnique({
@@ -140,6 +156,55 @@ async function notifyDelegationCompletedToAssigner(
   }
 }
 
+async function notifyChecklistItemAssigned(params: {
+  assignmentId: string;
+  assigneeUserId: string;
+  assignerLabel: string;
+  cardTitle: string;
+  itemText: string;
+  boardName: string;
+}): Promise<void> {
+  try {
+    await NotificationService.createNotification({
+      userId: params.assigneeUserId,
+      title: 'Item de checklist atribuído (JAP Daily)',
+      message: `${params.assignerLabel} atribuiu a você "${params.itemText}" no card "${params.cardTitle}" (${params.boardName}).`,
+      type: 'action',
+      data: {
+        resourceType: 'organizer_checklist_item_assignment',
+        resourceId: params.assignmentId,
+        actionUrl: '/japdaily',
+      },
+    });
+  } catch {
+    /* best effort */
+  }
+}
+
+async function notifyChecklistItemDoneToAssigner(params: {
+  assignmentId: string;
+  assignedByUserId: string;
+  finisherLabel: string;
+  cardTitle: string;
+  itemText: string;
+}): Promise<void> {
+  try {
+    await NotificationService.createNotification({
+      userId: params.assignedByUserId,
+      title: 'Item de checklist concluído (JAP Daily)',
+      message: `${params.finisherLabel} concluiu "${params.itemText}" no card "${params.cardTitle}".`,
+      type: 'success',
+      data: {
+        resourceType: 'organizer_checklist_item_assignment',
+        resourceId: params.assignmentId,
+        actionUrl: '/japdaily',
+      },
+    });
+  } catch {
+    /* best effort */
+  }
+}
+
 // ── Includes ─────────────────────────────────────────────────────────────────
 
 const DELEGATION_FULL = {
@@ -152,6 +217,57 @@ const DELEGATION_FULL = {
   },
   mirrorCard: { select: { id: true, title: true, completed: true, dueDate: true } },
   targetBoard: { select: { id: true, name: true } },
+  assignee: { select: { id: true, name: true, email: true } },
+  assignedBy: { select: { id: true, name: true, email: true } },
+} as const;
+
+const CHECKLIST_ITEM_DETAIL_INCLUDE = {
+  assignment: {
+    include: {
+      assignee: { select: { id: true, name: true, email: true } },
+      assignedBy: { select: { id: true, name: true, email: true } },
+    },
+  },
+  comments: {
+    include: { user: { select: { id: true, name: true } } },
+    orderBy: { createdAt: 'desc' as const },
+  },
+  attachments: {
+    include: { uploadedBy: { select: { id: true, name: true } } },
+    orderBy: { createdAt: 'desc' as const },
+  },
+} as const;
+
+const CHECKLISTS_CARD_INCLUDE = {
+  orderBy: { position: 'asc' as const },
+  include: {
+    items: {
+      orderBy: { position: 'asc' as const },
+      include: CHECKLIST_ITEM_DETAIL_INCLUDE,
+    },
+  },
+} as const;
+
+const CI_ASSIGNMENT_HUB_INCLUDE = {
+  checklistItem: {
+    select: {
+      id: true,
+      text: true,
+      checked: true,
+      checklist: {
+        select: {
+          title: true,
+          card: {
+            select: {
+              id: true,
+              title: true,
+              list: { select: { board: { select: { id: true, name: true } } } },
+            },
+          },
+        },
+      },
+    },
+  },
   assignee: { select: { id: true, name: true, email: true } },
   assignedBy: { select: { id: true, name: true, email: true } },
 } as const;
@@ -173,10 +289,7 @@ const BOARD_DETAIL_INCLUDE = {
           assignedTo: { select: { id: true, name: true, email: true } },
           createdBy: { select: { id: true, name: true } },
           labels: { include: { label: true } },
-          checklists: {
-            orderBy: { position: 'asc' as const },
-            include: { items: { orderBy: { position: 'asc' as const } } },
-          },
+          checklists: CHECKLISTS_CARD_INCLUDE,
           _count: { select: { comments: true, attachments: true } },
           delegationAsSource: {
             include: {
@@ -202,7 +315,7 @@ const CARD_INCLUDE = {
   assignedTo: { select: { id: true, name: true, email: true } },
   createdBy: { select: { id: true, name: true } },
   labels: { include: { label: true } },
-  checklists: { include: { items: { orderBy: { position: 'asc' as const } } } },
+  checklists: CHECKLISTS_CARD_INCLUDE,
   comments: { include: { user: { select: { id: true, name: true } } }, orderBy: { createdAt: 'desc' as const } },
   attachments: { include: { uploadedBy: { select: { id: true, name: true } } }, orderBy: { createdAt: 'desc' as const } },
   delegationAsMirror: { include: DELEGATION_FULL },
@@ -766,6 +879,7 @@ router.post('/checklists/:id/items', async (req: AuthRequest, res: Response): Pr
     const maxPos = await prisma.organizerChecklistItem.aggregate({ where: { checklistId }, _max: { position: true } });
     const item = await prisma.organizerChecklistItem.create({
       data: { checklistId, text, dueDate: dueDate ? new Date(dueDate) : null, position: (maxPos._max.position ?? -1) + 1 },
+      include: CHECKLIST_ITEM_DETAIL_INCLUDE,
     });
     res.status(201).json({ success: true, data: item });
   } catch (err: any) {
@@ -778,7 +892,22 @@ router.patch('/checklist-items/:id', async (req: AuthRequest, res: Response): Pr
     const itemId = req.params['id']!;
     const item = await prisma.organizerChecklistItem.findUnique({
       where: { id: itemId },
-      select: { checklist: { select: { card: { select: { id: true, list: { select: { boardId: true } } } } } } },
+      select: {
+        checked: true,
+        text: true,
+        assignment: { select: { id: true, assigneeUserId: true, assignedByUserId: true } },
+        checklist: {
+          select: {
+            card: {
+              select: {
+                id: true,
+                title: true,
+                list: { select: { boardId: true, board: { select: { name: true } } } },
+              },
+            },
+          },
+        },
+      },
     });
     const boardId = item?.checklist?.card?.list?.boardId;
     if (!boardId) { res.status(404).json({ success: false, message: 'Item not found.' }); return; }
@@ -789,7 +918,65 @@ router.patch('/checklist-items/:id', async (req: AuthRequest, res: Response): Pr
       return;
     }
 
-    const { text, checked, dueDate, position } = req.body;
+    const { text, checked, dueDate, position, assigneeUserId } = req.body as {
+      text?: string;
+      checked?: boolean;
+      dueDate?: string | null;
+      position?: number;
+      assigneeUserId?: string | null;
+    };
+
+    const prevChecked = item.checked;
+    const nextChecked = typeof checked === 'boolean' ? checked : item.checked;
+
+    if (assigneeUserId !== undefined) {
+      const raw = assigneeUserId;
+      if (raw === null || raw === '') {
+        await prisma.organizerChecklistItemAssignment.deleteMany({ where: { checklistItemId: itemId } });
+      } else {
+        const member = await prisma.organizerBoardMember.findUnique({
+          where: { boardId_userId: { boardId, userId: raw } },
+        });
+        if (!member && !isAdmin(req)) {
+          res.status(403).json({ success: false, message: 'O responsável precisa ser membro deste quadro.' });
+          return;
+        }
+        const prevAssign = await prisma.organizerChecklistItemAssignment.findUnique({
+          where: { checklistItemId: itemId },
+        });
+        const upserted = await prisma.organizerChecklistItemAssignment.upsert({
+          where: { checklistItemId: itemId },
+          create: {
+            checklistItemId: itemId,
+            assignedByUserId: req.user!.id,
+            assigneeUserId: raw,
+            status: nextChecked ? 'DONE' : 'PENDING',
+            completedAt: nextChecked ? new Date() : null,
+          },
+          update: {
+            assigneeUserId: raw,
+            assignedByUserId: req.user!.id,
+            status: nextChecked ? 'DONE' : 'PENDING',
+            completedAt: nextChecked ? new Date() : null,
+          },
+        });
+        const assigneeChanged = !prevAssign || prevAssign.assigneeUserId !== raw;
+        if (assigneeChanged && raw !== req.user!.id) {
+          const assignerLabel = (req.user?.name && req.user.name.trim()) || req.user?.email || 'Alguém';
+          const cardTitle = item.checklist?.card?.title ?? 'Card';
+          const boardName = item.checklist?.card?.list?.board?.name ?? 'Quadro';
+          void notifyChecklistItemAssigned({
+            assignmentId: upserted.id,
+            assigneeUserId: raw,
+            assignerLabel,
+            cardTitle,
+            itemText: typeof text === 'string' ? text.slice(0, 500) : item.text.slice(0, 500),
+            boardName,
+          });
+        }
+      }
+    }
+
     const updated = await prisma.organizerChecklistItem.update({
       where: { id: itemId },
       data: {
@@ -799,7 +986,47 @@ router.patch('/checklist-items/:id', async (req: AuthRequest, res: Response): Pr
         ...(position !== undefined && { position }),
       },
     });
-    res.json({ success: true, data: updated });
+
+    const ass = await prisma.organizerChecklistItemAssignment.findUnique({ where: { checklistItemId: itemId } });
+    if (ass) {
+      await prisma.organizerChecklistItemAssignment.update({
+        where: { id: ass.id },
+        data: {
+          status: updated.checked ? 'DONE' : 'PENDING',
+          completedAt: updated.checked ? new Date() : null,
+        },
+      });
+    }
+
+    const finalItem = await prisma.organizerChecklistItem.findUnique({
+      where: { id: itemId },
+      include: CHECKLIST_ITEM_DETAIL_INCLUDE,
+    });
+
+    if (
+      finalItem &&
+      typeof checked === 'boolean' &&
+      checked === true &&
+      prevChecked === false &&
+      finalItem.assignment &&
+      finalItem.assignment.assigneeUserId === req.user!.id &&
+      finalItem.assignment.assignedByUserId !== req.user!.id
+    ) {
+      const finisher = await prisma.user.findUnique({
+        where: { id: req.user!.id },
+        select: { name: true, email: true },
+      });
+      const finisherLabel = (finisher?.name && finisher.name.trim()) || finisher?.email || 'O responsável';
+      void notifyChecklistItemDoneToAssigner({
+        assignmentId: finalItem.assignment.id,
+        assignedByUserId: finalItem.assignment.assignedByUserId,
+        finisherLabel,
+        cardTitle: item.checklist?.card?.title ?? 'Card',
+        itemText: finalItem.text.slice(0, 500),
+      });
+    }
+
+    res.json({ success: true, data: finalItem });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -822,6 +1049,129 @@ router.delete('/checklist-items/:id', async (req: AuthRequest, res: Response): P
     }
 
     await prisma.organizerChecklistItem.delete({ where: { id: itemId } });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ── Checklist item comments & attachments ──────────────────────────────────
+
+router.post('/checklist-items/:itemId/comments', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const itemId = req.params['itemId']!;
+    const boardId = await getBoardIdFromChecklistItem(itemId);
+    if (!boardId) { res.status(404).json({ success: false, message: 'Item not found.' }); return; }
+    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+    const cid = await getCardIdFromChecklistItem(itemId);
+    if (cid && (await isMirrorCard(cid))) {
+      res.status(403).json({ success: false, message: 'Checklists não podem ser alterados em cards espelho de delegação.' });
+      return;
+    }
+    const { text } = req.body;
+    if (!text || typeof text !== 'string') {
+      res.status(400).json({ success: false, message: 'text required.' });
+      return;
+    }
+    const comment = await prisma.organizerChecklistItemComment.create({
+      data: { checklistItemId: itemId, userId: req.user!.id, text },
+      include: { user: { select: { id: true, name: true } } },
+    });
+    const full = await prisma.organizerChecklistItem.findUnique({
+      where: { id: itemId },
+      include: CHECKLIST_ITEM_DETAIL_INCLUDE,
+    });
+    res.status(201).json({ success: true, data: comment, item: full });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.delete('/checklist-item-comments/:id', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const commentId = req.params['id']!;
+    const row = await prisma.organizerChecklistItemComment.findUnique({
+      where: { id: commentId },
+      select: {
+        userId: true,
+        checklistItem: {
+          select: {
+            id: true,
+            checklist: { select: { card: { select: { id: true, list: { select: { boardId: true } } } } } },
+          },
+        },
+      },
+    });
+    if (!row) { res.status(404).json({ success: false, message: 'Comment not found.' }); return; }
+    const boardId = row.checklistItem?.checklist?.card?.list?.boardId;
+    if (!boardId) { res.status(404).json({ success: false, message: 'Comment not found.' }); return; }
+    if (!isAdmin(req) && row.userId !== req.user!.id) {
+      if (!(await requireBoardAdminAccess(req, res, boardId))) return;
+    }
+    await prisma.organizerChecklistItemComment.delete({ where: { id: commentId } });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.post('/checklist-items/:itemId/attachments', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const itemId = req.params['itemId']!;
+    const boardId = await getBoardIdFromChecklistItem(itemId);
+    if (!boardId) { res.status(404).json({ success: false, message: 'Item not found.' }); return; }
+    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+    const cid = await getCardIdFromChecklistItem(itemId);
+    if (cid && (await isMirrorCard(cid))) {
+      res.status(403).json({ success: false, message: 'Checklists não podem ser alterados em cards espelho de delegação.' });
+      return;
+    }
+    const { fileName, fileUrl, fileSize } = req.body;
+    if (!fileName || !fileUrl) {
+      res.status(400).json({ success: false, message: 'fileName and fileUrl are required.' });
+      return;
+    }
+    const attachment = await prisma.organizerChecklistItemAttachment.create({
+      data: {
+        checklistItemId: itemId,
+        fileName,
+        fileUrl,
+        fileSize: fileSize ?? null,
+        uploadedById: req.user!.id,
+      },
+      include: { uploadedBy: { select: { id: true, name: true } } },
+    });
+    const full = await prisma.organizerChecklistItem.findUnique({
+      where: { id: itemId },
+      include: CHECKLIST_ITEM_DETAIL_INCLUDE,
+    });
+    res.json({ success: true, data: attachment, item: full });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.delete('/checklist-item-attachments/:id', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const id = req.params['id']!;
+    const att = await prisma.organizerChecklistItemAttachment.findUnique({
+      where: { id },
+      select: {
+        uploadedById: true,
+        checklistItem: {
+          select: {
+            checklist: { select: { card: { select: { list: { select: { boardId: true } } } } } },
+          },
+        },
+      },
+    });
+    if (!att) { res.status(404).json({ success: false, message: 'Attachment not found.' }); return; }
+    const boardId = att.checklistItem?.checklist?.card?.list?.boardId;
+    if (!boardId) { res.status(404).json({ success: false, message: 'Attachment not found.' }); return; }
+    if (!isAdmin(req) && att.uploadedById !== req.user!.id) {
+      if (!(await requireBoardAdminAccess(req, res, boardId))) return;
+    }
+    await prisma.organizerChecklistItemAttachment.delete({ where: { id } });
     res.json({ success: true });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -1097,12 +1447,22 @@ router.post('/cards/:cardId/delegate', async (req: AuthRequest, res: Response): 
 
 router.get('/delegations/incoming', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const list = await prisma.organizerCardDelegation.findMany({
-      where: { assigneeUserId: req.user!.id, status: 'PENDING' },
+    const userId = req.user!.id;
+    const cards = await prisma.organizerCardDelegation.findMany({
+      where: { assigneeUserId: userId, status: 'PENDING' },
       orderBy: { createdAt: 'desc' },
       include: DELEGATION_FULL,
     });
-    res.json({ success: true, data: list });
+    const checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
+      where: { assigneeUserId: userId, status: 'PENDING' },
+      orderBy: { createdAt: 'desc' },
+      include: CI_ASSIGNMENT_HUB_INCLUDE,
+    });
+    const data = [
+      ...cards.map(d => ({ kind: 'CARD' as const, ...d })),
+      ...checklistAssignments.map(a => ({ kind: 'CHECKLIST_ITEM' as const, ...a })),
+    ].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+    res.json({ success: true, data });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -1110,12 +1470,22 @@ router.get('/delegations/incoming', async (req: AuthRequest, res: Response): Pro
 
 router.get('/delegations/outgoing', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const list = await prisma.organizerCardDelegation.findMany({
-      where: { assignedByUserId: req.user!.id, status: 'PENDING' },
+    const userId = req.user!.id;
+    const cards = await prisma.organizerCardDelegation.findMany({
+      where: { assignedByUserId: userId, status: 'PENDING' },
       orderBy: { createdAt: 'desc' },
       include: DELEGATION_FULL,
     });
-    res.json({ success: true, data: list });
+    const checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
+      where: { assignedByUserId: userId, status: 'PENDING' },
+      orderBy: { createdAt: 'desc' },
+      include: CI_ASSIGNMENT_HUB_INCLUDE,
+    });
+    const data = [
+      ...cards.map(d => ({ kind: 'CARD' as const, ...d })),
+      ...checklistAssignments.map(a => ({ kind: 'CHECKLIST_ITEM' as const, ...a })),
+    ].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+    res.json({ success: true, data });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -1139,12 +1509,30 @@ router.get('/boards/:boardId/delegations/incoming', async (req: AuthRequest, res
       return;
     }
 
-    const list = await prisma.organizerCardDelegation.findMany({
-      where: { targetBoardId: boardId, assigneeUserId: req.user!.id, status: 'PENDING' },
+    const userId = req.user!.id;
+    const cards = await prisma.organizerCardDelegation.findMany({
+      where: { targetBoardId: boardId, assigneeUserId: userId, status: 'PENDING' },
       orderBy: { dueDate: 'asc' },
       include: DELEGATION_FULL,
     });
-    res.json({ success: true, data: list });
+    const checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
+      where: {
+        assigneeUserId: userId,
+        status: 'PENDING',
+        checklistItem: { checklist: { card: { list: { boardId } } } },
+      },
+      orderBy: { createdAt: 'asc' },
+      include: CI_ASSIGNMENT_HUB_INCLUDE,
+    });
+    const data = [
+      ...cards.map(d => ({ kind: 'CARD' as const, ...d })),
+      ...checklistAssignments.map(a => ({ kind: 'CHECKLIST_ITEM' as const, ...a })),
+    ].sort((a, b) => {
+      const ad = a.kind === 'CARD' && a.dueDate ? +new Date(a.dueDate) : +new Date(a.createdAt);
+      const bd = b.kind === 'CARD' && b.dueDate ? +new Date(b.dueDate) : +new Date(b.createdAt);
+      return ad - bd;
+    });
+    res.json({ success: true, data });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }

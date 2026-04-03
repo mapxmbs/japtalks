@@ -143,6 +143,39 @@ export interface OrgLabelData {
   color: string;
 }
 
+export interface OrgChecklistItemAssignmentData {
+  id: string;
+  checklistItemId: string;
+  assignedByUserId: string;
+  assigneeUserId: string;
+  status: 'PENDING' | 'DONE' | 'CANCELLED';
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  assignee: { id: string; name: string; email: string };
+  assignedBy: { id: string; name: string; email: string };
+}
+
+export interface OrgChecklistItemCommentData {
+  id: string;
+  checklistItemId: string;
+  userId: string;
+  text: string;
+  createdAt: string;
+  user: { id: string; name: string };
+}
+
+export interface OrgChecklistItemAttachmentData {
+  id: string;
+  checklistItemId: string;
+  fileName: string;
+  fileUrl: string;
+  fileSize: number | null;
+  uploadedById: string;
+  createdAt: string;
+  uploadedBy?: { id: string; name: string };
+}
+
 export interface OrgChecklistItemData {
   id: string;
   checklistId: string;
@@ -150,6 +183,9 @@ export interface OrgChecklistItemData {
   checked: boolean;
   dueDate: string | null;
   position: number;
+  assignment?: OrgChecklistItemAssignmentData | null;
+  comments?: OrgChecklistItemCommentData[];
+  attachments?: OrgChecklistItemAttachmentData[];
 }
 
 export interface OrgChecklistData {
@@ -236,6 +272,37 @@ export interface OrgCardDelegationData {
   assignee: { id: string; name: string; email: string };
   assignedBy: { id: string; name: string; email: string };
 }
+
+/** Atribuição de item de checklist (aparece no hub junto com delegações de card) */
+export interface OrgChecklistItemAssignmentHubData {
+  id: string;
+  checklistItemId: string;
+  assignedByUserId: string;
+  assigneeUserId: string;
+  status: 'PENDING' | 'DONE' | 'CANCELLED';
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  assignee: { id: string; name: string; email: string };
+  assignedBy: { id: string; name: string; email: string };
+  checklistItem: {
+    id: string;
+    text: string;
+    checked: boolean;
+    checklist: {
+      title: string;
+      card: {
+        id: string;
+        title: string;
+        list: { board: { id: string; name: string } };
+      };
+    };
+  };
+}
+
+export type OrgDelegationHubRow =
+  | ({ kind: 'CARD' } & OrgCardDelegationData)
+  | ({ kind: 'CHECKLIST_ITEM' } & OrgChecklistItemAssignmentHubData);
 
 export interface OrgListData {
   id: string;
@@ -544,6 +611,24 @@ export const japdailyApi = {
     return data.data;
   },
 
+  async addChecklistItemComment(itemId: string, text: string): Promise<{ comment: OrgChecklistItemCommentData; item: OrgChecklistItemData }> {
+    const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/checklist-items/${itemId}/comments`), { text }, { headers: authHeaders(), timeout: TIMEOUT });
+    return { comment: data.data, item: data.item };
+  },
+
+  async deleteChecklistItemComment(commentId: string): Promise<void> {
+    await axios.delete(apiUrl.build(`/japdaily/organizer/checklist-item-comments/${commentId}`), { headers: authHeaders(), timeout: TIMEOUT });
+  },
+
+  async addChecklistItemAttachment(itemId: string, fileName: string, fileUrl: string, fileSize?: number): Promise<{ attachment: OrgChecklistItemAttachmentData; item: OrgChecklistItemData }> {
+    const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/checklist-items/${itemId}/attachments`), { fileName, fileUrl, fileSize }, { headers: authHeaders(), timeout: TIMEOUT });
+    return { attachment: data.data, item: data.item };
+  },
+
+  async deleteChecklistItemAttachment(id: string): Promise<void> {
+    await axios.delete(apiUrl.build(`/japdaily/organizer/checklist-item-attachments/${id}`), { headers: authHeaders(), timeout: TIMEOUT });
+  },
+
   async deleteChecklistItem(id: string): Promise<void> {
     await axios.delete(apiUrl.build(`/japdaily/organizer/checklist-items/${id}`), { headers: authHeaders(), timeout: TIMEOUT });
   },
@@ -587,17 +672,17 @@ export const japdailyApi = {
     return data.data;
   },
 
-  async getDelegationsIncoming(): Promise<OrgCardDelegationData[]> {
+  async getDelegationsIncoming(): Promise<OrgDelegationHubRow[]> {
     const { data } = await axios.get(apiUrl.build('/japdaily/organizer/delegations/incoming'), { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
   },
 
-  async getDelegationsOutgoing(): Promise<OrgCardDelegationData[]> {
+  async getDelegationsOutgoing(): Promise<OrgDelegationHubRow[]> {
     const { data } = await axios.get(apiUrl.build('/japdaily/organizer/delegations/outgoing'), { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
   },
 
-  async getBoardDelegationsIncoming(boardId: string): Promise<OrgCardDelegationData[]> {
+  async getBoardDelegationsIncoming(boardId: string): Promise<OrgDelegationHubRow[]> {
     const { data } = await axios.get(apiUrl.build(`/japdaily/organizer/boards/${boardId}/delegations/incoming`), { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
   },

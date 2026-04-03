@@ -8,6 +8,8 @@ import {
   type OrgBoardData,
   type OrgBoardDetailData,
   type OrgCardDelegationData,
+  type OrgChecklistItemAssignmentHubData,
+  type OrgDelegationHubRow,
 } from '../../../services/japdailyApi';
 import { getUser } from '@japhub/shared';
 
@@ -79,7 +81,7 @@ function ListColorSwatches({ value, onChange, labelledBy }: { value: string; onC
   );
 }
 
-function DelegationRow({
+function CardDelegationRow({
   d,
   mode,
   onChanged,
@@ -261,6 +263,126 @@ function DelegationRow({
         </div>
       )}
     </div>
+  );
+}
+
+function ChecklistItemDelegationRow({
+  row,
+  mode,
+  onChanged,
+  incomingGrouped,
+  outgoingGrouped,
+}: {
+  row: OrgChecklistItemAssignmentHubData;
+  mode: 'incoming' | 'outgoing';
+  onChanged: () => void;
+  incomingGrouped?: boolean;
+  outgoingGrouped?: boolean;
+}) {
+  const me = getUser()?.id;
+  const [loading, setLoading] = useState(false);
+  const cardTitle = row.checklistItem.checklist.card.title;
+  const checklistTitle = row.checklistItem.checklist.title;
+  const itemText = row.checklistItem.text;
+  const boardName = row.checklistItem.checklist.card.list.board.name;
+
+  const complete = async () => {
+    if (!window.confirm('Marcar este item de checklist como concluído?')) return;
+    setLoading(true);
+    try {
+      await japdailyApi.updateChecklistItem(row.checklistItem.id, { checked: true });
+      toast.success('Concluído.');
+      onChanged();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || 'Erro ao concluir.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-zinc-200 bg-white p-3 shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Item de checklist</p>
+          <p className="text-sm font-semibold text-zinc-800 truncate mt-0.5">{itemText}</p>
+          <p className="text-xs text-zinc-500 mt-0.5">
+            Card: <span className="font-medium text-zinc-700">{cardTitle}</span>
+            {' · '}
+            {checklistTitle}
+          </p>
+          <p className="text-xs text-zinc-500 mt-0.5">
+            {mode === 'incoming' ? (
+              incomingGrouped ? (
+                <>
+                  Quadro: <span className="font-medium text-zinc-600">{boardName}</span>
+                </>
+              ) : (
+                <>
+                  Quadro <span className="font-medium text-zinc-600">{boardName}</span> · atribuído por{' '}
+                  <span className="font-medium">{row.assignedBy.name}</span>
+                </>
+              )
+            ) : outgoingGrouped ? (
+              <>
+                Quadro <span className="font-medium text-zinc-600">{boardName}</span>
+              </>
+            ) : (
+              <>
+                Para <span className="font-medium text-zinc-600">{row.assignee.name}</span> · {boardName}
+              </>
+            )}
+          </p>
+        </div>
+        {mode === 'incoming' && row.assigneeUserId === me && row.status === 'PENDING' && (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={complete}
+            className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+          >
+            {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
+            Concluir
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function HubDelegationRow({
+  row,
+  mode,
+  onChanged,
+  incomingGrouped,
+  outgoingGrouped,
+}: {
+  row: OrgDelegationHubRow;
+  mode: 'incoming' | 'outgoing';
+  onChanged: () => void;
+  incomingGrouped?: boolean;
+  outgoingGrouped?: boolean;
+}) {
+  if (row.kind === 'CHECKLIST_ITEM') {
+    return (
+      <ChecklistItemDelegationRow
+        row={row}
+        mode={mode}
+        onChanged={onChanged}
+        incomingGrouped={incomingGrouped}
+        outgoingGrouped={outgoingGrouped}
+      />
+    );
+  }
+  const { kind: _k, ...d } = row;
+  return (
+    <CardDelegationRow
+      d={d}
+      mode={mode}
+      onChanged={onChanged}
+      incomingGrouped={incomingGrouped}
+      outgoingGrouped={outgoingGrouped}
+    />
   );
 }
 
@@ -493,8 +615,8 @@ function OutgoingDelegateModal({
 export function OrgDelegationsHub() {
   const [, setSearchParams] = useSearchParams();
   const [listColors, setListColors] = useState<StoredDelegationColors>(() => loadDelegationListColors());
-  const [incoming, setIncoming] = useState<OrgCardDelegationData[] | null>(null);
-  const [outgoing, setOutgoing] = useState<OrgCardDelegationData[] | null>(null);
+  const [incoming, setIncoming] = useState<OrgDelegationHubRow[] | null>(null);
+  const [outgoing, setOutgoing] = useState<OrgDelegationHubRow[] | null>(null);
   const [allBoards, setAllBoards] = useState<OrgBoardData[]>([]);
   const [loading, setLoading] = useState(true);
   const [delegateAssignee, setDelegateAssignee] = useState<{ id: string; name: string; email: string } | null>(null);
@@ -543,7 +665,7 @@ export function OrgDelegationsHub() {
 
   const incomingGroups = useMemo(() => {
     const list = incoming ?? [];
-    const map = new Map<string, OrgCardDelegationData[]>();
+    const map = new Map<string, OrgDelegationHubRow[]>();
     for (const d of list) {
       const k = d.assignedByUserId;
       if (!map.has(k)) map.set(k, []);
@@ -557,7 +679,7 @@ export function OrgDelegationsHub() {
 
   const outgoingGroups = useMemo(() => {
     const list = outgoing ?? [];
-    const map = new Map<string, OrgCardDelegationData[]>();
+    const map = new Map<string, OrgDelegationHubRow[]>();
     for (const d of list) {
       const k = d.assigneeUserId;
       if (!map.has(k)) map.set(k, []);
@@ -613,7 +735,7 @@ export function OrgDelegationsHub() {
                   Atribuídos a mim
                 </h3>
                 <p className="text-[10px] opacity-85 leading-tight mt-0.5">
-                  Por solicitante · cards espelho onde você é o responsável
+                  Por solicitante · delegações de card e itens de checklist atribuídos a você
                 </p>
               </div>
               <div className="shrink-0 pt-0.5">
@@ -633,7 +755,7 @@ export function OrgDelegationsHub() {
               <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/80 px-3 py-6 text-center">
                 <p className="text-[13px] text-zinc-600">Nenhuma tarefa pendente de outros quadros.</p>
                 <p className="text-[11px] text-zinc-400 mt-1.5 leading-snug">
-                  Quando alguém delegar um card para o seu quadro, aparece aqui.
+                  Inclui cards delegados para o seu quadro e itens de checklist que alguém atribuiu a você.
                 </p>
               </div>
             ) : (
@@ -650,9 +772,9 @@ export function OrgDelegationsHub() {
                     </div>
                     <div className="space-y-2">
                       {delegations.map(d => (
-                        <DelegationRow
-                          key={d.id}
-                          d={d}
+                        <HubDelegationRow
+                          key={d.kind === 'CARD' ? d.id : `ci-${d.id}`}
+                          row={d}
                           mode="incoming"
                           onChanged={load}
                           incomingGrouped
@@ -682,7 +804,7 @@ export function OrgDelegationsHub() {
                   Minhas atribuições
                 </h3>
                 <p className="text-[10px] opacity-85 leading-tight mt-0.5">
-                  Por destinatário · o que você delegou para outros quadros
+                  Por destinatário · o que você delegou (cards e itens de checklist)
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
@@ -709,7 +831,7 @@ export function OrgDelegationsHub() {
               <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/80 px-3 py-6 text-center">
                 <p className="text-[13px] text-zinc-600">Você ainda não tem delegações ativas.</p>
                 <p className="text-[11px] text-zinc-400 mt-1.5 leading-snug">
-                  Nos Quadros, abra um card e use &quot;Delegar a outro quadro&quot; para criar um card espelho.
+                  Inclui delegações de card (espelho) e itens de checklist que você atribuiu a outras pessoas.
                 </p>
               </div>
             ) : (
@@ -741,9 +863,9 @@ export function OrgDelegationsHub() {
                     </div>
                     <div className="space-y-2">
                       {delegations.map(d => (
-                        <DelegationRow
-                          key={d.id}
-                          d={d}
+                        <HubDelegationRow
+                          key={d.kind === 'CARD' ? d.id : `ci-${d.id}`}
+                          row={d}
                           mode="outgoing"
                           onChanged={load}
                           outgoingGrouped

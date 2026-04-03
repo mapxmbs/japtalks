@@ -124,6 +124,10 @@ model User {
   organizerJoinReviews       OrganizerBoardJoinRequest[] @relation("OrgJoinReviewer")
   delegationsAssignedToMe    OrganizerCardDelegation[]   @relation("DelegationAssignee")
   delegationsCreated         OrganizerCardDelegation[]   @relation("DelegationAssigner")
+  checklistItemAssignmentsAsAssignee OrganizerChecklistItemAssignment[] @relation("ChecklistItemDelegationAssignee")
+  checklistItemAssignmentsAsAssigner OrganizerChecklistItemAssignment[] @relation("ChecklistItemDelegationAssigner")
+  organizerChecklistItemComments     OrganizerChecklistItemComment[]    @relation("OrgChecklistItemCommentAuthor")
+  organizerChecklistItemAttachments  OrganizerChecklistItemAttachment[] @relation("OrgChecklistItemAttachmentUploader")
 
   @@map("users")
 }
@@ -3411,10 +3415,63 @@ model OrganizerChecklistItem {
   dueDate     DateTime? @map("due_date")
   position    Int       @default(0)
 
-  checklist OrganizerChecklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+  checklist   OrganizerChecklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+  assignment  OrganizerChecklistItemAssignment?
+  comments    OrganizerChecklistItemComment[]
+  attachments OrganizerChecklistItemAttachment[]
 
   @@index([checklistId])
   @@map("organizer_checklist_items")
+}
+
+model OrganizerChecklistItemAssignment {
+  id               String              @id @default(uuid())
+  checklistItemId  String              @unique @map("checklist_item_id")
+  assignedByUserId String              @map("assigned_by_user_id")
+  assigneeUserId   String              @map("assignee_user_id")
+  status           OrgDelegationStatus @default(PENDING)
+  completedAt      DateTime?           @map("completed_at")
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+
+  checklistItem OrganizerChecklistItem @relation(fields: [checklistItemId], references: [id], onDelete: Cascade)
+  assignedBy    User                   @relation("ChecklistItemDelegationAssigner", fields: [assignedByUserId], references: [id])
+  assignee      User                   @relation("ChecklistItemDelegationAssignee", fields: [assigneeUserId], references: [id])
+
+  @@index([assigneeUserId])
+  @@index([assignedByUserId])
+  @@index([status])
+  @@map("organizer_checklist_item_assignments")
+}
+
+model OrganizerChecklistItemComment {
+  id              String   @id @default(uuid())
+  checklistItemId String   @map("checklist_item_id")
+  userId          String   @map("user_id")
+  text            String
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  checklistItem OrganizerChecklistItem @relation(fields: [checklistItemId], references: [id], onDelete: Cascade)
+  user          User                   @relation("OrgChecklistItemCommentAuthor", fields: [userId], references: [id])
+
+  @@index([checklistItemId])
+  @@map("organizer_checklist_item_comments")
+}
+
+model OrganizerChecklistItemAttachment {
+  id              String   @id @default(uuid())
+  checklistItemId String   @map("checklist_item_id")
+  fileName        String   @map("file_name")
+  fileUrl         String   @map("file_url")
+  fileSize        Int?     @map("file_size")
+  uploadedById    String   @map("uploaded_by_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  checklistItem OrganizerChecklistItem @relation(fields: [checklistItemId], references: [id], onDelete: Cascade)
+  uploadedBy    User                   @relation("OrgChecklistItemAttachmentUploader", fields: [uploadedById], references: [id])
+
+  @@index([checklistItemId])
+  @@map("organizer_checklist_item_attachments")
 }
 
 model OrganizerComment {
