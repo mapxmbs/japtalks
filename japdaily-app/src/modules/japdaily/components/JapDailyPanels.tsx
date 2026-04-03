@@ -1295,43 +1295,6 @@ export function JapDailyMeetingsPanel() {
 
   const selectedAreaLabel = sectorRows.find(s => s.id === selectedArea)?.label ?? '';
 
-  if (loading) return <LoadingState />;
-
-  if (!selectedArea) {
-    return (
-      <SectorOverview
-        title="JapMeeting — Reuniões por setor"
-        sectors={sectorRows}
-        columns={[
-          { key: 'total', label: 'Total', color: 'text-japhub-black', bg: 'bg-japhub-gray-light', barColor: 'bg-info-500' },
-          { key: 'agendadas', label: 'Próximas', color: 'text-info-700', bg: 'bg-info-50', barColor: 'bg-info-400' },
-          { key: 'concluidas', label: 'Concluídas', color: 'text-success-700', bg: 'bg-success-50', barColor: 'bg-success-500' },
-          { key: 'atas', label: 'Com ata', color: 'text-warning-700', bg: 'bg-warning-50', barColor: 'bg-warning-500' },
-        ]}
-        summaryCards={[
-          { icon: Mic, title: 'Total reuniões', value: String(stats.total), variant: 'info', caption: 'Registradas no sistema' },
-          { icon: CalendarClock, title: 'Próximas', value: String(stats.agendadas + stats.emAndamento), variant: 'info', caption: 'Agendadas ou em andamento' },
-          { icon: CheckCircle2, title: 'Concluídas', value: String(stats.concluidas), variant: 'success', caption: 'Finalizadas' },
-          { icon: ClipboardList, title: 'Atas geradas', value: String(stats.atas), variant: 'warning', caption: `${stats.tarefas} tarefa(s) extraída(s)` },
-          { icon: Users, title: 'Participantes', value: String(stats.participantesUnicos), variant: 'info', caption: 'Pessoas únicas' },
-        ]}
-        chartMetric="total"
-        chartLabel="Reuniões"
-        onSelectSector={setSelectedArea}
-        toolbarRightActions={
-          <div className="flex items-center gap-1">
-            <button onClick={() => { setSelectedArea('__new'); setShowNewMeeting(true); }} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
-              <Plus className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Nova Reunião</span>
-            </button>
-            <button onClick={() => nav('executive')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
-              <BarChart3 className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Dashboard</span>
-            </button>
-          </div>
-        }
-      />
-    );
-  }
-
   const filters = useMemo(() => [
     { id: 'all', label: `Todas ${visibleMeetings.length}`, icon: Mic },
     { id: 'agendada', label: 'Agendadas', icon: CalendarClock },
@@ -1346,6 +1309,7 @@ export function JapDailyMeetingsPanel() {
 
   const upcoming = filteredMeetings.filter(m => m.status === 'AGENDADA' || m.status === 'EM_ANDAMENTO');
   const past = filteredMeetings.filter(m => m.status === 'CONCLUIDA' || m.status === 'CANCELADA');
+
   const areaStats = useMemo(() => {
     const total = visibleMeetings.length;
     const prox = visibleMeetings.filter(m => m.status === 'AGENDADA' || m.status === 'EM_ANDAMENTO').length;
@@ -1353,6 +1317,58 @@ export function JapDailyMeetingsPanel() {
     const atas = visibleMeetings.filter(m => m.ataContent).length;
     return { total, prox, done, atas };
   }, [visibleMeetings]);
+
+  if (loading) return <LoadingState />;
+
+  if (!selectedArea) {
+    return (
+      <div className="space-y-4">
+        {showNewMeeting && (
+          <NewMeetingForm
+            areas={areas ?? []}
+            newMeeting={newMeeting}
+            setNewMeeting={setNewMeeting}
+            participantSearch={participantSearch}
+            setParticipantSearch={setParticipantSearch}
+            filteredSearchUsers={filteredSearchUsers}
+            allUsers={allUsers}
+            onClose={() => setShowNewMeeting(false)}
+            onCreate={handleCreateMeeting}
+          />
+        )}
+        <SectorOverview
+          title="JapMeeting — Reuniões por setor"
+          sectors={sectorRows}
+          columns={[
+            { key: 'total', label: 'Total', color: 'text-japhub-black', bg: 'bg-japhub-gray-light', barColor: 'bg-info-500' },
+            { key: 'agendadas', label: 'Próximas', color: 'text-info-700', bg: 'bg-info-50', barColor: 'bg-info-400' },
+            { key: 'concluidas', label: 'Concluídas', color: 'text-success-700', bg: 'bg-success-50', barColor: 'bg-success-500' },
+            { key: 'atas', label: 'Com ata', color: 'text-warning-700', bg: 'bg-warning-50', barColor: 'bg-warning-500' },
+          ]}
+          summaryCards={[
+            { icon: Mic, title: 'Total reuniões', value: String(stats.total), variant: 'info', caption: 'Registradas no sistema' },
+            { icon: CalendarClock, title: 'Próximas', value: String(stats.agendadas + stats.emAndamento), variant: 'info', caption: 'Agendadas ou em andamento' },
+            { icon: CheckCircle2, title: 'Concluídas', value: String(stats.concluidas), variant: 'success', caption: 'Finalizadas' },
+            { icon: ClipboardList, title: 'Atas geradas', value: String(stats.atas), variant: 'warning', caption: `${stats.tarefas} tarefa(s) extraída(s)` },
+            { icon: Users, title: 'Participantes', value: String(stats.participantesUnicos), variant: 'info', caption: 'Pessoas únicas' },
+          ]}
+          chartMetric="total"
+          chartLabel="Reuniões"
+          onSelectSector={setSelectedArea}
+          toolbarRightActions={
+            <div className="flex items-center gap-1">
+              <button onClick={() => setShowNewMeeting(true)} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+                <Plus className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Nova Reunião</span>
+              </button>
+              <button onClick={() => nav('executive')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>
+                <BarChart3 className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Dashboard</span>
+              </button>
+            </div>
+          }
+        />
+      </div>
+    );
+  }
 
   return (
     <JappayPageScaffold
@@ -1388,75 +1404,19 @@ export function JapDailyMeetingsPanel() {
       <SectorBackButton label="visão por setores" onClick={() => { setSelectedArea(null); setStatusFilter('all'); }} />
       <h2 className="text-lg font-bold text-japhub-gray-dark mb-3">{selectedAreaLabel}</h2>
 
-      {/* New Meeting Form */}
       {showNewMeeting && (
-        <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 mb-4')}>
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-zinc-800">Agendar Nova Reunião</h3>
-            <button onClick={() => setShowNewMeeting(false)} className="text-zinc-400 hover:text-zinc-600"><X className="h-4 w-4" /></button>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="sm:col-span-2 lg:col-span-3">
-              <label className="block text-xs font-semibold text-zinc-600 mb-1">Título *</label>
-              <input type="text" value={newMeeting.title} onChange={e => setNewMeeting(p => ({ ...p, title: e.target.value }))} placeholder="Ex: Sprint Planning Q2" className={DesignTokens.form.controlSm} />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-600 mb-1">Setor *</label>
-              <select value={newMeeting.areaId} onChange={e => setNewMeeting(p => ({ ...p, areaId: e.target.value }))} className={DesignTokens.form.controlSm}>
-                <option value="">Selecione...</option>
-                {(areas ?? []).map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-600 mb-1">Data *</label>
-              <input type="date" value={newMeeting.date} onChange={e => setNewMeeting(p => ({ ...p, date: e.target.value }))} className={DesignTokens.form.controlSm} />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-zinc-600 mb-1">Hora *</label>
-                <input type="time" value={newMeeting.time} onChange={e => setNewMeeting(p => ({ ...p, time: e.target.value }))} className={DesignTokens.form.controlSm} />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-zinc-600 mb-1">Duração</label>
-                <select value={newMeeting.duration} onChange={e => setNewMeeting(p => ({ ...p, duration: e.target.value }))} className={DesignTokens.form.controlSm}>
-                  {['15min', '30min', '45min', '1h', '1h30', '2h'].map(d => <option key={d} value={d}>{d}</option>)}
-                </select>
-              </div>
-            </div>
-            <div className="sm:col-span-2 lg:col-span-3">
-              <label className="block text-xs font-semibold text-zinc-600 mb-1">Participantes</label>
-              {newMeeting.participantIds.length > 0 && (
-                <div className="flex flex-wrap gap-1 mb-2">
-                  {newMeeting.participantIds.map(pid => {
-                    const u = allUsers.find(u => u.id === pid);
-                    return (
-                      <span key={pid} className="inline-flex items-center gap-1 rounded-md bg-japhub-gray-light px-2 py-0.5 text-xs font-medium text-japhub-gray-dark">
-                        {u?.name ?? pid}
-                        <button onClick={() => setNewMeeting(p => ({ ...p, participantIds: p.participantIds.filter(i => i !== pid) }))} className="text-japhub-gray-medium hover:text-japhub-gray-dark"><X className="h-3 w-3" /></button>
-                      </span>
-                    );
-                  })}
-                </div>
-              )}
-              <input value={participantSearch} onChange={e => setParticipantSearch(e.target.value)} placeholder="Buscar pessoa..." className={clsx(DesignTokens.form.controlSm, 'mb-1')} />
-              {participantSearch && (
-                <div className="max-h-32 overflow-y-auto space-y-1">
-                  {filteredSearchUsers.slice(0, 8).map(u => (
-                    <label key={u.id} className="flex items-center gap-2 px-2 py-1 rounded hover:bg-zinc-50 cursor-pointer text-sm" onClick={() => { setNewMeeting(p => ({ ...p, participantIds: [...p.participantIds, u.id] })); setParticipantSearch(''); }}>
-                      <div className="h-5 w-5 rounded-full bg-japhub-gray-dark text-white text-[9px] font-bold flex items-center justify-center">{u.name.charAt(0)}</div>
-                      {u.name} <span className="text-zinc-400 text-xs">({u.email})</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="flex justify-end gap-2 mt-4">
-            <button onClick={() => setShowNewMeeting(false)} className="px-4 py-2 text-sm text-zinc-600 hover:bg-zinc-100 rounded-lg">Cancelar</button>
-            <button onClick={handleCreateMeeting} disabled={!newMeeting.title || !newMeeting.areaId || !newMeeting.date || !newMeeting.time} className={clsx(DesignTokens.button.primary, 'disabled:opacity-50')}>
-              Agendar Reunião
-            </button>
-          </div>
+        <div className="mb-4">
+          <NewMeetingForm
+            areas={areas ?? []}
+            newMeeting={newMeeting}
+            setNewMeeting={setNewMeeting}
+            participantSearch={participantSearch}
+            setParticipantSearch={setParticipantSearch}
+            filteredSearchUsers={filteredSearchUsers}
+            allUsers={allUsers}
+            onClose={() => setShowNewMeeting(false)}
+            onCreate={handleCreateMeeting}
+          />
         </div>
       )}
 
@@ -1527,13 +1487,13 @@ function MeetingCard({ m, isExpanded, onToggle, onStatusChange, onDelete }: { m:
 
 function MeetingDetailExpanded({ meeting: m, statusColors, onStatusChange, onDelete }: {
   meeting: any;
-  statusColors: Record<string, { bg: string; text: string; dot: string; border: string }>;
+  statusColors: Record<string, { bg: string; text: string; dot: string }>;
   onStatusChange: (id: string, status: string) => void;
   onDelete: (id: string) => void;
 }) {
   return (
-    <div className="border-t border-zinc-100 bg-zinc-50/50 px-5 py-4 space-y-4 animate-fade-in">
-      {/* Output Pipeline */}
+    <div className="border-t border-japhub-gray-medium/10 bg-japhub-gray-light/30 px-5 py-4 space-y-4">
+      {/* Pipeline */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {[
           { label: 'Gravação', done: !!m.recordingUrl, icon: Mic },
@@ -1541,13 +1501,13 @@ function MeetingDetailExpanded({ meeting: m, statusColors, onStatusChange, onDel
           { label: 'Ata', done: !!m.ataContent, icon: ClipboardList },
           { label: 'Tarefas', done: (m.tasks?.length ?? 0) > 0, icon: ListChecks, extra: m.tasks?.length },
         ].map(o => (
-          <div key={o.label} className={clsx('rounded-xl border p-3 flex items-center gap-2.5 transition-colors', o.done ? 'border-emerald-200 bg-emerald-50' : 'border-zinc-200 bg-white')}>
-            <div className={clsx('h-7 w-7 rounded-lg flex items-center justify-center', o.done ? 'bg-emerald-100' : 'bg-zinc-100')}>
-              {o.done ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> : <o.icon className="h-3.5 w-3.5 text-zinc-400" />}
+          <div key={o.label} className={clsx('rounded-lg border p-2.5 flex items-center gap-2', o.done ? 'border-success-200 bg-success-50' : 'border-japhub-gray-medium/15 bg-white')}>
+            <div className={clsx('h-7 w-7 rounded-lg flex items-center justify-center', o.done ? 'bg-success-100' : 'bg-japhub-gray-light')}>
+              {o.done ? <CheckCircle2 className="h-3.5 w-3.5 text-success-600" /> : <o.icon className="h-3.5 w-3.5 text-japhub-gray-medium" />}
             </div>
             <div>
-              <p className={clsx('text-xs font-bold', o.done ? 'text-emerald-700' : 'text-zinc-500')}>{o.label}</p>
-              {o.extra && <p className="text-[10px] text-emerald-600 font-medium">{o.extra} gerada(s)</p>}
+              <p className={clsx('text-xs font-semibold', o.done ? 'text-success-700' : 'text-japhub-gray-medium')}>{o.label}</p>
+              {o.extra && <p className="text-[10px] text-success-600 font-medium">{o.extra} gerada(s)</p>}
             </div>
           </div>
         ))}
@@ -1555,11 +1515,11 @@ function MeetingDetailExpanded({ meeting: m, statusColors, onStatusChange, onDel
 
       {/* Participants */}
       <div>
-        <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-2">Participantes ({m.participants?.length ?? 0})</p>
+        <p className={clsx(DesignTokens.typography.sectionSubtitle, '!text-japhub-gray-medium !text-[11px] mb-2')}>Participantes ({m.participants?.length ?? 0})</p>
         <div className="flex flex-wrap gap-1.5">
           {(m.participants ?? []).map((p: any) => (
-            <span key={p.userId} className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 shadow-sm">
-              <div className="h-4 w-4 rounded-full bg-zinc-200 text-zinc-700 text-[8px] font-bold flex items-center justify-center">{p.user.name.charAt(0)}</div>
+            <span key={p.userId} className="inline-flex items-center gap-1.5 rounded-md bg-white border border-japhub-gray-medium/15 px-2 py-1 text-xs font-medium text-japhub-gray-dark">
+              <div className="h-4 w-4 rounded-full bg-japhub-gray-dark text-white text-[8px] font-bold flex items-center justify-center">{p.user.name.charAt(0)}</div>
               {p.user.name}
             </span>
           ))}
@@ -1568,21 +1528,21 @@ function MeetingDetailExpanded({ meeting: m, statusColors, onStatusChange, onDel
 
       {/* Ata preview */}
       {m.ataContent && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-          <p className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider mb-1">Ata da Reunião</p>
-          <p className="text-xs text-emerald-800 whitespace-pre-wrap line-clamp-4">{m.ataContent}</p>
+        <div className="rounded-lg border border-success-200 bg-success-50 p-3">
+          <p className={clsx(DesignTokens.typography.sectionSubtitle, '!text-success-700 !text-[11px] mb-1')}>Ata da Reunião</p>
+          <p className="text-xs text-success-800 whitespace-pre-wrap line-clamp-4">{m.ataContent}</p>
         </div>
       )}
 
-      {/* Tasks generated */}
+      {/* Tasks */}
       {m.tasks?.length > 0 && (
         <div>
-          <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-2">Tarefas Geradas</p>
+          <p className={clsx(DesignTokens.typography.sectionSubtitle, '!text-japhub-gray-medium !text-[11px] mb-2')}>Tarefas Geradas</p>
           <div className="space-y-1">
             {m.tasks.map((t: any) => (
-              <div key={t.taskId} className="flex items-center gap-2 rounded-lg bg-white border border-zinc-100 px-3 py-1.5">
-                <CheckCircle2 className="h-3 w-3 text-zinc-400 shrink-0" />
-                <span className="text-xs text-zinc-700 truncate">{t.task.title}</span>
+              <div key={t.taskId} className="flex items-center gap-2 rounded-lg bg-white border border-japhub-gray-medium/10 px-3 py-1.5">
+                <CheckCircle2 className="h-3 w-3 text-japhub-gray-medium shrink-0" />
+                <span className="text-xs text-japhub-gray-dark truncate">{t.task.title}</span>
               </div>
             ))}
           </div>
@@ -1590,24 +1550,24 @@ function MeetingDetailExpanded({ meeting: m, statusColors, onStatusChange, onDel
       )}
 
       {/* Actions */}
-      <div className="flex items-center gap-2 pt-2 border-t border-zinc-200">
+      <div className="flex items-center gap-2 pt-2 border-t border-japhub-gray-medium/15">
         {m.status === 'AGENDADA' && (
-          <button onClick={(e) => { e.stopPropagation(); onStatusChange(m.id, 'EM_ANDAMENTO'); }} className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-amber-700 bg-amber-50 rounded-lg hover:bg-amber-100 transition border border-amber-200">
+          <button onClick={(e) => { e.stopPropagation(); onStatusChange(m.id, 'EM_ANDAMENTO'); }} className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-warning-700 bg-warning-50 rounded-lg hover:bg-warning-100 transition border border-warning-200">
             <Play className="h-3 w-3" /> Iniciar
           </button>
         )}
         {(m.status === 'AGENDADA' || m.status === 'EM_ANDAMENTO') && (
-          <button onClick={(e) => { e.stopPropagation(); onStatusChange(m.id, 'CONCLUIDA'); }} className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg hover:bg-emerald-100 transition border border-emerald-200">
+          <button onClick={(e) => { e.stopPropagation(); onStatusChange(m.id, 'CONCLUIDA'); }} className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-success-700 bg-success-50 rounded-lg hover:bg-success-100 transition border border-success-200">
             <CheckCircle2 className="h-3 w-3" /> Concluir
           </button>
         )}
         {m.status === 'AGENDADA' && (
-          <button onClick={(e) => { e.stopPropagation(); onStatusChange(m.id, 'CANCELADA'); }} className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-zinc-500 bg-zinc-50 rounded-lg hover:bg-zinc-100 transition border border-zinc-200">
+          <button onClick={(e) => { e.stopPropagation(); onStatusChange(m.id, 'CANCELADA'); }} className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-japhub-gray-medium bg-japhub-gray-light rounded-lg hover:bg-neutral-200 transition border border-japhub-gray-medium/20">
             <XCircle className="h-3 w-3" /> Cancelar
           </button>
         )}
         <div className="flex-1" />
-        <button onClick={(e) => { e.stopPropagation(); onDelete(m.id); }} className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-red-500 hover:bg-red-50 rounded-lg transition">
+        <button onClick={(e) => { e.stopPropagation(); onDelete(m.id); }} className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-error-500 hover:bg-error-50 rounded-lg transition">
           <Trash2 className="h-3 w-3" /> Excluir
         </button>
       </div>
@@ -1615,8 +1575,87 @@ function MeetingDetailExpanded({ meeting: m, statusColors, onStatusChange, onDel
   );
 }
 
-
-
+function NewMeetingForm({ areas, newMeeting, setNewMeeting, participantSearch, setParticipantSearch, filteredSearchUsers, allUsers, onClose, onCreate }: {
+  areas: { id: string; label: string }[];
+  newMeeting: { title: string; areaId: string; date: string; time: string; duration: string; participantIds: string[] };
+  setNewMeeting: React.Dispatch<React.SetStateAction<{ title: string; areaId: string; date: string; time: string; duration: string; participantIds: string[] }>>;
+  participantSearch: string;
+  setParticipantSearch: (v: string) => void;
+  filteredSearchUsers: { id: string; name: string; email: string }[];
+  allUsers: { id: string; name: string; email: string }[];
+  onClose: () => void;
+  onCreate: () => void;
+}) {
+  const canSubmit = Boolean(newMeeting.title && newMeeting.areaId && newMeeting.date && newMeeting.time);
+  return (
+    <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5')}>
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-sm font-bold text-japhub-gray-dark">Agendar Nova Reunião</h3>
+        <button onClick={onClose} className="text-japhub-gray-medium hover:text-japhub-gray-dark"><X className="h-4 w-4" /></button>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="sm:col-span-2 lg:col-span-3">
+          <label className="block text-xs font-semibold text-japhub-gray-medium mb-1">Título *</label>
+          <input type="text" value={newMeeting.title} onChange={e => setNewMeeting(p => ({ ...p, title: e.target.value }))} placeholder="Ex: Sprint Planning Q2" className={DesignTokens.form.controlSm} />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-japhub-gray-medium mb-1">Setor *</label>
+          <select value={newMeeting.areaId} onChange={e => setNewMeeting(p => ({ ...p, areaId: e.target.value }))} className={DesignTokens.form.controlSm}>
+            <option value="">Selecione...</option>
+            {areas.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-japhub-gray-medium mb-1">Data *</label>
+          <input type="date" value={newMeeting.date} onChange={e => setNewMeeting(p => ({ ...p, date: e.target.value }))} className={DesignTokens.form.controlSm} />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-semibold text-japhub-gray-medium mb-1">Hora *</label>
+            <input type="time" value={newMeeting.time} onChange={e => setNewMeeting(p => ({ ...p, time: e.target.value }))} className={DesignTokens.form.controlSm} />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-japhub-gray-medium mb-1">Duração</label>
+            <select value={newMeeting.duration} onChange={e => setNewMeeting(p => ({ ...p, duration: e.target.value }))} className={DesignTokens.form.controlSm}>
+              {['15min', '30min', '45min', '1h', '1h30', '2h'].map(d => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </div>
+        </div>
+        <div className="sm:col-span-2 lg:col-span-3">
+          <label className="block text-xs font-semibold text-japhub-gray-medium mb-1">Participantes</label>
+          {newMeeting.participantIds.length > 0 && (
+            <div className="flex flex-wrap gap-1 mb-2">
+              {newMeeting.participantIds.map(pid => {
+                const u = allUsers.find(u => u.id === pid);
+                return (
+                  <span key={pid} className="inline-flex items-center gap-1 rounded-md bg-japhub-gray-light px-2 py-0.5 text-xs font-medium text-japhub-gray-dark">
+                    {u?.name ?? pid}
+                    <button onClick={() => setNewMeeting(p => ({ ...p, participantIds: p.participantIds.filter(i => i !== pid) }))} className="text-japhub-gray-medium hover:text-japhub-gray-dark"><X className="h-3 w-3" /></button>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          <input value={participantSearch} onChange={e => setParticipantSearch(e.target.value)} placeholder="Buscar pessoa..." className={clsx(DesignTokens.form.controlSm, 'mb-1')} />
+          {participantSearch && (
+            <div className="max-h-32 overflow-y-auto space-y-0.5">
+              {filteredSearchUsers.slice(0, 8).map(u => (
+                <label key={u.id} className="flex items-center gap-2 px-2 py-1 rounded hover:bg-japhub-gray-light/50 cursor-pointer text-sm" onClick={() => { setNewMeeting(p => ({ ...p, participantIds: [...p.participantIds, u.id] })); setParticipantSearch(''); }}>
+                  <div className="h-5 w-5 rounded-full bg-japhub-gray-dark text-white text-[9px] font-bold flex items-center justify-center">{u.name.charAt(0)}</div>
+                  {u.name} <span className="text-japhub-gray-medium text-xs">({u.email})</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="flex justify-end gap-2 mt-4">
+        <button onClick={onClose} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>Cancelar</button>
+        <button onClick={onCreate} disabled={!canSubmit} className={clsx(DesignTokens.button.primary, 'disabled:opacity-50')}>Agendar Reunião</button>
+      </div>
+    </div>
+  );
+}
 
 // ---------------------------------------------------------------------------
 // 7. ALERTAS
