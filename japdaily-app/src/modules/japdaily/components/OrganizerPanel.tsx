@@ -1691,10 +1691,18 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     }
   };
 
+  const refreshBoardDelegations = useCallback(() => {
+    void japdailyApi
+      .getBoardDelegationsIncoming(boardId)
+      .then(setBoardIncomingDel)
+      .catch(() => setBoardIncomingDel([]));
+  }, [boardId]);
+
   const softReload = useCallback(() => {
     invalidateCache('org-board');
     reload();
-  }, [reload]);
+    refreshBoardDelegations();
+  }, [reload, refreshBoardDelegations]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1709,7 +1717,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     return () => {
       cancelled = true;
     };
-  }, [boardId, board?.updatedAt]);
+  }, [boardId]);
 
   useEffect(() => {
     let cancelled = false;

@@ -31,6 +31,12 @@ function getDelegationListColorCfg(key: string) {
   return DELEGATION_LIST_COLORS.find(c => c.key === key) ?? DELEGATION_LIST_COLORS[4]!;
 }
 
+/** Ordenação: última atividade (conclusão / atualização) primeiro */
+function delegationHubSortTime(row: OrgDelegationHubRow): number {
+  const t = row.completedAt ?? row.updatedAt ?? row.createdAt;
+  return +new Date(t);
+}
+
 const DELEGATION_HUB_COLORS_KEY = 'japdaily-delegation-hub-list-colors';
 
 type StoredDelegationColors = { incoming: string; outgoing: string };
@@ -150,12 +156,27 @@ function CardDelegationRow({
 
   const title = d.sourceCard?.title ?? 'Card';
   const originBoard = d.sourceCard?.list?.board?.name ?? '—';
+  const isPending = d.status === 'PENDING';
+  const statusLabel =
+    d.status === 'DONE' ? 'Concluída' : d.status === 'CANCELLED' ? 'Cancelada' : null;
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-3 shadow-sm">
+    <div
+      className={clsx(
+        'rounded-xl border p-3 shadow-sm',
+        isPending ? 'border-zinc-200 bg-white' : 'border-zinc-100 bg-zinc-50/90 opacity-95',
+      )}
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-zinc-800 truncate">{title}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-semibold text-zinc-800 truncate">{title}</p>
+            {statusLabel && (
+              <span className="shrink-0 rounded-lg bg-zinc-200/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-700">
+                {statusLabel}
+              </span>
+            )}
+          </div>
           <p className="text-xs text-zinc-500 mt-0.5">
             {mode === 'incoming' ? (
               incomingGrouped ? (
@@ -185,14 +206,19 @@ function CardDelegationRow({
               Prazo: {new Date(d.dueDate).toLocaleString('pt-BR')}
             </p>
           )}
-          {d.extensionStatus === 'PENDING' && (
+          {d.extensionStatus === 'PENDING' && isPending && (
             <p className="text-xs text-amber-700 mt-1 font-medium">
               Prorrogação solicitada
               {d.extensionRequestedDue && ` → ${new Date(d.extensionRequestedDue).toLocaleString('pt-BR')}`}
             </p>
           )}
+          {!isPending && d.completedAt && (
+            <p className="text-[11px] text-zinc-500 mt-1">
+              Encerrada em {new Date(d.completedAt).toLocaleString('pt-BR')}
+            </p>
+          )}
         </div>
-        {mode === 'incoming' && d.assigneeUserId === me && d.status === 'PENDING' && (
+        {mode === 'incoming' && d.assigneeUserId === me && isPending && (
           <div className="flex flex-wrap gap-1.5 justify-end">
             <button
               type="button"
@@ -216,7 +242,7 @@ function CardDelegationRow({
         {mode === 'outgoing' &&
           d.assignedByUserId === me &&
           d.extensionStatus === 'PENDING' &&
-          d.status === 'PENDING' && (
+          isPending && (
             <div className="flex gap-1.5">
               <button
                 type="button"
@@ -237,7 +263,7 @@ function CardDelegationRow({
             </div>
           )}
       </div>
-      {extOpen && mode === 'incoming' && (
+      {extOpen && mode === 'incoming' && isPending && (
         <div className="mt-3 pt-3 border-t border-zinc-100 space-y-2">
           <input
             type="datetime-local"
@@ -285,6 +311,9 @@ function ChecklistItemDelegationRow({
   const checklistTitle = row.checklistItem.checklist.title;
   const itemText = row.checklistItem.text;
   const boardName = row.checklistItem.checklist.card.list.board.name;
+  const isPending = row.status === 'PENDING';
+  const statusLabel =
+    row.status === 'DONE' ? 'Concluída' : row.status === 'CANCELLED' ? 'Cancelada' : null;
 
   const complete = async () => {
     if (!window.confirm('Marcar este item de checklist como concluído?')) return;
@@ -301,10 +330,22 @@ function ChecklistItemDelegationRow({
   };
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-3 shadow-sm">
+    <div
+      className={clsx(
+        'rounded-xl border p-3 shadow-sm',
+        isPending ? 'border-zinc-200 bg-white' : 'border-zinc-100 bg-zinc-50/90 opacity-95',
+      )}
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Item de checklist</p>
+          <div className="flex flex-wrap items-center gap-2 mt-0.5">
+            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Item de checklist</p>
+            {statusLabel && (
+              <span className="shrink-0 rounded-lg bg-zinc-200/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-700">
+                {statusLabel}
+              </span>
+            )}
+          </div>
           <p className="text-sm font-semibold text-zinc-800 truncate mt-0.5">{itemText}</p>
           <p className="text-xs text-zinc-500 mt-0.5">
             Card: <span className="font-medium text-zinc-700">{cardTitle}</span>
@@ -333,8 +374,13 @@ function ChecklistItemDelegationRow({
               </>
             )}
           </p>
+          {!isPending && row.completedAt && (
+            <p className="text-[11px] text-zinc-500 mt-1">
+              Concluída em {new Date(row.completedAt).toLocaleString('pt-BR')}
+            </p>
+          )}
         </div>
-        {mode === 'incoming' && row.assigneeUserId === me && row.status === 'PENDING' && (
+        {mode === 'incoming' && row.assigneeUserId === me && isPending && (
           <button
             type="button"
             disabled={loading}
@@ -388,15 +434,29 @@ function HubDelegationRow({
 
 function OutgoingDelegateModal({
   assignee,
-  allBoards,
   onClose,
   onDone,
 }: {
   assignee: { id: string; name: string; email: string };
-  allBoards: OrgBoardData[];
   onClose: () => void;
   onDone: () => void;
 }) {
+  const [allBoards, setAllBoards] = useState<OrgBoardData[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    void japdailyApi
+      .getOrganizerBoards()
+      .then(b => {
+        if (!cancelled) setAllBoards(b);
+      })
+      .catch(() => {
+        if (!cancelled) setAllBoards([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const targetBoardCandidates = useMemo(
     () => allBoards.filter(b => b.members?.some(m => m.userId === assignee.id)),
     [allBoards, assignee.id],
@@ -617,7 +677,6 @@ export function OrgDelegationsHub() {
   const [listColors, setListColors] = useState<StoredDelegationColors>(() => loadDelegationListColors());
   const [incoming, setIncoming] = useState<OrgDelegationHubRow[] | null>(null);
   const [outgoing, setOutgoing] = useState<OrgDelegationHubRow[] | null>(null);
-  const [allBoards, setAllBoards] = useState<OrgBoardData[]>([]);
   const [loading, setLoading] = useState(true);
   const [delegateAssignee, setDelegateAssignee] = useState<{ id: string; name: string; email: string } | null>(null);
 
@@ -643,14 +702,12 @@ export function OrgDelegationsHub() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [inc, out, boards] = await Promise.all([
+      const [inc, out] = await Promise.all([
         japdailyApi.getDelegationsIncoming(),
         japdailyApi.getDelegationsOutgoing(),
-        japdailyApi.getOrganizerBoards().catch(() => [] as OrgBoardData[]),
       ]);
       setIncoming(inc);
       setOutgoing(out);
-      setAllBoards(boards);
     } catch {
       setIncoming([]);
       setOutgoing([]);
@@ -673,7 +730,7 @@ export function OrgDelegationsHub() {
     }
     return Array.from(map.entries()).map(([userId, delegations]) => ({
       userId,
-      delegations: delegations.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)),
+      delegations: delegations.sort((a, b) => delegationHubSortTime(b) - delegationHubSortTime(a)),
     }));
   }, [incoming]);
 
@@ -687,7 +744,7 @@ export function OrgDelegationsHub() {
     }
     return Array.from(map.entries()).map(([userId, delegations]) => ({
       userId,
-      delegations: delegations.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)),
+      delegations: delegations.sort((a, b) => delegationHubSortTime(b) - delegationHubSortTime(a)),
     }));
   }, [outgoing]);
 
@@ -712,7 +769,6 @@ export function OrgDelegationsHub() {
       {delegateAssignee && (
         <OutgoingDelegateModal
           assignee={delegateAssignee}
-          allBoards={allBoards}
           onClose={() => setDelegateAssignee(null)}
           onDone={load}
         />
@@ -735,7 +791,7 @@ export function OrgDelegationsHub() {
                   Atribuídos a mim
                 </h3>
                 <p className="text-[10px] opacity-85 leading-tight mt-0.5">
-                  Por solicitante · delegações de card e itens de checklist atribuídos a você
+                  Por solicitante · pendentes e histórico (até 120 registros recentes)
                 </p>
               </div>
               <div className="shrink-0 pt-0.5">
@@ -753,9 +809,10 @@ export function OrgDelegationsHub() {
           <div className="max-h-[min(480px,50vh)] flex-1 overflow-y-auto p-2.5 space-y-2.5 bg-white">
             {inc.length === 0 ? (
               <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/80 px-3 py-6 text-center">
-                <p className="text-[13px] text-zinc-600">Nenhuma tarefa pendente de outros quadros.</p>
+                <p className="text-[13px] text-zinc-600">Nenhuma atribuição recebida ainda.</p>
                 <p className="text-[11px] text-zinc-400 mt-1.5 leading-snug">
-                  Inclui cards delegados para o seu quadro e itens de checklist que alguém atribuiu a você.
+                  Quando alguém delegar um card ou atribuir um item de checklist a você, aparece aqui — inclusive após
+                  concluir (histórico).
                 </p>
               </div>
             ) : (
@@ -804,7 +861,7 @@ export function OrgDelegationsHub() {
                   Minhas atribuições
                 </h3>
                 <p className="text-[10px] opacity-85 leading-tight mt-0.5">
-                  Por destinatário · o que você delegou (cards e itens de checklist)
+                  Por destinatário · pendentes e histórico (até 120 registros recentes)
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
@@ -829,9 +886,10 @@ export function OrgDelegationsHub() {
           <div className="max-h-[min(480px,50vh)] flex-1 overflow-y-auto p-2.5 space-y-2.5 bg-white">
             {out.length === 0 ? (
               <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/80 px-3 py-6 text-center">
-                <p className="text-[13px] text-zinc-600">Você ainda não tem delegações ativas.</p>
+                <p className="text-[13px] text-zinc-600">Você ainda não delegou nada por aqui.</p>
                 <p className="text-[11px] text-zinc-400 mt-1.5 leading-snug">
-                  Inclui delegações de card (espelho) e itens de checklist que você atribuiu a outras pessoas.
+                  Delegações de card e itens de checklist atribuídos a outros aparecem aqui — também depois de
+                  concluídos.
                 </p>
               </div>
             ) : (

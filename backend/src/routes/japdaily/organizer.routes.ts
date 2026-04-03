@@ -224,7 +224,121 @@ async function notifyChecklistItemDoneToAssigner(params: {
   }
 }
 
+/** Quem atribuiu marca o item como feito — avisa o responsável. */
+async function notifyChecklistItemDoneByAssignerToAssignee(params: {
+  assignmentId: string;
+  assigneeUserId: string;
+  assignerLabel: string;
+  cardTitle: string;
+  itemText: string;
+}): Promise<void> {
+  try {
+    await NotificationService.createNotification({
+      userId: params.assigneeUserId,
+      title: 'Item marcado como concluído (JAP Daily)',
+      message: `${params.assignerLabel} concluiu "${params.itemText}" no card "${params.cardTitle}" (você era o responsável).`,
+      type: 'success',
+      data: {
+        resourceType: 'organizer_checklist_item_assignment',
+        resourceId: params.assignmentId,
+        actionUrl: '/japdaily',
+      },
+    });
+  } catch {
+    /* best effort */
+  }
+}
+
+async function notifyChecklistItemCommentToCounterpart(params: {
+  assignmentId: string;
+  assigneeUserId: string;
+  assignedByUserId: string;
+  commenterId: string;
+  authorLabel: string;
+  cardTitle: string;
+  itemText: string;
+  snippet: string;
+}): Promise<void> {
+  let targetUserId: string | null = null;
+  if (params.commenterId === params.assigneeUserId) targetUserId = params.assignedByUserId;
+  else if (params.commenterId === params.assignedByUserId) targetUserId = params.assigneeUserId;
+  if (!targetUserId || targetUserId === params.commenterId) return;
+  try {
+    const preview = params.snippet.trim().slice(0, 180);
+    await NotificationService.createNotification({
+      userId: targetUserId,
+      title: 'Novo comentário no item (JAP Daily)',
+      message: `${params.authorLabel} em "${params.itemText}" (${params.cardTitle}): ${preview || '(comentário)'}`,
+      type: 'action',
+      data: {
+        resourceType: 'organizer_checklist_item_assignment',
+        resourceId: params.assignmentId,
+        actionUrl: '/japdaily',
+      },
+    });
+  } catch {
+    /* best effort */
+  }
+}
+
+/** Comentário em card que participa de delegação cross-board — avisa a outra parte. */
+async function notifyCardCommentOnDelegationIfAny(params: {
+  cardId: string;
+  commenterId: string;
+  authorLabel: string;
+  cardTitle: string;
+  snippet: string;
+}): Promise<void> {
+  let del:
+    | (Awaited<ReturnType<typeof prisma.organizerCardDelegation.findUnique>> & {
+        assigneeUserId: string;
+        assignedByUserId: string;
+      })
+    | null = null;
+  try {
+    del = await getMirrorDelegationByMirrorCardId(params.cardId);
+    if (!del) {
+      del = await prisma.organizerCardDelegation.findUnique({ where: { sourceCardId: params.cardId } });
+    }
+  } catch {
+    return;
+  }
+  if (!del) return;
+  let targetUserId: string | null = null;
+  if (params.commenterId === del.assigneeUserId) targetUserId = del.assignedByUserId;
+  else if (params.commenterId === del.assignedByUserId) targetUserId = del.assigneeUserId;
+  if (!targetUserId || targetUserId === params.commenterId) return;
+  try {
+    const preview = params.snippet.trim().slice(0, 180);
+    await NotificationService.createNotification({
+      userId: targetUserId,
+      title: 'Novo comentário na tarefa delegada (JAP Daily)',
+      message: `${params.authorLabel} no card "${params.cardTitle}": ${preview || '(comentário)'}`,
+      type: 'action',
+      data: {
+        resourceType: 'organizer_delegation',
+        resourceId: del.id,
+        actionUrl: '/japdaily',
+      },
+    });
+  } catch {
+    /* best effort */
+  }
+}
+
 // ── Includes ─────────────────────────────────────────────────────────────────
+
+/** Limite de linhas no hub global (histórico + pendentes) — evita respostas gigantes. */
+const DELEGATION_HUB_MAX_ROWS = 120;
+
+function hubDelegationMergedSortMs(row: {
+  updatedAt: Date | string;
+  completedAt?: Date | string | null;
+  createdAt: Date | string;
+}): number {
+  const t = row.completedAt ?? row.updatedAt ?? row.createdAt;
+  return +new Date(t);
+}
 
 const DELEGATION_FULL = {
   sourceCard: {
@@ -1126,6 +1240,29 @@ router.patch('/checklist-items/:id', async (req: AuthRequest, res: Response): Pr
       });
     }
 
+    if (
+      finalItem &&
+      typeof checked === 'boolean' &&
+      checked === true &&
+      prevChecked === false &&
+      finalItem.assignment &&
+      finalItem.assignment.assignedByUserId === req.user!.id &&
+      finalItem.assignment.assigneeUserId !== req.user!.id
+    ) {
+      const assigner = await prisma.user.findUnique({
+        where: { id: req.user!.id },
+        select: { name: true, email: true },
+      });
+      const assignerLabel = (assigner?.name && assigner.name.trim()) || assigner?.email || 'Quem atribuiu';
+      void notifyChecklistItemDoneByAssignerToAssignee({
+        assignmentId: finalItem.assignment.id,
+        assigneeUserId: finalItem.assignment.assigneeUserId,
+        assignerLabel,
+        cardTitle: item.checklist?.card?.title ?? 'Card',
+        itemText: finalItem.text.slice(0, 500),
+      });
+    }
+
     res.json({ success: true, data: finalItem });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -1178,6 +1315,35 @@ router.post('/checklist-items/:itemId/comments', async (req: AuthRequest, res: R
       include: { user: { select: { id: true, name: true } } },
     });
     const full = await findChecklistItemForResponse(itemId);
+    try {
+      const ass = await prisma.organizerChecklistItemAssignment.findUnique({
+        where: { checklistItemId: itemId },
+        select: { id: true, assigneeUserId: true, assignedByUserId: true },
+      });
+      if (ass) {
+        const author = await prisma.user.findUnique({
+          where: { id: req.user!.id },
+          select: { name: true, email: true },
+        });
+        const authorLabel = (author?.name && author.name.trim()) || author?.email || 'Alguém';
+        const meta = await prisma.organizerChecklistItem.findUnique({
+          where: { id: itemId },
+          select: { text: true, checklist: { select: { card: { select: { title: true } } } } },
+        });
+        void notifyChecklistItemCommentToCounterpart({
+          assignmentId: ass.id,
+          assigneeUserId: ass.assigneeUserId,
+          assignedByUserId: ass.assignedByUserId,
+          commenterId: req.user!.id,
+          authorLabel,
+          cardTitle: meta?.checklist?.card?.title ?? 'Card',
+          itemText: (meta?.text ?? '').slice(0, 500),
+          snippet: text,
+        });
+      }
+    } catch {
+      /* tabela opcional */
+    }
     res.status(201).json({ success: true, data: comment, item: full });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -1286,6 +1452,22 @@ router.post('/cards/:cardId/comments', async (req: AuthRequest, res: Response): 
     const comment = await prisma.organizerComment.create({
       data: { cardId, userId: req.user!.id, text },
       include: { user: { select: { id: true, name: true } } },
+    });
+    const cardRow = await prisma.organizerCard.findUnique({
+      where: { id: cardId },
+      select: { title: true },
+    });
+    const author = await prisma.user.findUnique({
+      where: { id: req.user!.id },
+      select: { name: true, email: true },
+    });
+    const authorLabel = (author?.name && author.name.trim()) || author?.email || 'Alguém';
+    void notifyCardCommentOnDelegationIfAny({
+      cardId,
+      commenterId: req.user!.id,
+      authorLabel,
+      cardTitle: cardRow?.title ?? 'Card',
+      snippet: text,
     });
     res.status(201).json({ success: true, data: comment });
   } catch (err: any) {
@@ -1563,8 +1745,12 @@ router.get('/delegations/incoming', async (req: AuthRequest, res: Response): Pro
     let cards: Awaited<ReturnType<typeof prisma.organizerCardDelegation.findMany>> = [];
     try {
       cards = await prisma.organizerCardDelegation.findMany({
-        where: { assigneeUserId: userId, status: 'PENDING' },
-        orderBy: { createdAt: 'desc' },
+        where: {
+          assigneeUserId: userId,
+          status: { in: ['PENDING', 'DONE', 'CANCELLED'] },
+        },
+        orderBy: { updatedAt: 'desc' },
+        take: DELEGATION_HUB_MAX_ROWS,
         include: DELEGATION_FULL,
       });
     } catch (e) {
@@ -1573,8 +1759,12 @@ router.get('/delegations/incoming', async (req: AuthRequest, res: Response): Pro
     let checklistAssignments: Awaited<ReturnType<typeof prisma.organizerChecklistItemAssignment.findMany>> = [];
     try {
       checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
-        where: { assigneeUserId: userId, status: 'PENDING' },
-        orderBy: { createdAt: 'desc' },
+        where: {
+          assigneeUserId: userId,
+          status: { in: ['PENDING', 'DONE', 'CANCELLED'] },
+        },
+        orderBy: { updatedAt: 'desc' },
+        take: DELEGATION_HUB_MAX_ROWS,
         include: CI_ASSIGNMENT_HUB_INCLUDE,
       });
     } catch (e) {
@@ -1583,7 +1773,9 @@ router.get('/delegations/incoming', async (req: AuthRequest, res: Response): Pro
     const data = [
       ...cards.map(d => ({ kind: 'CARD' as const, ...d })),
       ...checklistAssignments.map(a => ({ kind: 'CHECKLIST_ITEM' as const, ...a })),
-    ].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+    ]
+      .sort((a, b) => hubDelegationMergedSortMs(b) - hubDelegationMergedSortMs(a))
+      .slice(0, DELEGATION_HUB_MAX_ROWS);
     res.json({ success: true, data });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -1596,8 +1788,12 @@ router.get('/delegations/outgoing', async (req: AuthRequest, res: Response): Pro
     let cards: Awaited<ReturnType<typeof prisma.organizerCardDelegation.findMany>> = [];
     try {
       cards = await prisma.organizerCardDelegation.findMany({
-        where: { assignedByUserId: userId, status: 'PENDING' },
-        orderBy: { createdAt: 'desc' },
+        where: {
+          assignedByUserId: userId,
+          status: { in: ['PENDING', 'DONE', 'CANCELLED'] },
+        },
+        orderBy: { updatedAt: 'desc' },
+        take: DELEGATION_HUB_MAX_ROWS,
         include: DELEGATION_FULL,
       });
     } catch (e) {
@@ -1606,8 +1802,12 @@ router.get('/delegations/outgoing', async (req: AuthRequest, res: Response): Pro
     let checklistAssignments: Awaited<ReturnType<typeof prisma.organizerChecklistItemAssignment.findMany>> = [];
     try {
       checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
-        where: { assignedByUserId: userId, status: 'PENDING' },
-        orderBy: { createdAt: 'desc' },
+        where: {
+          assignedByUserId: userId,
+          status: { in: ['PENDING', 'DONE', 'CANCELLED'] },
+        },
+        orderBy: { updatedAt: 'desc' },
+        take: DELEGATION_HUB_MAX_ROWS,
         include: CI_ASSIGNMENT_HUB_INCLUDE,
       });
     } catch (e) {
@@ -1616,7 +1816,9 @@ router.get('/delegations/outgoing', async (req: AuthRequest, res: Response): Pro
     const data = [
       ...cards.map(d => ({ kind: 'CARD' as const, ...d })),
       ...checklistAssignments.map(a => ({ kind: 'CHECKLIST_ITEM' as const, ...a })),
-    ].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+    ]
+      .sort((a, b) => hubDelegationMergedSortMs(b) - hubDelegationMergedSortMs(a))
+      .slice(0, DELEGATION_HUB_MAX_ROWS);
     res.json({ success: true, data });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -1645,8 +1847,13 @@ router.get('/boards/:boardId/delegations/incoming', async (req: AuthRequest, res
     let cards: Awaited<ReturnType<typeof prisma.organizerCardDelegation.findMany>> = [];
     try {
       cards = await prisma.organizerCardDelegation.findMany({
-        where: { targetBoardId: boardId, assigneeUserId: userId, status: 'PENDING' },
-        orderBy: { dueDate: 'asc' },
+        where: {
+          targetBoardId: boardId,
+          assigneeUserId: userId,
+          status: { in: ['PENDING', 'DONE', 'CANCELLED'] },
+        },
+        orderBy: { updatedAt: 'desc' },
+        take: DELEGATION_HUB_MAX_ROWS,
         include: DELEGATION_FULL,
       });
     } catch (e) {
@@ -1657,10 +1864,11 @@ router.get('/boards/:boardId/delegations/incoming', async (req: AuthRequest, res
       checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
         where: {
           assigneeUserId: userId,
-          status: 'PENDING',
+          status: { in: ['PENDING', 'DONE', 'CANCELLED'] },
           checklistItem: { checklist: { card: { list: { boardId } } } },
         },
-        orderBy: { createdAt: 'asc' },
+        orderBy: { updatedAt: 'desc' },
+        take: DELEGATION_HUB_MAX_ROWS,
         include: CI_ASSIGNMENT_HUB_INCLUDE,
       });
     } catch (e) {
@@ -1669,11 +1877,9 @@ router.get('/boards/:boardId/delegations/incoming', async (req: AuthRequest, res
     const data = [
       ...cards.map(d => ({ kind: 'CARD' as const, ...d })),
       ...checklistAssignments.map(a => ({ kind: 'CHECKLIST_ITEM' as const, ...a })),
-    ].sort((a, b) => {
-      const ad = a.kind === 'CARD' && a.dueDate ? +new Date(a.dueDate) : +new Date(a.createdAt);
-      const bd = b.kind === 'CARD' && b.dueDate ? +new Date(b.dueDate) : +new Date(b.createdAt);
-      return ad - bd;
-    });
+    ]
+      .sort((a, b) => hubDelegationMergedSortMs(b) - hubDelegationMergedSortMs(a))
+      .slice(0, DELEGATION_HUB_MAX_ROWS);
     res.json({ success: true, data });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
