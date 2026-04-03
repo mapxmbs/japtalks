@@ -35,7 +35,7 @@ const JAPDAILY_SECTION_METADATA: Record<string, { title: string; subtitle: strin
 export const JapDailyLayout = ({ children, user }: JapDailyLayoutProps) => {
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const { override: headerOverride, hideFooter } = useJapDailyHeader();
+  const { override: headerOverride, hideFooter, hideTopbar } = useJapDailyHeader();
 
   const handleLogout = useCallback(() => {
     clearAuth();
@@ -71,9 +71,11 @@ export const JapDailyLayout = ({ children, user }: JapDailyLayoutProps) => {
         <JapDailySidebar />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <main className="main-scroll-clean min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-japhub-gray-light">
-            <div className="sticky top-0 z-40 shrink-0 bg-japhub-gray-light">
-              <Topbar title={current.title} subtitle={current.subtitle} user={user} onLogout={handleLogout} />
-            </div>
+            {!hideTopbar && (
+              <div className="sticky top-0 z-40 shrink-0 bg-japhub-gray-light">
+                <Topbar title={current.title} subtitle={current.subtitle} user={user} onLogout={handleLogout} />
+              </div>
+            )}
             <div
               className={
                 hideFooter

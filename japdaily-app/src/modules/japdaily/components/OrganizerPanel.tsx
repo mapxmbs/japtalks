@@ -106,6 +106,54 @@ const BOARD_WALLPAPER_PRESETS: { label: string; css: string }[] = [
   { label: 'Pôr do sol', css: 'linear-gradient(135deg, #fff1f2 0%, #fff7ed 40%, #fef9c3 100%)' },
 ];
 
+/** Redimensiona e comprime para caber no localStorage (~5MB total por origem). */
+const MAX_WALLPAPER_DATA_URL_CHARS = 900_000;
+
+function compressImageFileToWallpaperDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      try {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('canvas'));
+          return;
+        }
+        const { naturalWidth: nw, naturalHeight: nh } = img;
+        let maxSide = 1920;
+        let quality = 0.85;
+        for (let i = 0; i < 14; i++) {
+          const scale = Math.min(1, maxSide / Math.max(nw, nh));
+          const tw = Math.max(1, Math.round(nw * scale));
+          const th = Math.max(1, Math.round(nh * scale));
+          canvas.width = tw;
+          canvas.height = th;
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(img, 0, 0, tw, th);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          if (dataUrl.length <= MAX_WALLPAPER_DATA_URL_CHARS || (tw <= 400 && quality <= 0.5)) {
+            resolve(dataUrl);
+            return;
+          }
+          maxSide = Math.floor(maxSide * 0.82);
+          quality = Math.max(0.42, quality * 0.88);
+        }
+        resolve(canvas.toDataURL('image/jpeg', 0.42));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('load'));
+    };
+    img.src = url;
+  });
+}
+
 function CreateBoardModal({ areas, onClose, onCreate }: {
   areas: { id: string; label: string }[];
   onClose: () => void;
@@ -974,7 +1022,7 @@ function AddMemberModal({ currentMemberIds, onClose, onAdd }: {
 // ─── Board Detail (Kanban) ───────────────────────────────────────────────────
 
 function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void }) {
-  const { setHeader, setHideFooter } = useJapDailyHeader();
+  const { setHeader, setHideFooter, setHideTopbar } = useJapDailyHeader();
   const { data: board, loading, reload, setData: setBoard } = useOrganizerBoardDetail(boardId);
   const [selectedCard, setSelectedCard] = useState<OrgCardData | null>(null);
   const [addingCardToList, setAddingCardToList] = useState<string | null>(null);
@@ -1112,8 +1160,14 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
         else localStorage.removeItem(boardWallpaperStorageKey(boardId));
         setWallpaper(value);
         toast.success(value ? 'Papel de parede aplicado.' : 'Papel de parede removido.');
-      } catch {
-        toast.error('Não foi possível salvar o papel de parede.');
+      } catch (e) {
+        const quota =
+          e instanceof DOMException && (e.name === 'QuotaExceededError' || e.code === 22);
+        toast.error(
+          quota
+            ? 'Armazenamento cheio. Tente uma imagem menor ou limpe dados deste site.'
+            : 'Não foi possível salvar o papel de parede.',
+        );
       }
     },
     [boardId],
@@ -1124,14 +1178,23 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
       setHeader(null);
       return;
     }
+    if (wallpaper) {
+      setHeader(null);
+      return () => setHeader(null);
+    }
     setHeader(board.name, `JapDaily · Quadro · ${board.name}`);
     return () => setHeader(null);
-  }, [board, setHeader]);
+  }, [board, wallpaper, setHeader]);
 
   useEffect(() => {
-    setHideFooter(!!wallpaper);
-    return () => setHideFooter(false);
-  }, [wallpaper, setHideFooter]);
+    const immersive = !!wallpaper;
+    setHideFooter(immersive);
+    setHideTopbar(immersive);
+    return () => {
+      setHideFooter(false);
+      setHideTopbar(false);
+    };
+  }, [wallpaper, setHideFooter, setHideTopbar]);
 
   const handleAddCard = async (listId: string, title: string) => {
     try {
@@ -1396,10 +1459,9 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
               <>
                 <div
                   className={clsx(
-                    'fixed z-[35] border-b border-zinc-200/80 bg-japhub-gray-light/95 px-6 py-1 shadow-sm backdrop-blur-md lg:px-8 xl:px-10',
+                    'fixed top-0 z-[35] border-b border-zinc-200/80 bg-japhub-gray-light/95 px-6 py-1 shadow-sm backdrop-blur-md lg:px-8 xl:px-10',
                     'left-0 right-0 lg:left-[var(--sidebar-width,18rem)]',
                   )}
-                  style={{ top: 'var(--hub-topbar-strip-height, 96px)' }}
                 >
                   <PageToolbar
                     filters={memberFilters}
@@ -1447,7 +1509,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
         <div
           className="flex gap-4 overflow-x-auto pb-4 items-start"
           style={{
-            minHeight: wallpaper ? 'calc(100dvh - 200px)' : 'calc(100vh - 300px)',
+            minHeight: wallpaper ? 'calc(100dvh - 120px)' : 'calc(100vh - 300px)',
           }}
         >
           {filteredLists.map(list => (
@@ -1657,18 +1719,23 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                       className="hidden"
                       onChange={e => {
                         const file = e.target.files?.[0];
+                        const input = e.target;
                         if (!file) return;
-                        if (file.size > 2_500_000) {
-                          toast.error('Imagem muito grande (máx. ~2,5 MB).');
+                        if (file.size > 8_000_000) {
+                          toast.error('Imagem muito grande (máx. ~8 MB no arquivo).');
+                          input.value = '';
                           return;
                         }
-                        const reader = new FileReader();
-                        reader.onload = ev => {
-                          const r = ev.target?.result;
-                          if (typeof r === 'string') saveWallpaper(r);
-                        };
-                        reader.readAsDataURL(file);
-                        e.target.value = '';
+                        void (async () => {
+                          try {
+                            const dataUrl = await compressImageFileToWallpaperDataUrl(file);
+                            saveWallpaper(dataUrl);
+                          } catch {
+                            toast.error('Não foi possível processar a imagem.');
+                          } finally {
+                            input.value = '';
+                          }
+                        })();
                       }}
                     />
                   </label>

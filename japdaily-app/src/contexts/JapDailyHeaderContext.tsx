@@ -8,6 +8,9 @@ type JapDailyHeaderContextValue = {
   /** Quando true, o rodapé global (HubArosFooter) é oculto — ex.: quadro com papel de parede. */
   hideFooter: boolean;
   setHideFooter: (hide: boolean) => void;
+  /** Quando true, o Topbar (faixa de título) não é renderizado — ex.: quadro com papel de parede. */
+  hideTopbar: boolean;
+  setHideTopbar: (hide: boolean) => void;
 };
 
 const JapDailyHeaderContext = createContext<JapDailyHeaderContextValue | null>(null);
@@ -15,6 +18,7 @@ const JapDailyHeaderContext = createContext<JapDailyHeaderContextValue | null>(n
 export function JapDailyHeaderProvider({ children }: { children: ReactNode }) {
   const [override, setOverride] = useState<JapDailyHeaderOverride | null>(null);
   const [hideFooter, setHideFooter] = useState(false);
+  const [hideTopbar, setHideTopbar] = useState(false);
 
   const setHeader = useCallback((title: string | null, subtitle?: string | null) => {
     if (title == null || title === '') {
@@ -25,8 +29,8 @@ export function JapDailyHeaderProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ override, setHeader, hideFooter, setHideFooter }),
-    [override, hideFooter, setHeader],
+    () => ({ override, setHeader, hideFooter, setHideFooter, hideTopbar, setHideTopbar }),
+    [override, hideFooter, hideTopbar, setHeader],
   );
 
   return <JapDailyHeaderContext.Provider value={value}>{children}</JapDailyHeaderContext.Provider>;
