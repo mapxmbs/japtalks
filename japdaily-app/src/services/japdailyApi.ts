@@ -580,6 +580,16 @@ export const japdailyApi = {
     await axios.delete(apiUrl.build(`/japdaily/organizer/cards/${cardId}/labels/${labelId}`), { headers: authHeaders(), timeout: TIMEOUT });
   },
 
+  // Organizer (Attachments)
+  async addOrganizerAttachment(cardId: string, fileName: string, fileUrl: string, fileSize?: number): Promise<OrgAttachmentData> {
+    const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/cards/${cardId}/attachments`), { fileName, fileUrl, fileSize }, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async deleteOrganizerAttachment(id: string): Promise<void> {
+    await axios.delete(apiUrl.build(`/japdaily/organizer/attachments/${id}`), { headers: authHeaders(), timeout: TIMEOUT });
+  },
+
   // Users (for autocomplete)
   async getUsers(): Promise<{ id: string; name: string; email: string }[]> {
     const { data } = await axios.get(apiUrl.build('/users'), { headers: authHeaders(), timeout: TIMEOUT });

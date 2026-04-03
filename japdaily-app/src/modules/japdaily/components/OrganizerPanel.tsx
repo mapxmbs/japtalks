@@ -77,6 +77,7 @@ import {
   type OrgChecklistData,
   type OrgCommentData,
   type OrgLabelData,
+  type OrgAttachmentData,
   type OrgJoinRequestData,
 } from '../../../services/japdailyApi';
 import { useAreas } from '../../../hooks/useJapDailyData';
@@ -547,6 +548,7 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
   const [completed, setCompleted] = useState(card.completed);
   const [checklists, setChecklists] = useState<OrgChecklistData[]>(card.checklists ?? []);
   const [comments, setComments] = useState<OrgCommentData[]>(card.comments ?? []);
+  const [attachments, setAttachments] = useState<OrgAttachmentData[]>(card.attachments ?? []);
   const [newComment, setNewComment] = useState('');
   const [saving, setSaving] = useState(false);
   const [newChecklistTitle, setNewChecklistTitle] = useState('');
@@ -609,6 +611,26 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
       setComments(prev => [comment, ...prev]);
       setNewComment('');
     } catch { toast.error('Erro ao adicionar comentário.'); }
+  };
+
+  const handleAddAttachment = async (files: FileList | null) => {
+    if (!files) return;
+    for (const file of Array.from(files)) {
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        if (!ev.target?.result) return;
+        try {
+          const att = await japdailyApi.addOrganizerAttachment(card.id, file.name, ev.target.result as string, file.size);
+          setAttachments(prev => [att, ...prev]);
+        } catch { toast.error('Erro ao anexar arquivo.'); }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleDeleteAttachment = async (id: string) => {
+    setAttachments(prev => prev.filter(a => a.id !== id));
+    try { await japdailyApi.deleteOrganizerAttachment(id); } catch { toast.error('Erro ao excluir anexo.'); }
   };
 
   const sectionTitle = 'text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5';
@@ -744,6 +766,36 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
                 placeholder="Nome do checklist..." className={clsx(inputBase, 'flex-1 placeholder:text-zinc-400')} />
               <button onClick={handleAddChecklist} disabled={!newChecklistTitle.trim()} className="rounded-xl bg-zinc-900 px-4 py-2 text-[11px] font-bold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors"><Plus className="h-3.5 w-3.5" /></button>
             </div>
+          </div>
+
+          {/* Attachments */}
+          <div>
+            <h4 className={sectionTitle}><Paperclip className="h-3.5 w-3.5" /> Anexos ({attachments.length})</h4>
+            {attachments.length > 0 && (
+              <div className="space-y-2 mb-3">
+                {attachments.map(att => {
+                  const isImage = att.fileUrl.startsWith('data:image');
+                  return (
+                    <div key={att.id} className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-2.5 shadow-sm group">
+                      {isImage ? (
+                        <img src={att.fileUrl} alt="" className="h-10 w-10 rounded-lg object-cover shrink-0" />
+                      ) : (
+                        <div className="h-10 w-10 rounded-lg bg-zinc-100 flex items-center justify-center shrink-0"><Paperclip className="h-4 w-4 text-zinc-400" /></div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <span className="text-[13px] text-zinc-700 block truncate">{att.fileName}</span>
+                        {att.fileSize && <span className="text-[10px] text-zinc-400">{(att.fileSize / 1024).toFixed(0)} KB</span>}
+                      </div>
+                      <button onClick={() => handleDeleteAttachment(att.id)} className="p-1 rounded-lg text-zinc-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"><X className="h-3.5 w-3.5" /></button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <label className="flex items-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 px-4 py-3 text-[13px] text-zinc-500 hover:border-zinc-400 hover:text-zinc-700 transition-colors w-full justify-center cursor-pointer">
+              <Paperclip className="h-4 w-4" /> Clique para anexar arquivo
+              <input type="file" multiple className="hidden" onChange={e => handleAddAttachment(e.target.files)} />
+            </label>
           </div>
 
           {/* Comments */}

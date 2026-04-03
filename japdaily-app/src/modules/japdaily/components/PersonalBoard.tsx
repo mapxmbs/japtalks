@@ -273,6 +273,7 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete }: {
   const [showColorPicker, setShowColorPicker] = useState(false);
   const [newLabelName, setNewLabelName] = useState('');
   const [newLabelColor, setNewLabelColor] = useState(LABEL_COLORS[0]!.color);
+  const [attachments, setAttachments] = useState<string[]>(card.attachments);
   const [newChecklistTitle, setNewChecklistTitle] = useState('');
   const [addingItemTo, setAddingItemTo] = useState<string | null>(null);
   const [newItemText, setNewItemText] = useState('');
@@ -281,8 +282,19 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete }: {
   const isOverdue = dueDate && new Date(dueDate) < new Date() && !card.completed;
 
   function handleSave() {
-    onUpdate({ ...card, title: title.trim() || card.title, description, startDate, dueDate, labels, comments, checklists, coverImage, cardColor });
+    onUpdate({ ...card, title: title.trim() || card.title, description, startDate, dueDate, labels, comments, checklists, coverImage, cardColor, attachments });
     onClose();
+  }
+
+  function handleAddAttachment(files: FileList | null) {
+    if (!files) return;
+    Array.from(files).forEach(file => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        if (ev.target?.result) setAttachments(prev => [...prev, ev.target!.result as string]);
+      };
+      reader.readAsDataURL(file);
+    });
   }
 
   function handleAddComment() {
@@ -515,10 +527,29 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete }: {
 
           {/* Attachments */}
           <div>
-            <h4 className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Paperclip className="h-3.5 w-3.5" /> Anexos</h4>
-            <button className="flex items-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 px-4 py-3 text-[13px] text-zinc-500 hover:border-zinc-400 hover:text-zinc-700 transition-colors w-full justify-center">
-              <Paperclip className="h-4 w-4" /> Arraste ou clique para anexar
-            </button>
+            <h4 className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Paperclip className="h-3.5 w-3.5" /> Anexos ({attachments.length})</h4>
+            {attachments.length > 0 && (
+              <div className="space-y-2 mb-3">
+                {attachments.map((att, idx) => {
+                  const isImage = att.startsWith('data:image');
+                  return (
+                    <div key={idx} className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-2.5 shadow-sm group">
+                      {isImage ? (
+                        <img src={att} alt="" className="h-10 w-10 rounded-lg object-cover shrink-0" />
+                      ) : (
+                        <div className="h-10 w-10 rounded-lg bg-zinc-100 flex items-center justify-center shrink-0"><Paperclip className="h-4 w-4 text-zinc-400" /></div>
+                      )}
+                      <span className="text-[13px] text-zinc-700 flex-1 truncate">Anexo {idx + 1}</span>
+                      <button onClick={() => setAttachments(prev => prev.filter((_, i) => i !== idx))} className="p-1 rounded-lg text-zinc-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"><X className="h-3.5 w-3.5" /></button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <label className="flex items-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 px-4 py-3 text-[13px] text-zinc-500 hover:border-zinc-400 hover:text-zinc-700 transition-colors w-full justify-center cursor-pointer">
+              <Paperclip className="h-4 w-4" /> Clique para anexar arquivo
+              <input type="file" multiple className="hidden" onChange={e => handleAddAttachment(e.target.files)} />
+            </label>
           </div>
 
           {/* Comments */}

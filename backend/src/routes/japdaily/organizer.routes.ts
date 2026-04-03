@@ -765,4 +765,52 @@ router.delete('/cards/:cardId/labels/:labelId', async (req: AuthRequest, res: Re
   }
 });
 
+// ── Attachments ──────────────────────────────────────────────────────────────
+
+router.post('/cards/:cardId/attachments', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const cardId = req.params['cardId']!;
+    const boardId = await getBoardIdFromCard(cardId);
+    if (!boardId) { res.status(404).json({ success: false, message: 'Card not found.' }); return; }
+    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+
+    const { fileName, fileUrl, fileSize } = req.body;
+    if (!fileName || !fileUrl) {
+      res.status(400).json({ success: false, message: 'fileName and fileUrl are required.' });
+      return;
+    }
+
+    const attachment = await prisma.organizerAttachment.create({
+      data: {
+        cardId,
+        fileName,
+        fileUrl,
+        fileSize: fileSize ?? null,
+        uploadedById: req.user!.id,
+      },
+      include: { uploadedBy: { select: { id: true, name: true } } },
+    });
+    res.json({ success: true, data: attachment });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.delete('/attachments/:attachmentId', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const attachment = await prisma.organizerAttachment.findUnique({
+      where: { id: req.params['attachmentId']! },
+      include: { card: { select: { list: { select: { boardId: true } } } } },
+    });
+    if (!attachment) { res.status(404).json({ success: false, message: 'Attachment not found.' }); return; }
+    const boardId = attachment.card.list.boardId;
+    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+
+    await prisma.organizerAttachment.delete({ where: { id: attachment.id } });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 export default router;
