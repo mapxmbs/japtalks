@@ -382,24 +382,36 @@ function toCardPastel(hex: string | null | undefined): string {
   return CARD_VIBRANT_TO_LIGHT[hex] ?? VIBRANT_TO_PASTEL[hex] ?? hex;
 }
 
-function OrgListContextMenu({ onRename, onDelete, isOpen, onToggle }: {
+const ORG_LIST_COLORS = ['#c7d2fe','#bfdbfe','#a5f3fc','#bbf7d0','#fde68a','#fed7aa','#fecaca','#fbcfe8','#e9d5ff','#d1d5db'];
+
+function OrgListContextMenu({ listColor, onRename, onChangeColor, onDelete, isOpen, onToggle }: {
+  listColor: string | null;
   onRename: () => void;
+  onChangeColor: (color: string) => void;
   onDelete: () => void;
   isOpen: boolean;
   onToggle: () => void;
 }) {
   return (
     <div className="relative">
-      <button onClick={e => { e.stopPropagation(); onToggle(); }} className="p-1.5 rounded-lg hover:bg-zinc-800/10 transition-colors text-zinc-600">
+      <button onClick={e => { e.stopPropagation(); onToggle(); }} className="p-1.5 rounded-lg hover:bg-white/30 transition-colors text-zinc-600">
         <MoreHorizontal className="h-4 w-4" />
       </button>
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1 z-30 w-44 rounded-xl bg-white border border-zinc-200 shadow-2xl py-1 animate-fade-in" onClick={e => e.stopPropagation()}>
-          <button onClick={onRename} className="w-full text-left px-4 py-2 text-[13px] text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
+        <div className="absolute right-0 top-full mt-1 z-30 w-52 rounded-xl bg-white border border-zinc-200 shadow-2xl py-1 animate-fade-in" onClick={e => e.stopPropagation()}>
+          <button onClick={onRename} className="w-full text-left px-4 py-2 text-[13px] text-zinc-700 hover:bg-zinc-50 flex items-center gap-2 transition-colors">
             <Edit3 className="h-3.5 w-3.5" /> Renomear
           </button>
+          <div className="px-4 py-2">
+            <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-wider mb-1.5">Cor</p>
+            <div className="flex gap-1 flex-wrap">
+              {ORG_LIST_COLORS.map(c => (
+                <button key={c} onClick={() => onChangeColor(c)} className={clsx('h-5 w-5 rounded-full transition-transform', listColor === c ? 'ring-2 ring-offset-1 ring-zinc-500 scale-110' : 'hover:scale-110')} style={{ backgroundColor: c }} />
+              ))}
+            </div>
+          </div>
           <div className="border-t border-zinc-100 mt-1 pt-1">
-            <button onClick={onDelete} className="w-full text-left px-4 py-2 text-[13px] text-red-600 hover:bg-red-50 flex items-center gap-2">
+            <button onClick={onDelete} className="w-full text-left px-4 py-2 text-[13px] text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors">
               <Trash2 className="h-3.5 w-3.5" /> Excluir lista
             </button>
           </div>
@@ -409,80 +421,92 @@ function OrgListContextMenu({ onRename, onDelete, isOpen, onToggle }: {
   );
 }
 
-function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteList, onRenameList, onToggleComplete }: {
+function OrgInlineAddCard({ isAdding, onStartAdd, onAdd, onCancel }: {
+  isAdding: boolean;
+  onStartAdd: () => void;
+  onAdd: (title: string) => void;
+  onCancel: () => void;
+}) {
+  const [title, setTitle] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isAdding) { setTitle(''); setTimeout(() => inputRef.current?.focus(), 50); }
+  }, [isAdding]);
+
+  if (!isAdding) {
+    return (
+      <button onClick={onStartAdd} className="w-full flex items-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 bg-white/60 px-4 py-2.5 text-[13px] font-medium text-zinc-500 hover:border-zinc-400 hover:text-zinc-700 hover:bg-white hover:shadow-sm transition-all">
+        <Plus className="h-4 w-4" /> Novo card
+      </button>
+    );
+  }
+
+  return (
+    <div className="rounded-xl bg-white border border-zinc-200 shadow-lg p-3 space-y-2 animate-fade-in">
+      <input ref={inputRef} type="text" value={title} onChange={e => setTitle(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter' && title.trim()) { onAdd(title.trim()); setTitle(''); } if (e.key === 'Escape') onCancel(); }}
+        placeholder="Título do card..." className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400" />
+      <div className="flex items-center gap-2">
+        <button onClick={() => { if (title.trim()) { onAdd(title.trim()); setTitle(''); } }} disabled={!title.trim()} className="rounded-lg bg-zinc-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors">Adicionar</button>
+        <button onClick={onCancel} className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 hover:bg-zinc-100 transition-colors">Cancelar</button>
+      </div>
+    </div>
+  );
+}
+
+function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteList, onRenameList, onChangeListColor, onToggleComplete, isAdding, onStartAdd, onCancelAdd }: {
   list: OrgListData;
   onCardClick: (card: OrgCardData) => void;
   onAddCard: (listId: string, title: string) => void;
   onDuplicateCard?: (card: OrgCardData) => void;
   onDeleteList?: (listId: string) => void;
   onRenameList?: (listId: string, name: string) => void;
+  onChangeListColor?: (listId: string, color: string) => void;
   onToggleComplete?: (card: OrgCardData) => void;
+  isAdding: boolean;
+  onStartAdd: () => void;
+  onCancelAdd: () => void;
 }) {
-  const [adding, setAdding] = useState(false);
-  const [title, setTitle] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState(list.name);
-  const inputRef = useRef<HTMLInputElement>(null);
   const { setNodeRef, isOver } = useDroppable({ id: list.id });
-
-  useEffect(() => { if (adding) inputRef.current?.focus(); }, [adding]);
-
-  const handleAdd = () => {
-    if (!title.trim()) return;
-    onAddCard(list.id, title.trim());
-    setTitle('');
-  };
 
   return (
     <div ref={setNodeRef} className={clsx('w-[300px] shrink-0 flex flex-col rounded-2xl bg-white border border-zinc-200 shadow-xl overflow-hidden transition-all max-h-full', isOver && 'ring-2 ring-zinc-400/40')}>
       <div className="px-4 py-3 flex items-center gap-2 text-zinc-800" style={{ backgroundColor: toPastel(list.color) }}>
         {editing ? (
-          <input
-            type="text"
-            value={editName}
-            onChange={e => setEditName(e.target.value)}
+          <input type="text" value={editName} onChange={e => setEditName(e.target.value)}
             onBlur={() => { if (editName.trim() && onRenameList) onRenameList(list.id, editName.trim()); setEditing(false); }}
             onKeyDown={e => { if (e.key === 'Enter' && editName.trim() && onRenameList) { onRenameList(list.id, editName.trim()); setEditing(false); } if (e.key === 'Escape') setEditing(false); }}
-            className="flex-1 bg-white/40 rounded-lg px-2 py-1 text-[13px] font-bold text-zinc-800 outline-none placeholder:text-zinc-400"
-            autoFocus
-          />
+            className="flex-1 bg-white/40 rounded-lg px-2 py-1 text-[13px] font-bold text-zinc-800 outline-none placeholder:text-zinc-400" autoFocus />
         ) : (
           <h3 className="flex-1 text-[13px] font-bold tracking-wide truncate">{list.name}</h3>
         )}
         <span className="rounded-lg bg-zinc-800/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-zinc-600">{list.cards?.length ?? 0}</span>
         <OrgListContextMenu
+          listColor={list.color}
           isOpen={menuOpen}
           onToggle={() => setMenuOpen(!menuOpen)}
           onRename={() => { setEditing(true); setEditName(list.name); setMenuOpen(false); }}
+          onChangeColor={c => { if (onChangeListColor) onChangeListColor(list.id, c); setMenuOpen(false); }}
           onDelete={() => { if (onDeleteList) onDeleteList(list.id); setMenuOpen(false); }}
         />
       </div>
+      {list.description && <p className="px-4 py-2 text-[11px] text-zinc-500 border-b border-zinc-100">{list.description}</p>}
       <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2.5 max-h-[calc(100vh-320px)]">
         <SortableContext items={list.cards?.map(c => c.id) ?? []} strategy={verticalListSortingStrategy}>
           {list.cards?.map(card => (
             <KanbanCard key={card.id} card={card} onClick={() => onCardClick(card)} onDuplicate={onDuplicateCard} onToggleComplete={onToggleComplete} />
           ))}
           {(list.cards?.length ?? 0) === 0 && (
-            <div className="rounded-xl border-2 border-dashed border-zinc-300/60 bg-white/40 p-6 text-center">
+            <div className="rounded-xl border-2 border-dashed border-zinc-300 bg-white/80 p-6 text-center">
               <p className="text-[11px] text-zinc-400">Arraste cards aqui</p>
             </div>
           )}
         </SortableContext>
-        {adding ? (
-          <div className="space-y-1.5">
-            <input ref={inputRef} value={title} onChange={e => setTitle(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleAdd(); if (e.key === 'Escape') { setAdding(false); setTitle(''); } }}
-              placeholder="Título do card..." className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-zinc-300/50 outline-none" />
-            <div className="flex gap-1.5">
-              <button onClick={handleAdd} className="px-3 py-1.5 text-[11px] font-bold text-zinc-900 bg-white rounded-lg hover:bg-zinc-100">Adicionar</button>
-              <button onClick={() => { setAdding(false); setTitle(''); }} className="p-1.5 text-zinc-400 hover:text-zinc-600"><X className="h-3.5 w-3.5" /></button>
-            </div>
-          </div>
-        ) : (
-          <button onClick={() => setAdding(true)} className="flex items-center gap-1.5 text-[11px] text-zinc-500 hover:text-zinc-800 w-full px-2 py-1.5 rounded-lg hover:bg-zinc-50 transition font-medium">
-            <Plus className="h-3.5 w-3.5" /> Novo card
-          </button>
-        )}
+        <OrgInlineAddCard isAdding={isAdding} onStartAdd={onStartAdd} onAdd={title => onAddCard(list.id, title)} onCancel={onCancelAdd} />
       </div>
     </div>
   );
@@ -810,6 +834,7 @@ function AddMemberModal({ currentMemberIds, onClose, onAdd }: {
 function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void }) {
   const { data: board, loading, reload, setData: setBoard } = useOrganizerBoardDetail(boardId);
   const [selectedCard, setSelectedCard] = useState<OrgCardData | null>(null);
+  const [addingCardToList, setAddingCardToList] = useState<string | null>(null);
   const [addingList, setAddingList] = useState(false);
   const [newListName, setNewListName] = useState('');
   const [newListColor, setNewListColor] = useState('#6366f1');
@@ -1048,6 +1073,19 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     } catch { toast.error('Erro ao renomear lista.'); }
   };
 
+  const handleChangeListColor = async (listId: string, color: string) => {
+    setBoard(prev => {
+      if (!prev) return prev;
+      return { ...prev, lists: prev.lists.map(l => l.id === listId ? { ...l, color } : l) };
+    });
+    try {
+      await japdailyApi.updateOrganizerList(listId, { color });
+    } catch {
+      toast.error('Erro ao alterar cor.');
+      softReload();
+    }
+  };
+
   const handleToggleComplete = async (card: OrgCardData) => {
     const newCompleted = !card.completed;
     setBoard(prev => {
@@ -1167,7 +1205,8 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
       <DndContext sensors={sensors} collisionDetection={multiContainerCollision} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <div className="flex gap-4 overflow-x-auto pb-4 items-start" style={{ minHeight: 'calc(100vh - 300px)' }}>
           {filteredLists.map(list => (
-            <KanbanColumn key={list.id} list={list} onCardClick={setSelectedCard} onAddCard={handleAddCard} onDuplicateCard={handleDuplicateCard} onDeleteList={handleDeleteList} onRenameList={handleRenameList} onToggleComplete={handleToggleComplete} />
+            <KanbanColumn key={list.id} list={list} onCardClick={setSelectedCard} onAddCard={handleAddCard} onDuplicateCard={handleDuplicateCard} onDeleteList={handleDeleteList} onRenameList={handleRenameList} onChangeListColor={handleChangeListColor} onToggleComplete={handleToggleComplete}
+              isAdding={addingCardToList === list.id} onStartAdd={() => setAddingCardToList(list.id)} onCancelAdd={() => setAddingCardToList(null)} />
           ))}
 
           {addingList ? (
