@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { CalendarClock, CheckCircle2, LayoutList, Loader2, Send, User, X } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Loader2, Send, User, X } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { DesignTokens } from '@japhub/shared';
 import {
   japdailyApi,
   type OrgBoardData,
@@ -578,10 +577,6 @@ export function OrgDelegationsHub() {
   if (loading) {
     return (
       <section className="mb-5" aria-busy="true">
-        <div className="mb-2 space-y-1.5">
-          <div className="h-4 w-44 rounded bg-zinc-200 animate-pulse" />
-          <div className="h-2.5 w-full max-w-sm rounded bg-zinc-100 animate-pulse" />
-        </div>
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           <div className="h-52 rounded-2xl border border-zinc-200 bg-zinc-50 animate-pulse" />
           <div className="h-52 rounded-2xl border border-zinc-200 bg-zinc-50 animate-pulse" />
@@ -600,19 +595,6 @@ export function OrgDelegationsHub() {
           onDone={load}
         />
       )}
-
-      <header className="mb-2">
-        <div className="flex items-center gap-2 text-zinc-900">
-          <LayoutList className="h-4 w-4 text-zinc-500 shrink-0" aria-hidden />
-          <h2 className={clsx(DesignTokens.typography.sectionTitle, 'text-sm !font-bold')}>
-            Delegações (quadros)
-          </h2>
-        </div>
-        <p className="text-[11px] text-zinc-500 leading-snug mt-0.5 max-w-2xl">
-          O que <span className="font-medium text-zinc-600">outros pediram a você</span> e o que{' '}
-          <span className="font-medium text-zinc-600">você delegou</span> — cores personalizáveis em cada lista.
-        </p>
-      </header>
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 xl:items-start">
         {/* Lista 1 — Atribuídos a mim */}

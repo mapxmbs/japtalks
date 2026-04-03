@@ -723,18 +723,7 @@ export function JapDailyMyDayPanel() {
   return (
     <div className="space-y-0">
       <OrgDelegationsHub />
-      <div className="border-t border-zinc-200 pt-4 mt-4">
-        <header className="mb-2">
-          <div className="flex items-center gap-2 text-zinc-900">
-            <KanbanSquare className="h-4 w-4 text-zinc-500 shrink-0" aria-hidden />
-            <h2 className={clsx(DesignTokens.typography.sectionTitle, 'text-sm !font-bold')}>
-              Minhas listas locais
-            </h2>
-          </div>
-          <p className="text-[11px] text-zinc-500 mt-0.5 leading-snug max-w-2xl">
-            Kanban pessoal (neste navegador). Use Lista ou Kanban abaixo.
-          </p>
-        </header>
+      <div className="border-t border-zinc-200 pt-3 mt-3">
         <PersonalBoard />
       </div>
     </div>
