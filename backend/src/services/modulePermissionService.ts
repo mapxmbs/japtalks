@@ -51,8 +51,6 @@ export interface ModulePermissionData {
   canAccessJapDailyExecutive?: boolean;
   canAccessJapDailyTeam?: boolean;
   canAccessJapDailyMeetings?: boolean;
-  canAccessJapDailyBoard?: boolean;
-
   // Campos de escopo para Gestão de Assinaturas / tabelas
   allowedSectors?: string[]; // Setores permitidos para ver assinaturas (legado)
   allowedDepartmentIds?: string[]; // IDs dos departamentos que pode ver nas assinaturas
@@ -783,7 +781,6 @@ export class ModulePermissionService {
       canAccessJapDailyExecutive: data.canAccessJapDailyExecutive ?? false,
       canAccessJapDailyTeam: data.canAccessJapDailyTeam ?? false,
       canAccessJapDailyMeetings: data.canAccessJapDailyMeetings ?? false,
-      canAccessJapDailyBoard: data.canAccessJapDailyBoard ?? false,
     };
     const createPayload = {
       userId: data.userId,

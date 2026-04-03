@@ -75,7 +75,6 @@ interface ModulePermission {
   canAccessJapDailyExecutive?: boolean;
   canAccessJapDailyTeam?: boolean;
   canAccessJapDailyMeetings?: boolean;
-  canAccessJapDailyBoard?: boolean;
   canAccessSubscriptions?: boolean;
   canViewAllSubscriptions?: boolean;
   departmentIds: string[];
@@ -309,7 +308,6 @@ export const Permissions: React.FC = () => {
         canAccessJapDailyExecutive: isAdmin,
         canAccessJapDailyTeam: isAdmin,
         canAccessJapDailyMeetings: isAdmin,
-        canAccessJapDailyBoard: isAdmin,
         departmentIds: [],
         allowedSectors: [],
         allowedDepartmentIds: [],
@@ -685,7 +683,6 @@ export const Permissions: React.FC = () => {
               canAccessJapDailyExecutive: modulePermissions.japdaily.canAccessJapDailyExecutive ?? false,
               canAccessJapDailyTeam: modulePermissions.japdaily.canAccessJapDailyTeam ?? false,
               canAccessJapDailyMeetings: modulePermissions.japdaily.canAccessJapDailyMeetings ?? false,
-              canAccessJapDailyBoard: modulePermissions.japdaily.canAccessJapDailyBoard ?? false,
               departmentIds: modulePermissions.japdaily.departmentIds,
             },
             {
@@ -975,7 +972,7 @@ export const Permissions: React.FC = () => {
                                 {modulePermissions.japdaily.canAccessJapDailyExecutive && <span className={DesignTokens.typography.bodySmall}>COO</span>}
                                 {modulePermissions.japdaily.canAccessJapDailyTeam && <span className={DesignTokens.typography.bodySmall}>Time</span>}
                                 {modulePermissions.japdaily.canAccessJapDailyMeetings && <span className={DesignTokens.typography.bodySmall}>Reuniões</span>}
-                                {modulePermissions.japdaily.canAccessJapDailyBoard && <span className={DesignTokens.typography.bodySmall}>Diretoria</span>}
+
                               </div>
                             )}
                           </div>
@@ -1502,13 +1499,12 @@ export const Permissions: React.FC = () => {
                                   Permissões do JapDaily
                                 </h4>
                                 <p className={clsx(DesignTokens.typography.bodySmall, 'mb-4')}>
-                                  Visão executiva (COO), gestão de time, JapMeeting e área de diretoria. Meu dia, tarefas e alertas ficam disponíveis para quem tem acesso ao módulo.
+                                  Visão executiva (COO), gestão de time e JapMeeting. Meu dia, tarefas e alertas ficam disponíveis para quem tem acesso ao módulo.
                                 </p>
                                 {[
                                   ['canAccessJapDailyExecutive', 'Visão executiva (COO)', 'Painel das 11 áreas'],
                                   ['canAccessJapDailyTeam', 'Meu time', 'Gestor: equipe e aprovações'],
                                   ['canAccessJapDailyMeetings', 'JapMeeting', 'Reuniões, transcrição e atas'],
-                                  ['canAccessJapDailyBoard', 'Área de diretoria', 'Deliberações e votações'],
                                 ].map(([key, label, description]) => {
                                   const permission = modulePermissions.japdaily!;
                                   const isEnabled = permission[key as keyof ModulePermission] as boolean;
