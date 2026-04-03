@@ -1045,7 +1045,7 @@ function AddMemberModal({ currentMemberIds, onClose, onAdd }: {
 
 function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void }) {
   const { setHeader, setHideFooter, setHideTopbar } = useJapDailyHeader();
-  const { data: board, loading, reload, setData: setBoard } = useOrganizerBoardDetail(boardId);
+  const { data: board, loading, error: boardLoadError, reload, setData: setBoard } = useOrganizerBoardDetail(boardId);
   const [selectedCard, setSelectedCard] = useState<OrgCardData | null>(null);
   const [addingCardToList, setAddingCardToList] = useState<string | null>(null);
   const [addingList, setAddingList] = useState(false);
@@ -1380,7 +1380,33 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
 
   const draggedCard = activeId ? allCards.find(c => c.id === activeId) : null;
 
-  if (loading || !board) return <LoadingView />;
+  const boardMismatch = board != null && board.id !== boardId;
+  if (loading && (!board || boardMismatch)) return <LoadingView />;
+  if (!board || boardMismatch) {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-6">
+        <p className="text-center text-sm text-zinc-600 max-w-md">
+          {boardLoadError ?? 'Não foi possível carregar este quadro.'}
+        </p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            onClick={onBack}
+            className="rounded-xl border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 shadow-sm transition hover:bg-zinc-50"
+          >
+            Voltar
+          </button>
+          <button
+            type="button"
+            onClick={() => void reload()}
+            className="rounded-xl bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-zinc-800"
+          >
+            Tentar novamente
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);

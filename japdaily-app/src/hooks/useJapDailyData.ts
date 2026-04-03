@@ -51,6 +51,8 @@ function useApiData<T>(
   fetcherRef.current = fetcher;
   const cacheKeyRef = useRef(cacheKey);
   cacheKeyRef.current = cacheKey;
+  /** Evita mostrar dados do recurso anterior ao trocar de id (ex.: outro quadro). */
+  const lastDataKeyRef = useRef<string | undefined>(undefined);
 
   const reload = useCallback(async () => {
     const key = cacheKeyRef.current;
@@ -60,8 +62,15 @@ function useApiData<T>(
         const result = await inflight.get(key) as T;
         setData(result);
         setLoading(false);
-      } catch {}
+        lastDataKeyRef.current = key;
+      } catch {
+        setLoading(false);
+      }
       return;
+    }
+
+    if (key !== lastDataKeyRef.current) {
+      setData(null);
     }
 
     setLoading(true);
@@ -72,9 +81,14 @@ function useApiData<T>(
     try {
       const result = await promise;
       setData(result);
-      if (key) setCache(key, result);
+      if (key) {
+        setCache(key, result);
+        lastDataKeyRef.current = key;
+      }
     } catch (err: any) {
       setError(err?.response?.data?.message || err?.message || 'Erro ao carregar dados.');
+      setData(null);
+      if (key) lastDataKeyRef.current = undefined;
     } finally {
       setLoading(false);
       if (key) inflight.delete(key);
@@ -86,6 +100,7 @@ function useApiData<T>(
     if (cached) {
       setData(cached);
       setLoading(false);
+      if (cacheKey) lastDataKeyRef.current = cacheKey;
       return;
     }
     reload();
