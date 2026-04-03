@@ -280,30 +280,38 @@ function CreateBoardModal({ areas, onClose, onCreate }: {
 
 // ─── Sortable Kanban Card ────────────────────────────────────────────────────
 
-function KanbanCard({ card, onClick, onDuplicate, onToggleComplete }: {
-  card: OrgCardData; onClick: () => void; onDuplicate?: (card: OrgCardData) => void; onToggleComplete?: (card: OrgCardData) => void;
+function KanbanCard({ card, listColor, onClick, onDuplicate, onToggleComplete }: {
+  card: OrgCardData; listColor?: string; onClick: () => void; onDuplicate?: (card: OrgCardData) => void; onToggleComplete?: (card: OrgCardData) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
-  const hasColor = !!card.cardColor;
-  const cardBg = hasColor ? toCardPastel(card.cardColor) : '#ffffff';
+  const cardBg = card.cardColor ? toCardPastel(card.cardColor) : '#ffffff';
   const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.4 : 1,
     backgroundColor: cardBg,
-    ...(hasColor ? { borderLeftColor: toPastel(card.cardColor), borderLeftWidth: 4 } : {}),
   };
   const overdue = card.dueDate && !card.completed && new Date(card.dueDate) < new Date();
   const totalItems = card.checklists?.reduce((s, cl) => s + (cl.items?.length ?? 0), 0) ?? 0;
   const doneItems = card.checklists?.reduce((s, cl) => s + (cl.items?.filter(i => i.checked).length ?? 0), 0) ?? 0;
+  const headerColor = listColor ? toPastel(listColor) : '#d1d5db';
+
+  const dateStr = (() => {
+    const s = card.startDate ? new Date(card.startDate).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '';
+    const e = card.dueDate ? new Date(card.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '';
+    if (s && e) return `${s} → ${e}`;
+    if (e) return `até ${e}`;
+    if (s) return `desde ${s}`;
+    return '';
+  })();
 
   return (
     <div ref={setNodeRef} style={style} {...attributes} {...listeners}
-      className={clsx('rounded-xl border border-zinc-200 shadow-md hover:shadow-lg cursor-grab active:cursor-grabbing transition-all group relative touch-none', card.completed && 'border-green-200 bg-green-50/30', overdue && !hasColor && 'border-red-300')}
-    >
+      className={clsx('rounded-xl border border-zinc-200 shadow-md hover:shadow-lg cursor-grab active:cursor-grabbing transition-all group relative touch-none',
+        isDragging && 'ring-2 ring-zinc-400 shadow-xl', card.completed && 'border-green-200', overdue && 'border-l-4 border-l-red-400')}>
       {onDuplicate && (
         <button onClick={e => { e.stopPropagation(); onDuplicate(card); }}
-          className="absolute top-2 right-8 z-10 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-lg shadow-sm bg-white/80 border border-zinc-200 hover:bg-zinc-100" title="Duplicar card">
+          className="absolute top-2 right-8 z-10 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-lg bg-white/90 border border-zinc-200 shadow-sm hover:bg-zinc-100" title="Duplicar card">
           <Copy className="h-3 w-3 text-zinc-500" />
         </button>
       )}
@@ -316,33 +324,36 @@ function KanbanCard({ card, onClick, onDuplicate, onToggleComplete }: {
         </button>
       )}
       <div onClick={onClick}>
-        {card.coverImage && <img src={card.coverImage} alt="" className="w-full aspect-square object-cover rounded-t-xl pointer-events-none" />}
+        <div className="h-1 rounded-t-xl" style={{ backgroundColor: headerColor }} />
+        {card.coverImage && <img src={card.coverImage} alt="" className="w-full aspect-square object-cover pointer-events-none" />}
         <div className="p-3">
-          <p className={clsx('text-sm font-semibold leading-snug text-zinc-800 pr-10', card.completed && 'line-through opacity-60')}>{card.title}</p>
-          {card.labels && card.labels.length > 0 && (
-            <div className="flex items-center gap-1 mt-1.5 flex-wrap">
-              {card.labels.map(cl => (
-                <span key={cl.label.id} className="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style={{ backgroundColor: cl.label.color }}>{cl.label.name}</span>
-              ))}
-            </div>
-          )}
-          <div className="flex items-center gap-2.5 mt-1.5 text-[11px] text-zinc-500">
-            {card.dueDate && (
-              <span className={clsx('flex items-center gap-0.5', overdue ? 'text-red-500 font-semibold' : '')}>
-                <Clock className="h-3 w-3" />
-                {new Date(card.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
-              </span>
+          <div className="flex-1 min-w-0">
+            {card.labels && card.labels.length > 0 && (
+              <div className="flex flex-wrap gap-1 mb-1.5">
+                {card.labels.map(cl => (
+                  <span key={cl.label.id} className="rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white" style={{ backgroundColor: cl.label.color }}>{cl.label.name}</span>
+                ))}
+              </div>
             )}
-            {totalItems > 0 && <span className="flex items-center gap-0.5"><CheckCircle2 className="h-3 w-3" />{doneItems}/{totalItems}</span>}
-            {(card._count?.comments ?? card.comments?.length ?? 0) > 0 && <span className="flex items-center gap-0.5"><MessageSquare className="h-3 w-3" />{card._count?.comments ?? card.comments?.length ?? 0}</span>}
-            {(card._count?.attachments ?? card.attachments?.length ?? 0) > 0 && <span className="flex items-center gap-0.5"><Paperclip className="h-3 w-3" />{card._count?.attachments ?? card.attachments?.length ?? 0}</span>}
-          </div>
-          {card.assignedTo && (
-            <div className="flex items-center gap-1.5 mt-1.5">
-              <div className="h-5 w-5 rounded-full text-[9px] font-bold flex items-center justify-center bg-zinc-200 text-zinc-700">{(card.assignedTo.name ?? '?').charAt(0).toUpperCase()}</div>
-              <span className="text-[11px] text-zinc-500">{(card.assignedTo.name ?? '').split(' ')[0]}</span>
+            <p className={clsx('text-sm font-semibold text-zinc-800 leading-snug pr-10', card.completed && 'line-through opacity-60')}>{card.title}</p>
+            {card.description && <p className="text-[11px] text-zinc-500 mt-1 line-clamp-2">{card.description}</p>}
+            <div className="flex items-center gap-2.5 mt-1.5 flex-wrap text-[11px] text-zinc-500">
+              {dateStr && (
+                <span className={clsx('flex items-center gap-0.5', overdue ? 'text-red-500 font-semibold' : card.completed ? 'text-emerald-600' : '')}>
+                  <Clock className="h-3 w-3" />{dateStr}
+                </span>
+              )}
+              {totalItems > 0 && <span className={clsx('flex items-center gap-0.5', doneItems === totalItems ? 'text-emerald-600' : '')}><CheckCircle2 className="h-3 w-3" />{doneItems}/{totalItems}</span>}
+              {(card._count?.comments ?? card.comments?.length ?? 0) > 0 && <span className="flex items-center gap-0.5 text-zinc-400"><MessageSquare className="h-3 w-3" />{card._count?.comments ?? card.comments?.length ?? 0}</span>}
+              {(card._count?.attachments ?? card.attachments?.length ?? 0) > 0 && <span className="flex items-center gap-0.5 text-zinc-400"><Paperclip className="h-3 w-3" />{card._count?.attachments ?? card.attachments?.length ?? 0}</span>}
             </div>
-          )}
+            {card.assignedTo && (
+              <div className="flex items-center gap-1.5 mt-1.5">
+                <div className="h-5 w-5 rounded-full text-[9px] font-bold flex items-center justify-center bg-zinc-200 text-zinc-700">{(card.assignedTo.name ?? '?').charAt(0).toUpperCase()}</div>
+                <span className="text-[11px] text-zinc-500">{(card.assignedTo.name ?? '').split(' ')[0]}</span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -502,7 +513,7 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
       <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2.5 max-h-[calc(100vh-320px)]">
         <SortableContext items={list.cards?.map(c => c.id) ?? []} strategy={verticalListSortingStrategy}>
           {list.cards?.map(card => (
-            <KanbanCard key={card.id} card={card} onClick={() => onCardClick(card)} onDuplicate={onDuplicateCard} onToggleComplete={onToggleComplete} />
+            <KanbanCard key={card.id} card={card} listColor={list.color} onClick={() => onCardClick(card)} onDuplicate={onDuplicateCard} onToggleComplete={onToggleComplete} />
           ))}
           {(list.cards?.length ?? 0) === 0 && (
             <div className="rounded-xl border-2 border-dashed border-zinc-300 bg-white/80 p-6 text-center">
