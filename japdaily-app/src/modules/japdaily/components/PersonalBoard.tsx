@@ -533,10 +533,28 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrgan
                       );
                     })}
                     {addingItemTo === cl.id ? (
-                      <div className="flex items-center gap-2 mt-1">
-                        <input type="text" value={newItemText} onChange={e => setNewItemText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addChecklistItem(cl.id); if (e.key === 'Escape') setAddingItemTo(null); }} placeholder="Novo item..." className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-[13px] outline-none focus:ring-2 focus:ring-zinc-300" autoFocus />
-                        <button onClick={() => addChecklistItem(cl.id)} disabled={!newItemText.trim()} className="rounded-lg bg-zinc-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-zinc-800 disabled:opacity-40">OK</button>
-                        <button onClick={() => setAddingItemTo(null)} className="text-[11px] text-zinc-500">✕</button>
+                      <div className="mt-1 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={newItemText}
+                            onChange={e => setNewItemText(e.target.value)}
+                            onKeyDown={e => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                addChecklistItem(cl.id);
+                              }
+                              if (e.key === 'Escape') setAddingItemTo(null);
+                            }}
+                            placeholder="Novo item..."
+                            className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-[13px] outline-none focus:ring-2 focus:ring-zinc-300"
+                            autoFocus
+                          />
+                          <button type="button" onClick={() => setAddingItemTo(null)} className="shrink-0 text-[11px] text-zinc-500 hover:text-zinc-700" title="Cancelar">
+                            ✕
+                          </button>
+                        </div>
+                        <p className="text-[10px] text-zinc-400">Enter para adicionar</p>
                       </div>
                     ) : (
                       <button onClick={() => { setAddingItemTo(cl.id); setNewItemText(''); }} className="flex items-center gap-1.5 text-[11px] text-zinc-400 hover:text-zinc-600 py-1 transition-colors"><Plus className="h-3 w-3" /> Adicionar item</button>
@@ -546,9 +564,21 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrgan
               );
             })}
 
-            <div className="flex items-center gap-2">
-              <input type="text" value={newChecklistTitle} onChange={e => setNewChecklistTitle(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addChecklist(); }} placeholder="Nome do checklist..." className="flex-1 rounded-xl border border-zinc-300 bg-white px-4 py-2 text-[13px] outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400" />
-              <button onClick={addChecklist} disabled={!newChecklistTitle.trim()} className="rounded-xl bg-zinc-900 px-4 py-2 text-[11px] font-bold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors"><Plus className="h-3.5 w-3.5" /></button>
+            <div className="space-y-1">
+              <input
+                type="text"
+                value={newChecklistTitle}
+                onChange={e => setNewChecklistTitle(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addChecklist();
+                  }
+                }}
+                placeholder="Nome do checklist..."
+                className="w-full rounded-xl border border-zinc-300 bg-white px-4 py-2 text-[13px] outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400"
+              />
+              <p className="text-[10px] text-zinc-400">Enter para criar o checklist</p>
             </div>
           </div>
 
@@ -594,9 +624,21 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrgan
                 </div>
               ))}
             </div>
-            <div className="flex gap-2">
-              <input type="text" value={newComment} onChange={e => setNewComment(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleAddComment(); }} placeholder="Escreva um comentário..." className="flex-1 rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-[13px] outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400" />
-              <button onClick={handleAddComment} disabled={!newComment.trim()} className="rounded-xl bg-zinc-900 px-4 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors">Enviar</button>
+            <div className="space-y-1">
+              <input
+                type="text"
+                value={newComment}
+                onChange={e => setNewComment(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddComment();
+                  }
+                }}
+                placeholder="Escreva um comentário..."
+                className="w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-[13px] outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400"
+              />
+              <p className="text-[10px] text-zinc-400">Enter para enviar</p>
             </div>
           </div>
         </div>

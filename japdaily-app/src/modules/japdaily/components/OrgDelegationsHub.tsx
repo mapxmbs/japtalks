@@ -530,25 +530,22 @@ function ChecklistItemDelegationRow({
                 </div>
               ))}
             </div>
-            <div className="mt-1.5 flex gap-1.5">
+            <div className="mt-1.5 space-y-1">
               <input
                 type="text"
                 value={commentDraft}
                 onChange={e => setCommentDraft(e.target.value)}
                 onKeyDown={e => {
-                  if (e.key === 'Enter' && commentDraft.trim()) void addComment();
+                  if (e.key !== 'Enter') return;
+                  e.preventDefault();
+                  const t = e.currentTarget.value.trim();
+                  if (!t) return;
+                  void addComment();
                 }}
                 placeholder="Escreva um comentário neste item..."
-                className="min-w-0 flex-1 rounded-md border border-zinc-200 px-2 py-1.5 text-[11px]"
+                className="w-full rounded-md border border-zinc-200 px-2 py-1.5 text-[11px]"
               />
-              <button
-                type="button"
-                disabled={loading || !commentDraft.trim()}
-                onClick={() => void addComment()}
-                className="shrink-0 rounded-md bg-zinc-900 px-2.5 py-1.5 text-[10px] font-bold text-white disabled:opacity-40"
-              >
-                Enviar
-              </button>
+              <p className="text-[10px] text-zinc-400">Enter para enviar</p>
             </div>
           </div>
           <div>
@@ -741,9 +738,12 @@ function OutgoingDelegateModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-black/50 p-3 sm:items-center sm:p-4"
+      onClick={onClose}
+    >
       <div
-        className="relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-zinc-200"
+        className="relative my-4 w-full max-w-lg max-h-[min(90vh,720px)] overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xl sm:p-6"
         onClick={e => e.stopPropagation()}
       >
         <button type="button" onClick={onClose} className="absolute top-4 right-4 text-zinc-400 hover:text-zinc-600">

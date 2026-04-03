@@ -433,6 +433,11 @@ function KanbanCard({ card, listColor, onClick, onDuplicate, onToggleComplete }:
             {card.delegationAsSource && (
               <span className="inline-block rounded-md bg-indigo-100 px-1.5 py-0.5 text-[9px] font-bold text-indigo-800 mb-1">↗ Delegado · {card.delegationAsSource.targetBoard.name}</span>
             )}
+            {card.delegationAsMirror && (
+              <span className="inline-block max-w-full rounded-md bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-900 mb-1 leading-tight break-words">
+                ↙ Espelho · De {card.delegationAsMirror.sourceCard?.list?.board?.name ?? '—'} · Por {card.delegationAsMirror.assignedBy?.name ?? '—'}
+              </span>
+            )}
             <p className={clsx('text-sm font-semibold text-zinc-800 leading-snug pr-10', card.completed && 'line-through opacity-60')}>{card.title}</p>
             {card.description && <p className="text-[11px] text-zinc-500 mt-1 line-clamp-2">{card.description}</p>}
             <div className="flex items-center gap-2.5 mt-1.5 flex-wrap text-[11px] text-zinc-500">
@@ -944,12 +949,12 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
 
   const modal = (
     <div
-      className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/50 px-4 pb-10 pt-[5vh] backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/50 px-3 pb-8 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-sm sm:px-4 sm:pb-10 sm:pt-[5vh]"
       role="presentation"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-2xl shrink-0 rounded-2xl border border-zinc-200 bg-white shadow-2xl"
+        className="relative my-2 w-full max-w-2xl shrink-0 rounded-2xl border border-zinc-200 bg-white shadow-2xl sm:my-0 max-h-[min(92vh,900px)] overflow-y-auto"
         onClick={e => e.stopPropagation()}
         style={{ backgroundColor: cardColor ? toCardPastel(cardColor) : undefined }}
       >
@@ -1235,11 +1240,21 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
                   onDeleteItemAttachment={handleDeleteChecklistItemAttachment}
                 />
               ))}
-              <div className="flex items-center gap-2">
-                <input type="text" value={newChecklistTitle} onChange={e => setNewChecklistTitle(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') handleAddChecklist(); }}
-                  placeholder="Nome do checklist..." className={clsx(inputBase, 'flex-1 placeholder:text-zinc-400')} />
-                <button onClick={handleAddChecklist} disabled={!newChecklistTitle.trim()} className="rounded-xl bg-zinc-900 px-4 py-2 text-[11px] font-bold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors"><Plus className="h-3.5 w-3.5" /></button>
+              <div className="space-y-1">
+                <input
+                  type="text"
+                  value={newChecklistTitle}
+                  onChange={e => setNewChecklistTitle(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void handleAddChecklist();
+                    }
+                  }}
+                  placeholder="Nome do checklist..."
+                  className={clsx(inputBase, 'w-full placeholder:text-zinc-400')}
+                />
+                <p className="text-[10px] text-zinc-400">Enter para criar o checklist</p>
               </div>
             </div>
           )}
@@ -1289,11 +1304,21 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
                 </div>
               ))}
             </div>
-            <div className="flex gap-2">
-              <input type="text" value={newComment} onChange={e => setNewComment(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') handleAddComment(); }}
-                placeholder="Escreva um comentário..." className={clsx(inputBase, 'flex-1 placeholder:text-zinc-400')} />
-              <button onClick={handleAddComment} disabled={!newComment.trim()} className="rounded-xl bg-zinc-900 px-4 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors">Enviar</button>
+            <div className="space-y-1">
+              <input
+                type="text"
+                value={newComment}
+                onChange={e => setNewComment(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    void handleAddComment();
+                  }
+                }}
+                placeholder="Escreva um comentário..."
+                className={clsx(inputBase, 'w-full placeholder:text-zinc-400')}
+              />
+              <p className="text-[10px] text-zinc-400">Enter para enviar</p>
             </div>
           </div>
         </div>
@@ -1444,32 +1469,22 @@ function OrgChecklistSection({
                         </div>
                       ))}
                     </div>
-                    <div className="flex gap-1.5 mt-1.5">
+                    <div className="mt-1.5 space-y-1">
                       <input
                         type="text"
                         value={commentDraft[item.id] ?? ''}
                         onChange={e => setCommentDraft(prev => ({ ...prev, [item.id]: e.target.value }))}
                         onKeyDown={e => {
-                          if (e.key === 'Enter' && (commentDraft[item.id] ?? '').trim()) {
-                            void onAddItemComment(item.id, (commentDraft[item.id] ?? '').trim()).then(() =>
-                              setCommentDraft(prev => ({ ...prev, [item.id]: '' })),
-                            );
-                          }
-                        }}
-                        placeholder="Comentário neste item..."
-                        className="flex-1 rounded-md border border-zinc-200 px-2 py-1 text-[11px]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const t = (commentDraft[item.id] ?? '').trim();
+                          if (e.key !== 'Enter') return;
+                          e.preventDefault();
+                          const t = e.currentTarget.value.trim();
                           if (!t) return;
                           void onAddItemComment(item.id, t).then(() => setCommentDraft(prev => ({ ...prev, [item.id]: '' })));
                         }}
-                        className="rounded-md bg-zinc-800 px-2 py-1 text-[10px] font-bold text-white"
-                      >
-                        OK
-                      </button>
+                        placeholder="Comentário neste item..."
+                        className="w-full rounded-md border border-zinc-200 px-2 py-1 text-[11px]"
+                      />
+                      <p className="text-[10px] text-zinc-400">Enter para enviar</p>
                     </div>
                   </div>
                   <div>
@@ -1503,12 +1518,34 @@ function OrgChecklistSection({
           );
         })}
         {adding ? (
-          <div className="flex items-center gap-2 mt-1">
-            <input type="text" value={text} onChange={e => setText(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter' && text.trim()) { onAddItem(text.trim()); setText(''); } if (e.key === 'Escape') { setAdding(false); setText(''); } }}
-              placeholder="Novo item..." className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-[13px] outline-none focus:ring-2 focus:ring-zinc-300" autoFocus />
-            <button onClick={() => { if (text.trim()) { onAddItem(text.trim()); setText(''); } }} disabled={!text.trim()} className="rounded-lg bg-zinc-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-zinc-800 disabled:opacity-40">OK</button>
-            <button onClick={() => setAdding(false)} className="text-[11px] text-zinc-500">✕</button>
+          <div className="mt-1 space-y-1">
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={text}
+                onChange={e => setText(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const t = e.currentTarget.value.trim();
+                    if (!t) return;
+                    onAddItem(t);
+                    setText('');
+                  }
+                  if (e.key === 'Escape') {
+                    setAdding(false);
+                    setText('');
+                  }
+                }}
+                placeholder="Novo item..."
+                className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-[13px] outline-none focus:ring-2 focus:ring-zinc-300"
+                autoFocus
+              />
+              <button type="button" onClick={() => { setAdding(false); setText(''); }} className="shrink-0 text-[11px] text-zinc-500 hover:text-zinc-700" title="Cancelar">
+                ✕
+              </button>
+            </div>
+            <p className="text-[10px] text-zinc-400">Enter para adicionar</p>
           </div>
         ) : (
           <button onClick={() => { setAdding(true); setText(''); }} className="flex items-center gap-1.5 text-[11px] text-zinc-400 hover:text-zinc-600 py-1 transition-colors"><Plus className="h-3 w-3" /> Adicionar item</button>
