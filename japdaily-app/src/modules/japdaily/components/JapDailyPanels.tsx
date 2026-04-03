@@ -35,7 +35,7 @@ import {
   Pause,
   Play,
   Plus,
-
+  Shield,
   SortAsc,
   Trash2,
   TrendingDown,
