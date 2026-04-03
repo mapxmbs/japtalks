@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import {
   CalendarClock,
@@ -258,12 +259,13 @@ function InlineAddCard({ listId, isAdding, onStartAdd, onAdd, onCancel }: {
 
 // ── Card Detail Modal ──
 
-function CardDetailModal({ card, lists, onClose, onUpdate, onDelete }: {
+function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrganizer }: {
   card: BoardCard;
   lists: BoardList[];
   onClose: () => void;
   onUpdate: (card: BoardCard) => void;
   onDelete: (id: string) => void;
+  onOpenOrganizer?: () => void;
 }) {
   const [title, setTitle] = useState(card.title);
   const [description, setDescription] = useState(card.description);
@@ -467,6 +469,24 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete }: {
               <ListChecks className="h-3.5 w-3.5" /> Checklists
               {totalCheckItems > 0 && <span className="text-[10px] text-zinc-500 font-normal ml-1">({checkedItems}/{totalCheckItems})</span>}
             </h4>
+            {onOpenOrganizer && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 mb-3 text-[12px] text-amber-950">
+                <p className="font-semibold mb-1">Este card é do Kanban pessoal (local)</p>
+                <p className="text-amber-900/95 mb-2 leading-snug">
+                  Para atribuir itens a membros do time, comentários e anexos por item e ver nas delegações, abra um quadro em <strong>Quadros</strong>.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenOrganizer();
+                    onClose();
+                  }}
+                  className="rounded-lg bg-amber-800 px-3 py-1.5 text-[13px] font-bold text-white hover:bg-amber-900"
+                >
+                  Ir para Quadros
+                </button>
+              </div>
+            )}
 
             {checklists.map(cl => {
               const done = cl.items.filter(it => it.checked).length;
@@ -782,6 +802,10 @@ function ListContextMenu({ list, isOpen, onToggle, onRename, onChangeColor, onDe
 // ── Main PersonalBoard ──
 
 export function PersonalBoard() {
+  const [, setSearchParams] = useSearchParams();
+  const goToOrganizer = useCallback(() => {
+    setSearchParams({ section: 'organizer' });
+  }, [setSearchParams]);
   const { data: pendingAlerts } = useMyAlerts();
   const { data: orgBoards } = useOrganizerBoards();
   const [board, setBoard] = useState<BoardData>(loadBoard);
@@ -1156,7 +1180,16 @@ export function PersonalBoard() {
 
       {/* Modals */}
       {showNewList && <NewListDialog onClose={() => setShowNewList(false)} onCreate={createList} boards={orgBoards ?? []} />}
-      {currentSelectedCard && <CardDetailModal card={currentSelectedCard} lists={board.lists} onClose={() => setSelectedCard(null)} onUpdate={updateCard} onDelete={deleteCard} />}
+      {currentSelectedCard && (
+        <CardDetailModal
+          card={currentSelectedCard}
+          lists={board.lists}
+          onClose={() => setSelectedCard(null)}
+          onUpdate={updateCard}
+          onDelete={deleteCard}
+          onOpenOrganizer={goToOrganizer}
+        />
+      )}
 
       {/* Share list with board modal */}
       {shareListId && (

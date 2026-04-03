@@ -1394,6 +1394,11 @@ function OrgChecklistSection({
                       <span className="text-[10px] text-indigo-700 font-medium truncate max-w-[120px]">{item.assignment.assignee.name}</span>
                     )}
                   </div>
+                  {boardMembers.length <= 1 && (
+                    <p className="text-[10px] text-amber-800 bg-amber-50 border border-amber-100 rounded-md px-2 py-1 mt-1">
+                      Adicione outros membros ao quadro (botão &quot;Membros&quot;) para poder atribuir itens a colegas.
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"
