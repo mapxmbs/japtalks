@@ -675,21 +675,35 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
     if (!delBoardId) {
       setDelBoardDetail(null);
       setDelListId('');
+      setDelAssigneeId('');
       return;
     }
+    setDelListId('');
+    setDelAssigneeId('');
+    setDelBoardDetail(null);
+    const boardId = delBoardId;
     let cancelled = false;
     void (async () => {
       try {
-        const b = await japdailyApi.getOrganizerBoard(delBoardId);
-        if (!cancelled) setDelBoardDetail(b);
+        const b = await japdailyApi.getOrganizerBoard(boardId);
+        if (cancelled) return;
+        if (b.id !== boardId) return;
+        setDelBoardDetail(b);
       } catch {
-        if (!cancelled) setDelBoardDetail(null);
+        if (cancelled) return;
+        setDelBoardDetail(null);
       }
     })();
     return () => {
       cancelled = true;
     };
   }, [delBoardId]);
+
+  useEffect(() => {
+    if (!delBoardDetail?.lists?.length) return;
+    const ids = new Set(delBoardDetail.lists.map(l => l.id));
+    if (delListId && !ids.has(delListId)) setDelListId('');
+  }, [delBoardDetail, delListId]);
 
   const isOverdue = dueDate && new Date(dueDate) < new Date() && !completed;
   const totalCheckItems = checklists.reduce((s, cl) => s + (cl.items?.length ?? 0), 0);
@@ -1122,7 +1136,9 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
               </p>
               <select
                 value={delBoardId}
-                onChange={e => { setDelBoardId(e.target.value); setDelListId(''); setDelAssigneeId(''); }}
+                onChange={e => {
+                  setDelBoardId(e.target.value);
+                }}
                 className={clsx(inputBase, 'w-full')}
               >
                 <option value="">Quadro de destino…</option>
@@ -1130,32 +1146,43 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
                   <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
               </select>
-              {delBoardDetail && (
+              {delBoardId && !delBoardDetail && (
+                <p className="text-xs text-zinc-500">Carregando listas do quadro…</p>
+              )}
+              {delBoardDetail && delBoardDetail.id === delBoardId && (
                 <>
-                  <select value={delListId} onChange={e => setDelListId(e.target.value)} className={clsx(inputBase, 'w-full')}>
-                    <option value="">Lista no quadro de destino…</option>
-                    {delBoardDetail.lists.map(l => (
-                      <option key={l.id} value={l.id}>{l.name}</option>
-                    ))}
-                  </select>
-                  <select value={delAssigneeId} onChange={e => setDelAssigneeId(e.target.value)} className={clsx(inputBase, 'w-full')}>
-                    <option value="">Responsável (membro do quadro de destino)…</option>
-                    {delBoardDetail.members?.map(m => (
-                      <option key={m.userId} value={m.userId}>{m.user.name}</option>
-                    ))}
-                  </select>
-                  <div>
-                    <label className="text-[10px] text-zinc-600 font-semibold block mb-1">Prazo (opcional)</label>
-                    <input type="date" value={delDue} onChange={e => setDelDue(e.target.value)} className={clsx(inputBase, 'w-full')} />
-                  </div>
-                  <button
-                    type="button"
-                    disabled={delLoading}
-                    onClick={() => void handleCreateDelegation()}
-                    className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-                  >
-                    {delLoading ? 'Criando…' : 'Criar delegação'}
-                  </button>
+                  {delBoardDetail.lists.length === 0 ? (
+                    <p className="text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+                      Este quadro ainda não tem listas. Abra o quadro de destino e crie uma lista na coluna do Kanban; depois volte aqui.
+                    </p>
+                  ) : (
+                    <>
+                      <select value={delListId} onChange={e => setDelListId(e.target.value)} className={clsx(inputBase, 'w-full')}>
+                        <option value="">Lista no quadro de destino…</option>
+                        {delBoardDetail.lists.map(l => (
+                          <option key={l.id} value={l.id}>{l.name}</option>
+                        ))}
+                      </select>
+                      <select value={delAssigneeId} onChange={e => setDelAssigneeId(e.target.value)} className={clsx(inputBase, 'w-full')}>
+                        <option value="">Responsável (membro do quadro de destino)…</option>
+                        {delBoardDetail.members?.map(m => (
+                          <option key={m.userId} value={m.userId}>{m.user.name}</option>
+                        ))}
+                      </select>
+                      <div>
+                        <label className="text-[10px] text-zinc-600 font-semibold block mb-1">Prazo (opcional)</label>
+                        <input type="date" value={delDue} onChange={e => setDelDue(e.target.value)} className={clsx(inputBase, 'w-full')} />
+                      </div>
+                      <button
+                        type="button"
+                        disabled={delLoading || !delListId || !delAssigneeId}
+                        onClick={() => void handleCreateDelegation()}
+                        className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                      >
+                        {delLoading ? 'Criando…' : 'Criar delegação'}
+                      </button>
+                    </>
+                  )}
                 </>
               )}
             </div>
@@ -2293,6 +2320,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
 
       {selectedCard && (
         <OrgCardDetailModal
+          key={selectedCard.id}
           card={selectedCard}
           boardId={board.id}
           boardLabels={board.labels ?? []}

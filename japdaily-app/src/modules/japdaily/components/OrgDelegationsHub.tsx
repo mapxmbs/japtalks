@@ -673,14 +673,21 @@ function OutgoingDelegateModal({
       setSrcCardId('');
       return;
     }
+    setSrcListId('');
+    setSrcCardId('');
+    setSrcBoardDetail(null);
+    const id = srcBoardId;
     let cancelled = false;
     void japdailyApi
-      .getOrganizerBoard(srcBoardId)
+      .getOrganizerBoard(id)
       .then(b => {
-        if (!cancelled) setSrcBoardDetail(b);
+        if (cancelled) return;
+        if (b.id !== id) return;
+        setSrcBoardDetail(b);
       })
       .catch(() => {
-        if (!cancelled) setSrcBoardDetail(null);
+        if (cancelled) return;
+        setSrcBoardDetail(null);
       });
     return () => {
       cancelled = true;
@@ -693,19 +700,37 @@ function OutgoingDelegateModal({
       setTgtListId('');
       return;
     }
+    setTgtListId('');
+    setTgtBoardDetail(null);
+    const id = tgtBoardId;
     let cancelled = false;
     void japdailyApi
-      .getOrganizerBoard(tgtBoardId)
+      .getOrganizerBoard(id)
       .then(b => {
-        if (!cancelled) setTgtBoardDetail(b);
+        if (cancelled) return;
+        if (b.id !== id) return;
+        setTgtBoardDetail(b);
       })
       .catch(() => {
-        if (!cancelled) setTgtBoardDetail(null);
+        if (cancelled) return;
+        setTgtBoardDetail(null);
       });
     return () => {
       cancelled = true;
     };
   }, [tgtBoardId]);
+
+  useEffect(() => {
+    if (!srcBoardDetail?.lists?.length) return;
+    const ids = new Set(srcBoardDetail.lists.map(l => l.id));
+    if (srcListId && !ids.has(srcListId)) setSrcListId('');
+  }, [srcBoardDetail, srcListId]);
+
+  useEffect(() => {
+    if (!tgtBoardDetail?.lists?.length) return;
+    const ids = new Set(tgtBoardDetail.lists.map(l => l.id));
+    if (tgtListId && !ids.has(tgtListId)) setTgtListId('');
+  }, [tgtBoardDetail, tgtListId]);
 
   const srcCards = useMemo(() => {
     const list = srcBoardDetail?.lists?.find(l => l.id === srcListId);
@@ -774,7 +799,10 @@ function OutgoingDelegateModal({
               ))}
             </select>
           </div>
-          {srcBoardDetail && (
+          {srcBoardId && !srcBoardDetail && (
+            <p className="text-[11px] text-zinc-500">Carregando quadro de origem…</p>
+          )}
+          {srcBoardDetail && srcBoardDetail.id === srcBoardId && (
             <>
               <div>
                 <label className="text-[10px] font-semibold text-zinc-600 block mb-1">Lista (origem)</label>
@@ -833,17 +861,26 @@ function OutgoingDelegateModal({
               </p>
             )}
           </div>
-          {tgtBoardDetail && (
+          {tgtBoardId && !tgtBoardDetail && (
+            <p className="text-[11px] text-zinc-500">Carregando listas do quadro de destino…</p>
+          )}
+          {tgtBoardDetail && tgtBoardDetail.id === tgtBoardId && (
             <div>
               <label className="text-[10px] font-semibold text-zinc-600 block mb-1">Lista no quadro de destino</label>
-              <select value={tgtListId} onChange={e => setTgtListId(e.target.value)} className={inputBase}>
-                <option value="">Selecione…</option>
-                {tgtBoardDetail.lists.map(l => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                  </option>
-                ))}
-              </select>
+              {tgtBoardDetail.lists.length === 0 ? (
+                <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+                  Este quadro não tem listas. Crie uma coluna no Kanban desse quadro antes de delegar.
+                </p>
+              ) : (
+                <select value={tgtListId} onChange={e => setTgtListId(e.target.value)} className={inputBase}>
+                  <option value="">Selecione…</option>
+                  {tgtBoardDetail.lists.map(l => (
+                    <option key={l.id} value={l.id}>
+                      {l.name}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           )}
 
@@ -854,7 +891,14 @@ function OutgoingDelegateModal({
 
           <button
             type="button"
-            disabled={loading || targetBoardCandidates.length === 0}
+            disabled={
+              loading ||
+              targetBoardCandidates.length === 0 ||
+              !srcCardId ||
+              !tgtBoardId ||
+              !tgtListId ||
+              !tgtBoardDetail?.lists?.length
+            }
             onClick={() => void submit()}
             className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
           >
