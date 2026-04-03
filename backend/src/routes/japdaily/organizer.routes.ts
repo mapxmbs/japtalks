@@ -435,10 +435,15 @@ const CARD_INCLUDE_LIGHT = {
 
 const CI_ASSIGNMENT_HUB_INCLUDE = {
   checklistItem: {
-    select: {
-      id: true,
-      text: true,
-      checked: true,
+    include: {
+      comments: {
+        include: { user: { select: { id: true, name: true } } },
+        orderBy: { createdAt: 'desc' as const },
+      },
+      attachments: {
+        include: { uploadedBy: { select: { id: true, name: true } } },
+        orderBy: { createdAt: 'desc' as const },
+      },
       checklist: {
         select: {
           title: true,

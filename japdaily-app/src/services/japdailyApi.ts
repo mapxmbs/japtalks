@@ -289,6 +289,8 @@ export interface OrgChecklistItemAssignmentHubData {
     id: string;
     text: string;
     checked: boolean;
+    comments?: OrgChecklistItemCommentData[];
+    attachments?: OrgChecklistItemAttachmentData[];
     checklist: {
       title: string;
       card: {

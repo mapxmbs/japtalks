@@ -1,7 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { CalendarClock, CheckCircle2, Loader2, Send, User, X } from 'lucide-react';
+import {
+  CalendarClock,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Loader2,
+  MessageSquare,
+  Paperclip,
+  Send,
+  Trash2,
+  User,
+  X,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   japdailyApi,
@@ -9,6 +21,8 @@ import {
   type OrgBoardDetailData,
   type OrgCardDelegationData,
   type OrgChecklistItemAssignmentHubData,
+  type OrgChecklistItemAttachmentData,
+  type OrgChecklistItemCommentData,
   type OrgDelegationHubRow,
 } from '../../../services/japdailyApi';
 import { getUser } from '@japhub/shared';
@@ -307,23 +321,106 @@ function ChecklistItemDelegationRow({
 }) {
   const me = getUser()?.id;
   const [loading, setLoading] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [commentDraft, setCommentDraft] = useState('');
+  const [comments, setComments] = useState<OrgChecklistItemCommentData[]>(() => row.checklistItem.comments ?? []);
+  const [attachments, setAttachments] = useState<OrgChecklistItemAttachmentData[]>(() => row.checklistItem.attachments ?? []);
+
   const cardTitle = row.checklistItem.checklist.card.title;
   const checklistTitle = row.checklistItem.checklist.title;
   const itemText = row.checklistItem.text;
+  const itemId = row.checklistItem.id;
   const boardName = row.checklistItem.checklist.card.list.board.name;
   const isPending = row.status === 'PENDING';
   const statusLabel =
     row.status === 'DONE' ? 'Concluída' : row.status === 'CANCELLED' ? 'Cancelada' : null;
 
+  const canInteract =
+    (mode === 'incoming' && row.assigneeUserId === me) || (mode === 'outgoing' && row.assignedByUserId === me);
+
+  useEffect(() => {
+    setComments(row.checklistItem.comments ?? []);
+    setAttachments(row.checklistItem.attachments ?? []);
+  }, [row.id, row.updatedAt]);
+
   const complete = async () => {
     if (!window.confirm('Marcar este item de checklist como concluído?')) return;
     setLoading(true);
     try {
-      await japdailyApi.updateChecklistItem(row.checklistItem.id, { checked: true });
+      await japdailyApi.updateChecklistItem(itemId, { checked: true });
       toast.success('Concluído.');
       onChanged();
     } catch (e: any) {
       toast.error(e?.response?.data?.message || 'Erro ao concluir.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addComment = async () => {
+    const t = commentDraft.trim();
+    if (!t) return;
+    setLoading(true);
+    try {
+      const { item } = await japdailyApi.addChecklistItemComment(itemId, t);
+      setComments(item.comments ?? []);
+      setCommentDraft('');
+      toast.success('Comentário enviado.');
+      onChanged();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || 'Erro ao comentar.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const deleteComment = async (commentId: string) => {
+    setLoading(true);
+    try {
+      await japdailyApi.deleteChecklistItemComment(commentId);
+      setComments(prev => prev.filter(c => c.id !== commentId));
+      toast.success('Comentário removido.');
+      onChanged();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || 'Erro ao excluir.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addAttachment = async (files: FileList | null) => {
+    if (!files?.length) return;
+    for (const file of Array.from(files)) {
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        if (!ev.target?.result) return;
+        try {
+          const { item } = await japdailyApi.addChecklistItemAttachment(
+            itemId,
+            file.name,
+            ev.target.result as string,
+            file.size,
+          );
+          setAttachments(item.attachments ?? []);
+          toast.success(`Anexo: ${file.name}`);
+          onChanged();
+        } catch {
+          toast.error('Erro ao anexar arquivo.');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const deleteAttachment = async (attachmentId: string) => {
+    setLoading(true);
+    try {
+      await japdailyApi.deleteChecklistItemAttachment(attachmentId);
+      setAttachments(prev => prev.filter(a => a.id !== attachmentId));
+      toast.success('Anexo removido.');
+      onChanged();
+    } catch {
+      toast.error('Erro ao excluir anexo.');
     } finally {
       setLoading(false);
     }
@@ -380,18 +477,118 @@ function ChecklistItemDelegationRow({
             </p>
           )}
         </div>
-        {mode === 'incoming' && row.assigneeUserId === me && isPending && (
-          <button
-            type="button"
-            disabled={loading}
-            onClick={complete}
-            className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
-          >
-            {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
-            Concluir
-          </button>
-        )}
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 justify-end">
+          {mode === 'incoming' && row.assigneeUserId === me && isPending && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={complete}
+              className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+            >
+              {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
+              Concluir
+            </button>
+          )}
+          {canInteract && (
+            <button
+              type="button"
+              onClick={() => setExpanded(e => !e)}
+              className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-white px-2 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50"
+              title="Comentários e anexos"
+            >
+              <MessageSquare className="h-3 w-3" />
+              Comentar / anexos
+              {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+            </button>
+          )}
+        </div>
       </div>
+
+      {canInteract && expanded && (
+        <div className="mt-3 space-y-3 border-t border-zinc-100 pt-3">
+          <div>
+            <h5 className="mb-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-zinc-500">
+              <MessageSquare className="h-3 w-3" /> Comentários ({comments.length})
+            </h5>
+            <div className="max-h-36 space-y-1.5 overflow-y-auto">
+              {comments.map(c => (
+                <div key={c.id} className="rounded-lg border border-zinc-100 bg-white px-2 py-1.5 text-[11px]">
+                  <div className="flex justify-between gap-2">
+                    <span className="font-semibold text-zinc-700">{c.user?.name ?? '—'}</span>
+                    {c.userId === me && (
+                      <button
+                        type="button"
+                        onClick={() => void deleteComment(c.id)}
+                        disabled={loading}
+                        className="text-zinc-400 hover:text-red-500"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-zinc-600">{c.text}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-1.5 flex gap-1.5">
+              <input
+                type="text"
+                value={commentDraft}
+                onChange={e => setCommentDraft(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && commentDraft.trim()) void addComment();
+                }}
+                placeholder="Escreva um comentário neste item..."
+                className="min-w-0 flex-1 rounded-md border border-zinc-200 px-2 py-1.5 text-[11px]"
+              />
+              <button
+                type="button"
+                disabled={loading || !commentDraft.trim()}
+                onClick={() => void addComment()}
+                className="shrink-0 rounded-md bg-zinc-900 px-2.5 py-1.5 text-[10px] font-bold text-white disabled:opacity-40"
+              >
+                Enviar
+              </button>
+            </div>
+          </div>
+          <div>
+            <h5 className="mb-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-zinc-500">
+              <Paperclip className="h-3 w-3" /> Anexos ({attachments.length})
+            </h5>
+            {attachments.length > 0 && (
+              <ul className="mb-1.5 space-y-1">
+                {attachments.map(a => (
+                  <li key={a.id} className="flex items-center justify-between gap-2 text-[11px] text-zinc-700">
+                    <a
+                      href={a.fileUrl}
+                      download={a.fileName}
+                      className="truncate text-indigo-600 hover:underline"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {a.fileName}
+                    </a>
+                    {a.uploadedById === me && (
+                      <button
+                        type="button"
+                        onClick={() => void deleteAttachment(a.id)}
+                        disabled={loading}
+                        className="shrink-0 text-zinc-400 hover:text-red-500"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-dashed border-zinc-300 px-2 py-1.5 text-[10px] text-zinc-600 hover:border-zinc-400">
+              <Paperclip className="h-3 w-3" /> Anexar arquivo
+              <input type="file" className="hidden" onChange={e => void addAttachment(e.target.files)} />
+            </label>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
