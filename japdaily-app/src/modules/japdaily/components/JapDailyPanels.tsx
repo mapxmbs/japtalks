@@ -24,7 +24,7 @@ import {
   FileText,
   Filter,
   Flag,
-  Gavel,
+
   Hash,
   KanbanSquare,
   LayoutList,
@@ -35,13 +35,13 @@ import {
   Pause,
   Play,
   Plus,
-  Shield,
+
   SortAsc,
   Trash2,
   TrendingDown,
   TrendingUp,
   Users,
-  Vote,
+
   X,
   XCircle,
 } from 'lucide-react';
@@ -55,7 +55,7 @@ import {
   PRIORITY_CONFIG,
   COMPLEXITY_CONFIG,
   MEETING_STATUS_CONFIG,
-  DELIBERATION_STATUS_CONFIG,
+
   ALERT_SEVERITY_CONFIG,
   getScoreClassification,
   type TaskStatus,
@@ -70,7 +70,7 @@ import {
   useJapDailyTasks,
   useMyDay,
   useJapDailyMeetings,
-  useJapDailyDeliberations,
+
   useJapDailyAlerts,
   useMyAlerts,
   useAreas,
@@ -1688,156 +1688,8 @@ function MeetingDetailExpanded({ meeting: m, statusColors, onStatusChange, onDel
   );
 }
 
-// ---------------------------------------------------------------------------
-// 6. ÁREA DE DIRETORIA
-// ---------------------------------------------------------------------------
 
-export function JapDailyBoardPanel() {
-  const nav = useNav();
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const [filter, setFilter] = useState('all');
-  const [search, setSearch] = useState('');
-  const [selectedArea, setSelectedArea] = useState<string | null>(null);
 
-  const deliberationParams = useMemo(() => {
-    const p: Record<string, string> = {};
-    if (filter !== 'all') p.status = filter.toUpperCase();
-    if (search) p.search = search;
-    return p;
-  }, [filter, search]);
-
-  const { data: deliberations, loading, reload } = useJapDailyDeliberations(deliberationParams);
-
-  const filters = useMemo(() => [
-    { id: 'all', label: `Todas ${deliberations?.length ?? 0}`, icon: Gavel },
-    { id: 'em_votacao', label: `Em votação`, icon: Vote },
-    { id: 'em_execucao', label: `Em execução`, icon: Activity },
-    { id: 'concluida', label: `Concluídas`, icon: CheckCircle2 },
-  ], [deliberations]);
-
-  const summary = useMemo(() => {
-    const list = deliberations ?? [];
-    return { total: list.length, emVotacao: list.filter(d => d.status === 'EM_VOTACAO').length, emExecucao: list.filter(d => d.status === 'EM_EXECUCAO').length, concluidas: list.filter(d => d.status === 'CONCLUIDA').length };
-  }, [deliberations]);
-
-  async function handleVote(deliberationId: string, vote: 'FAVOR' | 'CONTRA' | 'ABSTENCAO') {
-    try {
-      await japdailyApi.vote(deliberationId, vote);
-      toast.success('Voto registrado!');
-      reload();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Erro ao votar.');
-    }
-  }
-
-  const boardSectorRows: SectorRow[] = useMemo(() => {
-    const byArea = new Map<string, { id: string; label: string; total: number; emVotacao: number; emExecucao: number; concluidas: number }>();
-    for (const d of (deliberations ?? [])) {
-      const key = d.area?.id ?? d.areaId ?? 'unknown';
-      const label = d.area?.label ?? 'Sem área';
-      if (!byArea.has(key)) byArea.set(key, { id: key, label, total: 0, emVotacao: 0, emExecucao: 0, concluidas: 0 });
-      const r = byArea.get(key)!;
-      r.total++;
-      if (d.status === 'EM_VOTACAO') r.emVotacao++;
-      if (d.status === 'EM_EXECUCAO') r.emExecucao++;
-      if (d.status === 'CONCLUIDA') r.concluidas++;
-    }
-    return Array.from(byArea.values()).map(r => ({
-      id: r.id,
-      label: r.label,
-      metrics: { total: r.total, emVotacao: r.emVotacao, emExecucao: r.emExecucao, concluidas: r.concluidas },
-    }));
-  }, [deliberations]);
-
-  const visibleDelibs = useMemo(() => {
-    const list = deliberations ?? [];
-    if (!selectedArea) return list;
-    return list.filter(d => (d.area?.id ?? d.areaId) === selectedArea);
-  }, [deliberations, selectedArea]);
-
-  const selectedAreaLabel = boardSectorRows.find(s => s.id === selectedArea)?.label ?? '';
-
-  if (loading) return <LoadingState />;
-
-  if (!selectedArea) {
-    return (
-      <SectorOverview
-        title="Diretoria"
-        sectors={boardSectorRows}
-        columns={[
-          { key: 'total', label: 'Total', color: 'text-japhub-black', bg: 'bg-japhub-gray-light', barColor: 'bg-info-500' },
-          { key: 'emVotacao', label: 'Votação', color: 'text-info-700', bg: 'bg-info-50', barColor: 'bg-info-400' },
-          { key: 'emExecucao', label: 'Execução', color: 'text-warning-700', bg: 'bg-warning-50', barColor: 'bg-warning-500' },
-          { key: 'concluidas', label: 'Concluídas', color: 'text-success-700', bg: 'bg-success-50', barColor: 'bg-success-500' },
-        ]}
-        summaryCards={[
-          { icon: Gavel, title: 'Deliberações', value: String(summary.total), variant: 'info', caption: 'Pautas registradas' },
-          { icon: Vote, title: 'Em votação', value: String(summary.emVotacao), variant: 'info', caption: 'Aguardando votos' },
-          { icon: Activity, title: 'Em execução', value: String(summary.emExecucao), variant: 'warning', caption: 'Decisões em andamento' },
-          { icon: CheckCircle2, title: 'Concluídas', value: String(summary.concluidas), variant: 'success', caption: 'Finalizadas e arquivadas' },
-        ]}
-        chartMetric="total"
-        chartLabel="Deliberações"
-        onSelectSector={setSelectedArea}
-        toolbarRightActions={
-          <div className="flex items-center gap-1">
-            <button onClick={() => nav('meetings')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Mic className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Reuniões</span></button>
-            <button onClick={() => nav('executive')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><BarChart3 className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Executiva</span></button>
-          </div>
-        }
-      />
-    );
-  }
-
-  return (
-    <JappayPageScaffold
-      toolbar={<PageToolbar filters={filters} activeFilter={filter} onFilterChange={setFilter} onSearchChange={setSearch} searchValue={search} searchPlaceholder="Buscar deliberação..." rightActions={<div className="flex items-center gap-1"><button onClick={() => nav('meetings')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><Mic className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Reuniões</span></button><button onClick={() => nav('executive')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}><BarChart3 className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Executiva</span></button></div>} />}
-      metrics={<section className={jappayMetricGrid4}><MetricCard icon={Gavel} title="Deliberações" value={String(summary.total)} variant="info" caption="Pautas registradas" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilter('all')} /><MetricCard icon={Vote} title="Em votação" value={String(summary.emVotacao)} variant="info" caption="Aguardando votos" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilter('em_votacao')} /><MetricCard icon={Activity} title="Em execução" value={String(summary.emExecucao)} variant="warning" caption="Decisões em andamento" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilter('em_execucao')} /><MetricCard icon={CheckCircle2} title="Concluídas" value={String(summary.concluidas)} variant="success" caption="Finalizadas e arquivadas" layout="compact" className={jappayMetricCardClass} onActivate={() => setFilter('concluida')} /></section>}
-    >
-      <SectorBackButton label="visão por setores" onClick={() => setSelectedArea(null)} />
-      <h2 className="text-lg font-bold text-japhub-gray-dark mb-3">{selectedAreaLabel}</h2>
-      {visibleDelibs.length === 0 ? <EmptyState icon={Gavel} message="Nenhuma deliberação encontrada neste setor." /> : (
-        <div className="space-y-2">
-          {visibleDelibs.map(delib => {
-            const statusKey = delib.status.toLowerCase();
-            const sCfg = DELIBERATION_STATUS_CONFIG[statusKey as keyof typeof DELIBERATION_STATUS_CONFIG] ?? DELIBERATION_STATUS_CONFIG.pendente;
-            const isExp = expanded === delib.id;
-            const favor = delib.votes.filter(v => v.vote === 'FAVOR').length;
-            const contra = delib.votes.filter(v => v.vote === 'CONTRA').length;
-            const abstencao = delib.votes.filter(v => v.vote === 'ABSTENCAO').length;
-            const totalVotes = delib.votes.length;
-            const vp = totalVotes > 0 ? Math.round((totalVotes / 5) * 100) : 0;
-
-            return (
-              <div key={delib.id} className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
-                <button type="button" onClick={() => setExpanded(isExp ? null : delib.id)} className="w-full text-left p-4 hover:bg-japhub-gray-light/30 transition-colors">
-                  <div className="flex items-start gap-3"><div className={clsx('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', sCfg.bg)}><Gavel className={clsx('h-4 w-4', sCfg.color)} strokeWidth={1.8} /></div><div className="flex-1 min-w-0"><h4 className={clsx(DesignTokens.typography.label, '!text-japhub-black mb-0.5')}>{delib.title}</h4><p className={DesignTokens.typography.bodySmall}>{new Date(delib.date).toLocaleDateString('pt-BR')} · {delib.responsible?.name ?? '—'}{delib.deadline && ` · Prazo: ${new Date(delib.deadline).toLocaleDateString('pt-BR')}`}</p></div><div className="flex items-center gap-2 shrink-0"><span className={clsx('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium', sCfg.color, sCfg.bg)}><span className={clsx('h-1.5 w-1.5 rounded-full shrink-0', sCfg.dot)} />{sCfg.label}</span>{isExp ? <ChevronUp className="h-4 w-4 text-japhub-gray-medium" /> : <ChevronDown className="h-4 w-4 text-japhub-gray-medium" />}</div></div>
-                </button>
-                {isExp && (
-                  <div className="px-4 pb-4 border-t border-japhub-gray-medium/8 pt-3 animate-fade-in space-y-3">
-                    {delib.description && <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-dark')}>{delib.description}</p>}
-                    {(delib.status === 'EM_VOTACAO' || totalVotes > 0) && (
-                      <div className="rounded-lg border border-japhub-gray-medium/15 bg-japhub-gray-light/30 p-3">
-                        <div className="flex items-center justify-between mb-2"><SectionLabel>Votação</SectionLabel><span className={clsx(DesignTokens.typography.bodySmall, 'tabular-nums')}>{vp}% votaram</span></div>
-                        <div className="w-full h-2 bg-neutral-100 rounded-full overflow-hidden mb-3"><div className="h-full bg-info-500 rounded-full transition-all duration-500" style={{ width: `${vp}%` }} /></div>
-                        <div className="flex items-center gap-4 mb-3">{[{ l: 'A favor', v: favor, d: 'bg-success-500' }, { l: 'Contra', v: contra, d: 'bg-error-500' }, { l: 'Abstenção', v: abstencao, d: 'bg-neutral-400' }].map(vv => <div key={vv.l} className="flex items-center gap-1.5"><span className={clsx('h-3 w-3 rounded-full shrink-0', vv.d)} /><span className={DesignTokens.typography.bodySmall}>{vv.l}: <strong className="font-semibold text-japhub-gray-dark">{vv.v}</strong></span></div>)}</div>
-                        {delib.status === 'EM_VOTACAO' && (
-                          <div className="flex gap-2 mt-2">
-                            <button onClick={() => handleVote(delib.id, 'FAVOR')} className="rounded-md bg-success-50 px-3 py-1 text-xs font-medium text-success-700 hover:bg-success-100">A favor</button>
-                            <button onClick={() => handleVote(delib.id, 'CONTRA')} className="rounded-md bg-error-50 px-3 py-1 text-xs font-medium text-error-700 hover:bg-error-100">Contra</button>
-                            <button onClick={() => handleVote(delib.id, 'ABSTENCAO')} className="rounded-md bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-200">Abstenção</button>
-                          </div>
-                        )}
-                      </div>)}
-                    <div className="flex flex-wrap gap-1.5"><span className="rounded bg-japhub-gray-light px-2 py-0.5 text-xs text-japhub-gray-dark font-medium flex items-center gap-1"><Shield className="h-3 w-3" /> CONFIDENCIAL</span></div>
-                  </div>)}
-              </div>);
-          })}
-        </div>
-      )}
-    </JappayPageScaffold>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // 7. ALERTAS
@@ -2563,6 +2415,7 @@ export function JapDailySettingsPanel() {
   function handleSave() {
     saveProfile(profile);
     setSaved(true);
+    toast.success('Configurações salvas com sucesso!');
     setTimeout(() => setSaved(false), 2500);
   }
 

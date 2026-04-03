@@ -87,21 +87,6 @@ export interface MeetingData {
   tasks: { taskId: string; task: { id: string; title: string } }[];
 }
 
-export interface DeliberationData {
-  id: string;
-  title: string;
-  description: string | null;
-  areaId: string;
-  date: string;
-  status: string;
-  responsibleId: string;
-  deadline: string | null;
-  createdAt: string;
-  area: { id: string; label: string };
-  responsible: { id: string; name: string };
-  createdBy: { id: string; name: string };
-  votes: { id: string; vote: string; voter: { id: string; name: string } }[];
-}
 
 export interface AlertData {
   id: string;
@@ -380,35 +365,6 @@ export const japdailyApi = {
 
   async deleteMeeting(id: string): Promise<void> {
     await axios.delete(apiUrl.build(`/japdaily/meetings/${id}`), { headers: authHeaders(), timeout: TIMEOUT });
-  },
-
-  // Deliberations
-  async getDeliberations(params?: Record<string, string>): Promise<DeliberationData[]> {
-    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
-    const { data } = await axios.get(apiUrl.build(`/japdaily/deliberations${qs}`), { headers: authHeaders(), timeout: TIMEOUT });
-    return data.data;
-  },
-
-  async createDeliberation(body: {
-    title: string;
-    description?: string;
-    areaId: string;
-    date: string;
-    responsibleId: string;
-    deadline?: string;
-  }): Promise<DeliberationData> {
-    const { data } = await axios.post(apiUrl.build('/japdaily/deliberations'), body, { headers: authHeaders(), timeout: TIMEOUT });
-    return data.data;
-  },
-
-  async updateDeliberation(id: string, body: Record<string, unknown>): Promise<DeliberationData> {
-    const { data } = await axios.patch(apiUrl.build(`/japdaily/deliberations/${id}`), body, { headers: authHeaders(), timeout: TIMEOUT });
-    return data.data;
-  },
-
-  async vote(deliberationId: string, vote: 'FAVOR' | 'CONTRA' | 'ABSTENCAO'): Promise<{ vote: string; summary: { favor: number; contra: number; abstencao: number; total: number } }> {
-    const { data } = await axios.post(apiUrl.build(`/japdaily/deliberations/${deliberationId}/vote`), { vote }, { headers: authHeaders(), timeout: TIMEOUT });
-    return data.data;
   },
 
   // Alerts

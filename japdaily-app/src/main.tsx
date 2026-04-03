@@ -18,24 +18,30 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     >
       <App />
       <Toaster
-        position="top-right"
+        position="top-center"
         toastOptions={{
-          duration: 3500,
+          duration: 3000,
           style: {
-            background: '#2D2A2A',
-            color: '#F7F3EE',
+            background: '#18181b',
+            color: '#fafafa',
             fontFamily: 'Inter, system-ui, sans-serif',
+            fontSize: '14px',
+            fontWeight: 600,
+            padding: '14px 24px',
+            borderRadius: '14px',
+            boxShadow: '0 12px 40px rgba(0,0,0,0.3)',
+            maxWidth: '420px',
           },
           success: {
             iconTheme: {
-              primary: '#059669',
+              primary: '#10b981',
               secondary: '#FFFFFF',
             },
           },
           error: {
             duration: 5000,
             iconTheme: {
-              primary: '#DC2626',
+              primary: '#ef4444',
               secondary: '#FFFFFF',
             },
           },

@@ -176,39 +176,6 @@ export const MOCK_MEETINGS: MockMeeting[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Mock data — Área de Diretoria
-// ---------------------------------------------------------------------------
-export type DeliberationStatus = 'pendente' | 'em_votacao' | 'aprovada' | 'rejeitada' | 'em_execucao' | 'concluida';
-
-export const DELIBERATION_STATUS_CONFIG: Record<DeliberationStatus, { label: string; color: string; bg: string; dot: string }> = {
-  pendente:    { label: 'Pendente',     color: 'text-neutral-600', bg: 'bg-neutral-50',  dot: 'bg-neutral-400' },
-  em_votacao:  { label: 'Em votação',   color: 'text-info-700',    bg: 'bg-info-50',     dot: 'bg-info-500' },
-  aprovada:    { label: 'Aprovada',     color: 'text-success-700', bg: 'bg-success-50',  dot: 'bg-success-500' },
-  rejeitada:   { label: 'Rejeitada',    color: 'text-error-700',   bg: 'bg-error-50',    dot: 'bg-error-500' },
-  em_execucao: { label: 'Em execução',  color: 'text-info-700',    bg: 'bg-info-50',     dot: 'bg-info-500' },
-  concluida:   { label: 'Concluída',    color: 'text-success-700', bg: 'bg-success-50',  dot: 'bg-success-500' },
-};
-
-export interface MockDeliberation {
-  id: string;
-  title: string;
-  date: string;
-  status: DeliberationStatus;
-  responsible: string;
-  deadline: string;
-  votes: { favor: number; contra: number; abstencao: number; total: number };
-  description: string;
-}
-
-export const MOCK_DELIBERATIONS: MockDeliberation[] = [
-  { id: 'd1', title: 'Expansão para Rondônia — nova filial Porto Velho',        date: '2026-03-28', status: 'aprovada',    responsible: 'Dir. Comercial',  deadline: '2026-06-30', votes: { favor: 4, contra: 0, abstencao: 1, total: 5 }, description: 'Abertura de filial em Porto Velho com investimento inicial de R$ 1.2M para atender demanda regional crescente.' },
-  { id: 'd2', title: 'Revisão do plano de cargos e salários 2026',              date: '2026-03-28', status: 'em_execucao', responsible: 'Dir. RH',         deadline: '2026-05-15', votes: { favor: 5, contra: 0, abstencao: 0, total: 5 }, description: 'Atualização de faixas salariais e criação de trilha de carreira para áreas operacionais.' },
-  { id: 'd3', title: 'Contratação de assessoria jurídica especializada em ICMS', date: '2026-03-28', status: 'em_votacao',  responsible: 'Dir. Financeiro', deadline: '2026-04-15', votes: { favor: 2, contra: 1, abstencao: 0, total: 5 }, description: 'Contratação de escritório para otimização tributária e defesa de autos de infração pendentes.' },
-  { id: 'd4', title: 'Implementação de BI unificado (Power BI + JapHub)',        date: '2026-03-14', status: 'concluida',   responsible: 'COO Helena',      deadline: '2026-03-30', votes: { favor: 5, contra: 0, abstencao: 0, total: 5 }, description: 'Dashboard unificado com dados de vendas, financeiro e logística integrados ao JapHub.' },
-  { id: 'd5', title: 'Política de home office para áreas administrativas',       date: '2026-03-14', status: 'pendente',    responsible: 'Dir. RH',         deadline: '',           votes: { favor: 0, contra: 0, abstencao: 0, total: 5 }, description: 'Definição de modelo híbrido para áreas que não exigem presença física constante.' },
-];
-
-// ---------------------------------------------------------------------------
 // Mock data — Alertas
 // ---------------------------------------------------------------------------
 export type AlertSeverity = 'critical' | 'warning' | 'info';

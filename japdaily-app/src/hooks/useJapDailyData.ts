@@ -6,7 +6,7 @@ import {
   type AreaDetailData,
   type TeamMemberData,
   type MeetingData,
-  type DeliberationData,
+
   type AlertData,
   type MyDayData,
   type DailyAreaData,
@@ -131,10 +131,6 @@ export function useJapDailyMeetings(params?: Record<string, string>) {
   return useApiData<MeetingData[]>(() => japdailyApi.getMeetings(params), [key], { cacheKey: `meetings-${key}` });
 }
 
-export function useJapDailyDeliberations(params?: Record<string, string>) {
-  const key = params ? JSON.stringify(params) : '';
-  return useApiData<DeliberationData[]>(() => japdailyApi.getDeliberations(params), [key], { cacheKey: `deliberations-${key}` });
-}
 
 export function useJapDailyAlerts(params?: Record<string, string>) {
   const key = params ? JSON.stringify(params) : '';
