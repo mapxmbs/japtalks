@@ -672,6 +672,14 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
   const [mirrorExtDate, setMirrorExtDate] = useState('');
   const [mirrorExtNote, setMirrorExtNote] = useState('');
   const [mirrorActionLoading, setMirrorActionLoading] = useState(false);
+  const [cardExtrasOpen, setCardExtrasOpen] = useState(!!isMirror);
+
+  const hasExtrasSummary =
+    !!startDate ||
+    !!dueDate ||
+    !!assignedToId ||
+    attachments.length > 0 ||
+    comments.length > 0;
 
   useEffect(() => {
     if (!delBoardId) {
@@ -1006,10 +1014,31 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
                     className={clsx('w-full text-lg font-bold text-zinc-900 bg-transparent border-none outline-none placeholder:text-zinc-400 focus:ring-0', completed && 'line-through opacity-60')} placeholder="Título do card..." />
                 )}
               </div>
-              {card.assignedTo && !isMirror && <p className="text-[11px] text-zinc-500 mt-1 ml-8">Responsável: <span className="font-semibold text-zinc-700">{card.assignedTo.name}</span></p>}
             </div>
-            <button onClick={onClose} className="p-2 rounded-xl hover:bg-zinc-100 transition-colors"><X className="h-5 w-5 text-zinc-400" /></button>
+            <div className="flex items-start gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setCardExtrasOpen(o => !o)}
+                className={clsx(
+                  'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-[11px] font-semibold transition-colors',
+                  cardExtrasOpen
+                    ? 'border-zinc-400 bg-zinc-100 text-zinc-900'
+                    : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50',
+                )}
+                title="Prazo, responsável, anexos e comentários (opcional)"
+              >
+                <Settings2 className="h-4 w-4" />
+                <span className="hidden sm:inline">Extras</span>
+                {cardExtrasOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              </button>
+              <button onClick={onClose} className="p-2 rounded-xl hover:bg-zinc-100 transition-colors"><X className="h-5 w-5 text-zinc-400" /></button>
+            </div>
           </div>
+          {!cardExtrasOpen && hasExtrasSummary && (
+            <p className="text-[10px] text-zinc-400 -mt-2">
+              Há prazo, responsável, anexos ou comentários — abra <span className="font-medium text-zinc-500">Extras</span> para ver ou editar.
+            </p>
+          )}
 
           {/* Labels */}
           {card.labels?.length > 0 && (
@@ -1022,40 +1051,6 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
               </div>
             </div>
           )}
-
-          {/* Dates */}
-          <div>
-            <h4 className={sectionTitle}><CalendarClock className="h-3.5 w-3.5" /> Prazo</h4>
-            <div className="flex items-center gap-3 flex-wrap">
-              <div>
-                <label className="text-[10px] text-zinc-600 font-semibold block mb-1">Início</label>
-                <input type="date" readOnly={isMirror} value={startDate} onChange={e => setStartDate(e.target.value)} className={clsx(inputBase, isMirror && 'bg-zinc-50 cursor-not-allowed')} />
-              </div>
-              <span className="text-zinc-300 mt-4">→</span>
-              <div>
-                <label className="text-[10px] text-zinc-600 font-semibold block mb-1">Fim</label>
-                <input type="date" readOnly={isMirror} value={dueDate} onChange={e => setDueDate(e.target.value)}
-                  className={clsx(inputBase, isOverdue ? 'border-red-300 text-red-700 focus:ring-red-200' : '', isMirror && 'bg-zinc-50 cursor-not-allowed')} />
-              </div>
-              {isOverdue && <span className="text-[11px] font-semibold text-red-600 mt-4">Vencido!</span>}
-            </div>
-          </div>
-
-          {/* Assignee */}
-          <div>
-            <h4 className={sectionTitle}><Users className="h-3.5 w-3.5" /> Responsável</h4>
-            {isMirror ? (
-              <p className="text-[13px] text-zinc-800">
-                {card.assignedTo?.name ?? '—'}
-                {card.assignedTo?.email && <span className="text-zinc-500 text-xs block mt-0.5">{card.assignedTo.email}</span>}
-              </p>
-            ) : (
-              <select value={assignedToId} onChange={e => setAssignedToId(e.target.value)} className={clsx(inputBase, 'w-full')}>
-                <option value="">Nenhum</option>
-                {boardMembers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </select>
-            )}
-          </div>
 
           {card.delegationAsSource && (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-[13px] text-emerald-900">
@@ -1288,68 +1283,104 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
             </div>
           )}
 
-          {/* Attachments */}
-          <div>
-            <h4 className={sectionTitle}><Paperclip className="h-3.5 w-3.5" /> Anexos ({attachments.length})</h4>
-            {attachments.length > 0 && (
-              <div className="space-y-2 mb-3">
-                {attachments.map(att => {
-                  const isImage = att.fileUrl.startsWith('data:image');
-                  return (
-                    <div key={att.id} className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-2.5 shadow-sm group">
-                      {isImage ? (
-                        <img src={att.fileUrl} alt="" className="h-10 w-10 rounded-lg object-cover shrink-0" />
-                      ) : (
-                        <div className="h-10 w-10 rounded-lg bg-zinc-100 flex items-center justify-center shrink-0"><Paperclip className="h-4 w-4 text-zinc-400" /></div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <span className="text-[13px] text-zinc-700 block truncate">{att.fileName}</span>
-                        {att.fileSize && <span className="text-[10px] text-zinc-400">{(att.fileSize / 1024).toFixed(0)} KB</span>}
-                      </div>
-                      <button onClick={() => handleDeleteAttachment(att.id)} className="p-1 rounded-lg text-zinc-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"><X className="h-3.5 w-3.5" /></button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            <label className="flex items-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 px-4 py-3 text-[13px] text-zinc-500 hover:border-zinc-400 hover:text-zinc-700 transition-colors w-full justify-center cursor-pointer">
-              <Paperclip className="h-4 w-4" /> Clique para anexar arquivo
-              <input type="file" multiple className="hidden" onChange={e => handleAddAttachment(e.target.files)} />
-            </label>
-          </div>
+          {cardExtrasOpen && (
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 space-y-5">
+              <p className="text-[11px] font-semibold text-zinc-600">Tudo opcional — preencha só o que precisar.</p>
 
-          {/* Comments */}
-          <div>
-            <h4 className={sectionTitle}><MessageSquare className="h-3.5 w-3.5" /> Comentários ({comments.length})</h4>
-            <div className="space-y-2 mb-3">
-              {comments.map(c => (
-                <div key={c.id} className="rounded-xl bg-white border border-zinc-200 p-3 shadow-sm">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-800 text-[10px] font-bold text-white">{(c.user?.name ?? '?').charAt(0).toUpperCase()}</span>
-                    <span className="text-[11px] font-bold text-zinc-700">{c.user?.name ?? '—'}</span>
-                    <span className="text-[10px] text-zinc-400 ml-auto">{new Date(c.createdAt).toLocaleDateString('pt-BR')}</span>
+              <div>
+                <h4 className={sectionTitle}><CalendarClock className="h-3.5 w-3.5" /> Prazo</h4>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <div>
+                    <label className="text-[10px] text-zinc-600 font-semibold block mb-1">Início</label>
+                    <input type="date" readOnly={isMirror} value={startDate} onChange={e => setStartDate(e.target.value)} className={clsx(inputBase, isMirror && 'bg-zinc-50 cursor-not-allowed')} />
                   </div>
-                  <p className="text-[13px] text-zinc-600 pl-8">{c.text}</p>
+                  <span className="text-zinc-300 mt-4">→</span>
+                  <div>
+                    <label className="text-[10px] text-zinc-600 font-semibold block mb-1">Entrega / fim</label>
+                    <input type="date" readOnly={isMirror} value={dueDate} onChange={e => setDueDate(e.target.value)}
+                      className={clsx(inputBase, isOverdue ? 'border-red-300 text-red-700 focus:ring-red-200' : '', isMirror && 'bg-zinc-50 cursor-not-allowed')} />
+                  </div>
+                  {isOverdue && <span className="text-[11px] font-semibold text-red-600 mt-4">Vencido!</span>}
                 </div>
-              ))}
+              </div>
+
+              <div>
+                <h4 className={sectionTitle}><Users className="h-3.5 w-3.5" /> Responsável</h4>
+                {isMirror ? (
+                  <p className="text-[13px] text-zinc-800">
+                    {card.assignedTo?.name ?? '—'}
+                    {card.assignedTo?.email && <span className="text-zinc-500 text-xs block mt-0.5">{card.assignedTo.email}</span>}
+                  </p>
+                ) : (
+                  <select value={assignedToId} onChange={e => setAssignedToId(e.target.value)} className={clsx(inputBase, 'w-full')}>
+                    <option value="">Nenhum</option>
+                    {boardMembers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  </select>
+                )}
+              </div>
+
+              <div>
+                <h4 className={sectionTitle}><Paperclip className="h-3.5 w-3.5" /> Anexos ({attachments.length})</h4>
+                {attachments.length > 0 && (
+                  <div className="space-y-2 mb-3">
+                    {attachments.map(att => {
+                      const isImage = att.fileUrl.startsWith('data:image');
+                      return (
+                        <div key={att.id} className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-2.5 shadow-sm group">
+                          {isImage ? (
+                            <img src={att.fileUrl} alt="" className="h-10 w-10 rounded-lg object-cover shrink-0" />
+                          ) : (
+                            <div className="h-10 w-10 rounded-lg bg-zinc-100 flex items-center justify-center shrink-0"><Paperclip className="h-4 w-4 text-zinc-400" /></div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <span className="text-[13px] text-zinc-700 block truncate">{att.fileName}</span>
+                            {att.fileSize && <span className="text-[10px] text-zinc-400">{(att.fileSize / 1024).toFixed(0)} KB</span>}
+                          </div>
+                          <button onClick={() => handleDeleteAttachment(att.id)} className="p-1 rounded-lg text-zinc-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"><X className="h-3.5 w-3.5" /></button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                <label className="flex items-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 bg-white px-4 py-3 text-[13px] text-zinc-500 hover:border-zinc-400 hover:text-zinc-700 transition-colors w-full justify-center cursor-pointer">
+                  <Paperclip className="h-4 w-4" /> Clique para anexar arquivo
+                  <input type="file" multiple className="hidden" onChange={e => handleAddAttachment(e.target.files)} />
+                </label>
+              </div>
+
+              <div>
+                <h4 className={sectionTitle}><MessageSquare className="h-3.5 w-3.5" /> Comentários ({comments.length})</h4>
+                <div className="space-y-2 mb-3">
+                  {comments.map(c => (
+                    <div key={c.id} className="rounded-xl bg-white border border-zinc-200 p-3 shadow-sm">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-800 text-[10px] font-bold text-white">{(c.user?.name ?? '?').charAt(0).toUpperCase()}</span>
+                        <span className="text-[11px] font-bold text-zinc-700">{c.user?.name ?? '—'}</span>
+                        <span className="text-[10px] text-zinc-400 ml-auto">{new Date(c.createdAt).toLocaleDateString('pt-BR')}</span>
+                      </div>
+                      <p className="text-[13px] text-zinc-600 pl-8">{c.text}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="space-y-1">
+                  <input
+                    type="text"
+                    value={newComment}
+                    onChange={e => setNewComment(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        void handleAddComment();
+                      }
+                    }}
+                    placeholder="Escreva um comentário..."
+                    className={clsx(inputBase, 'w-full placeholder:text-zinc-400')}
+                  />
+                  <p className="text-[10px] text-zinc-400">Enter para enviar</p>
+                </div>
+              </div>
             </div>
-            <div className="space-y-1">
-              <input
-                type="text"
-                value={newComment}
-                onChange={e => setNewComment(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    void handleAddComment();
-                  }
-                }}
-                placeholder="Escreva um comentário..."
-                className={clsx(inputBase, 'w-full placeholder:text-zinc-400')}
-              />
-              <p className="text-[10px] text-zinc-400">Enter para enviar</p>
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -1437,44 +1468,48 @@ function OrgChecklistSection({
                       {overdue ? 'Atrasada · ' : ''}{new Date(item.dueDate).toLocaleDateString('pt-BR')}
                     </span>
                   )}
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                    <label className="text-[10px] font-semibold text-zinc-500 whitespace-nowrap">Atribuir</label>
-                    <select
-                      value={assigneeId}
-                      onChange={e => {
-                        const v = e.target.value;
-                        void onAssignItem(item.id, v === '' ? null : v);
-                      }}
-                      className="max-w-[180px] rounded-md border border-zinc-200 bg-white px-2 py-1 text-[11px] text-zinc-800"
-                    >
-                      <option value="">—</option>
-                      {boardMembers.map(m => (
-                        <option key={m.id} value={m.id}>
-                          {m.name}
-                        </option>
-                      ))}
-                    </select>
-                    {item.assignment?.assignee && (
-                      <span className="text-[10px] text-indigo-700 font-medium truncate max-w-[120px]">{item.assignment.assignee.name}</span>
-                    )}
-                  </div>
-                  {boardMembers.length <= 1 && (
-                    <p className="text-[10px] text-amber-800 bg-amber-50 border border-amber-100 rounded-md px-2 py-1 mt-1">
-                      Adicione outros membros ao quadro (botão &quot;Membros&quot;) para poder atribuir itens a colegas.
-                    </p>
+                  {item.assignment?.assignee && (
+                    <p className="text-[10px] text-indigo-700 font-medium mt-1 truncate">Atribuído: {item.assignment.assignee.name}</p>
                   )}
                 </div>
                 <button
                   type="button"
                   onClick={() => setExpandedId(expanded ? null : item.id)}
                   className="shrink-0 p-1 rounded-md text-zinc-400 hover:bg-zinc-200/60 hover:text-zinc-700"
-                  title="Comentários e anexos do item"
+                  title="Atribuir, comentários e anexos do item"
                 >
                   {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                 </button>
               </div>
               {expanded && (
-                <div className="pl-7 pr-1 pb-3 space-y-2 border-t border-zinc-100/80 mt-1 pt-2">
+                <div className="pl-7 pr-1 pb-3 space-y-3 border-t border-zinc-100/80 mt-1 pt-2">
+                  <div>
+                    <h5 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wide mb-1.5 flex items-center gap-1">
+                      <UserCheck className="h-3 w-3" /> Atribuir (opcional)
+                    </h5>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={assigneeId}
+                        onChange={e => {
+                          const v = e.target.value;
+                          void onAssignItem(item.id, v === '' ? null : v);
+                        }}
+                        className="max-w-[220px] rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-[11px] text-zinc-800"
+                      >
+                        <option value="">— Ninguém —</option>
+                        {boardMembers.map(m => (
+                          <option key={m.id} value={m.id}>
+                            {m.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {boardMembers.length <= 1 && (
+                      <p className="text-[10px] text-amber-800 bg-amber-50 border border-amber-100 rounded-md px-2 py-1 mt-1.5">
+                        Adicione outros membros ao quadro (botão &quot;Membros&quot;) para poder atribuir itens a colegas.
+                      </p>
+                    )}
+                  </div>
                   <div>
                     <h5 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wide mb-1 flex items-center gap-1">
                       <MessageSquare className="h-3 w-3" /> Comentários ({comments.length})
