@@ -1390,23 +1390,30 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
       )}
       <div className="relative z-[2] min-w-0">
         <JappayPageScaffold
+          className={wallpaper ? '!space-y-0' : undefined}
           toolbar={
             wallpaper ? (
-              <div
-                className={clsx(
-                  'sticky top-0 z-30 -mx-6 border-b border-zinc-200/70 bg-japhub-gray-light/92 px-6 py-2 shadow-sm backdrop-blur-md lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10',
-                )}
-              >
-                <PageToolbar
-                  filters={memberFilters}
-                  activeFilter={memberFilter}
-                  onFilterChange={setMemberFilter}
-                  onSearchChange={setBoardSearch}
-                  searchValue={boardSearch}
-                  searchPlaceholder="Buscar cards..."
-                  rightActions={toolbarRightActions}
-                />
-              </div>
+              <>
+                <div
+                  className={clsx(
+                    'fixed z-[35] border-b border-zinc-200/80 bg-japhub-gray-light/95 px-6 py-1 shadow-sm backdrop-blur-md lg:px-8 xl:px-10',
+                    'left-0 right-0 lg:left-[var(--sidebar-width,18rem)]',
+                  )}
+                  style={{ top: 'var(--hub-topbar-strip-height, 96px)' }}
+                >
+                  <PageToolbar
+                    filters={memberFilters}
+                    activeFilter={memberFilter}
+                    onFilterChange={setMemberFilter}
+                    onSearchChange={setBoardSearch}
+                    searchValue={boardSearch}
+                    searchPlaceholder="Buscar cards..."
+                    rightActions={toolbarRightActions}
+                  />
+                </div>
+                {/* Reserva espaço da barra fixa (altura ~48px) para o conteúdo não ficar por baixo */}
+                <div className="h-12 w-full shrink-0" aria-hidden />
+              </>
             ) : (
               <PageToolbar
                 filters={memberFilters}
