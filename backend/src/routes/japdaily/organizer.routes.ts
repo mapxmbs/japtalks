@@ -238,6 +238,40 @@ const CHECKLIST_ITEM_DETAIL_INCLUDE = {
   },
 } as const;
 
+function isMissingChecklistRelationTablesError(err: unknown): boolean {
+  if (typeof err === 'object' && err !== null && 'code' in err) {
+    const code = (err as { code?: string }).code;
+    if (code === 'P2021' || code === 'P2010') return true;
+  }
+  const msg = err instanceof Error ? err.message : String(err);
+  if (!/does not exist|relation .* does not exist/i.test(msg)) return false;
+  return (
+    msg.includes('organizer_checklist_item_assignments') ||
+    msg.includes('organizer_checklist_item_comments') ||
+    msg.includes('organizer_checklist_item_attachments')
+  );
+}
+
+/** Resposta de item com assignment/comentários/anexos; fallback sem JOIN se tabelas ainda não existirem no DB. */
+async function findChecklistItemForResponse(itemId: string) {
+  try {
+    return await prisma.organizerChecklistItem.findUnique({
+      where: { id: itemId },
+      include: CHECKLIST_ITEM_DETAIL_INCLUDE,
+    });
+  } catch (err) {
+    if (!isMissingChecklistRelationTablesError(err)) throw err;
+    const row = await prisma.organizerChecklistItem.findUnique({ where: { id: itemId } });
+    if (!row) return null;
+    return {
+      ...row,
+      assignment: null,
+      comments: [] as [],
+      attachments: [] as [],
+    };
+  }
+}
+
 /** Itens de checklist sem assignment/comentários/anexos — evita JOIN em tabelas que podem não existir no DB legado. */
 const CHECKLISTS_CARD_INCLUDE_LIGHT = {
   orderBy: { position: 'asc' as const },
@@ -809,7 +843,7 @@ router.post('/cards/:cardId/checklists', async (req: AuthRequest, res: Response)
     const maxPos = await prisma.organizerChecklist.aggregate({ where: { cardId }, _max: { position: true } });
     const checklist = await prisma.organizerChecklist.create({
       data: { cardId, title: title || 'Checklist', position: (maxPos._max.position ?? -1) + 1 },
-      include: { items: true },
+      include: { items: { orderBy: { position: 'asc' } } },
     });
     res.status(201).json({ success: true, data: checklist });
   } catch (err: any) {
@@ -833,7 +867,7 @@ router.patch('/checklists/:id', async (req: AuthRequest, res: Response): Promise
     const checklist = await prisma.organizerChecklist.update({
       where: { id: clId },
       data: { ...(title !== undefined && { title }) },
-      include: { items: true },
+      include: { items: { orderBy: { position: 'asc' } } },
     });
     res.json({ success: true, data: checklist });
   } catch (err: any) {
@@ -875,10 +909,10 @@ router.post('/checklists/:id/items', async (req: AuthRequest, res: Response): Pr
     const { text, dueDate } = req.body;
     if (!text) { res.status(400).json({ success: false, message: 'text required.' }); return; }
     const maxPos = await prisma.organizerChecklistItem.aggregate({ where: { checklistId }, _max: { position: true } });
-    const item = await prisma.organizerChecklistItem.create({
+    const created = await prisma.organizerChecklistItem.create({
       data: { checklistId, text, dueDate: dueDate ? new Date(dueDate) : null, position: (maxPos._max.position ?? -1) + 1 },
-      include: CHECKLIST_ITEM_DETAIL_INCLUDE,
     });
+    const item = await findChecklistItemForResponse(created.id);
     res.status(201).json({ success: true, data: item });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -893,7 +927,6 @@ router.patch('/checklist-items/:id', async (req: AuthRequest, res: Response): Pr
       select: {
         checked: true,
         text: true,
-        assignment: { select: { id: true, assigneeUserId: true, assignedByUserId: true } },
         checklist: {
           select: {
             card: {
@@ -996,10 +1029,7 @@ router.patch('/checklist-items/:id', async (req: AuthRequest, res: Response): Pr
       });
     }
 
-    const finalItem = await prisma.organizerChecklistItem.findUnique({
-      where: { id: itemId },
-      include: CHECKLIST_ITEM_DETAIL_INCLUDE,
-    });
+    const finalItem = await findChecklistItemForResponse(itemId);
 
     if (
       finalItem &&
@@ -1075,10 +1105,7 @@ router.post('/checklist-items/:itemId/comments', async (req: AuthRequest, res: R
       data: { checklistItemId: itemId, userId: req.user!.id, text },
       include: { user: { select: { id: true, name: true } } },
     });
-    const full = await prisma.organizerChecklistItem.findUnique({
-      where: { id: itemId },
-      include: CHECKLIST_ITEM_DETAIL_INCLUDE,
-    });
+    const full = await findChecklistItemForResponse(itemId);
     res.status(201).json({ success: true, data: comment, item: full });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -1139,10 +1166,7 @@ router.post('/checklist-items/:itemId/attachments', async (req: AuthRequest, res
       },
       include: { uploadedBy: { select: { id: true, name: true } } },
     });
-    const full = await prisma.organizerChecklistItem.findUnique({
-      where: { id: itemId },
-      include: CHECKLIST_ITEM_DETAIL_INCLUDE,
-    });
+    const full = await findChecklistItemForResponse(itemId);
     res.json({ success: true, data: attachment, item: full });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -1451,11 +1475,16 @@ router.get('/delegations/incoming', async (req: AuthRequest, res: Response): Pro
       orderBy: { createdAt: 'desc' },
       include: DELEGATION_FULL,
     });
-    const checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
-      where: { assigneeUserId: userId, status: 'PENDING' },
-      orderBy: { createdAt: 'desc' },
-      include: CI_ASSIGNMENT_HUB_INCLUDE,
-    });
+    let checklistAssignments: Awaited<ReturnType<typeof prisma.organizerChecklistItemAssignment.findMany>> = [];
+    try {
+      checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
+        where: { assigneeUserId: userId, status: 'PENDING' },
+        orderBy: { createdAt: 'desc' },
+        include: CI_ASSIGNMENT_HUB_INCLUDE,
+      });
+    } catch (e) {
+      if (!isMissingChecklistRelationTablesError(e)) throw e;
+    }
     const data = [
       ...cards.map(d => ({ kind: 'CARD' as const, ...d })),
       ...checklistAssignments.map(a => ({ kind: 'CHECKLIST_ITEM' as const, ...a })),
@@ -1474,11 +1503,16 @@ router.get('/delegations/outgoing', async (req: AuthRequest, res: Response): Pro
       orderBy: { createdAt: 'desc' },
       include: DELEGATION_FULL,
     });
-    const checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
-      where: { assignedByUserId: userId, status: 'PENDING' },
-      orderBy: { createdAt: 'desc' },
-      include: CI_ASSIGNMENT_HUB_INCLUDE,
-    });
+    let checklistAssignments: Awaited<ReturnType<typeof prisma.organizerChecklistItemAssignment.findMany>> = [];
+    try {
+      checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
+        where: { assignedByUserId: userId, status: 'PENDING' },
+        orderBy: { createdAt: 'desc' },
+        include: CI_ASSIGNMENT_HUB_INCLUDE,
+      });
+    } catch (e) {
+      if (!isMissingChecklistRelationTablesError(e)) throw e;
+    }
     const data = [
       ...cards.map(d => ({ kind: 'CARD' as const, ...d })),
       ...checklistAssignments.map(a => ({ kind: 'CHECKLIST_ITEM' as const, ...a })),
@@ -1513,15 +1547,20 @@ router.get('/boards/:boardId/delegations/incoming', async (req: AuthRequest, res
       orderBy: { dueDate: 'asc' },
       include: DELEGATION_FULL,
     });
-    const checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
-      where: {
-        assigneeUserId: userId,
-        status: 'PENDING',
-        checklistItem: { checklist: { card: { list: { boardId } } } },
-      },
-      orderBy: { createdAt: 'asc' },
-      include: CI_ASSIGNMENT_HUB_INCLUDE,
-    });
+    let checklistAssignments: Awaited<ReturnType<typeof prisma.organizerChecklistItemAssignment.findMany>> = [];
+    try {
+      checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
+        where: {
+          assigneeUserId: userId,
+          status: 'PENDING',
+          checklistItem: { checklist: { card: { list: { boardId } } } },
+        },
+        orderBy: { createdAt: 'asc' },
+        include: CI_ASSIGNMENT_HUB_INCLUDE,
+      });
+    } catch (e) {
+      if (!isMissingChecklistRelationTablesError(e)) throw e;
+    }
     const data = [
       ...cards.map(d => ({ kind: 'CARD' as const, ...d })),
       ...checklistAssignments.map(a => ({ kind: 'CHECKLIST_ITEM' as const, ...a })),
