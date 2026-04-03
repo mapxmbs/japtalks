@@ -84,14 +84,7 @@ const BOARD_DETAIL_INCLUDE = {
             orderBy: { position: 'asc' as const },
             include: { items: { orderBy: { position: 'asc' as const } } },
           },
-          comments: {
-            orderBy: { createdAt: 'desc' as const },
-            include: { user: { select: { id: true, name: true } } },
-          },
-          attachments: {
-            orderBy: { createdAt: 'desc' as const },
-            include: { uploadedBy: { select: { id: true, name: true } } },
-          },
+          _count: { select: { comments: true, attachments: true } },
         },
       },
     },
@@ -131,15 +124,15 @@ router.get('/boards', async (req: AuthRequest, res: Response) => {
         area: { select: { id: true, label: true } },
         createdBy: { select: { id: true, name: true } },
         members: { include: { user: { select: { id: true, name: true } } } },
-        lists: { include: { cards: { select: { id: true } } } },
+        _count: { select: { lists: true } },
       },
       orderBy: { updatedAt: 'desc' },
     });
 
     const data = boards.map(b => ({
       ...b,
-      cardCount: b.lists.reduce((s, l) => s + l.cards.length, 0),
-      listCount: b.lists.length,
+      cardCount: 0,
+      listCount: (b as any)._count?.lists ?? 0,
       memberCount: b.members.length,
     }));
 

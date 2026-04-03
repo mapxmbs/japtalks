@@ -14,28 +14,83 @@ import {
   type OrgBoardDetailData,
 } from '../services/japdailyApi';
 
-function useApiData<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
+const apiCache = new Map<string, { data: unknown; ts: number }>();
+const DEFAULT_TTL = 30_000;
+const inflight = new Map<string, Promise<unknown>>();
+
+function getCached<T>(key: string, ttl: number): T | undefined {
+  const entry = apiCache.get(key);
+  if (entry && Date.now() - entry.ts < ttl) return entry.data as T;
+  return undefined;
+}
+
+function setCache(key: string, data: unknown) {
+  apiCache.set(key, { data, ts: Date.now() });
+}
+
+export function invalidateCache(prefix?: string) {
+  if (!prefix) { apiCache.clear(); return; }
+  for (const key of apiCache.keys()) {
+    if (key.startsWith(prefix)) apiCache.delete(key);
+  }
+}
+
+function useApiData<T>(
+  fetcher: () => Promise<T>,
+  deps: unknown[] = [],
+  options?: { cacheKey?: string; ttl?: number },
+) {
+  const cacheKey = options?.cacheKey;
+  const ttl = options?.ttl ?? DEFAULT_TTL;
+  const cached = cacheKey ? getCached<T>(cacheKey, ttl) : undefined;
+
+  const [data, setData] = useState<T | null>(cached ?? null);
+  const [loading, setLoading] = useState(!cached);
   const [error, setError] = useState<string | null>(null);
   const fetcherRef = useRef(fetcher);
   fetcherRef.current = fetcher;
+  const cacheKeyRef = useRef(cacheKey);
+  cacheKeyRef.current = cacheKey;
 
   const reload = useCallback(async () => {
+    const key = cacheKeyRef.current;
+
+    if (key && inflight.has(key)) {
+      try {
+        const result = await inflight.get(key) as T;
+        setData(result);
+        setLoading(false);
+      } catch {}
+      return;
+    }
+
     setLoading(true);
     setError(null);
+    const promise = fetcherRef.current();
+    if (key) inflight.set(key, promise);
+
     try {
-      const result = await fetcherRef.current();
+      const result = await promise;
       setData(result);
+      if (key) setCache(key, result);
     } catch (err: any) {
       setError(err?.response?.data?.message || err?.message || 'Erro ao carregar dados.');
     } finally {
       setLoading(false);
+      if (key) inflight.delete(key);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
-  useEffect(() => { reload(); }, [reload]);
+  useEffect(() => {
+    if (cached) {
+      setData(cached);
+      setLoading(false);
+      return;
+    }
+    reload();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reload]);
 
   return { data, loading, error, reload, setData };
 }
@@ -43,19 +98,19 @@ function useApiData<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
 // ── Hooks ────────────────────────────────────────────────────────────────────
 
 export function useAreas() {
-  return useApiData<DailyAreaData[]>(() => japdailyApi.getAreas());
+  return useApiData<DailyAreaData[]>(() => japdailyApi.getAreas(), [], { cacheKey: 'areas', ttl: 120_000 });
 }
 
 export function useExecutiveDashboard() {
-  return useApiData<AreaMetricsData[]>(() => japdailyApi.getExecutiveDashboard());
+  return useApiData<AreaMetricsData[]>(() => japdailyApi.getExecutiveDashboard(), [], { cacheKey: 'exec-dash', ttl: 60_000 });
 }
 
 export function useAreaDetail(areaId: string) {
-  return useApiData<AreaDetailData>(() => japdailyApi.getAreaDetail(areaId), [areaId]);
+  return useApiData<AreaDetailData>(() => japdailyApi.getAreaDetail(areaId), [areaId], { cacheKey: `area-${areaId}` });
 }
 
 export function useTeamDashboard(areaId?: string) {
-  return useApiData<TeamMemberData[]>(() => japdailyApi.getTeamDashboard(areaId), [areaId]);
+  return useApiData<TeamMemberData[]>(() => japdailyApi.getTeamDashboard(areaId), [areaId], { cacheKey: `team-${areaId ?? 'all'}` });
 }
 
 export function useJapDailyTasks(params?: Record<string, string>) {
@@ -63,39 +118,41 @@ export function useJapDailyTasks(params?: Record<string, string>) {
   return useApiData<{ data: DailyTaskData[]; total: number }>(
     () => japdailyApi.getTasks(params),
     [key],
+    { cacheKey: `tasks-${key}` },
   );
 }
 
 export function useMyDay() {
-  return useApiData<MyDayData>(() => japdailyApi.getMyDay());
+  return useApiData<MyDayData>(() => japdailyApi.getMyDay(), [], { cacheKey: 'my-day' });
 }
 
 export function useJapDailyMeetings(params?: Record<string, string>) {
   const key = params ? JSON.stringify(params) : '';
-  return useApiData<MeetingData[]>(() => japdailyApi.getMeetings(params), [key]);
+  return useApiData<MeetingData[]>(() => japdailyApi.getMeetings(params), [key], { cacheKey: `meetings-${key}` });
 }
 
 export function useJapDailyDeliberations(params?: Record<string, string>) {
   const key = params ? JSON.stringify(params) : '';
-  return useApiData<DeliberationData[]>(() => japdailyApi.getDeliberations(params), [key]);
+  return useApiData<DeliberationData[]>(() => japdailyApi.getDeliberations(params), [key], { cacheKey: `deliberations-${key}` });
 }
 
 export function useJapDailyAlerts(params?: Record<string, string>) {
   const key = params ? JSON.stringify(params) : '';
-  return useApiData<AlertData[]>(() => japdailyApi.getAlerts(params), [key]);
+  return useApiData<AlertData[]>(() => japdailyApi.getAlerts(params), [key], { cacheKey: `alerts-${key}` });
 }
 
 export function useMyAlerts() {
-  return useApiData<AlertData[]>(() => japdailyApi.getMyAlerts());
+  return useApiData<AlertData[]>(() => japdailyApi.getMyAlerts(), [], { cacheKey: 'my-alerts' });
 }
 
 export function useOrganizerBoards() {
-  return useApiData<OrgBoardData[]>(() => japdailyApi.getOrganizerBoards());
+  return useApiData<OrgBoardData[]>(() => japdailyApi.getOrganizerBoards(), [], { cacheKey: 'org-boards' });
 }
 
 export function useOrganizerBoardDetail(boardId: string | null) {
   return useApiData<OrgBoardDetailData>(
     () => boardId ? japdailyApi.getOrganizerBoard(boardId) : Promise.reject('no boardId'),
     [boardId],
+    { cacheKey: boardId ? `org-board-${boardId}` : undefined },
   );
 }

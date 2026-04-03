@@ -63,7 +63,7 @@ import {
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { jappayToolbarIconClass } from '../../jappay/jappayUi';
 import { LoadingView } from '../../../components/ui/LoadingView';
-import { useOrganizerBoards, useOrganizerBoardDetail } from '../../../hooks/useJapDailyData';
+import { useOrganizerBoards, useOrganizerBoardDetail, invalidateCache } from '../../../hooks/useJapDailyData';
 import {
   japdailyApi,
   type OrgBoardData,
@@ -336,11 +336,11 @@ function KanbanCard({ card, onClick, onDuplicate }: { card: OrgCardData; onClick
                     {doneItems}/{totalItems}
                   </span>
                 )}
-                {(card.comments?.length ?? 0) > 0 && (
-                  <span className="flex items-center gap-1"><MessageSquare className="h-3 w-3" />{card.comments.length}</span>
+                {(card._count?.comments ?? card.comments?.length ?? 0) > 0 && (
+                  <span className="flex items-center gap-1"><MessageSquare className="h-3 w-3" />{card._count?.comments ?? card.comments?.length ?? 0}</span>
                 )}
-                {(card.attachments?.length ?? 0) > 0 && (
-                  <span className="flex items-center gap-1"><Paperclip className="h-3 w-3" />{card.attachments.length}</span>
+                {(card._count?.attachments ?? card.attachments?.length ?? 0) > 0 && (
+                  <span className="flex items-center gap-1"><Paperclip className="h-3 w-3" />{card._count?.attachments ?? card.attachments?.length ?? 0}</span>
                 )}
               </div>
               {card.assignedTo && (
@@ -814,7 +814,7 @@ function AddMemberModal({ currentMemberIds, onClose, onAdd }: {
 // ─── Board Detail (Kanban) ───────────────────────────────────────────────────
 
 function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void }) {
-  const { data: board, loading, reload } = useOrganizerBoardDetail(boardId);
+  const { data: board, loading, reload, setData: setBoard } = useOrganizerBoardDetail(boardId);
   const [selectedCard, setSelectedCard] = useState<OrgCardData | null>(null);
   const [addingList, setAddingList] = useState(false);
   const [newListName, setNewListName] = useState('');
@@ -902,53 +902,88 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     if (!targetListId) return;
     if (targetListId === sourceList.id) return;
 
+    setBoard(prev => {
+      if (!prev) return prev;
+      const card = prev.lists.flatMap(l => l.cards ?? []).find(c => c.id === cardId);
+      if (!card) return prev;
+      return {
+        ...prev,
+        lists: prev.lists.map(l => {
+          if (l.id === sourceList.id) return { ...l, cards: (l.cards ?? []).filter(c => c.id !== cardId) };
+          if (l.id === targetListId) {
+            const cards = [...(l.cards ?? [])];
+            cards.splice(targetPosition, 0, { ...card, listId: targetListId! });
+            return { ...l, cards };
+          }
+          return l;
+        }),
+      };
+    });
     try {
       await japdailyApi.moveOrganizerCard(cardId, targetListId, targetPosition);
-      await reload();
-      toast.success('Card movido!');
-    } catch { toast.error('Erro ao mover card.'); }
+    } catch {
+      toast.error('Erro ao mover card.');
+      softReload();
+    }
   };
+
+  const softReload = useCallback(() => {
+    invalidateCache('org-board');
+    reload();
+  }, [reload]);
 
   const handleAddCard = async (listId: string, title: string) => {
     try {
-      await japdailyApi.createOrganizerCard(listId, { title });
-      await reload();
+      const newCard = await japdailyApi.createOrganizerCard(listId, { title });
+      setBoard(prev => {
+        if (!prev) return prev;
+        return { ...prev, lists: prev.lists.map(l => l.id === listId ? { ...l, cards: [...(l.cards ?? []), newCard] } : l) };
+      });
     } catch { toast.error('Erro ao criar card.'); }
   };
 
   const handleAddList = async () => {
     if (!newListName.trim() || !board) return;
     try {
-      await japdailyApi.createOrganizerList(board.id, { name: newListName.trim(), color: newListColor });
+      const newList = await japdailyApi.createOrganizerList(board.id, { name: newListName.trim(), color: newListColor });
+      setBoard(prev => prev ? { ...prev, lists: [...prev.lists, newList] } : prev);
       setNewListName('');
       setAddingList(false);
-      await reload();
       setTimeout(() => listEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
     } catch { toast.error('Erro ao criar lista.'); }
   };
 
   const handleUpdateCard = async (id: string, data: Record<string, unknown>) => {
-    await japdailyApi.updateOrganizerCard(id, data);
-    await reload();
+    const updated = await japdailyApi.updateOrganizerCard(id, data);
+    setBoard(prev => {
+      if (!prev) return prev;
+      return { ...prev, lists: prev.lists.map(l => ({ ...l, cards: (l.cards ?? []).map(c => c.id === id ? { ...c, ...updated } : c) })) };
+    });
   };
 
   const handleDeleteCard = async (id: string) => {
     await japdailyApi.deleteOrganizerCard(id);
-    await reload();
+    setBoard(prev => {
+      if (!prev) return prev;
+      return { ...prev, lists: prev.lists.map(l => ({ ...l, cards: (l.cards ?? []).filter(c => c.id !== id) })) };
+    });
   };
 
   const handleDuplicateCard = async (card: OrgCardData) => {
     const listId = board?.lists?.find(l => l.cards.some(c => c.id === card.id))?.id;
     if (!listId) return;
     try {
-      await japdailyApi.createOrganizerCard(listId, {
+      const newCard = await japdailyApi.createOrganizerCard(listId, {
         title: `${card.title} (cópia)`,
         description: card.description ?? undefined,
         dueDate: card.dueDate ?? undefined,
         startDate: card.startDate ?? undefined,
         cardColor: card.cardColor ?? undefined,
       });
-      await reload();
+      setBoard(prev => {
+        if (!prev) return prev;
+        return { ...prev, lists: prev.lists.map(l => l.id === listId ? { ...l, cards: [...(l.cards ?? []), newCard] } : l) };
+      });
       toast.success('Card duplicado!');
     } catch { toast.error('Erro ao duplicar card.'); }
   };
@@ -956,7 +991,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   const handleAddMembers = async (userIds: string[]) => {
     if (!board) return;
     await japdailyApi.addBoardMembers(board.id, userIds);
-    await reload();
+    softReload();
     toast.success('Membros adicionados!');
   };
 
@@ -964,7 +999,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     try {
       await japdailyApi.reviewJoinRequest(requestId, action);
       toast.success(action === 'accept' ? 'Solicitação aceita!' : 'Solicitação rejeitada.');
-      await reload();
+      softReload();
     } catch { toast.error('Erro ao processar solicitação.'); }
   };
 
@@ -974,7 +1009,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     try {
       await japdailyApi.removeBoardMember(board.id, userId);
       toast.success('Membro removido.');
-      await reload();
+      softReload();
     } catch { toast.error('Erro ao remover membro.'); }
   };
 
@@ -983,7 +1018,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     try {
       await japdailyApi.updateMemberRole(board.id, userId, newRole);
       toast.success(`Permissão alterada para ${newRole === 'ADMIN' ? 'Administrador' : 'Membro'}.`);
-      await reload();
+      softReload();
     } catch { toast.error('Erro ao alterar permissão.'); }
   };
 
@@ -1001,15 +1036,21 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     if (!window.confirm('Excluir esta lista e todos os cards?')) return;
     try {
       await japdailyApi.deleteOrganizerList(listId);
+      setBoard(prev => {
+        if (!prev) return prev;
+        return { ...prev, lists: prev.lists.filter(l => l.id !== listId) };
+      });
       toast.success('Lista excluída.');
-      await reload();
     } catch { toast.error('Erro ao excluir lista.'); }
   };
 
   const handleRenameList = async (listId: string, name: string) => {
     try {
       await japdailyApi.updateOrganizerList(listId, { name });
-      await reload();
+      setBoard(prev => {
+        if (!prev) return prev;
+        return { ...prev, lists: prev.lists.map(l => l.id === listId ? { ...l, name } : l) };
+      });
     } catch { toast.error('Erro ao renomear lista.'); }
   };
 

@@ -215,8 +215,9 @@ export interface OrgCardData {
   createdBy: { id: string; name: string };
   labels: { label: OrgLabelData }[];
   checklists: OrgChecklistData[];
-  comments: OrgCommentData[];
-  attachments: OrgAttachmentData[];
+  comments?: OrgCommentData[];
+  attachments?: OrgAttachmentData[];
+  _count?: { comments: number; attachments: number };
 }
 
 export interface OrgListData {
