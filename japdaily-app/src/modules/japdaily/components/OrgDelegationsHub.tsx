@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { CalendarClock, CheckCircle2, ChevronRight, Loader2, User, X } from 'lucide-react';
+import { CalendarClock, CheckCircle2, LayoutList, Loader2, Send, User, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { DesignTokens } from '@japhub/shared';
 import {
@@ -423,6 +424,7 @@ function OutgoingDelegateModal({
  * Bloco em Minhas listas: tarefas delegadas por terceiros e atribuídas a mim.
  */
 export function OrgDelegationsHub() {
+  const [, setSearchParams] = useSearchParams();
   const [incoming, setIncoming] = useState<OrgCardDelegationData[] | null>(null);
   const [outgoing, setOutgoing] = useState<OrgCardDelegationData[] | null>(null);
   const [allBoards, setAllBoards] = useState<OrgBoardData[]>([]);
@@ -480,23 +482,28 @@ export function OrgDelegationsHub() {
     }));
   }, [outgoing]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center gap-2 text-sm text-zinc-500 py-4">
-        <Loader2 className="h-4 w-4 animate-spin" /> Carregando delegações…
-      </div>
-    );
-  }
-
   const inc = incoming ?? [];
   const out = outgoing ?? [];
 
-  if (inc.length === 0 && out.length === 0) {
-    return null;
+  const goToOrganizer = () => setSearchParams({ section: 'organizer' });
+
+  if (loading) {
+    return (
+      <section className="mb-8" aria-busy="true">
+        <div className="mb-4">
+          <div className="h-5 w-48 rounded bg-zinc-200 animate-pulse mb-2" />
+          <div className="h-3 w-full max-w-md rounded bg-zinc-100 animate-pulse" />
+        </div>
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <div className="h-64 rounded-2xl border border-zinc-200 bg-zinc-50 animate-pulse" />
+          <div className="h-64 rounded-2xl border border-zinc-200 bg-zinc-50 animate-pulse" />
+        </div>
+      </section>
+    );
   }
 
   return (
-    <div className="space-y-6 mb-8">
+    <section className="mb-8">
       {delegateAssignee && (
         <OutgoingDelegateModal
           assignee={delegateAssignee}
@@ -506,97 +513,146 @@ export function OrgDelegationsHub() {
         />
       )}
 
-      {inc.length > 0 && (
-        <section>
-          <h3 className={clsx(DesignTokens.typography.sectionTitle, 'text-sm mb-2 flex items-center gap-2')}>
-            <User className="h-4 w-4 text-zinc-500" />
-            Tarefas atribuídas a mim (outros quadros)
-          </h3>
-          <p className="text-xs text-zinc-500 mb-3">
-            Agrupadas por quem solicitou. Um bloco por solicitante; dentro, tudo o que essa pessoa lhe delegou.
-          </p>
-          <div className="space-y-4">
-            {incomingGroups.map(({ userId, delegations }) => {
-              const first = delegations[0]!;
-              return (
-                <div
-                  key={userId}
-                  className="rounded-xl border border-zinc-200 bg-gradient-to-b from-zinc-50/90 to-white p-4 shadow-sm"
-                >
-                  <div className="mb-3 pb-3 border-b border-zinc-100">
-                    <p className="text-sm font-bold text-zinc-900">{first.assignedBy.name}</p>
-                    <p className="text-xs text-zinc-500 break-all">{first.assignedBy.email}</p>
-                  </div>
-                  <div className="space-y-2">
-                    {delegations.map(d => (
-                      <DelegationRow
-                        key={d.id}
-                        d={d}
-                        mode="incoming"
-                        onChanged={load}
-                        incomingGrouped
-                      />
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+      <header className="mb-4">
+        <div className="flex items-center gap-2 text-zinc-900">
+          <LayoutList className="h-5 w-5 text-zinc-500 shrink-0" aria-hidden />
+          <h2 className={clsx(DesignTokens.typography.sectionTitle, 'text-base !font-bold')}>
+            Delegações (quadros)
+          </h2>
+        </div>
+        <p className="text-xs text-zinc-500 mt-1 max-w-2xl">
+          Listas fixas em Minhas listas: o que <span className="font-medium text-zinc-600">outros pediram para você</span> em outros quadros e o que{' '}
+          <span className="font-medium text-zinc-600">você delegou</span> para outras pessoas.
+        </p>
+      </header>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start">
+        {/* Lista 1 — Atribuídos a mim */}
+        <div className="flex min-h-[220px] min-w-0 flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
+          <div className="h-2 shrink-0 bg-emerald-400" aria-hidden />
+          <div className="border-b border-zinc-100 bg-zinc-50/90 px-4 py-3">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-zinc-900">
+              <User className="h-4 w-4 text-emerald-700 shrink-0" />
+              Atribuídos a mim
+            </h3>
+            <p className="text-[11px] text-zinc-500 mt-0.5">
+              Agrupado por solicitante · cards espelho em quadros onde você é o responsável
+            </p>
           </div>
-        </section>
-      )}
-      {out.length > 0 && (
-        <section>
-          <h3 className={clsx(DesignTokens.typography.sectionTitle, 'text-sm mb-2 flex items-center gap-2')}>
-            <ChevronRight className="h-4 w-4 text-zinc-500" />
-            Tarefas atribuídas a terceiros
-          </h3>
-          <p className="text-xs text-zinc-500 mb-3">
-            Um bloco por pessoa a quem você delegou. Use &quot;Delegar card&quot; para enviar outro card a essa mesma pessoa.
-          </p>
-          <div className="space-y-4">
-            {outgoingGroups.map(({ userId, delegations }) => {
-              const first = delegations[0]!;
-              return (
-                <div
-                  key={userId}
-                  className="rounded-xl border border-zinc-200 bg-gradient-to-b from-indigo-50/40 to-white p-4 shadow-sm"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2 mb-3 pb-3 border-b border-zinc-100">
-                    <div>
-                      <p className="text-sm font-bold text-zinc-900">{first.assignee.name}</p>
-                      <p className="text-xs text-zinc-500 break-all">{first.assignee.email}</p>
+          <div className="max-h-[min(520px,55vh)] flex-1 overflow-y-auto p-3 space-y-3">
+            {inc.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/80 px-4 py-8 text-center">
+                <p className="text-sm text-zinc-600">Nenhuma tarefa pendente de outros quadros.</p>
+                <p className="text-xs text-zinc-400 mt-2">
+                  Quando alguém delegar um card para o seu quadro, aparece aqui.
+                </p>
+              </div>
+            ) : (
+              incomingGroups.map(({ userId, delegations }) => {
+                const first = delegations[0]!;
+                return (
+                  <div
+                    key={userId}
+                    className="rounded-xl border border-zinc-200 bg-gradient-to-b from-zinc-50/90 to-white p-3 shadow-sm"
+                  >
+                    <div className="mb-2 pb-2 border-b border-zinc-100">
+                      <p className="text-sm font-bold text-zinc-900">{first.assignedBy.name}</p>
+                      <p className="text-xs text-zinc-500 break-all">{first.assignedBy.email}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDelegateAssignee({
-                          id: first.assignee.id,
-                          name: first.assignee.name,
-                          email: first.assignee.email,
-                        })
-                      }
-                      className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
-                    >
-                      + Delegar card
-                    </button>
+                    <div className="space-y-2">
+                      {delegations.map(d => (
+                        <DelegationRow
+                          key={d.id}
+                          d={d}
+                          mode="incoming"
+                          onChanged={load}
+                          incomingGrouped
+                        />
+                      ))}
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    {delegations.map(d => (
-                      <DelegationRow
-                        key={d.id}
-                        d={d}
-                        mode="outgoing"
-                        onChanged={load}
-                        outgoingGrouped
-                      />
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
-        </section>
-      )}
-    </div>
+        </div>
+
+        {/* Lista 2 — Minhas atribuições */}
+        <div className="flex min-h-[220px] min-w-0 flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
+          <div className="h-2 shrink-0 bg-indigo-400" aria-hidden />
+          <div className="border-b border-zinc-100 bg-zinc-50/90 px-4 py-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 className="flex items-center gap-2 text-sm font-bold text-zinc-900">
+                  <Send className="h-4 w-4 text-indigo-700 shrink-0" />
+                  Minhas atribuições
+                </h3>
+                <p className="text-[11px] text-zinc-500 mt-0.5">
+                  Agrupado por destinatário · o que você delegou para outros quadros
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={goToOrganizer}
+                className="shrink-0 rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-indigo-800 hover:bg-indigo-50"
+              >
+                Abrir Quadros
+              </button>
+            </div>
+          </div>
+          <div className="max-h-[min(520px,55vh)] flex-1 overflow-y-auto p-3 space-y-3">
+            {out.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/80 px-4 py-8 text-center">
+                <p className="text-sm text-zinc-600">Você ainda não tem delegações ativas.</p>
+                <p className="text-xs text-zinc-400 mt-2">
+                  Nos Quadros, abra um card e use &quot;Delegar a outro quadro&quot; para criar um card espelho.
+                </p>
+              </div>
+            ) : (
+              outgoingGroups.map(({ userId, delegations }) => {
+                const first = delegations[0]!;
+                return (
+                  <div
+                    key={userId}
+                    className="rounded-xl border border-zinc-200 bg-gradient-to-b from-indigo-50/40 to-white p-3 shadow-sm"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2 mb-2 pb-2 border-b border-zinc-100">
+                      <div>
+                        <p className="text-sm font-bold text-zinc-900">{first.assignee.name}</p>
+                        <p className="text-xs text-zinc-500 break-all">{first.assignee.email}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDelegateAssignee({
+                            id: first.assignee.id,
+                            name: first.assignee.name,
+                            email: first.assignee.email,
+                          })
+                        }
+                        className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                      >
+                        + Delegar card
+                      </button>
+                    </div>
+                    <div className="space-y-2">
+                      {delegations.map(d => (
+                        <DelegationRow
+                          key={d.id}
+                          d={d}
+                          mode="outgoing"
+                          onChanged={load}
+                          outgoingGrouped
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

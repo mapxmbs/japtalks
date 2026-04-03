@@ -723,7 +723,20 @@ export function JapDailyMyDayPanel() {
   return (
     <div className="space-y-0">
       <OrgDelegationsHub />
-      <PersonalBoard />
+      <div className="border-t border-zinc-200 pt-8 mt-6">
+        <header className="mb-4">
+          <div className="flex items-center gap-2 text-zinc-900">
+            <KanbanSquare className="h-5 w-5 text-zinc-500 shrink-0" aria-hidden />
+            <h2 className={clsx(DesignTokens.typography.sectionTitle, 'text-base !font-bold')}>
+              Minhas listas locais
+            </h2>
+          </div>
+          <p className="text-xs text-zinc-500 mt-1 max-w-2xl">
+            Kanban pessoal (salvo neste navegador). Acima estão as duas listas fixas de delegações entre quadros do JapDaily.
+          </p>
+        </header>
+        <PersonalBoard />
+      </div>
     </div>
   );
 }
