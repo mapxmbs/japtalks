@@ -720,23 +720,9 @@ export function JapDailyTeamPanel() {
 // ---------------------------------------------------------------------------
 
 export function JapDailyMyDayPanel() {
-  const [, setSearchParams] = useSearchParams();
   return (
     <div className="space-y-0">
       <OrgDelegationsHub />
-      <div className="rounded-xl border border-indigo-200 bg-indigo-50/90 px-4 py-3 mb-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-        <p className="text-[13px] text-indigo-950 min-w-0">
-          <span className="font-semibold">Atribuir itens de checklist a colegas</span>, comentários e anexos por item e sincronização com delegações funcionam nos{' '}
-          <span className="font-semibold">Quadros</span> (dados no servidor). O Kanban abaixo é pessoal e fica só neste navegador.
-        </p>
-        <button
-          type="button"
-          onClick={() => setSearchParams({ section: 'organizer' })}
-          className="shrink-0 rounded-lg bg-indigo-700 px-4 py-2 text-[13px] font-bold text-white hover:bg-indigo-800 shadow-sm"
-        >
-          Abrir Quadros
-        </button>
-      </div>
       <div className="border-t border-zinc-200 pt-3 mt-3">
         <PersonalBoard />
       </div>
