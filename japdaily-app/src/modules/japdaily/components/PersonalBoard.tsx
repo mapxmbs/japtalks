@@ -780,9 +780,12 @@ export function PersonalBoard() {
     if (boardId) {
       try {
         const colorCfg = getColorCfg(color);
-        await japdailyApi.createOrganizerList(boardId, { name, color: colorCfg.hex });
-        toast.success(`Lista também adicionada ao quadro!`);
-      } catch { toast.error('Erro ao sincronizar com o quadro.'); }
+        await japdailyApi.createOrganizerList(boardId, { name, color: colorCfg.hex, description: description || undefined });
+        toast.success(`Lista criada e sincronizada com o quadro!`);
+      } catch (err: any) {
+        console.error('[createList→board]', err);
+        toast.error(err?.response?.data?.message || 'Lista criada localmente, mas erro ao sincronizar com o quadro.');
+      }
     }
   }
 
@@ -840,7 +843,7 @@ export function PersonalBoard() {
 
   async function shareListWithBoard(listId: string, boardId: string) {
     const list = board.lists.find(l => l.id === listId);
-    if (!list) return;
+    if (!list) { toast.error('Lista não encontrada.'); return; }
     const cards = getListCards(listId);
     try {
       const colorMap: Record<string, string> = {
@@ -850,21 +853,30 @@ export function PersonalBoard() {
       };
       const newList = await japdailyApi.createOrganizerList(boardId, {
         name: list.name,
-        color: colorMap[list.color] ?? '#6366f1',
+        color: colorMap[list.color] ?? '#c7d2fe',
+        description: list.description || undefined,
       });
+      let cardErrors = 0;
       for (const card of cards) {
-        await japdailyApi.createOrganizerCard(newList.id, {
-          title: card.title,
-          description: card.description || undefined,
-          dueDate: card.dueDate || undefined,
-          startDate: card.startDate || undefined,
-          cardColor: card.cardColor || undefined,
-        });
+        try {
+          await japdailyApi.createOrganizerCard(newList.id, {
+            title: card.title,
+            description: card.description || undefined,
+            dueDate: card.dueDate || undefined,
+            startDate: card.startDate || undefined,
+            cardColor: card.cardColor || undefined,
+          });
+        } catch { cardErrors++; }
       }
-      toast.success(`Lista "${list.name}" compartilhada com o quadro!`);
+      if (cardErrors > 0) {
+        toast.success(`Lista compartilhada! ${cards.length - cardErrors}/${cards.length} cards sincronizados.`);
+      } else {
+        toast.success(`Lista "${list.name}" e ${cards.length} card(s) compartilhados com o quadro!`);
+      }
       setShareListId(null);
-    } catch {
-      toast.error('Erro ao compartilhar lista.');
+    } catch (err: any) {
+      console.error('[shareListWithBoard]', err);
+      toast.error(err?.response?.data?.message || 'Erro ao compartilhar lista com o quadro.');
     }
   }
 
@@ -1088,7 +1100,7 @@ export function PersonalBoard() {
                 <p className="text-[13px] text-zinc-400 text-center py-6">Nenhum quadro disponível.</p>
               ) : orgBoards.map(b => (
                 <button key={b.id} onClick={() => shareListWithBoard(shareListId, b.id)} className="w-full text-left rounded-xl border border-zinc-200 px-4 py-3 hover:bg-zinc-50 hover:border-zinc-300 transition-all flex items-center gap-3">
-                  <div className="h-8 w-8 rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0" style={{ backgroundColor: b.boardColor ?? '#6366f1' }}>
+                  <div className="h-8 w-8 rounded-lg flex items-center justify-center text-zinc-700 text-xs font-bold shrink-0" style={{ backgroundColor: b.boardColor ?? '#c7d2fe' }}>
                     {b.name.charAt(0).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">

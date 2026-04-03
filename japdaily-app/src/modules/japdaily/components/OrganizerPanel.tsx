@@ -76,8 +76,8 @@ import { useAreas } from '../../../hooks/useJapDailyData';
 // ─── Card Colors ─────────────────────────────────────────────────────────────
 
 const CARD_COLORS = [
-  '#fca5a5', '#fdba74', '#fde68a', '#86efac', '#67e8f9',
-  '#93c5fd', '#c4b5fd', '#f9a8d4', '#d1d5db', '#94a3b8',
+  '#fecaca', '#fed7aa', '#fde68a', '#bbf7d0', '#a5f3fc',
+  '#bfdbfe', '#c7d2fe', '#fbcfe8', '#d1d5db', '#e2e8f0',
 ];
 
 const BOARD_COLORS = [
@@ -275,21 +275,23 @@ function CreateBoardModal({ areas, onClose, onCreate }: {
 function KanbanCard({ card, onClick, onDuplicate }: { card: OrgCardData; onClick: () => void; onDuplicate?: (card: OrgCardData) => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
   const hasColor = !!card.cardColor;
+  const cardBg = hasColor ? toCardPastel(card.cardColor) : '#ffffff';
   const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.4 : 1,
-    ...(hasColor ? { backgroundColor: card.cardColor! } : {}),
+    backgroundColor: cardBg,
+    ...(hasColor ? { borderLeftColor: toPastel(card.cardColor), borderLeftWidth: 4 } : {}),
   };
   const overdue = card.dueDate && !card.completed && new Date(card.dueDate) < new Date();
   const totalItems = card.checklists?.reduce((s, cl) => s + (cl.items?.length ?? 0), 0) ?? 0;
-  const doneItems = card.checklists?.reduce((s, cl) => s + cl.items.filter(i => i.checked).length, 0) ?? 0;
+  const doneItems = card.checklists?.reduce((s, cl) => s + (cl.items?.filter(i => i.checked).length ?? 0), 0) ?? 0;
   const textClass = 'text-zinc-800';
   const subtextClass = 'text-zinc-500';
 
   return (
     <div ref={setNodeRef} style={style}
-      className={clsx('rounded-xl border shadow-md hover:shadow-lg cursor-pointer transition-all group relative', hasColor ? 'border-zinc-200/60' : card.completed ? 'border-green-200 bg-white' : overdue ? 'border-red-300 bg-white' : 'border-zinc-200 bg-white')}
+      className={clsx('rounded-xl border border-zinc-200 shadow-md hover:shadow-lg cursor-pointer transition-all group relative', card.completed && 'border-green-200', overdue && !hasColor && 'border-red-300')}
     >
       {onDuplicate && (
         <button
@@ -358,10 +360,39 @@ function KanbanCard({ card, onClick, onDuplicate }: { card: OrgCardData; onClick
 
 // ─── Kanban Column ───────────────────────────────────────────────────────────
 
-const ORG_LIST_COLORS: Record<string, { header: string; text: string }> = {};
+const VIBRANT_TO_PASTEL: Record<string, string> = {
+  '#ef4444': '#fecaca', '#f97316': '#fed7aa', '#eab308': '#fde68a', '#f59e0b': '#fde68a',
+  '#22c55e': '#bbf7d0', '#10b981': '#bbf7d0', '#06b6d4': '#a5f3fc', '#14b8a6': '#a5f3fc',
+  '#3b82f6': '#bfdbfe', '#6366f1': '#c7d2fe', '#8b5cf6': '#e9d5ff', '#a855f7': '#e9d5ff',
+  '#ec4899': '#fbcfe8', '#3f3f46': '#d1d5db', '#374151': '#d1d5db', '#1e293b': '#d1d5db',
+  '#1e3a5f': '#bfdbfe', '#3b1e5f': '#e9d5ff', '#5f3b1e': '#fed7aa', '#1e5f3b': '#bbf7d0',
+  '#1e2d5f': '#bfdbfe',
+  '#fca5a5': '#fecaca', '#fdba74': '#fed7aa', '#86efac': '#bbf7d0',
+  '#67e8f9': '#a5f3fc', '#93c5fd': '#bfdbfe', '#c4b5fd': '#c7d2fe',
+  '#f9a8d4': '#fbcfe8', '#94a3b8': '#d1d5db',
+};
 
-function getOrgColorCfg(hex: string) {
-  return ORG_LIST_COLORS[hex] ?? { header: '', text: 'text-white' };
+const CARD_VIBRANT_TO_LIGHT: Record<string, string> = {
+  '#ef4444': '#fef2f2', '#f97316': '#fff7ed', '#eab308': '#fefce8', '#f59e0b': '#fefce8',
+  '#22c55e': '#f0fdf4', '#10b981': '#f0fdf4', '#06b6d4': '#ecfeff', '#14b8a6': '#ecfeff',
+  '#3b82f6': '#eff6ff', '#6366f1': '#f5f3ff', '#8b5cf6': '#f5f3ff', '#a855f7': '#f5f3ff',
+  '#ec4899': '#fdf2f8', '#3f3f46': '#f4f4f5', '#374151': '#f4f4f5',
+  '#fca5a5': '#fef2f2', '#fdba74': '#fff7ed', '#fde68a': '#fefce8',
+  '#86efac': '#f0fdf4', '#67e8f9': '#ecfeff', '#93c5fd': '#eff6ff',
+  '#c4b5fd': '#f5f3ff', '#f9a8d4': '#fdf2f8', '#d1d5db': '#f4f4f5', '#94a3b8': '#f1f5f9',
+  '#fecaca': '#fef2f2', '#fed7aa': '#fff7ed', '#bbf7d0': '#f0fdf4',
+  '#a5f3fc': '#ecfeff', '#bfdbfe': '#eff6ff', '#c7d2fe': '#f5f3ff',
+  '#e9d5ff': '#f5f3ff', '#fbcfe8': '#fdf2f8',
+};
+
+function toPastel(hex: string | null | undefined): string {
+  if (!hex) return '#f4f4f5';
+  return VIBRANT_TO_PASTEL[hex] ?? hex;
+}
+
+function toCardPastel(hex: string | null | undefined): string {
+  if (!hex) return '#ffffff';
+  return CARD_VIBRANT_TO_LIGHT[hex] ?? VIBRANT_TO_PASTEL[hex] ?? hex;
 }
 
 function OrgListContextMenu({ onRename, onDelete, isOpen, onToggle }: {
@@ -416,8 +447,8 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
   };
 
   return (
-    <div ref={setNodeRef} className={clsx('w-[300px] shrink-0 flex flex-col rounded-2xl border border-zinc-200/60 shadow-lg overflow-hidden transition-all max-h-full', isOver && 'ring-2 ring-zinc-400/40')} style={{ backgroundColor: list.color ?? '#f4f4f5' }}>
-      <div className="px-4 py-3 flex items-center gap-2 text-zinc-800">
+    <div ref={setNodeRef} className={clsx('w-[300px] shrink-0 flex flex-col rounded-2xl bg-white border border-zinc-200 shadow-xl overflow-hidden transition-all max-h-full', isOver && 'ring-2 ring-zinc-400/40')}>
+      <div className="px-4 py-3 flex items-center gap-2 text-zinc-800" style={{ backgroundColor: toPastel(list.color) }}>
         {editing ? (
           <input
             type="text"
@@ -425,11 +456,11 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
             onChange={e => setEditName(e.target.value)}
             onBlur={() => { if (editName.trim() && onRenameList) onRenameList(list.id, editName.trim()); setEditing(false); }}
             onKeyDown={e => { if (e.key === 'Enter' && editName.trim() && onRenameList) { onRenameList(list.id, editName.trim()); setEditing(false); } if (e.key === 'Escape') setEditing(false); }}
-            className="flex-1 bg-white/60 rounded-lg px-2 py-1 text-lg font-bold text-zinc-800 outline-none placeholder:text-zinc-400"
+            className="flex-1 bg-white/40 rounded-lg px-2 py-1 text-[13px] font-bold text-zinc-800 outline-none placeholder:text-zinc-400"
             autoFocus
           />
         ) : (
-          <h3 className="flex-1 text-lg font-bold tracking-wide truncate">{list.name}</h3>
+          <h3 className="flex-1 text-[13px] font-bold tracking-wide truncate">{list.name}</h3>
         )}
         <span className="rounded-lg bg-zinc-800/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-zinc-600">{list.cards?.length ?? 0}</span>
         <OrgListContextMenu
@@ -439,7 +470,7 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
           onDelete={() => { if (onDeleteList) onDeleteList(list.id); setMenuOpen(false); }}
         />
       </div>
-      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2.5 max-h-[calc(100vh-320px)] bg-white/30">
+      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2.5 max-h-[calc(100vh-320px)]">
         <SortableContext items={list.cards?.map(c => c.id) ?? []} strategy={verticalListSortingStrategy}>
           {list.cards?.map(card => (
             <KanbanCard key={card.id} card={card} onClick={() => onCardClick(card)} onDuplicate={onDuplicateCard} />
@@ -456,11 +487,11 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
               placeholder="Título do card..." className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-zinc-300/50 outline-none" />
             <div className="flex gap-1.5">
               <button onClick={handleAdd} className="px-3 py-1.5 text-[11px] font-bold text-zinc-900 bg-white rounded-lg hover:bg-zinc-100">Adicionar</button>
-              <button onClick={() => { setAdding(false); setTitle(''); }} className="p-1.5 text-white/60 hover:text-white"><X className="h-3.5 w-3.5" /></button>
+              <button onClick={() => { setAdding(false); setTitle(''); }} className="p-1.5 text-zinc-400 hover:text-zinc-600"><X className="h-3.5 w-3.5" /></button>
             </div>
           </div>
         ) : (
-          <button onClick={() => setAdding(true)} className="flex items-center gap-1.5 text-[11px] text-zinc-500 hover:text-zinc-800 w-full px-2 py-1.5 rounded-lg hover:bg-white/50 transition font-medium">
+          <button onClick={() => setAdding(true)} className="flex items-center gap-1.5 text-[11px] text-zinc-500 hover:text-zinc-800 w-full px-2 py-1.5 rounded-lg hover:bg-zinc-50 transition font-medium">
             <Plus className="h-3.5 w-3.5" /> Novo card
           </button>
         )}
@@ -1358,7 +1389,7 @@ export function OrganizerPanel() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {filteredBoards.map(board => {
-              const boardBg = (board as any).boardColor ?? getAreaColor(board.area?.label);
+              const boardBg = toPastel(board.boardColor ?? getAreaColor(board.area?.label));
               return (
                 <div key={board.id} className="relative group" onClick={() => setSelectedBoardId(board.id)}>
                   <div className="cursor-pointer overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-md hover:shadow-xl transition-all duration-200">
