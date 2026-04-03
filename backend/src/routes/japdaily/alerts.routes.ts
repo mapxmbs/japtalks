@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireModuleAccess } from '../../middleware/modulePermission';
+import { ModulePermissionService } from '../../services/modulePermissionService';
 
 const router = Router();
 router.use(authenticateToken);
@@ -12,6 +13,15 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     const { status, severity, search, scope } = req.query as Record<string, string | undefined>;
     const userId = req.user!.id;
     const isAdmin = req.user!.role === 'admin';
+
+    if (!isAdmin) {
+      const perm = await ModulePermissionService.getUserModulePermissions(userId, 'japdaily');
+      if (!perm?.canAccessJapDailyTeam) {
+        res.status(403).json({ success: false, message: 'Acesso restrito a gestores e administradores.' });
+        return;
+      }
+    }
+
     const where: any = {};
 
     if (status && status !== 'all') where.status = status;

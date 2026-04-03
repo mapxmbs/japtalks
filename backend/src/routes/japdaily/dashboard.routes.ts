@@ -2,13 +2,22 @@ import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireModuleAccess } from '../../middleware/modulePermission';
+import { ModulePermissionService } from '../../services/modulePermissionService';
 import { calculateAreaScore } from '../../services/japdaily/scoreService';
 
 const router = Router();
 router.use(authenticateToken);
 router.use(requireModuleAccess('japdaily'));
 
-router.get('/executive', async (_req: AuthRequest, res: Response) => {
+router.get('/executive', async (req: AuthRequest, res: Response) => {
+  const isAdmin = req.user!.role === 'admin';
+  if (!isAdmin) {
+    const perm = await ModulePermissionService.getUserModulePermissions(req.user!.id, 'japdaily');
+    if (!perm?.canAccessJapDailyExecutive) {
+      res.status(403).json({ success: false, message: 'Acesso restrito à diretoria.' });
+      return;
+    }
+  }
   try {
     const areas = await prisma.dailyArea.findMany({ where: { isActive: true }, orderBy: { label: 'asc' } });
     const now = new Date();
@@ -57,6 +66,15 @@ router.get('/executive', async (_req: AuthRequest, res: Response) => {
 
 router.get('/area/:areaId', async (req: AuthRequest, res: Response) => {
   try {
+    const isAdminArea = req.user!.role === 'admin';
+    if (!isAdminArea) {
+      const perm = await ModulePermissionService.getUserModulePermissions(req.user!.id, 'japdaily');
+      if (!perm?.canAccessJapDailyExecutive && !perm?.canAccessJapDailyTeam) {
+        res.status(403).json({ success: false, message: 'Acesso restrito a gestores e diretoria.' });
+        return;
+      }
+    }
+
     const areaId = req.params['areaId']!;
     const area = await prisma.dailyArea.findUnique({
       where: { id: areaId },
@@ -170,6 +188,15 @@ router.get('/area/:areaId', async (req: AuthRequest, res: Response) => {
 
 router.get('/team', async (req: AuthRequest, res: Response) => {
   try {
+    const isAdminTeam = req.user!.role === 'admin';
+    if (!isAdminTeam) {
+      const perm = await ModulePermissionService.getUserModulePermissions(req.user!.id, 'japdaily');
+      if (!perm?.canAccessJapDailyTeam && !perm?.canAccessJapDailyExecutive) {
+        res.status(403).json({ success: false, message: 'Acesso restrito a gestores e diretoria.' });
+        return;
+      }
+    }
+
     const { areaId } = req.query as Record<string, string | undefined>;
 
     const taskWhere: any = { assignedToId: { not: null } };

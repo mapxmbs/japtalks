@@ -453,8 +453,6 @@ model ModulePermission {
   canAccessJapDailyExecutive Boolean @default(false) @map("can_access_jap_daily_executive")
   canAccessJapDailyTeam      Boolean @default(false) @map("can_access_jap_daily_team")
   canAccessJapDailyMeetings  Boolean @default(false) @map("can_access_jap_daily_meetings")
-  canAccessJapDailyBoard     Boolean @default(false) @map("can_access_jap_daily_board")
-
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 

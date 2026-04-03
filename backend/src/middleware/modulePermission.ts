@@ -43,63 +43,26 @@ export const requireModuleAccess = (moduleName: SupportedModuleName) => {
       const permission = await ModulePermissionService.getUserModulePermissions(authReq.user.id, moduleName);
       const isAdmin = authReq.user.role === 'admin';
 
-      // Se não há permissões explícitas e não é admin, negar acesso
+      // JapDaily: qualquer flag específica ativa concede acesso ao módulo
+      const hasAnyJapDailyFlag = moduleName === 'japdaily' && (
+        permission?.canAccessJapDailyExecutive ||
+        permission?.canAccessJapDailyTeam ||
+        permission?.canAccessJapDailyMeetings
+      );
+
       if (!permission && !isAdmin) {
-        logger.warn('Acesso negado ao módulo', {
-          userId: authReq.user.id,
-          moduleName,
-          endpoint: req.path,
-        });
-        
-        // DEBUG TEMPORÁRIO: Adicionar informações de debug em produção
-        // TODO: Remover após resolver o problema de acesso restrito
-        const debugInfo = process.env['NODE_ENV'] === 'production' ? {
-          userId: authReq.user.id,
-          moduleName,
-          userRole: authReq.user.role,
-          isAdmin,
-          hasPermissionRecord: false,
-          reason: 'No permission record found and user is not admin',
-          endpoint: req.path,
-          timestamp: new Date().toISOString(),
-        } : undefined;
-        
         res.status(403).json({
           success: false,
           message: `Acesso negado ao módulo ${moduleName}`,
-          ...(debugInfo && { _debug: debugInfo }),
         });
         return;
       }
 
-      // Verificar canAccess
-      const canAccess = permission?.canAccess ?? isAdmin;
+      const canAccess = isAdmin || permission?.canAccess || hasAnyJapDailyFlag || false;
       if (!canAccess) {
-        logger.warn('Acesso negado ao módulo', {
-          userId: authReq.user.id,
-          moduleName,
-          endpoint: req.path,
-        });
-        
-        // DEBUG TEMPORÁRIO: Adicionar informações de debug em produção
-        // TODO: Remover após resolver o problema de acesso restrito
-        const debugInfo = process.env['NODE_ENV'] === 'production' ? {
-          userId: authReq.user.id,
-          moduleName,
-          userRole: authReq.user.role,
-          isAdmin,
-          hasPermissionRecord: !!permission,
-          permissionCanAccess: permission?.canAccess,
-          calculatedCanAccess: canAccess,
-          reason: 'canAccess is false and user is not admin',
-          endpoint: req.path,
-          timestamp: new Date().toISOString(),
-        } : undefined;
-        
         res.status(403).json({
           success: false,
           message: `Acesso negado ao módulo ${moduleName}`,
-          ...(debugInfo && { _debug: debugInfo }),
         });
         return;
       }

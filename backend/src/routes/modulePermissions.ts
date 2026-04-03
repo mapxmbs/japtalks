@@ -51,12 +51,6 @@ router.get('/user/:userId', authenticateToken, requireRole(['admin']), async (re
     if (moduleName) {
       // Módulo específico
       const permission = await ModulePermissionService.getUserModulePermissions(userId, moduleName);
-      logger.info('📤 DEBUG: Retornando permissão para frontend', {
-        userId,
-        moduleName,
-        permission,
-        canViewAllRequests: permission?.canViewAllRequests,
-      });
       return res.json({
         success: true,
         data: permission || null,
@@ -135,13 +129,6 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Authenti
         errors: parseResult.error.errors,
       });
     }
-
-    logger.info('💾 DEBUG: Salvando permissão de módulo', {
-      userId: parseResult.data.userId,
-      moduleName: parseResult.data.moduleName,
-      canViewAllRequests: parseResult.data.canViewAllRequests,
-      body: req.body,
-    });
 
     const { permission, warning } = await ModulePermissionService.upsertModulePermission({
       userId: parseResult.data.userId,
@@ -262,26 +249,8 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
       });
     }
 
-    logger.info('🔍 DEBUG: Verificando permissões de módulo', { 
-      userId, 
-      moduleName,
-      userRole: req.user?.role,
-      userEmail: req.user?.email 
-    });
-    
-    // OTIMIZAÇÃO: Buscar permissão primeiro, depois departmentIds com os dados já em cache
     const isAdmin = req.user?.role === 'admin';
-    logger.info('👤 DEBUG: Verificando role do usuário', { 
-      isAdmin, 
-      role: req.user?.role,
-      userId 
-    });
-    
     const permission = await ModulePermissionService.getUserModulePermissions(userId, moduleName as 'japfinance' | 'jappay' | 'japreceive' | 'japdaily');
-    logger.info('📋 DEBUG: Permissão do banco de dados', { 
-      permission,
-      hasPermission: !!permission 
-    });
     
     // Passar permission e role para evitar queries duplicadas
     const departmentIds = await ModulePermissionService.getUserDepartmentIds(
@@ -349,27 +318,6 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
     const canApprove = canAccessCompliance; // Se tem acesso à Compliance, pode aprovar
     const canExecutePayments = canAccessScheduling || canAccessAccountsPayable || canAccessAccountsPaid; // Se tem acesso a qualquer uma dessas rotas, pode executar
 
-    logger.info('✅ DEBUG: Permissões calculadas', {
-      canAccess,
-      canCreateRequests,
-      canViewAllCostCenters,
-      canViewAllRequests,
-      canApprove,
-      canExecutePayments,
-      canAccessDashboard,
-      canAccessCompliance,
-      canAccessScheduling,
-      canAccessAccountsPayable,
-      canAccessAccountsPaid,
-      canAccessCardExpenses,
-      canAccessSubscriptions,
-      isAdmin,
-      permissionFromDB: {
-        canAccess: permission?.canAccess,
-        canCreateRequests: permission?.canCreateRequests,
-      }
-    });
-
     // Obter setores permitidos para relatórios/assinaturas
     const allowedSectors = await ModulePermissionService.getAllowedSectors(
       userId,
@@ -409,67 +357,15 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
       allowedSectors,
     };
 
-    logger.info('Permissões retornadas', { userId, moduleName, ...responseData });
-
-    // DEBUG TEMPORÁRIO: Adicionar informações de debug apenas em produção
-    // TODO: Remover após resolver o problema de acesso restrito
-    const debugInfo = process.env['NODE_ENV'] === 'production' ? {
-      userId,
-      moduleName,
-      userRole: req.user?.role,
-      isAdmin,
-      hasPermissionRecord: !!permission,
-      permissionFromDB: permission ? {
-        canAccess: permission.canAccess,
-        canCreateRequests: permission.canCreateRequests,
-        canViewAllCostCenters: permission.canViewAllCostCenters,
-        canViewAllRequests: permission.canViewAllRequests,
-        canApprove: permission.canApprove,
-        canExecutePayments: permission.canExecutePayments,
-        canAccessDashboard: permission.canAccessDashboard,
-        canAccessCompliance: permission.canAccessCompliance,
-        canAccessScheduling: permission.canAccessScheduling,
-        canAccessAccountsPayable: permission.canAccessAccountsPayable,
-        canAccessAccountsPaid: permission.canAccessAccountsPaid,
-        canAccessCardExpenses: permission.canAccessCardExpenses,
-        canAccessSubscriptions: permission.canAccessSubscriptions,
-      } : null,
-      calculatedCanAccess: canAccess,
-      timestamp: new Date().toISOString(),
-    } : undefined;
-
     return res.json({
       success: true,
       data: responseData,
-      // DEBUG: Informações temporárias para debug em produção
-      ...(debugInfo && { _debug: debugInfo }),
     });
   } catch (error: any) {
-    logger.error('Erro ao verificar permissões:', error);
-    logger.error('Stack trace:', error?.stack);
-    logger.error('Error details:', {
-      message: error?.message,
-      name: error?.name,
-      code: error?.code,
-    });
-    
-    // DEBUG TEMPORÁRIO: Adicionar informações de erro em produção
-    // TODO: Remover após resolver o problema de acesso restrito
-    const debugError = process.env['NODE_ENV'] === 'production' ? {
-      userId: req.user?.id,
-      moduleName: req.params['moduleName'],
-      errorMessage: error?.message,
-      errorName: error?.name,
-      errorCode: error?.code,
-      timestamp: new Date().toISOString(),
-    } : undefined;
-    
+    logger.error('Erro ao verificar permissões:', { message: error?.message, code: error?.code });
     return res.status(500).json({
       success: false,
       message: 'Erro interno ao verificar permissões',
-      error: process.env['NODE_ENV'] === 'development' ? error?.message : undefined,
-      // DEBUG: Informações temporárias de erro para debug em produção
-      ...(debugError && { _debug: debugError }),
     });
   }
 });
