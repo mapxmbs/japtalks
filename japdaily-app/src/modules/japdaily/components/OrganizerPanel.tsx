@@ -1062,7 +1062,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
       }
     >
       <div className="flex items-center gap-3 mb-4">
-        <h2 className={DesignTokens.typography.mainHeaderSubtitle + ' !text-zinc-800'}>{board.name}</h2>
+        <h2 className={DesignTokens.typography.mainHeaderSubtitle + ' !text-zinc-600'}>{board.name}</h2>
         {board.area?.label && <span className="text-xs text-zinc-400 bg-zinc-100 rounded-md px-2 py-0.5 font-medium">{board.area.label}</span>}
         {board.visibility === 'PUBLIC' && <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 rounded-md px-2 py-0.5 flex items-center gap-1"><Globe className="h-3 w-3" /> Público</span>}
         {board.visibility === 'PRIVATE' && <span className="text-[10px] font-bold text-zinc-500 bg-zinc-100 rounded-md px-2 py-0.5 flex items-center gap-1"><Lock className="h-3 w-3" /> Privado</span>}
@@ -1369,7 +1369,7 @@ export function OrganizerPanel() {
                         : boardBg,
                     }}>
                       <div className="absolute bottom-3 left-4 right-12">
-                        <h3 className={clsx(DesignTokens.typography.mainHeaderSubtitle, '!text-zinc-800 truncate')}>{board.name}</h3>
+                        <h3 className={clsx(DesignTokens.typography.mainHeaderSubtitle, '!text-zinc-600 truncate')}>{board.name}</h3>
                       </div>
                       <div className="absolute top-2.5 left-3">
                         {board.visibility === 'public'

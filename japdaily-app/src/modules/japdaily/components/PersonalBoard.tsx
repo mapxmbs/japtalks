@@ -109,16 +109,16 @@ interface BoardData {
 // ── Color palette ──
 
 const LIST_COLORS = [
-  { key: 'slate', label: 'Carvão', bg: 'bg-zinc-700', header: 'bg-zinc-800', text: 'text-white', hex: '#3f3f46' },
-  { key: 'red', label: 'Vermelho', bg: 'bg-red-500', header: 'bg-red-600', text: 'text-white', hex: '#ef4444' },
-  { key: 'orange', label: 'Laranja', bg: 'bg-orange-500', header: 'bg-orange-600', text: 'text-white', hex: '#f97316' },
-  { key: 'amber', label: 'Âmbar', bg: 'bg-amber-500', header: 'bg-amber-600', text: 'text-white', hex: '#f59e0b' },
-  { key: 'green', label: 'Verde', bg: 'bg-emerald-500', header: 'bg-emerald-600', text: 'text-white', hex: '#10b981' },
-  { key: 'teal', label: 'Teal', bg: 'bg-teal-500', header: 'bg-teal-600', text: 'text-white', hex: '#14b8a6' },
-  { key: 'blue', label: 'Azul', bg: 'bg-blue-500', header: 'bg-blue-600', text: 'text-white', hex: '#3b82f6' },
-  { key: 'indigo', label: 'Índigo', bg: 'bg-indigo-500', header: 'bg-indigo-600', text: 'text-white', hex: '#6366f1' },
-  { key: 'purple', label: 'Roxo', bg: 'bg-purple-500', header: 'bg-purple-600', text: 'text-white', hex: '#a855f7' },
-  { key: 'pink', label: 'Rosa', bg: 'bg-pink-500', header: 'bg-pink-600', text: 'text-white', hex: '#ec4899' },
+  { key: 'slate', label: 'Cinza', bg: 'bg-zinc-200', header: 'bg-zinc-200', text: 'text-zinc-800', hex: '#d1d5db' },
+  { key: 'red', label: 'Vermelho', bg: 'bg-red-200', header: 'bg-red-200', text: 'text-zinc-800', hex: '#fecaca' },
+  { key: 'orange', label: 'Laranja', bg: 'bg-orange-200', header: 'bg-orange-200', text: 'text-zinc-800', hex: '#fed7aa' },
+  { key: 'amber', label: 'Âmbar', bg: 'bg-amber-200', header: 'bg-amber-200', text: 'text-zinc-800', hex: '#fde68a' },
+  { key: 'green', label: 'Verde', bg: 'bg-emerald-200', header: 'bg-emerald-200', text: 'text-zinc-800', hex: '#bbf7d0' },
+  { key: 'teal', label: 'Teal', bg: 'bg-teal-200', header: 'bg-teal-200', text: 'text-zinc-800', hex: '#a5f3fc' },
+  { key: 'blue', label: 'Azul', bg: 'bg-blue-200', header: 'bg-blue-200', text: 'text-zinc-800', hex: '#bfdbfe' },
+  { key: 'indigo', label: 'Índigo', bg: 'bg-indigo-200', header: 'bg-indigo-200', text: 'text-zinc-800', hex: '#c7d2fe' },
+  { key: 'purple', label: 'Roxo', bg: 'bg-purple-200', header: 'bg-purple-200', text: 'text-zinc-800', hex: '#e9d5ff' },
+  { key: 'pink', label: 'Rosa', bg: 'bg-pink-200', header: 'bg-pink-200', text: 'text-zinc-800', hex: '#fbcfe8' },
 ];
 
 const CARD_COLORS = [
@@ -647,20 +647,25 @@ function DroppableColumn({ id, children, className }: { id: string; children: Re
 
 // ── New List Dialog ──
 
-function NewListDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (name: string, color: string, description: string) => void }) {
+function NewListDialog({ onClose, onCreate, boards }: {
+  onClose: () => void;
+  onCreate: (name: string, color: string, description: string, boardId?: string) => void;
+  boards?: { id: string; name: string; boardColor: string | null; area?: { label: string } }[];
+}) {
   const [name, setName] = useState('');
   const [color, setColor] = useState('blue');
   const [description, setDescription] = useState('');
+  const [boardId, setBoardId] = useState('');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in" onClick={onClose}>
       <div className="relative w-full max-w-md mx-4 rounded-2xl bg-white shadow-2xl border border-zinc-200 overflow-hidden" onClick={e => e.stopPropagation()}>
-        <div className={clsx('h-2', getColorCfg(color).bg)} />
+        <div className="h-3 rounded-t-2xl" style={{ backgroundColor: getColorCfg(color).hex }} />
         <div className="p-6 space-y-4">
           <h3 className="text-base font-bold text-zinc-900">Nova lista</h3>
           <div>
             <label className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1.5 block">Nome *</label>
-            <input type="text" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && name.trim()) { onCreate(name.trim(), color, description); onClose(); } }} placeholder="Ex: Backlog, Sprint 1, Semana 30..." className="w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400" autoFocus />
+            <input type="text" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && name.trim()) { onCreate(name.trim(), color, description, boardId || undefined); onClose(); } }} placeholder="Ex: Backlog, Sprint 1, Semana 30..." className="w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400" autoFocus />
           </div>
           <div>
             <label className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1.5 block">Descrição</label>
@@ -670,14 +675,23 @@ function NewListDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
             <label className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 block flex items-center gap-1.5"><Palette className="h-3.5 w-3.5" /> Cor da lista</label>
             <div className="flex gap-2 flex-wrap">
               {LIST_COLORS.map(c => (
-                <button key={c.key} onClick={() => setColor(c.key)} className={clsx('h-8 w-8 rounded-full transition-all', c.bg, color === c.key ? 'ring-2 ring-offset-2 ring-zinc-600 scale-110' : 'hover:scale-110')} title={c.label} />
+                <button key={c.key} onClick={() => setColor(c.key)} className={clsx('h-8 w-8 rounded-full border-2 transition-all', color === c.key ? 'ring-2 ring-offset-2 ring-zinc-500 scale-110 border-zinc-400' : 'border-zinc-200 hover:scale-110')} style={{ backgroundColor: c.hex }} title={c.label} />
               ))}
             </div>
           </div>
+          {boards && boards.length > 0 && (
+            <div>
+              <label className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1.5 block flex items-center gap-1.5"><Share2 className="h-3.5 w-3.5" /> Atribuir a um quadro (opcional)</label>
+              <select value={boardId} onChange={e => setBoardId(e.target.value)} className="w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300">
+                <option value="">Apenas no My Day</option>
+                {boards.map(b => <option key={b.id} value={b.id}>{b.name}{b.area?.label ? ` — ${b.area.label}` : ''}</option>)}
+              </select>
+            </div>
+          )}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-zinc-200 px-6 py-4">
           <button onClick={onClose} className="rounded-xl px-4 py-2.5 text-[13px] font-medium text-zinc-600 hover:bg-zinc-100 transition-colors">Cancelar</button>
-          <button onClick={() => { if (name.trim()) { onCreate(name.trim(), color, description); onClose(); } }} disabled={!name.trim()} className="rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 transition-all disabled:opacity-40">Criar lista</button>
+          <button onClick={() => { if (name.trim()) { onCreate(name.trim(), color, description, boardId || undefined); onClose(); } }} disabled={!name.trim()} className="rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 transition-all disabled:opacity-40">Criar lista</button>
         </div>
       </div>
     </div>
@@ -759,10 +773,17 @@ export function PersonalBoard() {
     return board.cards.filter(c => c.listId === listId).sort((a, b) => a.position - b.position);
   }, [board.cards]);
 
-  function createList(name: string, color: string, description: string) {
+  async function createList(name: string, color: string, description: string, boardId?: string) {
     const newList: BoardList = { id: uid(), name, color, coverImage: '', description, position: board.lists.length };
     persist({ ...board, lists: [...board.lists, newList] });
     setExpandedLists(prev => new Set(prev).add(newList.id));
+    if (boardId) {
+      try {
+        const colorCfg = getColorCfg(color);
+        await japdailyApi.createOrganizerList(boardId, { name, color: colorCfg.hex });
+        toast.success(`Lista também adicionada ao quadro!`);
+      } catch { toast.error('Erro ao sincronizar com o quadro.'); }
+    }
   }
 
   function deleteList(listId: string) {
@@ -823,9 +844,9 @@ export function PersonalBoard() {
     const cards = getListCards(listId);
     try {
       const colorMap: Record<string, string> = {
-        slate: '#3f3f46', red: '#ef4444', orange: '#f97316', amber: '#f59e0b',
-        green: '#10b981', teal: '#14b8a6', blue: '#3b82f6', indigo: '#6366f1',
-        purple: '#a855f7', pink: '#ec4899',
+        slate: '#d1d5db', red: '#fecaca', orange: '#fed7aa', amber: '#fde68a',
+        green: '#bbf7d0', teal: '#a5f3fc', blue: '#bfdbfe', indigo: '#c7d2fe',
+        purple: '#e9d5ff', pink: '#fbcfe8',
       };
       const newList = await japdailyApi.createOrganizerList(boardId, {
         name: list.name,
@@ -949,11 +970,11 @@ export function PersonalBoard() {
                   <DroppableColumn key={list.id} id={list.id} className="w-[300px] shrink-0 flex flex-col rounded-2xl bg-white border border-zinc-200 shadow-xl overflow-hidden transition-all">
                     <div className={clsx('px-4 py-3 flex items-center gap-2', colorCfg.header, colorCfg.text)}>
                       {editingList === list.id ? (
-                        <input type="text" value={editListName} onChange={e => setEditListName(e.target.value)} onBlur={() => { if (editListName.trim()) renameList(list.id, editListName.trim()); else setEditingList(null); }} onKeyDown={e => { if (e.key === 'Enter' && editListName.trim()) renameList(list.id, editListName.trim()); if (e.key === 'Escape') setEditingList(null); }} className="flex-1 bg-white/20 rounded-lg px-2 py-1 text-[13px] font-bold text-white outline-none placeholder:text-white/60" autoFocus />
+                        <input type="text" value={editListName} onChange={e => setEditListName(e.target.value)} onBlur={() => { if (editListName.trim()) renameList(list.id, editListName.trim()); else setEditingList(null); }} onKeyDown={e => { if (e.key === 'Enter' && editListName.trim()) renameList(list.id, editListName.trim()); if (e.key === 'Escape') setEditingList(null); }} className="flex-1 bg-white/40 rounded-lg px-2 py-1 text-[13px] font-bold text-zinc-800 outline-none placeholder:text-zinc-400" autoFocus />
                       ) : (
                         <h3 className="flex-1 text-[13px] font-bold tracking-wide truncate">{list.name}</h3>
                       )}
-                      <span className="rounded-lg bg-white/20 px-2 py-0.5 text-[11px] font-bold tabular-nums">{cards.length}</span>
+                      <span className="rounded-lg bg-zinc-800/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-zinc-600">{cards.length}</span>
                       <ListContextMenu list={list} isOpen={listMenuOpen === list.id} onToggle={() => setListMenuOpen(listMenuOpen === list.id ? null : list.id)} onRename={() => { setEditingList(list.id); setEditListName(list.name); setListMenuOpen(null); }} onChangeColor={c => changeListColor(list.id, c)} onDelete={() => { deleteList(list.id); setListMenuOpen(null); }} onShare={() => { setShareListId(list.id); setListMenuOpen(null); }} />
                     </div>
                     {list.description && <p className="px-4 py-2 text-[11px] text-zinc-500 border-b border-zinc-100">{list.description}</p>}
@@ -990,8 +1011,8 @@ export function PersonalBoard() {
                   <h3 className="text-[13px] font-bold tracking-wide flex-1 text-left truncate">{list.name}</h3>
                   {list.description && <span className="text-[11px] opacity-70 hidden sm:inline truncate max-w-[200px]">{list.description}</span>}
                   <div className="flex items-center gap-2 shrink-0">
-                    {completedCount > 0 && <span className="rounded-lg bg-white/20 px-2 py-0.5 text-[10px] font-bold">{completedCount} feito(s)</span>}
-                    <span className="rounded-lg bg-white/20 px-2 py-0.5 text-[11px] font-bold tabular-nums">{cards.length}</span>
+                    {completedCount > 0 && <span className="rounded-lg bg-zinc-800/10 px-2 py-0.5 text-[10px] font-bold text-zinc-600">{completedCount} feito(s)</span>}
+                    <span className="rounded-lg bg-zinc-800/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-zinc-600">{cards.length}</span>
                   </div>
                   <div onClick={e => e.stopPropagation()}>
                     <ListContextMenu list={list} isOpen={listMenuOpen === list.id} onToggle={() => setListMenuOpen(listMenuOpen === list.id ? null : list.id)} onRename={() => { setEditingList(list.id); setEditListName(list.name); setListMenuOpen(null); }} onChangeColor={c => changeListColor(list.id, c)} onDelete={() => { deleteList(list.id); setListMenuOpen(null); }} onShare={() => { setShareListId(list.id); setListMenuOpen(null); }} />
@@ -1051,7 +1072,7 @@ export function PersonalBoard() {
       )}
 
       {/* Modals */}
-      {showNewList && <NewListDialog onClose={() => setShowNewList(false)} onCreate={createList} />}
+      {showNewList && <NewListDialog onClose={() => setShowNewList(false)} onCreate={createList} boards={orgBoards ?? []} />}
       {currentSelectedCard && <CardDetailModal card={currentSelectedCard} lists={board.lists} onClose={() => setSelectedCard(null)} onUpdate={updateCard} onDelete={deleteCard} />}
 
       {/* Share list with board modal */}

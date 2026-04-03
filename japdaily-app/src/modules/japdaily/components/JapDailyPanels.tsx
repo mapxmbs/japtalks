@@ -2735,21 +2735,124 @@ export function JapDailySettingsPanel() {
 // ---------------------------------------------------------------------------
 
 export function JapDailyAreasReference() {
-  const { data: areas, loading } = useAreas();
+  const { data: myDay, loading } = useMyDay();
+  const { data: myAlerts } = useMyAlerts();
 
   if (loading) return null;
 
+  const allCards = myDay?.tasks ?? [];
+  const overdue = allCards.filter(t => t.dueDate && new Date(t.dueDate) < new Date() && t.status !== 'CONCLUIDA');
+  const upcoming = allCards.filter(t => {
+    if (!t.dueDate || t.status === 'CONCLUIDA') return false;
+    const d = new Date(t.dueDate);
+    const now = new Date();
+    const threeDays = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
+    return d >= now && d <= threeDays;
+  });
+  const totalTasks = allCards.length;
+  const completedTasks = allCards.filter(t => t.status === 'CONCLUIDA').length;
+  const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+  const pendingAlerts = (myAlerts ?? []).filter(a => a.status === 'PENDING' || a.status === 'ACTIVE');
+
   return (
-    <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4 mt-6')}>
-      <div className="flex items-center gap-2 mb-3"><ClipboardList className="h-4 w-4 text-japhub-gray-medium" /><SectionLabel>Áreas do MVP — {(areas ?? []).length} setores operacionais</SectionLabel></div>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {(areas ?? []).map(a => (
-          <div key={a.id} className="flex items-center gap-2 rounded-lg border border-japhub-gray-medium/12 bg-white px-3 py-2">
-            <span className="h-2 w-2 rounded-full bg-japhub-gray-dark shrink-0" />
-            <span className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>{a.label}</span>
-            <span className={clsx('ml-auto rounded px-1.5 py-0.5 text-xs font-medium', a.gestorTipo === 'Diretoria' ? 'text-info-700 bg-info-50' : 'text-japhub-gray-medium bg-japhub-gray-light')}>{a.gestorTipo}</span>
-          </div>))}
+    <section className="mt-6 space-y-4">
+      {/* Performance metrics */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
+          <div className="flex items-center gap-2 mb-2">
+            <div className="h-8 w-8 rounded-xl bg-blue-100 flex items-center justify-center"><Activity className="h-4 w-4 text-blue-600" /></div>
+            <div>
+              <p className="text-[11px] text-zinc-500 font-medium">Taxa de conclusão</p>
+              <p className="text-lg font-bold text-zinc-900">{completionRate}%</p>
+            </div>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-zinc-100 overflow-hidden">
+            <div className="h-full rounded-full bg-blue-500 transition-all" style={{ width: `${completionRate}%` }} />
+          </div>
+        </div>
+
+        <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
+          <div className="flex items-center gap-2 mb-1">
+            <div className="h-8 w-8 rounded-xl bg-red-100 flex items-center justify-center"><AlertCircle className="h-4 w-4 text-red-600" /></div>
+            <div>
+              <p className="text-[11px] text-zinc-500 font-medium">Tarefas atrasadas</p>
+              <p className="text-lg font-bold text-zinc-900">{overdue.length}</p>
+            </div>
+          </div>
+          {overdue.length > 0 && <p className="text-[10px] text-red-500 mt-1 font-medium">Requer atenção imediata</p>}
+        </div>
+
+        <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
+          <div className="flex items-center gap-2 mb-1">
+            <div className="h-8 w-8 rounded-xl bg-amber-100 flex items-center justify-center"><Clock className="h-4 w-4 text-amber-600" /></div>
+            <div>
+              <p className="text-[11px] text-zinc-500 font-medium">Prazos próximos</p>
+              <p className="text-lg font-bold text-zinc-900">{upcoming.length}</p>
+            </div>
+          </div>
+          {upcoming.length > 0 && <p className="text-[10px] text-amber-600 mt-1 font-medium">Nos próximos 3 dias</p>}
+        </div>
+
+        <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
+          <div className="flex items-center gap-2 mb-1">
+            <div className="h-8 w-8 rounded-xl bg-purple-100 flex items-center justify-center"><Bell className="h-4 w-4 text-purple-600" /></div>
+            <div>
+              <p className="text-[11px] text-zinc-500 font-medium">Alertas pendentes</p>
+              <p className="text-lg font-bold text-zinc-900">{pendingAlerts.length}</p>
+            </div>
+          </div>
+          {pendingAlerts.length > 0 && <p className="text-[10px] text-purple-600 mt-1 font-medium">{pendingAlerts.length} aviso{pendingAlerts.length > 1 ? 's' : ''} não lido{pendingAlerts.length > 1 ? 's' : ''}</p>}
+        </div>
       </div>
+
+      {/* Overdue tasks */}
+      {overdue.length > 0 && (
+        <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
+          <div className="flex items-center gap-2 mb-3"><AlertCircle className="h-4 w-4 text-red-500" /><SectionLabel>Tarefas atrasadas ({overdue.length})</SectionLabel></div>
+          <div className="space-y-2">
+            {overdue.slice(0, 5).map(t => (
+              <div key={t.id} className="flex items-center gap-3 rounded-lg border border-red-100 bg-red-50/50 px-3 py-2">
+                <span className="h-2 w-2 rounded-full bg-red-500 shrink-0" />
+                <span className="text-sm text-zinc-800 font-medium truncate flex-1">{t.title}</span>
+                <span className="text-[10px] text-red-500 font-semibold shrink-0">{new Date(t.dueDate!).toLocaleDateString('pt-BR')}</span>
+              </div>
+            ))}
+            {overdue.length > 5 && <p className="text-[11px] text-zinc-400 text-center">e mais {overdue.length - 5}...</p>}
+          </div>
+        </div>
+      )}
+
+      {/* Upcoming deadlines */}
+      {upcoming.length > 0 && (
+        <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
+          <div className="flex items-center gap-2 mb-3"><Clock className="h-4 w-4 text-amber-500" /><SectionLabel>Prazos próximos ({upcoming.length})</SectionLabel></div>
+          <div className="space-y-2">
+            {upcoming.slice(0, 5).map(t => (
+              <div key={t.id} className="flex items-center gap-3 rounded-lg border border-amber-100 bg-amber-50/50 px-3 py-2">
+                <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
+                <span className="text-sm text-zinc-800 font-medium truncate flex-1">{t.title}</span>
+                <span className="text-[10px] text-amber-600 font-semibold shrink-0">{new Date(t.dueDate!).toLocaleDateString('pt-BR')}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Pending alerts */}
+      {pendingAlerts.length > 0 && (
+        <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
+          <div className="flex items-center gap-2 mb-3"><Bell className="h-4 w-4 text-purple-500" /><SectionLabel>Alertas e avisos ({pendingAlerts.length})</SectionLabel></div>
+          <div className="space-y-2">
+            {pendingAlerts.slice(0, 5).map(a => (
+              <div key={a.id} className="flex items-center gap-3 rounded-lg border border-purple-100 bg-purple-50/50 px-3 py-2">
+                <span className={clsx('h-2 w-2 rounded-full shrink-0', a.severity === 'CRITICAL' ? 'bg-red-500' : a.severity === 'WARNING' ? 'bg-amber-500' : 'bg-blue-500')} />
+                <span className="text-sm text-zinc-800 font-medium truncate flex-1">{a.title}</span>
+                <span className="text-[10px] text-purple-500 font-semibold shrink-0">{a.area?.label ?? '—'}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }
