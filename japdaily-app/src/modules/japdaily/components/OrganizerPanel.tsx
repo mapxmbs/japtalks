@@ -276,7 +276,9 @@ function CreateBoardModal({ areas, onClose, onCreate }: {
 
 // ─── Sortable Kanban Card ────────────────────────────────────────────────────
 
-function KanbanCard({ card, onClick, onDuplicate }: { card: OrgCardData; onClick: () => void; onDuplicate?: (card: OrgCardData) => void }) {
+function KanbanCard({ card, onClick, onDuplicate, onToggleComplete }: {
+  card: OrgCardData; onClick: () => void; onDuplicate?: (card: OrgCardData) => void; onToggleComplete?: (card: OrgCardData) => void;
+}) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
   const hasColor = !!card.cardColor;
   const cardBg = hasColor ? toCardPastel(card.cardColor) : '#ffffff';
@@ -290,69 +292,53 @@ function KanbanCard({ card, onClick, onDuplicate }: { card: OrgCardData; onClick
   const overdue = card.dueDate && !card.completed && new Date(card.dueDate) < new Date();
   const totalItems = card.checklists?.reduce((s, cl) => s + (cl.items?.length ?? 0), 0) ?? 0;
   const doneItems = card.checklists?.reduce((s, cl) => s + (cl.items?.filter(i => i.checked).length ?? 0), 0) ?? 0;
-  const textClass = 'text-zinc-800';
-  const subtextClass = 'text-zinc-500';
 
   return (
     <div ref={setNodeRef} style={style} {...attributes} {...listeners}
-      className={clsx('rounded-xl border border-zinc-200 shadow-md hover:shadow-lg cursor-grab active:cursor-grabbing transition-all group relative touch-none', card.completed && 'border-green-200', overdue && !hasColor && 'border-red-300')}
+      className={clsx('rounded-xl border border-zinc-200 shadow-md hover:shadow-lg cursor-grab active:cursor-grabbing transition-all group relative touch-none', card.completed && 'border-green-200 bg-green-50/30', overdue && !hasColor && 'border-red-300')}
     >
       {onDuplicate && (
-        <button
-          onClick={e => { e.stopPropagation(); onDuplicate(card); }}
-          className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-lg shadow-sm bg-white/80 border border-zinc-200 hover:bg-zinc-100"
-          title="Duplicar card"
-        >
+        <button onClick={e => { e.stopPropagation(); onDuplicate(card); }}
+          className="absolute top-2 right-8 z-10 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-lg shadow-sm bg-white/80 border border-zinc-200 hover:bg-zinc-100" title="Duplicar card">
           <Copy className="h-3 w-3 text-zinc-500" />
         </button>
       )}
+      {onToggleComplete && (
+        <button onClick={e => { e.stopPropagation(); onToggleComplete(card); }}
+          className={clsx('absolute top-2 right-2 z-10 h-5 w-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors',
+            card.completed ? 'bg-emerald-500 border-emerald-500' : 'border-zinc-300 bg-white opacity-0 group-hover:opacity-100 hover:border-emerald-400')}
+          title={card.completed ? 'Marcar como pendente' : 'Marcar como concluído'}>
+          {card.completed && <CheckCircle2 className="h-3 w-3 text-white" strokeWidth={3} />}
+        </button>
+      )}
       <div onClick={onClick}>
-        {card.coverImage && (
-          <img src={card.coverImage} alt="" className="w-full h-24 object-cover rounded-t-xl pointer-events-none" />
-        )}
+        {card.coverImage && <img src={card.coverImage} alt="" className="w-full h-24 object-cover rounded-t-xl pointer-events-none" />}
         <div className="p-3">
-          <div className="flex items-start gap-1.5">
-            <div className="flex-1 min-w-0">
-              <p className={clsx('text-[15px] font-semibold leading-snug', card.completed ? 'line-through opacity-60' : '', textClass)}>{card.title}</p>
-              {card.labels && card.labels.length > 0 && (
-                <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                  {card.labels.map(cl => (
-                    <span key={cl.label.id} className="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style={{ backgroundColor: cl.label.color }}>
-                      {cl.label.name}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <div className={clsx('flex items-center gap-3 mt-2 text-xs', subtextClass)}>
-                {card.dueDate && (
-                  <span className={clsx('flex items-center gap-1', overdue ? 'text-red-500 font-semibold' : '')}>
-                    <Clock className="h-3 w-3" />
-                    {new Date(card.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
-                  </span>
-                )}
-                {totalItems > 0 && (
-                  <span className="flex items-center gap-1">
-                    <CheckCircle2 className="h-3 w-3" />
-                    {doneItems}/{totalItems}
-                  </span>
-                )}
-                {(card._count?.comments ?? card.comments?.length ?? 0) > 0 && (
-                  <span className="flex items-center gap-1"><MessageSquare className="h-3 w-3" />{card._count?.comments ?? card.comments?.length ?? 0}</span>
-                )}
-                {(card._count?.attachments ?? card.attachments?.length ?? 0) > 0 && (
-                  <span className="flex items-center gap-1"><Paperclip className="h-3 w-3" />{card._count?.attachments ?? card.attachments?.length ?? 0}</span>
-                )}
-              </div>
-              {card.assignedTo && (
-                <div className="flex items-center gap-1.5 mt-2">
-                  <div className="h-5 w-5 rounded-full text-[9px] font-bold flex items-center justify-center bg-zinc-200 text-zinc-700">
-                    {(card.assignedTo.name ?? '?').charAt(0).toUpperCase()}
-                  </div>
-                  <span className={clsx('text-[11px]', subtextClass)}>{(card.assignedTo.name ?? '').split(' ')[0]}</span>
-                </div>
-              )}
+          <p className={clsx('text-sm font-semibold leading-snug text-zinc-800 pr-10', card.completed && 'line-through opacity-60')}>{card.title}</p>
+          {card.labels && card.labels.length > 0 && (
+            <div className="flex items-center gap-1 mt-1.5 flex-wrap">
+              {card.labels.map(cl => (
+                <span key={cl.label.id} className="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style={{ backgroundColor: cl.label.color }}>{cl.label.name}</span>
+              ))}
             </div>
+          )}
+          <div className="flex items-center gap-2.5 mt-1.5 text-[11px] text-zinc-500">
+            {card.dueDate && (
+              <span className={clsx('flex items-center gap-0.5', overdue ? 'text-red-500 font-semibold' : '')}>
+                <Clock className="h-3 w-3" />
+                {new Date(card.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
+              </span>
+            )}
+            {totalItems > 0 && <span className="flex items-center gap-0.5"><CheckCircle2 className="h-3 w-3" />{doneItems}/{totalItems}</span>}
+            {(card._count?.comments ?? card.comments?.length ?? 0) > 0 && <span className="flex items-center gap-0.5"><MessageSquare className="h-3 w-3" />{card._count?.comments ?? card.comments?.length ?? 0}</span>}
+            {(card._count?.attachments ?? card.attachments?.length ?? 0) > 0 && <span className="flex items-center gap-0.5"><Paperclip className="h-3 w-3" />{card._count?.attachments ?? card.attachments?.length ?? 0}</span>}
           </div>
+          {card.assignedTo && (
+            <div className="flex items-center gap-1.5 mt-1.5">
+              <div className="h-5 w-5 rounded-full text-[9px] font-bold flex items-center justify-center bg-zinc-200 text-zinc-700">{(card.assignedTo.name ?? '?').charAt(0).toUpperCase()}</div>
+              <span className="text-[11px] text-zinc-500">{(card.assignedTo.name ?? '').split(' ')[0]}</span>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -423,13 +409,14 @@ function OrgListContextMenu({ onRename, onDelete, isOpen, onToggle }: {
   );
 }
 
-function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteList, onRenameList }: {
+function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteList, onRenameList, onToggleComplete }: {
   list: OrgListData;
   onCardClick: (card: OrgCardData) => void;
   onAddCard: (listId: string, title: string) => void;
   onDuplicateCard?: (card: OrgCardData) => void;
   onDeleteList?: (listId: string) => void;
   onRenameList?: (listId: string, name: string) => void;
+  onToggleComplete?: (card: OrgCardData) => void;
 }) {
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
@@ -474,7 +461,7 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
       <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2.5 max-h-[calc(100vh-320px)]">
         <SortableContext items={list.cards?.map(c => c.id) ?? []} strategy={verticalListSortingStrategy}>
           {list.cards?.map(card => (
-            <KanbanCard key={card.id} card={card} onClick={() => onCardClick(card)} onDuplicate={onDuplicateCard} />
+            <KanbanCard key={card.id} card={card} onClick={() => onCardClick(card)} onDuplicate={onDuplicateCard} onToggleComplete={onToggleComplete} />
           ))}
           {(list.cards?.length ?? 0) === 0 && (
             <div className="rounded-xl border-2 border-dashed border-zinc-300/60 bg-white/40 p-6 text-center">
@@ -577,122 +564,129 @@ function OrgCardDetailModal({ card, boardLabels, boardMembers, onClose, onUpdate
     } catch { toast.error('Erro ao adicionar comentário.'); }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-10 bg-black/40 overflow-y-auto" onClick={onClose}>
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl mb-10" onClick={e => e.stopPropagation()}>
-        {card.coverImage && <img src={card.coverImage} alt="" className="w-full h-40 object-cover rounded-t-xl" />}
-        {cardColor && !card.coverImage && <div className="h-3 rounded-t-xl" style={{ backgroundColor: cardColor }} />}
+  const inputClass = 'w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-[13px] text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-300/60 placeholder:text-zinc-400';
+  const labelClass = 'block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5';
 
-        <div className="p-6">
-          <div className="flex items-start justify-between mb-4">
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-8 bg-black/40 overflow-y-auto backdrop-blur-[2px]" onClick={onClose}>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl mb-10 border border-zinc-200" onClick={e => e.stopPropagation()}>
+        {card.coverImage && <img src={card.coverImage} alt="" className="w-full h-40 object-cover rounded-t-2xl" />}
+        {cardColor && !card.coverImage && <div className="h-2 rounded-t-2xl" style={{ backgroundColor: toPastel(cardColor) }} />}
+
+        <div className="p-6 space-y-5">
+          {/* Title + Close */}
+          <div className="flex items-center gap-3">
+            <button onClick={() => setCompleted(!completed)}
+              className={clsx('h-6 w-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors',
+                completed ? 'bg-emerald-500 border-emerald-500' : 'border-zinc-300 hover:border-emerald-400')}>
+              {completed && <CheckCircle2 className="h-3.5 w-3.5 text-white" strokeWidth={3} />}
+            </button>
             <input value={title} onChange={e => setTitle(e.target.value)}
-              className="text-xl font-bold text-zinc-800 bg-transparent border-b border-transparent hover:border-zinc-300 focus:border-zinc-400 outline-none flex-1 mr-4" />
-            <button onClick={onClose} className="text-zinc-400 hover:text-zinc-600"><X className="h-5 w-5" /></button>
+              className={clsx('text-lg font-bold text-zinc-800 bg-transparent border-b-2 border-transparent hover:border-zinc-200 focus:border-zinc-400 outline-none flex-1', completed && 'line-through opacity-60')} />
+            <button onClick={onClose} className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100"><X className="h-5 w-5" /></button>
           </div>
 
           {/* Labels */}
           {card.labels?.length > 0 && (
-            <div className="flex gap-1.5 mb-4 flex-wrap">
+            <div className="flex gap-1.5 flex-wrap">
               {card.labels.map(cl => (
-                <span key={cl.label.id} className="px-2 py-0.5 rounded text-[11px] font-bold text-white" style={{ backgroundColor: cl.label.color }}>
-                  {cl.label.name}
-                </span>
+                <span key={cl.label.id} className="px-2 py-0.5 rounded-md text-[11px] font-bold text-white" style={{ backgroundColor: cl.label.color }}>{cl.label.name}</span>
               ))}
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3 mb-4">
+          {/* Fields grid */}
+          <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-zinc-600 mb-1">Data Início</label>
-              <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-300/70" />
+              <label className={labelClass}>Data Início</label>
+              <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className={inputClass} />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-zinc-600 mb-1">Prazo Final</label>
-              <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-300/70" />
+              <label className={labelClass}>Prazo Final</label>
+              <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className={inputClass} />
             </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 mb-4">
             <div>
-              <label className="block text-xs font-semibold text-zinc-600 mb-1">Responsável</label>
-              <select value={assignedToId} onChange={e => setAssignedToId(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-300/70">
+              <label className={labelClass}>Responsável</label>
+              <select value={assignedToId} onChange={e => setAssignedToId(e.target.value)} className={inputClass}>
                 <option value="">Nenhum</option>
                 {boardMembers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-zinc-600 mb-1">Cor do Card</label>
-              <div className="flex gap-1 flex-wrap">
-                <button onClick={() => setCardColor('')} className={clsx('h-6 w-6 rounded-full border-2 flex items-center justify-center', !cardColor ? 'border-zinc-500' : 'border-zinc-200')}>
+              <label className={labelClass}>Cor do Card</label>
+              <div className="flex gap-1.5 flex-wrap items-center h-[38px]">
+                <button onClick={() => setCardColor('')} className={clsx('h-7 w-7 rounded-full border-2 flex items-center justify-center', !cardColor ? 'border-zinc-500' : 'border-zinc-200')}>
                   <X className="h-3 w-3 text-zinc-400" />
                 </button>
                 {CARD_COLORS.map(c => (
-                  <button key={c} onClick={() => setCardColor(c)} className={clsx('h-6 w-6 rounded-full border-2', cardColor === c ? 'border-zinc-700 ring-2 ring-offset-1 ring-zinc-400' : 'border-zinc-200')} style={{ backgroundColor: c }} />
+                  <button key={c} onClick={() => setCardColor(c)} className={clsx('h-7 w-7 rounded-full border-2 transition-transform', cardColor === c ? 'border-zinc-600 ring-2 ring-offset-1 ring-zinc-400 scale-110' : 'border-zinc-200 hover:scale-110')} style={{ backgroundColor: c }} />
                 ))}
               </div>
             </div>
           </div>
 
-          <div className="mb-4">
-            <label className="block text-xs font-semibold text-zinc-600 mb-1">Descrição</label>
+          {/* Description */}
+          <div>
+            <label className={labelClass}>Descrição</label>
             <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3}
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-zinc-300/70 resize-none" placeholder="Adicione uma descrição..." />
-          </div>
-
-          <div className="flex items-center gap-2 mb-4">
-            <input type="checkbox" checked={completed} onChange={e => setCompleted(e.target.checked)} className="h-4 w-4 rounded border-zinc-300 accent-green-600" />
-            <span className="text-sm font-medium text-zinc-700">Concluído</span>
+              className={clsx(inputClass, 'resize-none min-h-[72px]')} placeholder="Adicione uma descrição..." />
           </div>
 
           {/* Checklists */}
-          <div className="mb-4">
-            <h4 className="text-xs font-bold text-zinc-600 mb-2 uppercase tracking-wide">Checklists</h4>
-            {checklists.map((cl, clIdx) => (
-              <ChecklistSection key={cl.id} checklist={cl} onToggle={(ii) => handleToggleItem(clIdx, ii)} onAddItem={(text) => handleAddItem(clIdx, text)} />
-            ))}
+          <div>
+            <h4 className={labelClass}>Checklists</h4>
+            <div className="space-y-3">
+              {checklists.map((cl, clIdx) => (
+                <ChecklistSection key={cl.id} checklist={cl} onToggle={(ii) => handleToggleItem(clIdx, ii)} onAddItem={(text) => handleAddItem(clIdx, text)} />
+              ))}
+            </div>
             {addingChecklist ? (
-              <div className="flex gap-2 mt-2">
-                <input value={newChecklistTitle} onChange={e => setNewChecklistTitle(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddChecklist()}
-                  placeholder="Nome do checklist..." className="flex-1 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-300/70" autoFocus />
-                <button onClick={handleAddChecklist} className="px-3 py-1.5 text-xs font-bold text-white bg-zinc-900 rounded-lg">Criar</button>
-                <button onClick={() => setAddingChecklist(false)} className="text-zinc-400"><X className="h-4 w-4" /></button>
+              <div className="flex gap-2 mt-3">
+                <input value={newChecklistTitle} onChange={e => setNewChecklistTitle(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') handleAddChecklist(); if (e.key === 'Escape') setAddingChecklist(false); }}
+                  placeholder="Nome do checklist..." className={clsx(inputClass, 'flex-1')} autoFocus />
+                <button onClick={handleAddChecklist} className="px-4 py-2 text-[13px] font-bold text-white bg-zinc-900 rounded-xl hover:bg-zinc-800">Criar</button>
+                <button onClick={() => setAddingChecklist(false)} className="p-2 text-zinc-400 hover:text-zinc-600"><X className="h-4 w-4" /></button>
               </div>
             ) : (
-              <button onClick={() => setAddingChecklist(true)} className="flex items-center gap-1 text-xs text-zinc-600 hover:text-zinc-800 mt-1">
+              <button onClick={() => setAddingChecklist(true)} className="flex items-center gap-1.5 text-[12px] text-zinc-500 hover:text-zinc-700 mt-2 font-medium">
                 <Plus className="h-3.5 w-3.5" /> Novo Checklist
               </button>
             )}
           </div>
 
           {/* Comments */}
-          <div className="mb-4">
-            <h4 className="text-xs font-bold text-zinc-600 mb-2 uppercase tracking-wide">Comentários</h4>
+          <div>
+            <h4 className={labelClass}>Comentários</h4>
             <div className="flex gap-2 mb-3">
-              <input value={newComment} onChange={e => setNewComment(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddComment()}
-                placeholder="Escreva um comentário..." className="flex-1 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-300/70" />
-              <button onClick={handleAddComment} className="px-3 py-1.5 text-xs font-bold text-white bg-zinc-900 rounded-lg">Enviar</button>
+              <input value={newComment} onChange={e => setNewComment(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') handleAddComment(); }}
+                placeholder="Escreva um comentário..." className={clsx(inputClass, 'flex-1')} />
+              <button onClick={handleAddComment} className="px-4 py-2 text-[13px] font-bold text-white bg-zinc-900 rounded-xl hover:bg-zinc-800 shrink-0">Enviar</button>
             </div>
-            {comments.map(c => (
-              <div key={c.id} className="flex gap-2 mb-2">
-                <div className="h-6 w-6 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                  {(c.user?.name ?? '?').charAt(0).toUpperCase()}
+            <div className="space-y-2.5">
+              {comments.map(c => (
+                <div key={c.id} className="flex gap-2.5">
+                  <div className="h-7 w-7 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                    {(c.user?.name ?? '?').charAt(0).toUpperCase()}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[12px]"><span className="font-semibold text-zinc-700">{c.user?.name ?? '—'}</span> <span className="text-zinc-400">{new Date(c.createdAt).toLocaleDateString('pt-BR')}</span></p>
+                    <p className="text-[13px] text-zinc-600 mt-0.5">{c.text}</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-xs"><span className="font-semibold text-zinc-700">{c.user?.name ?? '—'}</span> <span className="text-zinc-400">{new Date(c.createdAt).toLocaleDateString('pt-BR')}</span></p>
-                  <p className="text-sm text-zinc-600">{c.text}</p>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
 
           {/* Actions */}
-          <div className="flex items-center justify-between pt-3 border-t border-zinc-100">
-            <button onClick={async () => { await onDelete(card.id); onClose(); }} className="flex items-center gap-1 text-xs text-red-500 hover:text-red-700">
+          <div className="flex items-center justify-between pt-4 border-t border-zinc-100">
+            <button onClick={async () => { await onDelete(card.id); onClose(); }} className="flex items-center gap-1.5 text-[12px] text-red-500 hover:text-red-700 font-medium">
               <Trash2 className="h-3.5 w-3.5" /> Excluir card
             </button>
             <div className="flex gap-2">
-              <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-600 hover:bg-zinc-100 rounded-lg">Cancelar</button>
-              <button onClick={handleSave} disabled={saving} className="px-4 py-2 text-sm font-bold text-white bg-zinc-900 hover:bg-zinc-800 rounded-lg disabled:opacity-50">
+              <button onClick={onClose} className="px-5 py-2.5 text-[13px] font-medium text-zinc-600 hover:bg-zinc-100 rounded-xl transition-colors">Cancelar</button>
+              <button onClick={handleSave} disabled={saving} className="px-5 py-2.5 text-[13px] font-bold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl shadow-lg shadow-zinc-900/20 disabled:opacity-50 transition-colors">
                 {saving ? 'Salvando...' : 'Salvar'}
               </button>
             </div>
@@ -1054,6 +1048,20 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     } catch { toast.error('Erro ao renomear lista.'); }
   };
 
+  const handleToggleComplete = async (card: OrgCardData) => {
+    const newCompleted = !card.completed;
+    setBoard(prev => {
+      if (!prev) return prev;
+      return { ...prev, lists: prev.lists.map(l => ({ ...l, cards: (l.cards ?? []).map(c => c.id === card.id ? { ...c, completed: newCompleted } : c) })) };
+    });
+    try {
+      await japdailyApi.updateOrganizerCard(card.id, { completed: newCompleted });
+    } catch {
+      toast.error('Erro ao atualizar status.');
+      softReload();
+    }
+  };
+
   const memberFilters = useMemo(() => {
     const base: Array<{ id: string; label: string }> = [{ id: '', label: 'Todos' }];
     memberOptions.forEach(m => base.push({ id: m.id, label: m.name }));
@@ -1159,14 +1167,15 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
       <DndContext sensors={sensors} collisionDetection={multiContainerCollision} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <div className="flex gap-4 overflow-x-auto pb-4 items-start" style={{ minHeight: 'calc(100vh - 300px)' }}>
           {filteredLists.map(list => (
-            <KanbanColumn key={list.id} list={list} onCardClick={setSelectedCard} onAddCard={handleAddCard} onDuplicateCard={handleDuplicateCard} onDeleteList={handleDeleteList} onRenameList={handleRenameList} />
+            <KanbanColumn key={list.id} list={list} onCardClick={setSelectedCard} onAddCard={handleAddCard} onDuplicateCard={handleDuplicateCard} onDeleteList={handleDeleteList} onRenameList={handleRenameList} onToggleComplete={handleToggleComplete} />
           ))}
 
           {addingList ? (
             <div className="w-[300px] shrink-0 rounded-2xl bg-white border border-zinc-200 shadow-xl p-4 space-y-3">
               <h3 className="text-[13px] font-bold text-zinc-800">Nova lista</h3>
-              <input value={newListName} onChange={e => setNewListName(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddList()}
-                placeholder="Nome da lista..." className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-[13px] outline-none focus:ring-2 focus:ring-zinc-300/70 placeholder:text-zinc-400" autoFocus />
+              <input value={newListName} onChange={e => setNewListName(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter' && newListName.trim()) handleAddList(); if (e.key === 'Escape') { setAddingList(false); setNewListName(''); } }}
+                placeholder="Nome da lista... (Enter para criar)" className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-[13px] outline-none focus:ring-2 focus:ring-zinc-300/70 placeholder:text-zinc-400" autoFocus />
               <div>
                 <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-wider mb-1.5">Cor</p>
                 <div className="flex gap-1.5 flex-wrap">
