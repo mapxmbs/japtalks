@@ -29,6 +29,7 @@
     "db:reset": "npx prisma migrate reset",
     "db:studio": "npx prisma studio",
     "db:japdaily-organizer-bootstrap": "prisma db execute --file prisma/sql/japdaily_organizer_bootstrap_safe.sql --schema prisma/schema.prisma",
+    "db:japdaily-organizer-delegations": "prisma db execute --file prisma/sql/japdaily_organizer_delegations_minimal.sql --schema prisma/schema.prisma",
     "db:generate-sql": "powershell -ExecutionPolicy Bypass -File ./scripts/generate-migration-sql.ps1",
     "db:generate-sql:full": "powershell -ExecutionPolicy Bypass -File ./scripts/generate-migration-sql.ps1 -FromEmpty"
   },

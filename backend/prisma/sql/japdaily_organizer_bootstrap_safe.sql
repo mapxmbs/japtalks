@@ -7,6 +7,9 @@
 -- FKs apenas para users e daily_areas (organizer já existente).
 -- ═══════════════════════════════════════════════════════════════════════════
 
+-- Evita "canceling statement due to statement timeout" em hosts com limite curto (ex.: 60s).
+SET statement_timeout = 0;
+
 -- ── Enums (ignorar se já existirem) ─────────────────────────────────────────
 DO $$ BEGIN
   CREATE TYPE "OrgDelegationStatus" AS ENUM ('PENDING', 'DONE', 'CANCELLED');
