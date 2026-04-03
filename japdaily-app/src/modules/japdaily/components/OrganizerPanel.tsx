@@ -316,7 +316,7 @@ function KanbanCard({ card, onClick, onDuplicate, onToggleComplete }: {
         </button>
       )}
       <div onClick={onClick}>
-        {card.coverImage && <img src={card.coverImage} alt="" className="w-full h-24 object-cover rounded-t-xl pointer-events-none" />}
+        {card.coverImage && <img src={card.coverImage} alt="" className="w-full aspect-square object-cover rounded-t-xl pointer-events-none" />}
         <div className="p-3">
           <p className={clsx('text-sm font-semibold leading-snug text-zinc-800 pr-10', card.completed && 'line-through opacity-60')}>{card.title}</p>
           {card.labels && card.labels.length > 0 && (

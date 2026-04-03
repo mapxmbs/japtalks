@@ -588,7 +588,7 @@ function SortableCard({ card, listColor, onClick, onDuplicate, onToggleComplete 
       )}
       <div onClick={onClick}>
         <div className={clsx('h-1 rounded-t-xl', colorCfg.bg)} />
-        {card.coverImage && <img src={card.coverImage} alt="" className="w-full h-24 object-cover pointer-events-none" />}
+        {card.coverImage && <img src={card.coverImage} alt="" className="w-full aspect-square object-cover rounded-t-xl pointer-events-none" />}
         <div className="p-3">
           <div className="flex-1 min-w-0">
             {card.labels.length > 0 && (
@@ -621,7 +621,7 @@ function CardOverlay({ card, listColor }: { card: BoardCard; listColor: string }
   return (
     <div className="w-72 rounded-xl bg-white border border-zinc-200 shadow-2xl rotate-2" style={{ backgroundColor: getCardBg(card.cardColor) }}>
       <div className={clsx('h-1 rounded-t-xl', colorCfg.bg)} />
-      {card.coverImage && <img src={card.coverImage} alt="" className="w-full h-20 object-cover" />}
+      {card.coverImage && <img src={card.coverImage} alt="" className="w-full aspect-square object-cover rounded-t-xl" />}
       <div className="p-3">
         {card.labels.length > 0 && (
           <div className="flex flex-wrap gap-1 mb-1.5">
@@ -1081,7 +1081,7 @@ export function PersonalBoard() {
                             title={card.completed ? 'Marcar como pendente' : 'Marcar como concluído'}>
                             {card.completed && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
                           </button>
-                          {card.coverImage && <img src={card.coverImage} alt="" className="w-full h-24 object-cover rounded-lg mb-2 -mt-0.5 pointer-events-none" />}
+                          {card.coverImage && <img src={card.coverImage} alt="" className="w-full aspect-square object-cover rounded-lg mb-2 -mt-0.5 pointer-events-none" />}
                           <div className="flex-1 min-w-0">
                             {card.labels.length > 0 && (
                               <div className="flex flex-wrap gap-1 mb-1.5">
