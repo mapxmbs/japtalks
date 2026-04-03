@@ -16,6 +16,8 @@ Os `.sql` antigos desta pasta podem ser referência histórica; alinhar com o ti
 
 **JapReceive / GoTo:** script versionado em [`../sql/jap_receive_goto_call_events.sql`](../sql/jap_receive_goto_call_events.sql) para criar `public.jap_receive_goto_call_events` quando o banco ainda não tiver a tabela.
 
+**JapDaily / Organizer (quadros, delegações, checklist por item):** script idempotente em [`../sql/japdaily_organizer_bootstrap_safe.sql`](../sql/japdaily_organizer_bootstrap_safe.sql). Aplica só enums/tabelas `organizer_*` e colunas faltantes em `organizer_boards`. Comando: `npm run db:japdaily-organizer-bootstrap` na pasta `backend` (usa `DATABASE_URL` do `.env`).
+
 ## Migração falha ou histórico só no banco
 
 Se `npx prisma migrate status` listar uma migração como **failed** ou referir um nome que **não existe** neste repositório:
