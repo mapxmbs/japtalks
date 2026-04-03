@@ -8,6 +8,7 @@ import {
   DndContext,
   DragOverlay,
   closestCenter,
+  closestCorners,
   pointerWithin,
   rectIntersection,
   KeyboardSensor,
@@ -21,6 +22,7 @@ import {
 } from '@dnd-kit/core';
 import {
   SortableContext,
+  arrayMove,
   horizontalListSortingStrategy,
   verticalListSortingStrategy,
   useSortable,
@@ -1703,18 +1705,22 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
 
   const handleDragStart = (e: DragStartEvent) => setActiveId(e.active.id as string);
 
+  /** Ignora o próprio card ativo: senão o ponteiro continua “em cima” do item arrastado e over === active, quebrando movimento entre listas. */
   const multiContainerCollision: CollisionDetection = useCallback((args) => {
-    const pointerHits = pointerWithin(args);
+    const notSelf = (id: string | number) => id !== args.active.id;
+    const pointerHits = pointerWithin(args).filter(h => notSelf(h.id));
     if (pointerHits.length > 0) return pointerHits;
-    const rectHits = rectIntersection(args);
+    const rectHits = rectIntersection(args).filter(h => notSelf(h.id));
     if (rectHits.length > 0) return rectHits;
-    return closestCenter(args);
+    const cornerHits = closestCorners(args).filter(h => notSelf(h.id));
+    if (cornerHits.length > 0) return cornerHits;
+    return closestCenter(args).filter(h => notSelf(h.id));
   }, []);
 
   const handleDragEnd = async (e: DragEndEvent) => {
     setActiveId(null);
     const { active, over } = e;
-    if (!over || active.id === over.id) return;
+    if (!over) return;
 
     const cardId = active.id as string;
     const sourceList = board?.lists?.find(l => (l.cards ?? []).some(c => c.id === cardId));
@@ -1738,7 +1744,38 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     }
 
     if (!targetListId) return;
-    if (targetListId === sourceList.id) return;
+
+    if (targetListId === sourceList.id) {
+      const cards = [...(sourceList.cards ?? [])];
+      const oldIndex = cards.findIndex(c => c.id === cardId);
+      if (oldIndex < 0) return;
+      let newIndex: number;
+      if (board?.lists?.some(l => l.id === over.id)) {
+        newIndex = Math.max(0, cards.length - 1);
+      } else {
+        newIndex = cards.findIndex(c => c.id === over.id);
+      }
+      if (newIndex < 0 || oldIndex === newIndex) return;
+      const reordered = arrayMove(cards, oldIndex, newIndex);
+      const newPosition = reordered.findIndex(c => c.id === cardId);
+
+      setBoard(prev => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          lists: prev.lists.map(l =>
+            l.id === sourceList.id ? { ...l, cards: reordered } : l,
+          ),
+        };
+      });
+      try {
+        await japdailyApi.moveOrganizerCard(cardId, targetListId, newPosition);
+      } catch {
+        toast.error('Erro ao mover card.');
+        softReload();
+      }
+      return;
+    }
 
     setBoard(prev => {
       if (!prev) return prev;
