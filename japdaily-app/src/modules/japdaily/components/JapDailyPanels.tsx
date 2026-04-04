@@ -72,6 +72,7 @@ import {
   useMyAlerts,
   useAreas,
   useUsers,
+  invalidateCache,
 } from '../../../hooks/useJapDailyData';
 
 // ---------------------------------------------------------------------------
@@ -434,13 +435,18 @@ function MemberDetailModal({ member, onClose }: { member: TeamMemberProfile; onC
 
 export function JapDailyTeamPanel() {
   const nav = useNav();
-  const { data: members, loading } = useTeamDashboard();
+  const { data: members, loading, reload: refetchTeam } = useTeamDashboard();
   const { data: execMetrics } = useExecutiveDashboard();
+  const { users: allSystemUsers } = useUsers();
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [perfFilter, setPerfFilter] = useState('all');
   const [selectedMember, setSelectedMember] = useState<TeamMemberProfile | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [showAddMemberModal, setShowAddMemberModal] = useState(false);
+  const [addMemberSearch, setAddMemberSearch] = useState('');
+  const [addMemberSelected, setAddMemberSelected] = useState<Set<string>>(new Set());
+  const [addingMembers, setAddingMembers] = useState(false);
 
   const enrichedMembers: TeamMemberProfile[] = useMemo(() => {
     if (!members) return [];
@@ -552,6 +558,8 @@ export function JapDailyTeamPanel() {
           onSearchChange={setSearch} searchValue={search} searchPlaceholder="Buscar por nome, função ou e-mail..."
           rightActions={
             <div className="flex items-center gap-1">
+              <button onClick={() => { setAddMemberSearch(''); setAddMemberSelected(new Set()); setShowAddMemberModal(true); }} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Adicionar membro"><Plus className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Adicionar</span></button>
+              <span className="w-px h-5 bg-japhub-gray-medium/20 mx-1" />
               <button onClick={() => setViewMode('grid')} className={clsx(DesignTokens.projectTab.pill, viewMode === 'grid' ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive)} title="Grade"><Users className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Grade</span></button>
               <button onClick={() => setViewMode('list')} className={clsx(DesignTokens.projectTab.pill, viewMode === 'list' ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive)} title="Lista"><LayoutList className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Lista</span></button>
               <span className="w-px h-5 bg-japhub-gray-medium/20 mx-1" />
@@ -695,6 +703,86 @@ export function JapDailyTeamPanel() {
       )}
 
       {selectedMember && <MemberDetailModal member={selectedMember} onClose={() => setSelectedMember(null)} />}
+
+      {showAddMemberModal && selectedArea && (() => {
+        const existingIds = new Set(enrichedMembers.filter(m => m.areaId === selectedArea).map(m => m.id));
+        const available = (allSystemUsers ?? []).filter(u => !existingIds.has(u.id));
+        const q = addMemberSearch.toLowerCase();
+        const shown = q ? available.filter(u => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)) : available;
+
+        const toggleUser = (id: string) => {
+          setAddMemberSelected(prev => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id); else next.add(id);
+            return next;
+          });
+        };
+
+        const handleConfirm = async () => {
+          if (addMemberSelected.size === 0) return;
+          setAddingMembers(true);
+          try {
+            const result = await japdailyApi.addAreaMembers(selectedArea, [...addMemberSelected]);
+            toast.success(`${result.added} membro(s) adicionado(s) ao time!`);
+            setShowAddMemberModal(false);
+            invalidateCache('team');
+            refetchTeam();
+          } catch { toast.error('Erro ao adicionar membros.'); }
+          finally { setAddingMembers(false); }
+        };
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-start justify-center pt-[8vh] bg-black/50 backdrop-blur-sm animate-fade-in overflow-y-auto pb-10" onClick={() => setShowAddMemberModal(false)}>
+            <div className="relative w-full max-w-md mx-4 rounded-2xl bg-white shadow-2xl border border-zinc-200" onClick={e => e.stopPropagation()}>
+              <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100">
+                <h3 className="text-base font-bold text-zinc-800">Adicionar ao time</h3>
+                <button onClick={() => setShowAddMemberModal(false)} className="p-1 rounded-lg hover:bg-zinc-100 transition-colors"><X className="h-4 w-4 text-zinc-500" /></button>
+              </div>
+
+              <div className="px-5 py-3 border-b border-zinc-100">
+                <input
+                  type="text" value={addMemberSearch} onChange={e => setAddMemberSearch(e.target.value)}
+                  placeholder="Buscar por nome ou e-mail..."
+                  className={clsx(DesignTokens.japhub.form.control, 'text-sm')}
+                  autoFocus
+                />
+              </div>
+
+              <div className="max-h-[40vh] overflow-y-auto px-2 py-2">
+                {shown.length === 0 ? (
+                  <p className="text-center text-sm text-zinc-400 py-6">Nenhum usuário disponível.</p>
+                ) : shown.map(user => (
+                  <button key={user.id} type="button" onClick={() => toggleUser(user.id)}
+                    className={clsx('w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
+                      addMemberSelected.has(user.id) ? 'bg-indigo-50 ring-1 ring-indigo-300' : 'hover:bg-zinc-50')}
+                  >
+                    <div className={clsx('flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold shrink-0',
+                      addMemberSelected.has(user.id) ? 'bg-indigo-600 text-white' : 'bg-zinc-200 text-zinc-600')}>
+                      {(user.name ?? '?').charAt(0).toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-zinc-800 truncate">{user.name}</p>
+                      <p className="text-[11px] text-zinc-400 truncate">{user.email}</p>
+                    </div>
+                    {addMemberSelected.has(user.id) && <CheckCircle2 className="h-4 w-4 text-indigo-600 shrink-0" />}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between px-5 py-3 border-t border-zinc-100">
+                <span className="text-xs text-zinc-400">{addMemberSelected.size} selecionado(s)</span>
+                <div className="flex gap-2">
+                  <button onClick={() => setShowAddMemberModal(false)} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive, 'text-xs')}>Cancelar</button>
+                  <button onClick={handleConfirm} disabled={addMemberSelected.size === 0 || addingMembers}
+                    className={clsx(DesignTokens.projectTab.pill, 'text-xs bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed')}>
+                    {addingMembers ? 'Adicionando...' : 'Adicionar'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </JappayPageScaffold>
   );
 }

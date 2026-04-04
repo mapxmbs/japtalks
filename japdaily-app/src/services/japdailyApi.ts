@@ -378,6 +378,16 @@ export const japdailyApi = {
     return data.data;
   },
 
+  async addAreaMembers(areaId: string, userIds: string[]): Promise<{ added: number; alreadyExisted: number }> {
+    const { data } = await axios.post(apiUrl.build(`/japdaily/areas/${areaId}/members`), { userIds }, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async getAreaMembers(areaId: string): Promise<{ id: string; name: string; email: string }[]> {
+    const { data } = await axios.get(apiUrl.build(`/japdaily/areas/${areaId}/members`), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
   async getAreaMetrics(areaId: string): Promise<AreaMetricsData> {
     const { data } = await axios.get(apiUrl.build(`/japdaily/areas/${areaId}/metrics`), { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;

@@ -81,4 +81,60 @@ router.get('/:id/metrics', async (req: AuthRequest, res: Response) => {
   }
 });
 
+router.get('/:id/members', async (req: AuthRequest, res: Response) => {
+  try {
+    const areaId = req.params['id']!;
+    const members = await prisma.dailyTask.findMany({
+      where: { areaId, assignedToId: { not: null } },
+      select: { assignedTo: { select: { id: true, name: true, email: true } } },
+      distinct: ['assignedToId'],
+    });
+    const unique = members
+      .map(m => m.assignedTo)
+      .filter((u): u is { id: string; name: string; email: string } => !!u);
+    res.json({ success: true, data: unique });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.post('/:id/members', async (req: AuthRequest, res: Response) => {
+  try {
+    const areaId = req.params['id']!;
+    const { userIds } = req.body as { userIds: string[] };
+    if (!userIds || userIds.length === 0) {
+      res.status(400).json({ success: false, message: 'userIds é obrigatório.' });
+      return;
+    }
+
+    const area = await prisma.dailyArea.findUnique({ where: { id: areaId }, select: { id: true, label: true } });
+    if (!area) { res.status(404).json({ success: false, message: 'Área não encontrada.' }); return; }
+
+    const existing = await prisma.dailyTask.findMany({
+      where: { areaId, assignedToId: { in: userIds } },
+      select: { assignedToId: true },
+    });
+    const existingSet = new Set(existing.map(t => t.assignedToId));
+    const newUserIds = userIds.filter(id => !existingSet.has(id));
+
+    if (newUserIds.length > 0) {
+      await prisma.dailyTask.createMany({
+        data: newUserIds.map(userId => ({
+          areaId,
+          title: `Integrado ao time — ${area.label}`,
+          status: 'ABERTA',
+          priority: 'MEDIA',
+          complexity: 'MEDIA',
+          assignedToId: userId,
+          createdById: req.user!.id,
+        })),
+      });
+    }
+
+    res.status(201).json({ success: true, data: { added: newUserIds.length, alreadyExisted: existingSet.size } });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 export default router;
