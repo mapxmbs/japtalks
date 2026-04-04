@@ -696,23 +696,48 @@ function DrillDownModal({
         });
         const allRequests: any[] = result?.data || [];
 
-        let filtered = allRequests;
+        const nonDraftCanceled = allRequests.filter((r: any) => r.status !== 'DRAFT' && r.status !== 'CANCELED');
+
+        let filtered: any[] = [];
         if (itemName) {
           const term = itemName.toLowerCase().trim();
-          filtered = allRequests.filter((r: any) => {
-            const rItem = (r.expenseItem?.item || r.item || '').toLowerCase().trim();
-            if (rItem === term) return true;
+          for (const r of nonDraftCanceled) {
             if (r.isBatchRequest && r.items?.length) {
-              return r.items.some((bi: any) => {
+              const matchingItems = r.items.filter((bi: any) => {
                 const biItem = (bi.expenseItem?.item || bi.item || '').toLowerCase().trim();
                 return biItem === term;
               });
+              for (const bi of matchingItems) {
+                filtered.push({
+                  ...r,
+                  _batchItemName: bi.expenseItem?.item || bi.item,
+                  _batchItemAmount: Number(bi.amount) || 0,
+                  grossAmount: Number(bi.amount) || 0,
+                  item: bi.expenseItem?.item || bi.item,
+                });
+              }
+            } else {
+              const rItem = (r.expenseItem?.item || r.item || '').toLowerCase().trim();
+              if (rItem === term) filtered.push(r);
             }
-            return false;
-          });
+          }
+        } else {
+          for (const r of nonDraftCanceled) {
+            if (r.isBatchRequest && r.items?.length) {
+              for (const bi of r.items) {
+                filtered.push({
+                  ...r,
+                  _batchItemName: bi.expenseItem?.item || bi.item,
+                  _batchItemAmount: Number(bi.amount) || 0,
+                  grossAmount: Number(bi.amount) || 0,
+                  item: bi.expenseItem?.item || bi.item,
+                });
+              }
+            } else {
+              filtered.push(r);
+            }
+          }
         }
-
-        filtered = filtered.filter((r: any) => r.status !== 'DRAFT' && r.status !== 'CANCELED');
 
         setRequests(filtered);
         setTotal(filtered.reduce((sum: number, r: any) => sum + (Number(r.grossAmount) || 0), 0));
@@ -794,8 +819,8 @@ function DrillDownModal({
                     </tr>
                   </thead>
                   <tbody>
-                    {requests.map((r: any) => (
-                      <tr key={r.id} className="border-b border-neutral-100 hover:bg-japhub-gray-light/30 transition-colors">
+                    {requests.map((r: any, idx: number) => (
+                      <tr key={`${r.id}-${idx}`} className="border-b border-neutral-100 hover:bg-japhub-gray-light/30 transition-colors">
                         <td className="px-4 py-2.5">
                           <span className="inline-flex rounded-lg px-2 py-0.5 text-sm font-semibold bg-info-100 text-info-700">
                             {STATUS_LABELS[r.status] || r.status}
@@ -807,8 +832,8 @@ function DrillDownModal({
                           </div>
                         </td>
                         <td className="px-4 py-2.5 text-japhub-gray-dark max-w-[200px]">
-                          <div className="truncate" title={r.expenseItem?.item || r.item || '—'}>
-                            {r.expenseItem?.item || r.item || '—'}
+                          <div className="truncate" title={r._batchItemName || r.expenseItem?.item || r.item || '—'}>
+                            {r._batchItemName || r.expenseItem?.item || r.item || '—'}
                           </div>
                         </td>
                         <td className="px-4 py-2.5 text-japhub-gray-medium tabular-nums whitespace-nowrap">
