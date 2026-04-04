@@ -61,6 +61,13 @@ export interface TeamMemberData {
   avatar: string;
   areaId: string;
   isManager: boolean;
+  apelido: string | null;
+  bio: string | null;
+  phone: string | null;
+  picture: string | null;
+  statusMessage: string | null;
+  coverImage: string | null;
+  profileColor: string | null;
   score: number;
   weekTrend: number;
   totalTasks: number;
@@ -397,7 +404,7 @@ export const japdailyApi = {
     return data.data;
   },
 
-  async updateMyProfile(body: { name?: string; apelido?: string; bio?: string; phone?: string; statusMessage?: string }): Promise<Record<string, unknown>> {
+  async updateMyProfile(body: { name?: string; apelido?: string; bio?: string; phone?: string; statusMessage?: string; coverImage?: string; profileColor?: string }): Promise<Record<string, unknown>> {
     const { data } = await axios.patch(apiUrl.build('/users/me'), body, { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
   },

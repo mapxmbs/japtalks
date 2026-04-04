@@ -442,7 +442,7 @@ const CI_ASSIGNMENT_HUB_INCLUDE_LIGHT = {
 
 /** Cards no detalhe do quadro — leve, delegation só com id (detalhes carregados on-demand no card full). */
 const BOARD_CARD_SUMMARY_INCLUDE = {
-  assignedTo: { select: { id: true, name: true } },
+  assignedTo: { select: { id: true, name: true, picture: true } },
   labels: { include: { label: true } },
   _count: { select: { comments: true, attachments: true, checklists: true } },
   delegationAsSource: { select: { id: true } },

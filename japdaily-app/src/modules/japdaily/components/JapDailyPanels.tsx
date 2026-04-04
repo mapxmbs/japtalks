@@ -306,6 +306,8 @@ interface TeamMemberProfile {
   phone: string;
   picture: string;
   statusMessage: string;
+  coverImage: string;
+  profileColor: string;
 }
 
 function enrichMember(m: any, areaLabel: string, _idx: number): TeamMemberProfile {
@@ -330,23 +332,32 @@ function enrichMember(m: any, areaLabel: string, _idx: number): TeamMemberProfil
     phone: m.phone ?? '',
     picture: m.picture ?? '',
     statusMessage: m.statusMessage ?? '',
+    coverImage: m.coverImage ?? '',
+    profileColor: m.profileColor ?? '',
   };
 }
 
-// ── Member Detail Modal ──
+// ── Member Detail Modal (LinkedIn-style) ──
 function MemberDetailModal({ member, onClose, canViewPerformance }: { member: TeamMemberProfile; onClose: () => void; canViewPerformance: boolean }) {
   const cls = getScoreClassification(member.score);
   const displayName = member.apelido || member.name;
   const hasPhoto = !!member.picture;
+  const coverColor = member.profileColor || '#6366f1';
+  const hasCoverImage = !!member.coverImage;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[4vh] bg-black/50 backdrop-blur-sm animate-fade-in overflow-y-auto pb-10" onClick={onClose}>
-      <div className="relative w-full max-w-[400px] mx-4 rounded-2xl bg-white shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[3vh] bg-black/50 backdrop-blur-sm animate-fade-in overflow-y-auto pb-10" onClick={onClose}>
+      <div className="relative w-full max-w-[420px] mx-4 rounded-2xl bg-white shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
 
-        {/* Header gradient */}
-        <div className="relative h-28 bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-500">
-          <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2240%22%20height%3D%2240%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%221%22%20fill%3D%22rgba(255%2C255%2C255%2C0.08)%22%2F%3E%3C%2Fsvg%3E')] opacity-60" />
-          <button onClick={onClose} className="absolute top-3 right-3 p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors z-10">
+        {/* Cover / Banner (estilo LinkedIn) */}
+        <div className="relative h-32 overflow-hidden" style={hasCoverImage ? undefined : { background: `linear-gradient(135deg, ${coverColor}, ${coverColor}dd, ${coverColor}99)` }}>
+          {hasCoverImage && (
+            <img src={member.coverImage} alt="" className="w-full h-full object-cover" />
+          )}
+          {!hasCoverImage && (
+            <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M0 30 L30 0 L60 30 L30 60Z\' fill=\'rgba(255,255,255,0.12)\'/%3E%3C/svg%3E")', backgroundSize: '30px 30px' }} />
+          )}
+          <button onClick={onClose} className="absolute top-3 right-3 p-1.5 rounded-full bg-black/20 hover:bg-black/40 text-white transition-colors z-10">
             <X className="h-4 w-4" />
           </button>
           {member.isManager && (
@@ -358,56 +369,55 @@ function MemberDetailModal({ member, onClose, canViewPerformance }: { member: Te
           )}
         </div>
 
-        {/* Avatar centrado */}
-        <div className="flex justify-center -mt-14 relative z-10">
+        {/* Avatar (sobrepondo a capa) */}
+        <div className="flex justify-start px-6 -mt-16 relative z-10">
           {hasPhoto ? (
-            <img src={member.picture} alt={member.name} className="h-28 w-28 rounded-full object-cover border-4 border-white shadow-xl" />
+            <img src={member.picture} alt={member.name} referrerPolicy="no-referrer"
+              className="h-[120px] w-[120px] rounded-full object-cover border-4 border-white shadow-xl" />
           ) : (
-            <div className="flex h-28 w-28 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white text-4xl font-bold border-4 border-white shadow-xl">
+            <div className="flex h-[120px] w-[120px] items-center justify-center rounded-full text-white text-4xl font-bold border-4 border-white shadow-xl"
+              style={{ background: `linear-gradient(135deg, ${coverColor}, #8b5cf6)` }}>
               {member.avatar}
             </div>
           )}
         </div>
 
         {/* Body */}
-        <div className="px-6 pt-4 pb-6">
+        <div className="px-6 pt-3 pb-6">
 
-          {/* Nome principal + setor */}
-          <div className="text-center mb-5">
+          {/* Nome + setor + badge */}
+          <div className="mb-4">
             <h3 className="text-xl font-bold text-zinc-900 leading-tight">{displayName}</h3>
             {member.apelido && member.apelido !== member.name && (
-              <p className="text-sm text-zinc-500 mt-0.5">{member.name}</p>
+              <p className="text-sm text-zinc-500">{member.name}</p>
             )}
-            <p className="text-xs text-indigo-500 font-medium mt-1">{member.area || 'Sem setor'}</p>
+            <p className="text-sm text-zinc-500 mt-0.5">{member.role || 'Colaborador'}</p>
+            <p className="text-xs font-medium mt-1" style={{ color: coverColor }}>{member.area || 'Sem setor'}</p>
           </div>
 
-          {/* Status / frase pessoal */}
-          <div className="mb-5 rounded-xl bg-zinc-50 border border-zinc-100 px-4 py-3">
-            <div className="flex items-start gap-2">
-              <Quote className="h-3.5 w-3.5 text-zinc-300 mt-0.5 shrink-0" />
+          {/* Bio / Frase pessoal */}
+          {(member.bio || member.statusMessage) && (
+            <div className="mb-4 border-l-2 pl-3" style={{ borderColor: coverColor + '60' }}>
               <p className="text-[13px] text-zinc-600 italic leading-relaxed">
-                {member.statusMessage || member.bio || 'Nenhuma frase definida'}
+                {member.bio || member.statusMessage}
               </p>
             </div>
+          )}
+
+          {/* Info cards compactos */}
+          <div className="rounded-xl bg-zinc-50 border border-zinc-100 divide-y divide-zinc-100 mb-5">
+            <ProfileInfoRow icon={<Mail className="h-3.5 w-3.5" />} label="E-mail" value={member.email || 'Não informado'} empty={!member.email} />
+            <ProfileInfoRow icon={<Phone className="h-3.5 w-3.5" />} label="Telefone" value={member.phone || 'Não informado'} empty={!member.phone} />
+            <ProfileInfoRow icon={<Smile className="h-3.5 w-3.5" />} label="Apelido" value={member.apelido || 'Não informado'} empty={!member.apelido} />
           </div>
 
-          {/* Informações do perfil — sempre exibidas */}
-          <div className="space-y-0.5 mb-5">
-            <ProfileInfoRow icon={<User className="h-4 w-4" />} label="Nome completo" value={member.name} />
-            <ProfileInfoRow icon={<Smile className="h-4 w-4" />} label="Apelido" value={member.apelido || 'Não informado'} empty={!member.apelido} />
-            <ProfileInfoRow icon={<Mail className="h-4 w-4" />} label="E-mail" value={member.email || 'Não informado'} empty={!member.email} />
-            <ProfileInfoRow icon={<Phone className="h-4 w-4" />} label="Telefone" value={member.phone || 'Não informado'} empty={!member.phone} />
-            <ProfileInfoRow icon={<Shield className="h-4 w-4" />} label="Cargo" value={member.role || 'Não informado'} empty={!member.role} />
-          </div>
-
-          {/* Divider */}
+          {/* Divider de produtividade */}
           <div className="flex items-center gap-3 mb-4">
             <div className="flex-1 h-px bg-zinc-200" />
             <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">Produtividade</span>
             <div className="flex-1 h-px bg-zinc-200" />
           </div>
 
-          {/* Produtividade */}
           {canViewPerformance ? (
             <div className="space-y-3">
               <div className="flex items-center justify-center gap-5">
@@ -443,8 +453,8 @@ function MemberDetailModal({ member, onClose, canViewPerformance }: { member: Te
 
 function ProfileInfoRow({ icon, label, value, empty }: { icon: React.ReactNode; label: string; value: string; empty?: boolean }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-zinc-50 transition-colors">
-      <div className={clsx('shrink-0', empty ? 'text-zinc-300' : 'text-indigo-400')}>{icon}</div>
+    <div className="flex items-center gap-3 px-4 py-2.5">
+      <div className={clsx('shrink-0', empty ? 'text-zinc-300' : 'text-zinc-500')}>{icon}</div>
       <div className="flex-1 min-w-0">
         <p className="text-[10px] text-zinc-400 uppercase tracking-wide leading-none mb-0.5">{label}</p>
         <p className={clsx('text-sm truncate', empty ? 'text-zinc-300 italic' : 'text-zinc-800')}>{value}</p>
@@ -638,7 +648,11 @@ export function JapDailyTeamPanel() {
       {manager && (
         <div onClick={() => setSelectedMember(manager)} className="rounded-2xl bg-zinc-900 text-white p-5 mb-4 cursor-pointer hover:shadow-xl transition-shadow">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-white/10 text-xl font-bold">{manager.avatar}</div>
+            {manager.picture ? (
+              <img src={manager.picture} alt={manager.name} referrerPolicy="no-referrer" className="h-14 w-14 rounded-xl object-cover" />
+            ) : (
+              <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-white/10 text-xl font-bold">{manager.avatar}</div>
+            )}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-0.5">
                 <span className="text-base font-bold truncate">{manager.name}</span>
@@ -669,7 +683,11 @@ export function JapDailyTeamPanel() {
                 <div className={clsx('h-1.5', showPerf ? (cls.tone === 'text-success-700' ? 'bg-emerald-500' : cls.tone === 'text-info-700' ? 'bg-blue-500' : cls.tone === 'text-warning-700' ? 'bg-amber-500' : 'bg-red-500') : 'bg-zinc-300')} />
                 <div className="p-4">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-zinc-800 text-white text-lg font-bold shrink-0">{member.avatar}</div>
+                    {member.picture ? (
+                      <img src={member.picture} alt={member.name} referrerPolicy="no-referrer" className="h-12 w-12 rounded-xl object-cover shrink-0" />
+                    ) : (
+                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-zinc-800 text-white text-lg font-bold shrink-0">{member.avatar}</div>
+                    )}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5">
                         <span className="text-sm font-bold text-zinc-900 truncate">{member.name}</span>
@@ -718,7 +736,11 @@ export function JapDailyTeamPanel() {
               return (
                 <div key={member.id} onClick={() => setSelectedMember(member)} className="px-5 py-4 hover:bg-zinc-50 transition-colors cursor-pointer group">
                   <div className="flex items-center gap-4">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-white text-sm font-bold">{member.avatar}</div>
+                    {member.picture ? (
+                      <img src={member.picture} alt={member.name} referrerPolicy="no-referrer" className="h-11 w-11 rounded-xl object-cover shrink-0" />
+                    ) : (
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-white text-sm font-bold">{member.avatar}</div>
+                    )}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5">
                         <span className="text-sm font-bold text-zinc-900 truncate">{member.name}</span>
@@ -2216,7 +2238,11 @@ export function JapDailyAreaDetailPanel() {
                   <div key={member.id} className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
                     <button type="button" onClick={() => setExpandedMember(isExpanded ? null : member.id)} className="w-full text-left p-4 hover:bg-japhub-gray-light/30 transition-colors">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-japhub-gray-dark text-white text-sm font-bold">{member.avatar}</div>
+                        {(member as any).picture ? (
+                          <img src={(member as any).picture} alt={member.name} referrerPolicy="no-referrer" className="h-11 w-11 rounded-full object-cover shrink-0" />
+                        ) : (
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-japhub-gray-dark text-white text-sm font-bold">{member.avatar}</div>
+                        )}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-0.5">
                             <span className={clsx(DesignTokens.typography.label, '!text-japhub-black truncate')}>{member.name}</span>
@@ -2462,14 +2488,16 @@ interface UserProfile {
   notifyEmail: boolean;
   notifyPush: boolean;
   theme: 'light' | 'dark' | 'auto';
+  profileColor: string;
+  coverImage: string;
 }
 
 function loadProfile(): UserProfile {
   try {
     const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) { const parsed = JSON.parse(raw); return { ...{ nickname: '', bio: '', workDays: 'Seg–Sex', workHours: '09:00–18:00', phone: '', notifyEmail: true, notifyPush: true, theme: 'light', profileColor: '#6366f1', coverImage: '' }, ...parsed }; }
   } catch { /* ignore */ }
-  return { nickname: '', bio: '', workDays: 'Seg–Sex', workHours: '09:00–18:00', phone: '', notifyEmail: true, notifyPush: true, theme: 'light' };
+  return { nickname: '', bio: '', workDays: 'Seg–Sex', workHours: '09:00–18:00', phone: '', notifyEmail: true, notifyPush: true, theme: 'light', profileColor: '#6366f1', coverImage: '' };
 }
 
 function saveProfile(p: UserProfile) {
@@ -2503,6 +2531,8 @@ export function JapDailySettingsPanel() {
         apelido: profile.nickname || undefined,
         bio: profile.bio || undefined,
         phone: profile.phone || undefined,
+        profileColor: profile.profileColor || undefined,
+        coverImage: profile.coverImage || undefined,
       });
     } catch { /* salvo localmente de qualquer forma */ }
     setSaved(true);
@@ -2609,6 +2639,60 @@ export function JapDailySettingsPanel() {
               className={clsx(DesignTokens.japhub.form.control, 'min-h-[80px] resize-y')}
             />
             <p className="text-[10px] text-japhub-gray-medium">Visível para os membros do seu time e gestores.</p>
+          </section>
+
+          <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 space-y-4')}>
+            <div className="flex items-center gap-2 mb-1">
+              <Activity className="h-4 w-4 text-japhub-gray-medium" />
+              <SectionLabel>Personalização do perfil</SectionLabel>
+            </div>
+
+            <div>
+              <label className="text-xs font-medium text-japhub-gray-medium mb-2 block">Cor do perfil</label>
+              <div className="flex flex-wrap gap-2">
+                {['#6366f1', '#8b5cf6', '#ec4899', '#ef4444', '#f59e0b', '#10b981', '#06b6d4', '#3b82f6', '#1e293b', '#78716c'].map(c => (
+                  <button key={c} onClick={() => update({ profileColor: c })}
+                    className={clsx('w-8 h-8 rounded-full border-2 transition-all', profile.profileColor === c ? 'border-zinc-800 scale-110 shadow-md' : 'border-transparent hover:scale-105')}
+                    style={{ backgroundColor: c }} />
+                ))}
+                <label className="relative w-8 h-8 rounded-full border-2 border-dashed border-zinc-300 flex items-center justify-center cursor-pointer hover:border-zinc-500 transition-colors" title="Cor personalizada">
+                  <Plus className="h-3.5 w-3.5 text-zinc-400" />
+                  <input type="color" value={profile.profileColor} onChange={e => update({ profileColor: e.target.value })} className="absolute inset-0 opacity-0 cursor-pointer" />
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-medium text-japhub-gray-medium mb-2 block">Capa do perfil (URL da imagem)</label>
+              <input type="url" value={profile.coverImage} onChange={e => update({ coverImage: e.target.value })} placeholder="https://exemplo.com/minha-capa.jpg" className={DesignTokens.japhub.form.control} />
+              <p className="text-[10px] text-japhub-gray-medium mt-0.5">Aparece como capa no seu perfil, estilo LinkedIn.</p>
+              {profile.coverImage && (
+                <div className="mt-2 rounded-lg overflow-hidden border border-zinc-200 h-20">
+                  <img src={profile.coverImage} alt="Preview" className="w-full h-full object-cover" onError={e => (e.currentTarget.style.display = 'none')} />
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-xl overflow-hidden border border-zinc-200 mt-3">
+              <div className="h-16 relative" style={profile.coverImage ? undefined : { background: `linear-gradient(135deg, ${profile.profileColor}, ${profile.profileColor}dd)` }}>
+                {profile.coverImage && <img src={profile.coverImage} alt="" className="w-full h-full object-cover" onError={e => (e.currentTarget.style.display = 'none')} />}
+              </div>
+              <div className="bg-white px-4 pb-3 -mt-6 relative">
+                <div className="flex items-end gap-3">
+                  {authUser?.picture ? (
+                    <img src={authUser.picture} alt="" referrerPolicy="no-referrer" className="h-12 w-12 rounded-full border-2 border-white shadow-sm object-cover" />
+                  ) : (
+                    <div className="h-12 w-12 rounded-full border-2 border-white shadow-sm flex items-center justify-center text-white font-bold" style={{ background: profile.profileColor }}>
+                      {(editableName || 'U').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="pt-7">
+                    <p className="text-sm font-semibold text-zinc-800">{profile.nickname || editableName || 'Usuário'}</p>
+                    <p className="text-[10px] text-zinc-400">{userEmail}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </section>
         </div>
       )}

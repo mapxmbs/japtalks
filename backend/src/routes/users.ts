@@ -195,14 +195,16 @@ router.post('/', authenticateToken, async (req: AuthRequest, res: Response): Pro
 const PROFILE_SELECT = {
   id: true, name: true, email: true, role: true, department: true,
   apelido: true, bio: true, phone: true, picture: true, statusMessage: true,
+  coverImage: true, profileColor: true,
 } as const;
 
 // PATCH /api/users/me - Atualizar próprio perfil
 router.patch('/me', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    const { name, apelido, bio, phone, statusMessage } = req.body as {
+    const { name, apelido, bio, phone, statusMessage, coverImage, profileColor } = req.body as {
       name?: string; apelido?: string; bio?: string; phone?: string; statusMessage?: string;
+      coverImage?: string; profileColor?: string;
     };
 
     const data: Record<string, unknown> = {};
@@ -211,6 +213,8 @@ router.patch('/me', authenticateToken, async (req: AuthRequest, res: Response): 
     if (bio !== undefined) data['bio'] = bio.trim() || null;
     if (phone !== undefined) data['phone'] = phone.trim() || null;
     if (statusMessage !== undefined) data['statusMessage'] = statusMessage.trim() || null;
+    if (coverImage !== undefined) data['coverImage'] = coverImage || null;
+    if (profileColor !== undefined) data['profileColor'] = profileColor || null;
 
     if (Object.keys(data).length === 0) {
       res.status(400).json({ success: false, message: 'Nenhum campo para atualizar.' });

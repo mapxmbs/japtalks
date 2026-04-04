@@ -454,7 +454,11 @@ const KanbanCard = memo(function KanbanCard({ card, listColor, onClick, onDuplic
             </div>
             {card.assignedTo && (
               <div className="flex items-center gap-1.5 mt-1.5">
-                <div className="h-5 w-5 rounded-full text-[9px] font-bold flex items-center justify-center bg-zinc-200 text-zinc-700">{(card.assignedTo.name ?? '?').charAt(0).toUpperCase()}</div>
+                {(card.assignedTo as any).picture ? (
+                  <img src={(card.assignedTo as any).picture} alt="" referrerPolicy="no-referrer" className="h-5 w-5 rounded-full object-cover" />
+                ) : (
+                  <div className="h-5 w-5 rounded-full text-[9px] font-bold flex items-center justify-center bg-zinc-200 text-zinc-700">{(card.assignedTo.name ?? '?').charAt(0).toUpperCase()}</div>
+                )}
                 <span className="text-[11px] text-zinc-500">{(card.assignedTo.name ?? '').split(' ')[0]}</span>
               </div>
             )}

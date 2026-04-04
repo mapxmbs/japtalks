@@ -217,6 +217,7 @@ router.get('/area/:areaId', async (req: AuthRequest, res: Response) => {
       if (t.dueDate && t.dueDate < now && !['CONCLUIDA', 'CANCELADA'].includes(t.status)) m.overdue++;
     }
     const members = [...memberMap.values()].map(m => {
+      if (m.completed === 0) return { ...m, score: 0 };
       const total = m.totalTasks || 1;
       const memberScore = Math.min(100, Math.max(0, Math.round((m.completed / total) * 70 + (1 - m.overdue / total) * 30)));
       return { ...m, score: memberScore };
@@ -257,7 +258,7 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
           status: true,
           dueDate: true,
           areaId: true,
-          assignedTo: { select: { id: true, name: true, email: true, role: true, apelido: true, bio: true, phone: true, picture: true, statusMessage: true } },
+          assignedTo: { select: { id: true, name: true, email: true, role: true, apelido: true, bio: true, phone: true, picture: true, statusMessage: true, coverImage: true, profileColor: true } },
         },
       }),
       prisma.dailyArea.findMany({
@@ -297,6 +298,8 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
           phone: u.phone ?? null,
           picture: u.picture ?? null,
           statusMessage: u.statusMessage ?? null,
+          coverImage: u.coverImage ?? null,
+          profileColor: u.profileColor ?? null,
           totalTasks: 0, completed: 0, inProgress: 0, overdue: 0, blocked: 0,
         });
       }
@@ -309,6 +312,7 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
     }
 
     const members = [...memberMap.values()].map(m => {
+      if (m.completed === 0) return { ...m, score: 0, weekTrend: 0 };
       const total = m.totalTasks || 1;
       const completionRate = m.completed / total;
       const overdueRate = m.overdue / total;
