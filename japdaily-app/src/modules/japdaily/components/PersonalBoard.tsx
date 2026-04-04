@@ -29,8 +29,10 @@ import {
   Share2,
   Trash2,
   X,
+  Settings2,
 } from 'lucide-react';
 import { DesignTokens, PageToolbar } from '@japhub/shared';
+import { getBoardWallpaper, setBoardWallpaper } from '../boardWallpaperStorage';
 import {
   DndContext,
   DragOverlay,
@@ -154,6 +156,62 @@ const LABEL_COLORS = [
   { color: 'bg-purple-500', text: 'text-white' },
   { color: 'bg-pink-500', text: 'text-white' },
 ];
+
+const WALLPAPER_PRESETS: { label: string; css: string }[] = [
+  { label: 'Aurora', css: 'linear-gradient(160deg, #e8eeff 0%, #f5e8ff 45%, #fff5eb 100%)' },
+  { label: 'Oceano', css: 'linear-gradient(145deg, #dbeafe 0%, #e0f2fe 50%, #f0fdfa 100%)' },
+  { label: 'Pôr do sol', css: 'linear-gradient(135deg, #fff1f2 0%, #fff7ed 40%, #fef9c3 100%)' },
+  { label: 'Lavanda', css: 'linear-gradient(145deg, #f3e8ff 0%, #ede9fe 50%, #faf5ff 100%)' },
+  { label: 'Menta', css: 'linear-gradient(150deg, #ecfdf5 0%, #d1fae5 40%, #f0fdf4 100%)' },
+  { label: 'Pêssego', css: 'linear-gradient(135deg, #fff7ed 0%, #ffedd5 50%, #fef3c7 100%)' },
+  { label: 'Rosa', css: 'linear-gradient(140deg, #fdf2f8 0%, #fce7f3 45%, #fff1f2 100%)' },
+  { label: 'Céu', css: 'linear-gradient(165deg, #eff6ff 0%, #dbeafe 35%, #f0f9ff 100%)' },
+  { label: 'Sálvia', css: 'linear-gradient(150deg, #f7fee7 0%, #ecfccb 50%, #f7fee7 100%)' },
+  { label: 'Ametista', css: 'linear-gradient(145deg, #ede9fe 0%, #ddd6fe 40%, #f5f3ff 100%)' },
+  { label: 'Coral', css: 'linear-gradient(135deg, #fff7ed 0%, #fed7aa 35%, #fecaca 100%)' },
+  { label: 'Areia', css: 'linear-gradient(180deg, #fafaf9 0%, #f5f5f4 50%, #e7e5e4 100%)' },
+  { label: 'Gelo', css: 'linear-gradient(160deg, #f8fafc 0%, #e2e8f0 45%, #f1f5f9 100%)' },
+  { label: 'Uva', css: 'linear-gradient(145deg, #fae8ff 0%, #e9d5ff 40%, #f3e8ff 100%)' },
+  { label: 'Floresta', css: 'linear-gradient(145deg, #f0fdf4 0%, #bbf7d0 40%, #d9f99d 100%)' },
+  { label: 'Índigo', css: 'linear-gradient(160deg, #eef2ff 0%, #c7d2fe 35%, #e0e7ff 100%)' },
+];
+
+const PERSONAL_BOARD_WP_KEY = '__personal_board__';
+const MAX_WP_CHARS = 600_000;
+
+function compressWallpaperImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new window.Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      try {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) { reject(new Error('canvas')); return; }
+        const { naturalWidth: nw, naturalHeight: nh } = img;
+        let maxSide = 1600, quality = 0.78;
+        for (let i = 0; i < 28; i++) {
+          const scale = Math.min(1, maxSide / Math.max(nw, nh));
+          canvas.width = Math.max(1, Math.round(nw * scale));
+          canvas.height = Math.max(1, Math.round(nh * scale));
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          if (dataUrl.length <= MAX_WP_CHARS) { resolve(dataUrl); return; }
+          maxSide = Math.floor(maxSide * 0.78);
+          quality = Math.max(0.38, quality * 0.9);
+        }
+        canvas.width = 360;
+        canvas.height = Math.max(1, Math.round((nh / nw) * 360));
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.38));
+      } catch (e) { reject(e); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('load')); };
+    img.src = url;
+  });
+}
 
 function getColorCfg(key: string) {
   return LIST_COLORS.find(c => c.key === key) ?? LIST_COLORS[0]!;
@@ -1108,6 +1166,22 @@ export function PersonalBoard() {
   const [editListName, setEditListName] = useState('');
   const [listMenuOpen, setListMenuOpen] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [wallpaper, setWallpaper] = useState<string | null>(null);
+  const [showAppearance, setShowAppearance] = useState(false);
+
+  useEffect(() => {
+    getBoardWallpaper(PERSONAL_BOARD_WP_KEY).then(v => setWallpaper(v)).catch(() => {});
+  }, []);
+
+  const saveWallpaper = useCallback(async (value: string | null) => {
+    try {
+      await setBoardWallpaper(PERSONAL_BOARD_WP_KEY, value);
+      setWallpaper(value);
+      toast.success(value ? 'Fundo aplicado!' : 'Fundo removido.');
+    } catch {
+      toast.error('Erro ao salvar fundo.');
+    }
+  }, []);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
@@ -1324,7 +1398,21 @@ export function PersonalBoard() {
   }
 
   return (
-    <div className="space-y-5">
+    <>
+    {/* Wallpaper layer (kanban mode) */}
+    {wallpaper && viewMode === 'kanban' && (
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-0 z-[1] left-0 lg:left-[var(--sidebar-width,18rem)]"
+        style={
+          wallpaper.startsWith('css:')
+            ? { background: wallpaper.slice(4), backgroundAttachment: 'fixed' }
+            : { backgroundImage: `url(${wallpaper})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed' }
+        }
+      />
+    )}
+
+    <div className={clsx('space-y-5', wallpaper && viewMode === 'kanban' && 'relative z-[2]')}>
       {/* Toolbar */}
       <PageToolbar
         views={[
@@ -1342,7 +1430,14 @@ export function PersonalBoard() {
         onPrimaryAction={() => setShowNewList(true)}
         rightActions={
           viewMode !== 'workspace'
-            ? <span className="text-[11px] text-zinc-400 tabular-nums">{board.lists.length} lista(s) · {board.cards.length} card(s)</span>
+            ? (
+              <div className="flex items-center gap-1">
+                <button onClick={() => setShowAppearance(true)} className={DesignTokens.projectTab.iconBtn} title="Personalizar fundo">
+                  <Palette className="w-4 h-4" />
+                </button>
+                <span className="text-[11px] text-zinc-400 tabular-nums">{board.lists.length} lista(s) · {board.cards.length} card(s)</span>
+              </div>
+            )
             : undefined
         }
       />
@@ -1385,7 +1480,7 @@ export function PersonalBoard() {
       {/* KANBAN */}
       {viewMode === 'kanban' && sortedLists.length > 0 && (
         <DndContext sensors={sensors} collisionDetection={multiContainerCollision} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-          <div className="overflow-x-auto -mx-1 px-1 pb-4">
+          <div className="overflow-x-auto -mx-1 px-1 pb-4" style={{ minHeight: wallpaper ? 'calc(100dvh - 120px)' : undefined }}>
             <div className="flex gap-4 min-w-max">
               {sortedLists.map(list => {
                 const colorCfg = getColorCfg(list.color);
@@ -1551,6 +1646,51 @@ export function PersonalBoard() {
           </div>
         </div>
       )}
+
+      {/* Appearance Modal */}
+      {showAppearance && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in" onClick={() => setShowAppearance(false)}>
+          <div className="relative w-full max-w-md mx-4 rounded-2xl bg-white shadow-2xl border border-zinc-200 overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="px-6 py-5 border-b border-zinc-100 flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-zinc-900">Personalizar fundo</h3>
+                <p className="text-[12px] text-zinc-500 mt-0.5">O fundo cobre toda a área do kanban atrás das listas.</p>
+              </div>
+              <button onClick={() => setShowAppearance(false)} className="p-1.5 rounded-lg hover:bg-zinc-100 transition-colors"><X className="h-4 w-4 text-zinc-400" /></button>
+            </div>
+            <div className="px-6 py-5 space-y-5 max-h-[70vh] overflow-y-auto">
+              <div>
+                <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-zinc-600">Imagem do arquivo</label>
+                <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 bg-zinc-50 px-4 py-6 transition hover:border-zinc-400 hover:bg-zinc-100">
+                  <ImageIcon className="h-8 w-8 text-zinc-400" />
+                  <span className="text-center text-sm font-medium text-zinc-600">Enviar imagem (PNG, JPG)</span>
+                  <input type="file" accept="image/*" className="hidden" onChange={e => {
+                    const file = e.target.files?.[0];
+                    const input = e.target;
+                    if (!file) return;
+                    if (file.size > 8_000_000) { toast.error('Imagem muito grande (máx. ~8 MB).'); input.value = ''; return; }
+                    void (async () => {
+                      try { const dataUrl = await compressWallpaperImage(file); await saveWallpaper(dataUrl); } catch { toast.error('Erro ao processar imagem.'); } finally { input.value = ''; }
+                    })();
+                  }} />
+                </label>
+              </div>
+              <div>
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-600">Presets</p>
+                <div className="flex flex-wrap gap-2.5">
+                  {WALLPAPER_PRESETS.map(p => (
+                    <button key={p.label} type="button" onClick={() => void saveWallpaper(`css:${p.css}`)} title={p.label} className="h-9 w-9 shrink-0 rounded-full border border-zinc-300/90 shadow-sm ring-1 ring-black/5 transition hover:scale-110 hover:ring-2 hover:ring-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900" style={{ background: p.css }} />
+                  ))}
+                </div>
+              </div>
+              <button type="button" onClick={() => void saveWallpaper(null)} className="w-full rounded-xl border border-zinc-300 bg-white py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50">
+                Remover papel de parede
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
+    </>
   );
 }
