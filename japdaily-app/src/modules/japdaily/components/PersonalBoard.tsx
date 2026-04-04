@@ -1,7 +1,9 @@
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect, memo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import {
+  Activity,
+  AlertCircle,
   CalendarClock,
   Check,
   CheckSquare,
@@ -9,8 +11,10 @@ import {
   ChevronRight,
   Clock,
   Edit3,
+  GitBranch,
   Image as ImageIcon,
   KanbanSquare,
+  LayoutDashboard,
   LayoutList,
   ListChecks,
   MessageSquare,
@@ -46,7 +50,7 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useMyAlerts, useOrganizerBoards } from '../../../hooks/useJapDailyData';
+import { useMyAlerts, useMyDay, useDelegationsIncoming, useOrganizerBoards } from '../../../hooks/useJapDailyData';
 import { japdailyApi, type AlertData } from '../../../services/japdailyApi';
 import toast from 'react-hot-toast';
 
@@ -847,6 +851,237 @@ function ListContextMenu({ list, isOpen, onToggle, onRename, onChangeColor, onDe
   );
 }
 
+// ── Relative time helper ──
+
+function timeAgo(dateStr: string): string {
+  const now = Date.now();
+  const then = new Date(dateStr).getTime();
+  const diff = now - then;
+  const mins = Math.floor(diff / 60_000);
+  if (mins < 1) return 'agora';
+  if (mins < 60) return `há ${mins}min`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `há ${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return 'ontem';
+  if (days < 7) return `há ${days} dias`;
+  return new Date(dateStr).toLocaleDateString('pt-BR');
+}
+
+// ── WorkspaceView ──
+
+const WorkspaceView = memo(function WorkspaceView({ alerts }: { alerts: AlertData[] | null }) {
+  const { data: myDay, loading: loadingDay } = useMyDay();
+  const { data: incoming, loading: loadingDel } = useDelegationsIncoming();
+  const [pendingTab, setPendingTab] = useState<'overdue' | 'upcoming' | 'delegations'>('overdue');
+
+  const allTasks = useMemo(() => myDay?.tasks ?? [], [myDay]);
+  const overdue = useMemo(() => allTasks.filter(t => t.dueDate && new Date(t.dueDate) < new Date() && t.status !== 'CONCLUIDA'), [allTasks]);
+  const upcoming = useMemo(() => {
+    const now = new Date();
+    const threeDays = new Date(now.getTime() + 3 * 86_400_000);
+    return allTasks.filter(t => {
+      if (!t.dueDate || t.status === 'CONCLUIDA') return false;
+      const d = new Date(t.dueDate);
+      return d >= now && d <= threeDays;
+    });
+  }, [allTasks]);
+  const totalTasks = allTasks.length;
+  const completedTasks = useMemo(() => allTasks.filter(t => t.status === 'CONCLUIDA').length, [allTasks]);
+  const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+  const activeAlerts = useMemo(() => (alerts ?? []).filter(a => a.status === 'ATIVO' || a.status === 'PENDING' || a.status === 'ACTIVE'), [alerts]);
+  const pendingDelegations = useMemo(() => (incoming ?? []).filter(r => r.status === 'PENDING'), [incoming]);
+
+  if (loadingDay) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <div className="h-6 w-6 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-800" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5 animate-fade-in">
+      {/* Performance Cards */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="h-9 w-9 rounded-xl bg-blue-100 flex items-center justify-center"><Activity className="h-4.5 w-4.5 text-blue-600" /></div>
+            <div>
+              <p className="text-[11px] text-zinc-500 font-medium">Taxa de conclusão</p>
+              <p className="text-xl font-bold text-zinc-900 tabular-nums">{completionRate}%</p>
+            </div>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-zinc-100 overflow-hidden">
+            <div className="h-full rounded-full bg-blue-500 transition-all duration-500" style={{ width: `${completionRate}%` }} />
+          </div>
+          <p className="text-[10px] text-zinc-400 mt-1.5">{completedTasks} de {totalTasks} tarefas concluídas</p>
+        </div>
+
+        <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center gap-3 mb-1">
+            <div className="h-9 w-9 rounded-xl bg-red-100 flex items-center justify-center"><AlertCircle className="h-4.5 w-4.5 text-red-600" /></div>
+            <div>
+              <p className="text-[11px] text-zinc-500 font-medium">Tarefas atrasadas</p>
+              <p className="text-xl font-bold text-zinc-900 tabular-nums">{overdue.length}</p>
+            </div>
+          </div>
+          {overdue.length > 0 && <p className="text-[10px] text-red-500 mt-1 font-medium">Requer atenção imediata</p>}
+        </div>
+
+        <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center gap-3 mb-1">
+            <div className="h-9 w-9 rounded-xl bg-amber-100 flex items-center justify-center"><Clock className="h-4.5 w-4.5 text-amber-600" /></div>
+            <div>
+              <p className="text-[11px] text-zinc-500 font-medium">Prazos próximos</p>
+              <p className="text-xl font-bold text-zinc-900 tabular-nums">{upcoming.length}</p>
+            </div>
+          </div>
+          {upcoming.length > 0 && <p className="text-[10px] text-amber-600 mt-1 font-medium">Nos próximos 3 dias</p>}
+        </div>
+
+        <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center gap-3 mb-1">
+            <div className="h-9 w-9 rounded-xl bg-purple-100 flex items-center justify-center"><Bell className="h-4.5 w-4.5 text-purple-600" /></div>
+            <div>
+              <p className="text-[11px] text-zinc-500 font-medium">Avisos ativos</p>
+              <p className="text-xl font-bold text-zinc-900 tabular-nums">{activeAlerts.length}</p>
+            </div>
+          </div>
+          {activeAlerts.length > 0 && <p className="text-[10px] text-purple-600 mt-1 font-medium">{activeAlerts.length} aviso{activeAlerts.length > 1 ? 's' : ''}</p>}
+        </div>
+      </div>
+
+      {/* Notice Board */}
+      <div className="rounded-2xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-zinc-100 flex items-center gap-2">
+          <Bell className="h-4 w-4 text-zinc-500" />
+          <h3 className="text-[13px] font-bold text-zinc-800">Quadro de Avisos</h3>
+          <span className="ml-auto text-[11px] text-zinc-400 tabular-nums">{activeAlerts.length} aviso{activeAlerts.length !== 1 ? 's' : ''}</span>
+        </div>
+        {activeAlerts.length === 0 ? (
+          <div className="px-5 py-10 text-center">
+            <Bell className="h-8 w-8 text-zinc-200 mx-auto mb-2" strokeWidth={1.5} />
+            <p className="text-[13px] text-zinc-400">Nenhum aviso no momento</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-zinc-100">
+            {activeAlerts.map(a => (
+              <div key={a.id} className="px-5 py-3.5 flex items-start gap-3 hover:bg-zinc-50/50 transition-colors">
+                <span className={clsx('mt-1.5 h-2.5 w-2.5 rounded-full shrink-0', a.severity === 'CRITICAL' ? 'bg-red-500' : a.severity === 'WARNING' ? 'bg-amber-500' : 'bg-blue-500')} />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                    <span className={clsx('inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide',
+                      a.targetType === 'AREA' ? 'bg-indigo-100 text-indigo-700' : 'bg-emerald-100 text-emerald-700',
+                    )}>
+                      {a.targetType === 'AREA' ? 'Setor inteiro' : 'Pessoal'}
+                    </span>
+                    <span className="text-[10px] text-zinc-400">{a.area?.label ?? '—'}</span>
+                    {a.createdBy && <span className="text-[10px] text-zinc-400">· por {a.createdBy.name}</span>}
+                  </div>
+                  <p className="text-[13px] font-semibold text-zinc-800 leading-snug">{a.title}</p>
+                  {a.description && <p className="text-[12px] text-zinc-500 mt-0.5 line-clamp-2">{a.description}</p>}
+                </div>
+                <span className="text-[10px] text-zinc-400 shrink-0 mt-0.5 whitespace-nowrap">{timeAgo(a.createdAt)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Pending Items */}
+      <div className="rounded-2xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-zinc-100 flex items-center gap-2">
+          <ListChecks className="h-4 w-4 text-zinc-500" />
+          <h3 className="text-[13px] font-bold text-zinc-800">Minhas Pendências</h3>
+        </div>
+        <div className="flex border-b border-zinc-100">
+          <button onClick={() => setPendingTab('overdue')} className={clsx('flex-1 px-4 py-2.5 text-[12px] font-semibold transition-colors border-b-2', pendingTab === 'overdue' ? 'border-red-500 text-red-600 bg-red-50/30' : 'border-transparent text-zinc-500 hover:text-zinc-700')}>
+            <AlertCircle className="h-3.5 w-3.5 inline mr-1" />Atrasadas ({overdue.length})
+          </button>
+          <button onClick={() => setPendingTab('upcoming')} className={clsx('flex-1 px-4 py-2.5 text-[12px] font-semibold transition-colors border-b-2', pendingTab === 'upcoming' ? 'border-amber-500 text-amber-600 bg-amber-50/30' : 'border-transparent text-zinc-500 hover:text-zinc-700')}>
+            <Clock className="h-3.5 w-3.5 inline mr-1" />Prazos ({upcoming.length})
+          </button>
+          <button onClick={() => setPendingTab('delegations')} className={clsx('flex-1 px-4 py-2.5 text-[12px] font-semibold transition-colors border-b-2', pendingTab === 'delegations' ? 'border-indigo-500 text-indigo-600 bg-indigo-50/30' : 'border-transparent text-zinc-500 hover:text-zinc-700')}>
+            <GitBranch className="h-3.5 w-3.5 inline mr-1" />Delegações ({pendingDelegations.length})
+          </button>
+        </div>
+
+        <div className="p-4">
+          {pendingTab === 'overdue' && (
+            overdue.length === 0 ? (
+              <div className="py-8 text-center"><p className="text-[13px] text-zinc-400">Nenhuma tarefa atrasada</p></div>
+            ) : (
+              <div className="space-y-2">
+                {overdue.slice(0, 10).map(t => (
+                  <div key={t.id} className="flex items-center gap-3 rounded-xl border border-red-100 bg-red-50/50 px-4 py-2.5">
+                    <span className="h-2 w-2 rounded-full bg-red-500 shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[13px] text-zinc-800 font-medium truncate">{t.title}</p>
+                      <p className="text-[10px] text-zinc-500">{t.area?.label ?? '—'}</p>
+                    </div>
+                    <span className="text-[10px] text-red-500 font-semibold shrink-0 tabular-nums">{new Date(t.dueDate!).toLocaleDateString('pt-BR')}</span>
+                  </div>
+                ))}
+                {overdue.length > 10 && <p className="text-[11px] text-zinc-400 text-center pt-1">e mais {overdue.length - 10}...</p>}
+              </div>
+            )
+          )}
+
+          {pendingTab === 'upcoming' && (
+            upcoming.length === 0 ? (
+              <div className="py-8 text-center"><p className="text-[13px] text-zinc-400">Nenhum prazo nos próximos 3 dias</p></div>
+            ) : (
+              <div className="space-y-2">
+                {upcoming.slice(0, 10).map(t => (
+                  <div key={t.id} className="flex items-center gap-3 rounded-xl border border-amber-100 bg-amber-50/50 px-4 py-2.5">
+                    <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[13px] text-zinc-800 font-medium truncate">{t.title}</p>
+                      <p className="text-[10px] text-zinc-500">{t.area?.label ?? '—'}</p>
+                    </div>
+                    <span className="text-[10px] text-amber-600 font-semibold shrink-0 tabular-nums">{new Date(t.dueDate!).toLocaleDateString('pt-BR')}</span>
+                  </div>
+                ))}
+              </div>
+            )
+          )}
+
+          {pendingTab === 'delegations' && (
+            loadingDel ? (
+              <div className="py-8 text-center"><div className="h-5 w-5 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-800 mx-auto" /></div>
+            ) : pendingDelegations.length === 0 ? (
+              <div className="py-8 text-center"><p className="text-[13px] text-zinc-400">Nenhuma delegação pendente</p></div>
+            ) : (
+              <div className="space-y-2">
+                {pendingDelegations.slice(0, 10).map(row => (
+                  <div key={row.kind === 'CARD' ? row.id : `ci-${row.id}`} className="flex items-center gap-3 rounded-xl border border-indigo-100 bg-indigo-50/50 px-4 py-2.5">
+                    <span className={clsx('h-2 w-2 rounded-full shrink-0', row.kind === 'CARD' ? 'bg-indigo-500' : 'bg-violet-500')} />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[13px] text-zinc-800 font-medium truncate">
+                        {row.kind === 'CARD' ? (row.sourceCard?.title ?? 'Card') : row.checklistItem?.title ?? row.checklistItem?.text ?? 'Item'}
+                      </p>
+                      <p className="text-[10px] text-zinc-500">
+                        {row.kind === 'CARD' ? `De: ${row.sourceCard?.list?.board?.name ?? '—'}` : `Card: ${row.checklistItem?.checklist?.card?.title ?? '—'}`}
+                        {row.assignedBy && ` · por ${row.assignedBy.name}`}
+                      </p>
+                    </div>
+                    <span className={clsx('inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold', row.kind === 'CARD' ? 'bg-indigo-100 text-indigo-700' : 'bg-violet-100 text-violet-700')}>
+                      {row.kind === 'CARD' ? 'Card' : 'Checklist'}
+                    </span>
+                  </div>
+                ))}
+                {pendingDelegations.length > 10 && <p className="text-[11px] text-zinc-400 text-center pt-1">e mais {pendingDelegations.length - 10}...</p>}
+              </div>
+            )
+          )}
+        </div>
+      </div>
+    </div>
+  );
+});
+
 // ── Main PersonalBoard ──
 
 export function PersonalBoard() {
@@ -857,7 +1092,7 @@ export function PersonalBoard() {
   const { data: pendingAlerts } = useMyAlerts();
   const { data: orgBoards } = useOrganizerBoards();
   const [board, setBoard] = useState<BoardData>(loadBoard);
-  const [viewMode, setViewMode] = useState<'list' | 'kanban'>('kanban');
+  const [viewMode, setViewMode] = useState<'workspace' | 'list' | 'kanban'>('workspace');
   const [showNewList, setShowNewList] = useState(false);
   const [selectedCard, setSelectedCard] = useState<BoardCard | null>(null);
   const [activeCard, setActiveCard] = useState<BoardCard | null>(null);
@@ -1084,21 +1319,28 @@ export function PersonalBoard() {
       {/* Toolbar */}
       <div className="flex items-center gap-2 mb-2 flex-wrap">
         <div className="flex items-center rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
-          <button onClick={() => setViewMode('list')} className={clsx('flex items-center gap-2 px-4 py-2.5 text-[13px] font-semibold transition-colors', viewMode === 'list' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-100')}>
-            <LayoutList className="h-4 w-4" /> Lista
+          <button onClick={() => setViewMode('workspace')} className={clsx('flex items-center gap-2 px-4 py-2.5 text-[13px] font-semibold transition-colors', viewMode === 'workspace' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-100')}>
+            <LayoutDashboard className="h-4 w-4" /> Meu Espaço
           </button>
           <button onClick={() => setViewMode('kanban')} className={clsx('flex items-center gap-2 px-4 py-2.5 text-[13px] font-semibold transition-colors', viewMode === 'kanban' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-100')}>
             <KanbanSquare className="h-4 w-4" /> Kanban
           </button>
         </div>
-        <button onClick={() => setShowNewList(true)} className="flex items-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/15 transition-all">
-          <Plus className="h-4 w-4" /> Nova lista
-        </button>
-        <span className="text-[11px] text-zinc-400 ml-auto">{board.lists.length} lista(s) · {board.cards.length} card(s)</span>
+        {viewMode !== 'workspace' && (
+          <button onClick={() => setShowNewList(true)} className="flex items-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/15 transition-all">
+            <Plus className="h-4 w-4" /> Nova lista
+          </button>
+        )}
+        {viewMode !== 'workspace' && <span className="text-[11px] text-zinc-400 ml-auto">{board.lists.length} lista(s) · {board.cards.length} card(s)</span>}
       </div>
 
-      {/* Pending Alerts Banner */}
-      {(pendingAlerts?.length ?? 0) > 0 && (
+      {/* WORKSPACE VIEW */}
+      {viewMode === 'workspace' && (
+        <WorkspaceView alerts={pendingAlerts} />
+      )}
+
+      {/* Pending Alerts Banner (kanban/list modes) */}
+      {viewMode !== 'workspace' && (pendingAlerts?.length ?? 0) > 0 && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 mb-4">
           <div className="flex items-center gap-2 mb-2">
             <Bell className="h-4 w-4 text-amber-600" />
@@ -1117,8 +1359,8 @@ export function PersonalBoard() {
         </div>
       )}
 
-      {/* Empty */}
-      {sortedLists.length === 0 && (
+      {/* Empty (kanban/list modes) */}
+      {viewMode !== 'workspace' && sortedLists.length === 0 && (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="w-16 h-16 rounded-2xl bg-zinc-100 flex items-center justify-center mb-4"><KanbanSquare className="h-8 w-8 text-zinc-300" strokeWidth={1.5} /></div>
           <h3 className="text-base font-bold text-zinc-700 mb-1">Nenhuma lista criada</h3>

@@ -98,11 +98,13 @@ export interface AlertData {
   areaId: string;
   taskId: string | null;
   status: string;
+  targetType: 'PERSON' | 'AREA';
   silencedAt: string | null;
   resolvedAt: string | null;
   createdAt: string;
   person: { id: string; name: string };
   area: { id: string; label: string };
+  createdBy: { id: string; name: string } | null;
   silencedBy: { id: string; name: string } | null;
 }
 

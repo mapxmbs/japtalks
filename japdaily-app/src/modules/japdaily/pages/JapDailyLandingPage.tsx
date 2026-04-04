@@ -11,7 +11,6 @@ const JapDailyTeamPanel = lazy(() => import('../components/JapDailyPanels').then
 const JapDailyMyDayPanel = lazy(() => import('../components/JapDailyPanels').then(m => ({ default: m.JapDailyMyDayPanel })));
 const JapDailyMeetingsPanel = lazy(() => import('../components/JapDailyPanels').then(m => ({ default: m.JapDailyMeetingsPanel })));
 const JapDailyAlertsPanel = lazy(() => import('../components/JapDailyPanels').then(m => ({ default: m.JapDailyAlertsPanel })));
-const JapDailyAreasReference = lazy(() => import('../components/JapDailyPanels').then(m => ({ default: m.JapDailyAreasReference })));
 const JapDailySettingsPanel = lazy(() => import('../components/JapDailyPanels').then(m => ({ default: m.JapDailySettingsPanel })));
 const OrganizerPanel = lazy(() => import('../components/OrganizerPanel').then(m => ({ default: m.OrganizerPanel })));
 
@@ -100,12 +99,7 @@ export function JapDailyLandingPage() {
       case 'team':
         return <JapDailyTeamPanel />;
       case 'my-day':
-        return (
-          <>
-            <JapDailyMyDayPanel />
-            <JapDailyAreasReference />
-          </>
-        );
+        return <JapDailyMyDayPanel />;
       case 'organizer':
         return <OrganizerPanel />;
       case 'meetings':

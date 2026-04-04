@@ -23,7 +23,7 @@ const JAPDAILY_SECTION_METADATA: Record<string, { title: string; subtitle: strin
   executive: { title: 'Dashboard', subtitle: 'Painel executivo, áreas e indicadores.' },
   'area-detail': { title: 'Detalhe da área', subtitle: 'Visão completa do setor: time, tarefas, alertas e logs.' },
   team: { title: 'Time', subtitle: 'Acompanhamento do time e aprovações.' },
-  'my-day': { title: 'Minhas listas', subtitle: 'Delegações entre quadros e listas locais (Kanban pessoal).' },
+  'my-day': { title: 'Minha Área de Trabalho', subtitle: 'Seu espaço pessoal: desempenho, avisos e pendências.' },
   tasks: { title: 'Tarefas', subtitle: 'Lista e fluxo de status.' },
   organizer: { title: 'Quadros', subtitle: 'Quadros, listas e cards do seu setor.' },
   meetings: { title: 'Reuniões', subtitle: 'Reuniões, transcrição e atas.' },

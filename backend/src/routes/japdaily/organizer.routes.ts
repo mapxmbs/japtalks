@@ -456,35 +456,6 @@ const CI_ASSIGNMENT_HUB_INCLUDE_LIGHT = {
   assignedBy: { select: { id: true, name: true, email: true } },
 } as const;
 
-const CI_ASSIGNMENT_HUB_INCLUDE = {
-  checklistItem: {
-    include: {
-      comments: {
-        include: { user: { select: { id: true, name: true } } },
-        orderBy: { createdAt: 'desc' as const },
-      },
-      attachments: {
-        include: { uploadedBy: { select: { id: true, name: true } } },
-        orderBy: { createdAt: 'desc' as const },
-      },
-      checklist: {
-        select: {
-          title: true,
-          card: {
-            select: {
-              id: true,
-              title: true,
-              list: { select: { board: { select: { id: true, name: true } } } },
-            },
-          },
-        },
-      },
-    },
-  },
-  assignee: { select: { id: true, name: true, email: true } },
-  assignedBy: { select: { id: true, name: true, email: true } },
-} as const;
-
 /** Cards no detalhe do quadro — leve, delegation só com id (detalhes carregados on-demand no card full). */
 const BOARD_CARD_SUMMARY_INCLUDE = {
   assignedTo: { select: { id: true, name: true } },
