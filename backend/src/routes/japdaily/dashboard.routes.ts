@@ -275,6 +275,7 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
     const memberMap = new Map<string, {
       id: string; name: string; email: string; role: string; avatar: string; areaId: string; isManager: boolean;
       apelido: string | null; bio: string | null; phone: string | null; picture: string | null; statusMessage: string | null;
+      coverImage: string | null; profileColor: string | null;
       totalTasks: number; completed: number; inProgress: number; overdue: number; blocked: number;
     }>();
 

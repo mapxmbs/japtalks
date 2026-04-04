@@ -127,7 +127,10 @@ router.post('/:id/members', async (req: AuthRequest, res: Response) => {
     }
 
     if (managerIds && managerIds.length > 0 && isAdmin) {
-      await prisma.dailyArea.update({ where: { id: areaId }, data: { managerId: managerIds[0] } });
+      const newManagerId = managerIds[0];
+      if (newManagerId) {
+        await prisma.dailyArea.update({ where: { id: areaId }, data: { managerId: newManagerId } });
+      }
     }
 
     const existing = await prisma.dailyTask.findMany({
