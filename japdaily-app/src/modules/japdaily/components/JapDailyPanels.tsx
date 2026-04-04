@@ -302,45 +302,27 @@ interface TeamMemberProfile {
   email: string;
 }
 
-const TEAM_MOCK_EXTRA: Record<string, Partial<TeamMemberProfile>> = {
-  default: { bio: '', workDays: 'Seg–Sex', workHours: '09:00–18:00', joinedAt: '2024-03-01', email: '', isManager: false },
-};
-
-function enrichMember(m: any, areaLabel: string, idx: number): TeamMemberProfile {
-  const bios = [
-    '"Disciplina é a ponte entre metas e conquistas."',
-    '"Entregar com qualidade é meu padrão."',
-    '"A organização vence o caos."',
-    '"Produtividade com propósito."',
-    '"Cada tarefa concluída é um passo a mais."',
-    '"O detalhe faz a diferença."',
-    '"Crescer junto com o time."',
-    '"Eficiência e criatividade caminham juntas."',
-  ];
-  const schedules = ['Seg–Sex', 'Seg–Sáb', 'Ter–Sáb', 'Seg–Sex'];
-  const hours = ['08:00–17:00', '09:00–18:00', '10:00–19:00', '08:30–17:30'];
-  const joinDates = ['2023-01-15', '2023-06-20', '2024-02-10', '2024-08-01', '2022-11-05', '2025-01-08'];
-
+function enrichMember(m: any, areaLabel: string, _idx: number): TeamMemberProfile {
   return {
     id: m.id,
-    name: m.name,
-    role: m.role,
-    avatar: m.avatar,
-    score: m.score,
-    weekTrend: m.weekTrend,
-    totalTasks: m.totalTasks,
-    completed: m.completed,
-    inProgress: m.inProgress,
-    overdue: m.overdue,
-    blocked: m.blocked,
+    name: m.name ?? '',
+    role: m.role ?? '',
+    avatar: m.avatar ?? (m.name ? m.name.charAt(0).toUpperCase() : '?'),
+    score: m.score ?? 0,
+    weekTrend: m.weekTrend ?? 0,
+    totalTasks: m.totalTasks ?? 0,
+    completed: m.completed ?? 0,
+    inProgress: m.inProgress ?? 0,
+    overdue: m.overdue ?? 0,
+    blocked: m.blocked ?? 0,
     area: areaLabel || (m as any).area || 'Geral',
     areaId: (m as any).areaId || '',
-    isManager: idx === 0,
-    bio: bios[idx % bios.length]!,
-    workDays: schedules[idx % schedules.length]!,
-    workHours: hours[idx % hours.length]!,
-    joinedAt: joinDates[idx % joinDates.length]!,
-    email: `${(m.name ?? 'user').split(' ')[0]?.toLowerCase() ?? 'user'}@japhub.com`,
+    isManager: !!(m as any).isManager,
+    bio: '',
+    workDays: '',
+    workHours: '',
+    joinedAt: '',
+    email: m.email ?? '',
   };
 }
 
@@ -578,7 +560,6 @@ export function JapDailyTeamPanel() {
         </section>
       }
     >
-      <SectorBackButton label="visão por setores" onClick={() => setSelectedArea(null)} />
       <h2 className="text-lg font-bold text-zinc-800 mb-1">{selectedAreaLabel}</h2>
 
       {/* Manager spotlight */}
@@ -2444,8 +2425,10 @@ export function JapDailySettingsPanel() {
   const [saved, setSaved] = useState(false);
   const [activeTab, setActiveTab] = useState('profile');
 
-  const userName = (myDay as any)?.user?.name ?? 'Usuário';
-  const userEmail = (myDay as any)?.user?.email ?? 'email@japhub.com';
+  const authUser = getUser();
+  const [editableName, setEditableName] = useState<string>(authUser?.name ?? '');
+  const [savingName, setSavingName] = useState(false);
+  const userEmail = authUser?.email ?? '';
 
   const tabs = [
     { id: 'profile', label: 'Perfil', icon: Users },
@@ -2458,6 +2441,21 @@ export function JapDailySettingsPanel() {
     setSaved(true);
     toast.success('Configurações salvas com sucesso!');
     setTimeout(() => setSaved(false), 2500);
+  }
+
+  async function handleSaveName() {
+    if (!editableName.trim()) return toast.error('Nome não pode ser vazio.');
+    setSavingName(true);
+    try {
+      const updated = await japdailyApi.updateMyName(editableName.trim());
+      const stored = getUser();
+      if (stored) {
+        stored.name = updated.name;
+        localStorage.setItem('japhub_user', JSON.stringify(stored));
+      }
+      toast.success('Nome atualizado!');
+    } catch { toast.error('Erro ao salvar nome.'); }
+    finally { setSavingName(false); }
   }
 
   function update(patch: Partial<UserProfile>) {
@@ -2489,7 +2487,7 @@ export function JapDailySettingsPanel() {
       }
       metrics={
         <section className={jappayMetricGrid4}>
-          <MetricCard icon={Users} title="Nome" value={profile.nickname || userName} variant="info" caption={userEmail} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={Users} title="Nome" value={profile.nickname || editableName || 'Usuário'} variant="info" caption={userEmail} layout="compact" className={jappayMetricCardClass} />
           <MetricCard icon={BarChart3} title="Score" value={String(score)} variant={score >= 70 ? 'success' : score >= 50 ? 'warning' : 'danger'} caption={cls.text} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('my-day')} />
           <MetricCard icon={Clock} title="Horário" value={profile.workHours || '–'} variant="info" caption={profile.workDays || 'Não definido'} layout="compact" className={jappayMetricCardClass} />
           <MetricCard icon={Bell} title="Notificações" value={[profile.notifyEmail && 'E-mail', profile.notifyPush && 'Push'].filter(Boolean).join(', ') || 'Desligadas'} variant={profile.notifyEmail || profile.notifyPush ? 'success' : 'warning'} caption="Canais ativos" layout="compact" className={jappayMetricCardClass} />
@@ -2508,8 +2506,13 @@ export function JapDailySettingsPanel() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="text-xs font-medium text-japhub-gray-medium mb-1 block">Nome completo</label>
-                <input type="text" value={userName} disabled className={clsx(DesignTokens.japhub.form.control, 'bg-japhub-gray-light/50 cursor-not-allowed')} />
-                <p className="text-[10px] text-japhub-gray-medium mt-0.5">Definido pelo administrador do sistema.</p>
+                <div className="flex gap-2">
+                  <input type="text" value={editableName} onChange={e => setEditableName(e.target.value)} placeholder="Seu nome..." className={clsx(DesignTokens.japhub.form.control, 'flex-1')} />
+                  <button onClick={handleSaveName} disabled={savingName || !editableName.trim() || editableName.trim() === (authUser?.name ?? '')}
+                    className={clsx(DesignTokens.projectTab.pill, 'text-xs px-3 bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed shrink-0')}>
+                    {savingName ? '...' : 'Salvar'}
+                  </button>
+                </div>
               </div>
               <div className="sm:col-span-2">
                 <label className="text-xs font-medium text-japhub-gray-medium mb-1 block">Apelido / Nome de exibição</label>

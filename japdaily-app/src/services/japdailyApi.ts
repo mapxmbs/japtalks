@@ -388,6 +388,11 @@ export const japdailyApi = {
     return data.data;
   },
 
+  async updateMyName(name: string): Promise<{ id: string; name: string; email: string }> {
+    const { data } = await axios.patch(apiUrl.build('/users/me'), { name }, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
   async getAreaMetrics(areaId: string): Promise<AreaMetricsData> {
     const { data } = await axios.get(apiUrl.build(`/japdaily/areas/${areaId}/metrics`), { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;

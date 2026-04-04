@@ -256,18 +256,27 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
     const taskWhere: any = { assignedToId: { not: null } };
     if (areaId) taskWhere.areaId = areaId;
 
-    const tasks = await prisma.dailyTask.findMany({
-      where: taskWhere,
-      select: {
-        status: true,
-        dueDate: true,
-        assignedTo: { select: { id: true, name: true, email: true, role: true } },
-      },
-    });
+    const [tasks, managedAreas] = await Promise.all([
+      prisma.dailyTask.findMany({
+        where: taskWhere,
+        select: {
+          status: true,
+          dueDate: true,
+          areaId: true,
+          assignedTo: { select: { id: true, name: true, email: true, role: true } },
+        },
+      }),
+      prisma.dailyArea.findMany({
+        where: { isActive: true, managerId: { not: null } },
+        select: { managerId: true },
+      }),
+    ]);
+
+    const managerIds = new Set(managedAreas.map(a => a.managerId!));
 
     const now = new Date();
     const memberMap = new Map<string, {
-      id: string; name: string; role: string; avatar: string;
+      id: string; name: string; email: string; role: string; avatar: string; areaId: string; isManager: boolean;
       totalTasks: number; completed: number; inProgress: number; overdue: number; blocked: number;
     }>();
 
@@ -280,8 +289,11 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
         memberMap.set(uid, {
           id: uid,
           name: t.assignedTo.name,
+          email: t.assignedTo.email,
           role: t.assignedTo.role ?? 'user',
           avatar: avatar.toUpperCase(),
+          areaId: t.areaId ?? '',
+          isManager: managerIds.has(uid),
           totalTasks: 0, completed: 0, inProgress: 0, overdue: 0, blocked: 0,
         });
       }

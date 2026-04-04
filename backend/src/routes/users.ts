@@ -192,6 +192,26 @@ router.post('/', authenticateToken, async (req: AuthRequest, res: Response): Pro
   }
 })
 
+// PATCH /api/users/me - Atualizar próprio perfil (nome)
+router.patch('/me', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+    const { name } = req.body as { name?: string };
+    if (!name || !name.trim()) {
+      res.status(400).json({ success: false, message: 'Nome é obrigatório.' });
+      return;
+    }
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      select: { id: true, name: true, email: true, role: true },
+      data: { name: name.trim() },
+    });
+    res.json({ success: true, data: updated });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+})
+
 // PUT /api/users/:id - Atualizar usuário
 router.put('/:id', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
