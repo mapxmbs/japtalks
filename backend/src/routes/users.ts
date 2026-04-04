@@ -212,6 +212,24 @@ router.patch('/me', authenticateToken, async (req: AuthRequest, res: Response): 
   }
 })
 
+// GET /api/users/:id/profile - Perfil público de um usuário
+router.get('/:id/profile', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params as { id: string }
+    const user = await prisma.user.findUnique({
+      where: { id },
+      select: { id: true, name: true, email: true, role: true, department: true },
+    })
+    if (!user) {
+      res.status(404).json({ success: false, message: 'Usuário não encontrado' })
+      return
+    }
+    res.json({ success: true, data: user })
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message })
+  }
+})
+
 // PUT /api/users/:id - Atualizar usuário
 router.put('/:id', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
   try {

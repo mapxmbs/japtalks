@@ -5,6 +5,7 @@ import {
   type AreaMetricsData,
   type AreaDetailData,
   type TeamMemberData,
+  type TeamDashboardResponse,
   type MeetingData,
 
   type AlertData,
@@ -126,7 +127,7 @@ export function useAreaDetail(areaId: string) {
 }
 
 export function useTeamDashboard(areaId?: string) {
-  return useApiData<TeamMemberData[]>(() => japdailyApi.getTeamDashboard(areaId), [areaId], { cacheKey: `team-${areaId ?? 'all'}` });
+  return useApiData<TeamDashboardResponse>(() => japdailyApi.getTeamDashboard(areaId), [areaId], { cacheKey: `team-${areaId ?? 'all'}` });
 }
 
 export function useJapDailyTasks(params?: Record<string, string>) {

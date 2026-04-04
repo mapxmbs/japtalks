@@ -242,21 +242,15 @@ router.get('/area/:areaId', async (req: AuthRequest, res: Response) => {
 
 router.get('/team', async (req: AuthRequest, res: Response) => {
   try {
-    const isAdminTeam = req.user!.role === 'admin';
-    if (!isAdminTeam) {
-      const perm = await ModulePermissionService.getUserModulePermissions(req.user!.id, 'japdaily');
-      if (!perm?.canAccessJapDailyTeam && !perm?.canAccessJapDailyExecutive) {
-        res.status(403).json({ success: false, message: 'Acesso restrito a gestores e diretoria.' });
-        return;
-      }
-    }
+    const userId = req.user!.id;
+    const isAdmin = req.user!.role === 'admin';
 
     const { areaId } = req.query as Record<string, string | undefined>;
 
     const taskWhere: any = { assignedToId: { not: null } };
     if (areaId) taskWhere.areaId = areaId;
 
-    const [tasks, managedAreas] = await Promise.all([
+    const [tasks, allAreas] = await Promise.all([
       prisma.dailyTask.findMany({
         where: taskWhere,
         select: {
@@ -267,12 +261,14 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
         },
       }),
       prisma.dailyArea.findMany({
-        where: { isActive: true, managerId: { not: null } },
-        select: { managerId: true },
+        where: { isActive: true },
+        select: { id: true, managerId: true },
       }),
     ]);
 
-    const managerIds = new Set(managedAreas.map(a => a.managerId!));
+    const managerIds = new Set(allAreas.filter(a => a.managerId).map(a => a.managerId!));
+    const areasIMange = new Set(allAreas.filter(a => a.managerId === userId).map(a => a.id));
+    const canViewPerformance = isAdmin || areasIMange.size > 0;
 
     const now = new Date();
     const memberMap = new Map<string, {
@@ -315,7 +311,12 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
 
     members.sort((a, b) => a.score - b.score);
 
-    res.json({ success: true, data: members });
+    res.json({
+      success: true,
+      data: members,
+      canViewPerformance,
+      managedAreaIds: [...areasIMange],
+    });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }

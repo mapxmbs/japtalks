@@ -56,8 +56,11 @@ export interface AreaMetricsData {
 export interface TeamMemberData {
   id: string;
   name: string;
+  email: string;
   role: string;
   avatar: string;
+  areaId: string;
+  isManager: boolean;
   score: number;
   weekTrend: number;
   totalTasks: number;
@@ -65,6 +68,12 @@ export interface TeamMemberData {
   inProgress: number;
   overdue: number;
   blocked: number;
+}
+
+export interface TeamDashboardResponse {
+  members: TeamMemberData[];
+  canViewPerformance: boolean;
+  managedAreaIds: string[];
 }
 
 export interface MeetingData {
@@ -450,10 +459,14 @@ export const japdailyApi = {
     return data.data;
   },
 
-  async getTeamDashboard(areaId?: string): Promise<TeamMemberData[]> {
+  async getTeamDashboard(areaId?: string): Promise<TeamDashboardResponse> {
     const qs = areaId ? `?areaId=${areaId}` : '';
     const { data } = await axios.get(apiUrl.build(`/japdaily/dashboard/team${qs}`), { headers: authHeaders(), timeout: TIMEOUT });
-    return data.data;
+    return {
+      members: data.data,
+      canViewPerformance: data.canViewPerformance ?? false,
+      managedAreaIds: data.managedAreaIds ?? [],
+    };
   },
 
   // Scores

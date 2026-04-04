@@ -27,6 +27,7 @@ import {
   KanbanSquare,
   LayoutList,
   ListChecks,
+  Lock,
   Mic,
   Paperclip,
   Pause,
@@ -327,17 +328,15 @@ function enrichMember(m: any, areaLabel: string, _idx: number): TeamMemberProfil
 }
 
 // ── Member Detail Modal ──
-function MemberDetailModal({ member, onClose }: { member: TeamMemberProfile; onClose: () => void }) {
+function MemberDetailModal({ member, onClose, canViewPerformance }: { member: TeamMemberProfile; onClose: () => void; canViewPerformance: boolean }) {
   const cls = getScoreClassification(member.score);
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-[8vh] bg-black/50 backdrop-blur-sm animate-fade-in overflow-y-auto pb-10" onClick={onClose}>
       <div className="relative w-full max-w-lg mx-4 rounded-2xl bg-white shadow-2xl border border-zinc-200" onClick={e => e.stopPropagation()}>
-        {/* Color top bar based on score */}
-        <div className={clsx('h-24 rounded-t-2xl relative', cls.tone === 'text-success-700' ? 'bg-emerald-600' : cls.tone === 'text-info-700' ? 'bg-zinc-700' : cls.tone === 'text-warning-700' ? 'bg-amber-600' : 'bg-red-600')}>
+        <div className="h-24 rounded-t-2xl relative bg-gradient-to-br from-zinc-700 to-zinc-900">
           <button onClick={onClose} className="absolute top-3 right-3 p-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white transition-colors"><X className="h-4 w-4" /></button>
         </div>
 
-        {/* Avatar floating */}
         <div className="flex justify-center -mt-10">
           <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-zinc-800 text-white text-2xl font-bold border-4 border-white shadow-lg">
             {member.avatar}
@@ -345,70 +344,66 @@ function MemberDetailModal({ member, onClose }: { member: TeamMemberProfile; onC
         </div>
 
         <div className="px-6 pt-3 pb-6 space-y-5">
-          {/* Name, role, bio */}
           <div className="text-center">
             <h3 className="text-xl font-bold text-zinc-900">{member.name}</h3>
             <div className="flex items-center justify-center gap-2 mt-1">
               <span className="text-sm text-zinc-500">{member.role}</span>
               {member.isManager && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 uppercase tracking-wide">Gerente</span>}
             </div>
-            {member.bio && <p className="text-sm text-zinc-400 italic mt-2 max-w-xs mx-auto">{member.bio}</p>}
+            {member.bio && <p className="text-sm text-zinc-400 italic mt-2 max-w-xs mx-auto">"{member.bio}"</p>}
           </div>
 
-          {/* Score ring */}
-          <div className="flex justify-center">
-            <div className="flex flex-col items-center">
-              <div className={clsx('w-16 h-16 rounded-full flex items-center justify-center border-4', cls.tone === 'text-success-700' ? 'border-emerald-200' : cls.tone === 'text-info-700' ? 'border-blue-200' : cls.tone === 'text-warning-700' ? 'border-amber-200' : 'border-red-200')}>
-                <span className={clsx('text-2xl font-bold tabular-nums', cls.tone)}>{member.score}</span>
-              </div>
-              <span className={clsx('text-xs font-medium mt-1', cls.tone)}>{cls.text}</span>
-              <TrendBadge value={member.weekTrend} />
-            </div>
-          </div>
-
-          {/* Info grid */}
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-3">
-              <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-1">Área</p>
+              <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-1">Área / Setor</p>
               <p className="text-sm font-semibold text-zinc-800">{member.area}</p>
             </div>
             <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-3">
               <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-1">E-mail</p>
-              <p className="text-sm font-medium text-zinc-700 truncate">{member.email}</p>
-            </div>
-            <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-3">
-              <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-1">Dias</p>
-              <p className="text-sm font-semibold text-zinc-800">{member.workDays}</p>
-            </div>
-            <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-3">
-              <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-1">Horário</p>
-              <p className="text-sm font-semibold text-zinc-800">{member.workHours}</p>
-            </div>
-            <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-3 col-span-2">
-              <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-1">Desde</p>
-              <p className="text-sm font-semibold text-zinc-800">{new Date(member.joinedAt).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</p>
+              <p className="text-sm font-medium text-zinc-700 truncate">{member.email || '—'}</p>
             </div>
           </div>
 
-          {/* Task stats */}
-          <div>
-            <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-2">Desempenho</p>
-            <div className="grid grid-cols-5 gap-1.5">
-              {[
-                { l: 'Total', v: member.totalTasks, c: 'text-zinc-800 bg-zinc-100 border-zinc-200' },
-                { l: 'Feitas', v: member.completed, c: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
-                { l: 'Andamento', v: member.inProgress, c: 'text-blue-700 bg-blue-50 border-blue-200' },
-                { l: 'Vencidas', v: member.overdue, c: 'text-red-700 bg-red-50 border-red-200' },
-                { l: 'Bloq.', v: member.blocked, c: 'text-amber-700 bg-amber-50 border-amber-200' },
-              ].map(st => (
-                <div key={st.l} className={clsx('rounded-xl border p-2.5 text-center', st.c)}>
-                  <p className="text-lg font-bold tabular-nums">{st.v}</p>
-                  <p className="text-[10px] font-medium opacity-70">{st.l}</p>
+          {canViewPerformance ? (
+            <>
+              <div className="flex justify-center">
+                <div className="flex flex-col items-center">
+                  <div className={clsx('w-16 h-16 rounded-full flex items-center justify-center border-4', cls.tone === 'text-success-700' ? 'border-emerald-200' : cls.tone === 'text-info-700' ? 'border-blue-200' : cls.tone === 'text-warning-700' ? 'border-amber-200' : 'border-red-200')}>
+                    <span className={clsx('text-2xl font-bold tabular-nums', cls.tone)}>{member.score}</span>
+                  </div>
+                  <span className={clsx('text-xs font-medium mt-1', cls.tone)}>{cls.text}</span>
+                  <TrendBadge value={member.weekTrend} />
                 </div>
-              ))}
+              </div>
+
+              <div>
+                <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-2">Desempenho</p>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {[
+                    { l: 'Total', v: member.totalTasks, c: 'text-zinc-800 bg-zinc-100 border-zinc-200' },
+                    { l: 'Feitas', v: member.completed, c: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
+                    { l: 'Andamento', v: member.inProgress, c: 'text-blue-700 bg-blue-50 border-blue-200' },
+                    { l: 'Vencidas', v: member.overdue, c: 'text-red-700 bg-red-50 border-red-200' },
+                    { l: 'Bloq.', v: member.blocked, c: 'text-amber-700 bg-amber-50 border-amber-200' },
+                  ].map(st => (
+                    <div key={st.l} className={clsx('rounded-xl border p-2.5 text-center', st.c)}>
+                      <p className="text-lg font-bold tabular-nums">{st.v}</p>
+                      <p className="text-[10px] font-medium opacity-70">{st.l}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-2"><ScoreBar score={member.score} /></div>
+              </div>
+            </>
+          ) : (
+            <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-6 flex flex-col items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-zinc-200">
+                <Lock className="h-5 w-5 text-zinc-500" />
+              </div>
+              <p className="text-sm font-semibold text-zinc-600">Desempenho restrito</p>
+              <p className="text-xs text-zinc-400 text-center max-w-xs">Apenas o gestor responsável pelo setor pode visualizar os dados de desempenho deste colaborador.</p>
             </div>
-            <div className="mt-2"><ScoreBar score={member.score} /></div>
-          </div>
+          )}
         </div>
       </div>
     </div>
@@ -417,7 +412,7 @@ function MemberDetailModal({ member, onClose }: { member: TeamMemberProfile; onC
 
 export function JapDailyTeamPanel() {
   const nav = useNav();
-  const { data: members, loading, reload: refetchTeam } = useTeamDashboard();
+  const { data: teamData, loading, reload: refetchTeam } = useTeamDashboard();
   const { data: execMetrics } = useExecutiveDashboard();
   const { users: allSystemUsers } = useUsers();
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
@@ -430,8 +425,14 @@ export function JapDailyTeamPanel() {
   const [addMemberSelected, setAddMemberSelected] = useState<Set<string>>(new Set());
   const [addingMembers, setAddingMembers] = useState(false);
 
+  const members = teamData?.members ?? [];
+  const canViewPerformance = teamData?.canViewPerformance ?? false;
+  const managedAreaIds = useMemo(() => new Set(teamData?.managedAreaIds ?? []), [teamData]);
+
+  const canViewAreaPerformance = (areaId: string) => canViewPerformance || managedAreaIds.has(areaId);
+
   const enrichedMembers: TeamMemberProfile[] = useMemo(() => {
-    if (!members) return [];
+    if (!members.length) return [];
     const areaMap = new Map<string, string>();
     execMetrics?.forEach(a => areaMap.set(a.areaId, a.area));
     return members.map((m, i) => {
@@ -486,12 +487,19 @@ export function JapDailyTeamPanel() {
     { icon: CheckCircle2, title: 'Conclusão', value: `${teamSummary.completionRate}%`, variant: teamSummary.completionRate >= 70 ? 'success' : 'warning', caption: 'Taxa de entrega' },
   ];
 
-  const perfFilters = useMemo(() => [
-    { id: 'all', label: `Todos ${enrichedMembers.length}`, icon: Users },
-    { id: 'highlight', label: `Destaques ${teamSummary.highlight}`, icon: TrendingUp },
-    { id: 'attention', label: `Atenção ${teamSummary.attention}`, icon: AlertTriangle },
-    { id: 'managers', label: `Gerentes ${teamSummary.managers}`, icon: Shield },
-  ], [enrichedMembers, teamSummary]);
+  const perfFilters = useMemo(() => {
+    const base = [
+      { id: 'all', label: `Todos ${enrichedMembers.length}`, icon: Users },
+    ];
+    if (canViewPerformance) {
+      base.push(
+        { id: 'highlight', label: `Destaques ${teamSummary.highlight}`, icon: TrendingUp },
+        { id: 'attention', label: `Atenção ${teamSummary.attention}`, icon: AlertTriangle },
+      );
+    }
+    base.push({ id: 'managers', label: `Gerentes ${teamSummary.managers}`, icon: Shield });
+    return base;
+  }, [enrichedMembers, teamSummary, canViewPerformance]);
 
   const selectedAreaLabel = useMemo(() => sectorRows.find(s => s.id === selectedArea)?.label ?? '', [sectorRows, selectedArea]);
 
@@ -540,8 +548,12 @@ export function JapDailyTeamPanel() {
           onSearchChange={setSearch} searchValue={search} searchPlaceholder="Buscar por nome, função ou e-mail..."
           rightActions={
             <div className="flex items-center gap-1">
-              <button onClick={() => { setAddMemberSearch(''); setAddMemberSelected(new Set()); setShowAddMemberModal(true); }} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Adicionar membro"><Plus className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Adicionar</span></button>
-              <span className="w-px h-5 bg-japhub-gray-medium/20 mx-1" />
+              {canViewPerformance && (
+                <>
+                  <button onClick={() => { setAddMemberSearch(''); setAddMemberSelected(new Set()); setShowAddMemberModal(true); }} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Adicionar membro"><Plus className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Adicionar</span></button>
+                  <span className="w-px h-5 bg-japhub-gray-medium/20 mx-1" />
+                </>
+              )}
               <button onClick={() => setViewMode('grid')} className={clsx(DesignTokens.projectTab.pill, viewMode === 'grid' ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive)} title="Grade"><Users className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Grade</span></button>
               <button onClick={() => setViewMode('list')} className={clsx(DesignTokens.projectTab.pill, viewMode === 'list' ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive)} title="Lista"><LayoutList className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Lista</span></button>
               <span className="w-px h-5 bg-japhub-gray-medium/20 mx-1" />
@@ -551,13 +563,23 @@ export function JapDailyTeamPanel() {
         />
       }
       metrics={
-        <section className="grid items-stretch gap-3 grid-cols-2 lg:grid-cols-5">
-          <MetricCard icon={Users} title="Membros" value={String(filtered.length)} variant="info" caption={`${filtered.filter(m => m.isManager).length} gerente(s)`} layout="compact" className={jappayMetricCardClass} />
-          <MetricCard icon={TrendingUp} title="Destaques" value={String(filtered.filter(m => m.score >= 80).length)} variant="success" caption="Score ≥ 80" layout="compact" className={jappayMetricCardClass} onActivate={() => setPerfFilter('highlight')} />
-          <MetricCard icon={AlertTriangle} title="Atenção" value={String(filtered.filter(m => m.score < 60).length)} variant="danger" caption="Score < 60" layout="compact" className={jappayMetricCardClass} onActivate={() => setPerfFilter('attention')} />
-          <MetricCard icon={BarChart3} title="Score médio" value={String(filtered.length ? Math.round(filtered.reduce((s, m) => s + m.score, 0) / filtered.length) : 0)} variant={filtered.length && Math.round(filtered.reduce((s, m) => s + m.score, 0) / filtered.length) >= 70 ? 'success' : 'warning'} caption={getScoreClassification(filtered.length ? Math.round(filtered.reduce((s, m) => s + m.score, 0) / filtered.length) : 0).text} layout="compact" className={jappayMetricCardClass} />
-          <MetricCard icon={CheckCircle2} title="Conclusão" value={`${filtered.length ? Math.round(filtered.reduce((s, m) => s + m.completed, 0) / Math.max(filtered.reduce((s, m) => s + m.totalTasks, 0), 1) * 100) : 0}%`} variant="info" caption="Taxa de entrega" layout="compact" className={jappayMetricCardClass} />
-        </section>
+        selectedArea && canViewAreaPerformance(selectedArea) ? (
+          <section className="grid items-stretch gap-3 grid-cols-2 lg:grid-cols-5">
+            <MetricCard icon={Users} title="Membros" value={String(filtered.length)} variant="info" caption={`${filtered.filter(m => m.isManager).length} gerente(s)`} layout="compact" className={jappayMetricCardClass} />
+            <MetricCard icon={TrendingUp} title="Destaques" value={String(filtered.filter(m => m.score >= 80).length)} variant="success" caption="Score ≥ 80" layout="compact" className={jappayMetricCardClass} onActivate={() => setPerfFilter('highlight')} />
+            <MetricCard icon={AlertTriangle} title="Atenção" value={String(filtered.filter(m => m.score < 60).length)} variant="danger" caption="Score < 60" layout="compact" className={jappayMetricCardClass} onActivate={() => setPerfFilter('attention')} />
+            <MetricCard icon={BarChart3} title="Score médio" value={String(filtered.length ? Math.round(filtered.reduce((s, m) => s + m.score, 0) / filtered.length) : 0)} variant={filtered.length && Math.round(filtered.reduce((s, m) => s + m.score, 0) / filtered.length) >= 70 ? 'success' : 'warning'} caption={getScoreClassification(filtered.length ? Math.round(filtered.reduce((s, m) => s + m.score, 0) / filtered.length) : 0).text} layout="compact" className={jappayMetricCardClass} />
+            <MetricCard icon={CheckCircle2} title="Conclusão" value={`${filtered.length ? Math.round(filtered.reduce((s, m) => s + m.completed, 0) / Math.max(filtered.reduce((s, m) => s + m.totalTasks, 0), 1) * 100) : 0}%`} variant="info" caption="Taxa de entrega" layout="compact" className={jappayMetricCardClass} />
+          </section>
+        ) : (
+          <section className="grid items-stretch gap-3 grid-cols-1 lg:grid-cols-2">
+            <MetricCard icon={Users} title="Membros" value={String(filtered.length)} variant="info" caption={`${filtered.filter(m => m.isManager).length} gerente(s)`} layout="compact" className={jappayMetricCardClass} />
+            <div className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3">
+              <Lock className="h-4 w-4 text-zinc-400 shrink-0" />
+              <p className="text-xs text-zinc-500">Métricas de desempenho visíveis apenas para o gestor deste setor.</p>
+            </div>
+          </section>
+        )
       }
     >
       <h2 className="text-lg font-bold text-zinc-800 mb-1">{selectedAreaLabel}</h2>
@@ -571,16 +593,17 @@ export function JapDailyTeamPanel() {
               <div className="flex items-center gap-2 mb-0.5">
                 <span className="text-base font-bold truncate">{manager.name}</span>
                 <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-zinc-900 uppercase tracking-wide">Gerente</span>
-                <TrendBadge value={manager.weekTrend} />
+                {canViewPerformance && <TrendBadge value={manager.weekTrend} />}
               </div>
               <p className="text-sm text-white/70">{manager.role}</p>
-              {manager.bio && <p className="text-xs text-white/50 italic mt-1">{manager.bio}</p>}
             </div>
-            <div className="text-right shrink-0">
-              <div className={clsx('w-12 h-12 rounded-full flex items-center justify-center border-2', manager.score >= 80 ? 'border-emerald-400' : manager.score >= 60 ? 'border-amber-400' : 'border-red-400')}>
-                <span className="text-lg font-bold tabular-nums">{manager.score}</span>
+            {canViewPerformance ? (
+              <div className="text-right shrink-0">
+                <div className={clsx('w-12 h-12 rounded-full flex items-center justify-center border-2', manager.score >= 80 ? 'border-emerald-400' : manager.score >= 60 ? 'border-amber-400' : 'border-red-400')}>
+                  <span className="text-lg font-bold tabular-nums">{manager.score}</span>
+                </div>
               </div>
-            </div>
+            ) : null}
           </div>
         </div>
       )}
@@ -588,49 +611,49 @@ export function JapDailyTeamPanel() {
       {/* Members */}
       {filtered.length === 0 ? <EmptyState icon={Users} message="Nenhum colaborador encontrado." /> : viewMode === 'grid' ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.filter(m => !m.isManager || !manager).concat(manager && filtered.includes(manager) ? [] : []).map(member => {
+          {filtered.filter(m => !m.isManager || !manager).map(member => {
+            const showPerf = canViewAreaPerformance(member.areaId);
             const cls = getScoreClassification(member.score);
             return (
               <div key={member.id} onClick={() => setSelectedMember(member)} className="rounded-2xl bg-white border border-zinc-200 shadow-lg hover:shadow-xl transition-all cursor-pointer overflow-hidden group">
-                <div className={clsx('h-1.5', cls.tone === 'text-success-700' ? 'bg-emerald-500' : cls.tone === 'text-info-700' ? 'bg-blue-500' : cls.tone === 'text-warning-700' ? 'bg-amber-500' : 'bg-red-500')} />
+                <div className={clsx('h-1.5', showPerf ? (cls.tone === 'text-success-700' ? 'bg-emerald-500' : cls.tone === 'text-info-700' ? 'bg-blue-500' : cls.tone === 'text-warning-700' ? 'bg-amber-500' : 'bg-red-500') : 'bg-zinc-300')} />
                 <div className="p-4">
                   <div className="flex items-start gap-3">
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-zinc-800 text-white text-lg font-bold shrink-0">{member.avatar}</div>
-                  <div className="flex-1 min-w-0">
+                    <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5">
                         <span className="text-sm font-bold text-zinc-900 truncate">{member.name}</span>
                         {member.isManager && <Shield className="h-3.5 w-3.5 text-amber-500 shrink-0" />}
-                  </div>
-                      <p className="text-xs text-zinc-500 truncate">{member.role}</p>
-                      {member.bio && <p className="text-[11px] text-zinc-400 italic mt-1 line-clamp-1">{member.bio}</p>}
-                    </div>
-                    <div className="text-right shrink-0">
-                      <span className={clsx('text-lg font-bold tabular-nums', cls.tone)}>{member.score}</span>
-                      <div className="mt-0.5"><TrendBadge value={member.weekTrend} /></div>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex items-center gap-2 text-[11px] text-zinc-500">
-                    <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{member.workHours}</span>
-                    <span className="text-zinc-300">·</span>
-                    <span>{member.workDays}</span>
-                  </div>
-
-                  <div className="mt-2.5 grid grid-cols-4 gap-1">
-                    {[
-                      { l: 'Total', v: member.totalTasks, c: 'bg-zinc-100 text-zinc-700' },
-                      { l: 'Feitas', v: member.completed, c: 'bg-emerald-50 text-emerald-700' },
-                      { l: 'Vencidas', v: member.overdue, c: member.overdue > 0 ? 'bg-red-50 text-red-700' : 'bg-zinc-50 text-zinc-400' },
-                      { l: 'Bloq.', v: member.blocked, c: member.blocked > 0 ? 'bg-amber-50 text-amber-700' : 'bg-zinc-50 text-zinc-400' },
-                    ].map(st => (
-                      <div key={st.l} className={clsx('rounded-lg p-1.5 text-center', st.c)}>
-                        <p className="text-sm font-bold tabular-nums">{st.v}</p>
-                        <p className="text-[9px] font-medium opacity-70">{st.l}</p>
                       </div>
-                    ))}
+                      <p className="text-xs text-zinc-500 truncate">{member.role}</p>
+                      <p className="text-[11px] text-zinc-400 truncate mt-0.5">{member.email}</p>
+                    </div>
+                    {showPerf && (
+                      <div className="text-right shrink-0">
+                        <span className={clsx('text-lg font-bold tabular-nums', cls.tone)}>{member.score}</span>
+                        <div className="mt-0.5"><TrendBadge value={member.weekTrend} /></div>
+                      </div>
+                    )}
                   </div>
 
-                  <div className="mt-2"><ScoreBar score={member.score} size="sm" /></div>
+                  {showPerf && (
+                    <>
+                      <div className="mt-2.5 grid grid-cols-4 gap-1">
+                        {[
+                          { l: 'Total', v: member.totalTasks, c: 'bg-zinc-100 text-zinc-700' },
+                          { l: 'Feitas', v: member.completed, c: 'bg-emerald-50 text-emerald-700' },
+                          { l: 'Vencidas', v: member.overdue, c: member.overdue > 0 ? 'bg-red-50 text-red-700' : 'bg-zinc-50 text-zinc-400' },
+                          { l: 'Bloq.', v: member.blocked, c: member.blocked > 0 ? 'bg-amber-50 text-amber-700' : 'bg-zinc-50 text-zinc-400' },
+                        ].map(st => (
+                          <div key={st.l} className={clsx('rounded-lg p-1.5 text-center', st.c)}>
+                            <p className="text-sm font-bold tabular-nums">{st.v}</p>
+                            <p className="text-[9px] font-medium opacity-70">{st.l}</p>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-2"><ScoreBar score={member.score} size="sm" /></div>
+                    </>
+                  )}
                 </div>
               </div>
             );
@@ -640,6 +663,7 @@ export function JapDailyTeamPanel() {
         <section className="rounded-2xl bg-white border border-zinc-200 shadow-lg overflow-hidden">
           <div className="divide-y divide-zinc-100">
             {filtered.map(member => {
+              const showPerf = canViewAreaPerformance(member.areaId);
               const cls = getScoreClassification(member.score);
               return (
                 <div key={member.id} onClick={() => setSelectedMember(member)} className="px-5 py-4 hover:bg-zinc-50 transition-colors cursor-pointer group">
@@ -649,41 +673,27 @@ export function JapDailyTeamPanel() {
                       <div className="flex items-center gap-2 mb-0.5">
                         <span className="text-sm font-bold text-zinc-900 truncate">{member.name}</span>
                         {member.isManager && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">Gerente</span>}
-                        <TrendBadge value={member.weekTrend} />
+                        {showPerf && <TrendBadge value={member.weekTrend} />}
                       </div>
-                      <div className="flex items-center gap-3 text-xs text-zinc-500">
-                        <span>{member.role}</span>
-                        <span className="text-zinc-300">·</span>
-                        <span>{member.workDays} {member.workHours}</span>
+                      <p className="text-xs text-zinc-500">{member.role}</p>
+                    </div>
+                    {showPerf ? (
+                      <div className="text-right shrink-0 w-16">
+                        <span className={clsx('text-xl font-bold tabular-nums', cls.tone)}>{member.score}</span>
+                        <ScoreBar score={member.score} size="sm" />
                       </div>
-                      {member.bio && <p className="text-[11px] text-zinc-400 italic mt-0.5">{member.bio}</p>}
-                    </div>
-                    <div className="text-right shrink-0 w-16">
-                      <span className={clsx('text-xl font-bold tabular-nums', cls.tone)}>{member.score}</span>
-                      <ScoreBar score={member.score} size="sm" />
-                    </div>
-                    <div className="hidden md:flex items-center gap-2 shrink-0 ml-2">
-                      {[
-                        { l: 'Total', v: member.totalTasks, c: 'text-zinc-800' },
-                        { l: 'Feitas', v: member.completed, c: 'text-emerald-700' },
-                        { l: 'Vencidas', v: member.overdue, c: member.overdue > 0 ? 'text-red-600' : 'text-zinc-400' },
-                        { l: 'Bloq.', v: member.blocked, c: member.blocked > 0 ? 'text-amber-600' : 'text-zinc-400' },
-                      ].map(st => (
-                        <div key={st.l} className="text-center min-w-[3rem]">
-                          <p className="text-[10px] text-zinc-400">{st.l}</p>
-                          <p className={clsx('text-sm font-bold tabular-nums', st.c)}>{st.v}</p>
-                        </div>
-                    ))}
+                    ) : (
+                      <div className="shrink-0"><Lock className="h-4 w-4 text-zinc-300" /></div>
+                    )}
                   </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+              );
+            })}
+          </div>
+        </section>
       )}
 
-      {selectedMember && <MemberDetailModal member={selectedMember} onClose={() => setSelectedMember(null)} />}
+      {selectedMember && <MemberDetailModal member={selectedMember} onClose={() => setSelectedMember(null)} canViewPerformance={canViewAreaPerformance(selectedMember.areaId)} />}
 
       {showAddMemberModal && selectedArea && (() => {
         const existingIds = new Set(enrichedMembers.filter(m => m.areaId === selectedArea).map(m => m.id));
