@@ -5,7 +5,6 @@ import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { KanbanBoard } from './KanbanBoard';
 import { PersonalBoard } from './PersonalBoard';
-import { OrgDelegationsHub } from './OrgDelegationsHub';
 import { SectorOverview, SectorBackButton, type SectorRow, type SectorMetric, type SectorSummaryCard } from './SectorOverview';
 import {
   Activity,
@@ -707,10 +706,7 @@ export function JapDailyTeamPanel() {
 export function JapDailyMyDayPanel() {
   return (
     <div className="space-y-0">
-      <OrgDelegationsHub />
-      <div className="border-t border-zinc-200 pt-3 mt-3">
-        <PersonalBoard />
-      </div>
+      <PersonalBoard />
     </div>
   );
 }

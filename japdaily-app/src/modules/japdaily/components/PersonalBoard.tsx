@@ -52,6 +52,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { useMyAlerts, useMyDay, useDelegationsIncoming, useOrganizerBoards } from '../../../hooks/useJapDailyData';
 import { japdailyApi, type AlertData } from '../../../services/japdailyApi';
+import { OrgDelegationsHub } from './OrgDelegationsHub';
 import toast from 'react-hot-toast';
 
 // ── Data Model ──
@@ -952,6 +953,9 @@ const WorkspaceView = memo(function WorkspaceView({ alerts }: { alerts: AlertDat
           {activeAlerts.length > 0 && <p className="text-[10px] text-purple-600 mt-1 font-medium">{activeAlerts.length} aviso{activeAlerts.length > 1 ? 's' : ''}</p>}
         </div>
       </div>
+
+      {/* Delegations Hub */}
+      <OrgDelegationsHub />
 
       {/* Notice Board */}
       <div className="rounded-2xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
