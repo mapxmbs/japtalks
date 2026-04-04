@@ -352,33 +352,37 @@ export const DashboardPage = () => {
   // Por enquanto, removemos essa métrica ou a calculamos de forma aproximada
   // A métrica "Valor total pago" seria ideal, mas requer cálculo por status no backend
 
-  // Função auxiliar para formatar data
-  const formatDate = useCallback((date: Date): string => {
-    return date.toISOString().split('T')[0];
+  const formatDateLocal = useCallback((date: Date): string => {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
   }, []);
 
-  // Função para calcular período anterior (para comparação)
+  const parseLocalDate = useCallback((dateStr: string): Date => {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    return new Date(y!, m! - 1, d!);
+  }, []);
+
   const getPreviousPeriodDates = useCallback((currentRange: DateRange): DateRange | null => {
     if (!currentRange.startDate || !currentRange.endDate) return null;
     
-    const start = new Date(currentRange.startDate);
-    const end = new Date(currentRange.endDate);
+    const start = parseLocalDate(currentRange.startDate);
+    const end = parseLocalDate(currentRange.endDate);
     const diffTime = end.getTime() - start.getTime();
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     
     const previousEnd = new Date(start);
     previousEnd.setDate(previousEnd.getDate() - 1);
-    previousEnd.setHours(23, 59, 59, 999);
     
     const previousStart = new Date(previousEnd);
     previousStart.setDate(previousStart.getDate() - diffDays);
-    previousStart.setHours(0, 0, 0, 0);
     
     return {
-      startDate: formatDate(previousStart),
-      endDate: formatDate(previousEnd),
+      startDate: formatDateLocal(previousStart),
+      endDate: formatDateLocal(previousEnd),
     };
-  }, [formatDate]);
+  }, [formatDateLocal, parseLocalDate]);
 
   // Função para calcular variação percentual
   const calculateTrend = useCallback((current: number, previous: number | null): { value: string; tone: 'up' | 'down' | 'neutral' } | undefined => {
