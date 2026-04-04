@@ -498,7 +498,7 @@ export function JapDailyTeamPanel() {
         trend: canViewPerformance ? a.weekTrend : 0,
         metrics: canViewPerformance
           ? { membros: ms.length, destaques: ms.filter(m => m.score >= 80).length, atencao: ms.filter(m => m.score < 60).length, concluidas: ms.reduce((s, m) => s + m.completed, 0) }
-          : { membros: ms.length },
+          : { membros: ms.length, destaques: 0, atencao: 0, concluidas: 0 },
       };
     });
   }, [execMetrics, enrichedMembers]);
