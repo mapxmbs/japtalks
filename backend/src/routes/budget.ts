@@ -72,6 +72,10 @@ router.get('/summary', async (req: Request, res: Response) => {
 
     const needsPeriodFilter = period !== 'year' && dateStart && dateEnd;
 
+    const COMMITTED_OR_SPENT_STATUSES = [
+      'COMPLIANCE_APPROVED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED',
+    ] as const;
+
     let spentByCC: Record<string, number> = {};
     if (needsPeriodFilter) {
       const ccIds = balances.map((b) => b.costCenterId);
@@ -79,7 +83,7 @@ router.get('/summary', async (req: Request, res: Response) => {
         const prWhere: any = {
           costCenterId: { in: ccIds },
           dueDate: { gte: dateStart, lt: dateEnd },
-          status: { notIn: ['DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED'] },
+          status: { in: [...COMMITTED_OR_SPENT_STATUSES] },
         };
         const grouped = await prisma.paymentRequest.groupBy({
           by: ['costCenterId'],
@@ -94,11 +98,19 @@ router.get('/summary', async (req: Request, res: Response) => {
       }
     }
 
+    let periodMonths = 12;
+    if (period === 'month') {
+      periodMonths = 1;
+    } else if (period === 'quarter') {
+      periodMonths = 3;
+    }
+
     let totalOrcado = 0;
     let totalRealizado = 0;
 
     const byCostCenter = balances.map((b) => {
-      const orcado = Number(b.budgetTotal);
+      const orcadoAnual = Number(b.budgetTotal);
+      const orcado = needsPeriodFilter ? (orcadoAnual / 12) * periodMonths : orcadoAnual;
       let realizado: number;
       if (needsPeriodFilter) {
         realizado = spentByCC[b.costCenterId] ?? 0;
@@ -162,24 +174,46 @@ router.get('/lines', async (req: Request, res: Response) => {
       select: { id: true, code: true, metadata: true, balances: { where: { budgetYear: year } } },
     });
 
+    const ccIds = costCenters.map(cc => cc.id);
+    const startDate = new Date(year, 0, 1);
+    const endDate = new Date(year + 1, 0, 1);
+
+    let spentByItemCC: Record<string, number> = {};
+    if (ccIds.length > 0) {
+      const payments = await prisma.paymentRequest.groupBy({
+        by: ['costCenterId', 'item'],
+        where: {
+          costCenterId: { in: ccIds },
+          dueDate: { gte: startDate, lt: endDate },
+          status: { in: ['COMPLIANCE_APPROVED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'] },
+          item: { not: null },
+        },
+        _sum: { grossAmount: true },
+      });
+      for (const p of payments) {
+        if (p.costCenterId && p.item) {
+          const key = `${p.costCenterId}::${p.item.toLowerCase().trim()}`;
+          spentByItemCC[key] = (spentByItemCC[key] ?? 0) + Number(p._sum.grossAmount ?? 0);
+        }
+      }
+    }
+
     const lines: any[] = [];
 
     for (const cc of costCenters) {
       const meta = cc.metadata as any;
       const items: any[] = meta?.items ?? [];
-      const balance = cc.balances[0];
-      const totalOrcado = balance ? Number(balance.budgetTotal) : 0;
-      const totalRealizado = balance ? Number(balance.budgetSpent) : 0;
 
       for (const item of items) {
         const orcado = Number(item.totalAnual ?? item.value ?? 0);
-        const proporcao = totalOrcado > 0 ? orcado / totalOrcado : 0;
-        const realizado = totalRealizado * proporcao;
+        const itemName = item.item || item.itemNome || '—';
+        const key = `${cc.id}::${itemName.toLowerCase().trim()}`;
+        const realizado = spentByItemCC[key] ?? 0;
         const saldo = orcado - realizado;
         const pct = orcado > 0 ? (realizado / orcado) * 100 : 0;
 
         lines.push({
-          itemNome: item.item || item.itemNome || '—',
+          itemNome: itemName,
           codigoCentroCusto: cc.code,
           categoria: item.category || item.categoria || '—',
           orcadoAcumulado: orcado,

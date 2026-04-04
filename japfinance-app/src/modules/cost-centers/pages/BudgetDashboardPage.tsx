@@ -62,6 +62,17 @@ export const BudgetDashboardPage = () => {
   const [month, setMonth] = useState(new Date().getMonth() + 1);
   const [selectedCostCenterIds, setSelectedCostCenterIds] = useState<string[]>([]);
 
+  const handlePeriodChange = useCallback((newPeriod: BudgetPeriod) => {
+    setPeriod(newPeriod);
+    if (newPeriod === 'quarter') {
+      const quarterStarts = [1, 4, 7, 10] as const;
+      setMonth((prev) => {
+        const qStart = quarterStarts.find((q) => prev >= q && prev < q + 3);
+        return qStart ?? 1;
+      });
+    }
+  }, []);
+
   const fetchData = useCallback(async () => {
     try {
       setIsLoading(true);
@@ -177,7 +188,7 @@ export const BudgetDashboardPage = () => {
         <PageToolbar
           filters={PERIOD_OPTIONS.map((o) => ({ id: o.value, label: o.label }))}
           activeFilter={period}
-          onFilterChange={(id) => setPeriod(id as BudgetPeriod)}
+          onFilterChange={(id) => handlePeriodChange(id as BudgetPeriod)}
           customActions={
             <div className="flex items-center gap-2">
               <select value={year} onChange={(e) => setYear(Number(e.target.value))} className={jappaySelect}>
