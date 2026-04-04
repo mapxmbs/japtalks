@@ -41,28 +41,23 @@ router.get('/:id/metrics', async (req: AuthRequest, res: Response) => {
       return;
     }
 
-    const tasks = await prisma.dailyTask.findMany({ where: { areaId } });
     const now = new Date();
+    const lastWeek = new Date();
+    lastWeek.setDate(lastWeek.getDate() - 7);
+
+    const [tasks, alertCount, topAlert, score, lastScore] = await Promise.all([
+      prisma.dailyTask.findMany({ where: { areaId }, select: { status: true, dueDate: true } }),
+      prisma.dailyAlert.count({ where: { areaId, status: 'ATIVO' } }),
+      prisma.dailyAlert.findFirst({ where: { areaId, status: 'ATIVO' }, orderBy: { createdAt: 'desc' }, select: { title: true } }),
+      calculateAreaScore(areaId),
+      prisma.dailyScore.findFirst({ where: { areaId, date: { gte: lastWeek } }, orderBy: { date: 'desc' } }),
+    ]);
+
     const totalTasks = tasks.length;
     const completed = tasks.filter(t => t.status === 'CONCLUIDA').length;
     const overdue = tasks.filter(t => t.dueDate && t.dueDate < now && !['CONCLUIDA', 'CANCELADA'].includes(t.status)).length;
     const blocked = tasks.filter(t => t.status === 'BLOQUEADA').length;
     const inProgress = tasks.filter(t => t.status === 'EM_ANDAMENTO').length;
-
-    const alerts = await prisma.dailyAlert.count({ where: { areaId, status: 'ATIVO' } });
-    const topAlert = await prisma.dailyAlert.findFirst({
-      where: { areaId, status: 'ATIVO' },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    const score = await calculateAreaScore(areaId);
-
-    const lastWeek = new Date();
-    lastWeek.setDate(lastWeek.getDate() - 7);
-    const lastScore = await prisma.dailyScore.findFirst({
-      where: { areaId, date: { gte: lastWeek } },
-      orderBy: { date: 'desc' },
-    });
     const weekTrend = lastScore ? score - lastScore.score : 0;
 
     res.json({
@@ -77,7 +72,7 @@ router.get('/:id/metrics', async (req: AuthRequest, res: Response) => {
         overdue,
         blocked,
         inProgress,
-        alertCount: alerts,
+        alertCount,
         topAlert: topAlert?.title ?? '—',
       },
     });

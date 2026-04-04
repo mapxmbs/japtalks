@@ -55,36 +55,20 @@ async function getBoardIdFromCard(cardId: string): Promise<string | null> {
   return card?.list?.boardId ?? null;
 }
 
-async function getBoardIdFromChecklist(checklistId: string): Promise<string | null> {
+async function getBoardAndCardFromChecklist(checklistId: string): Promise<{ boardId: string | null; cardId: string | null }> {
   const cl = await prisma.organizerChecklist.findUnique({
     where: { id: checklistId },
-    select: { card: { select: { list: { select: { boardId: true } } } } },
+    select: { cardId: true, card: { select: { list: { select: { boardId: true } } } } },
   });
-  return cl?.card?.list?.boardId ?? null;
+  return { boardId: cl?.card?.list?.boardId ?? null, cardId: cl?.cardId ?? null };
 }
 
-async function getCardIdFromChecklist(checklistId: string): Promise<string | null> {
-  const cl = await prisma.organizerChecklist.findUnique({
-    where: { id: checklistId },
-    select: { cardId: true },
-  });
-  return cl?.cardId ?? null;
-}
-
-async function getBoardIdFromChecklistItem(itemId: string): Promise<string | null> {
+async function getBoardAndCardFromChecklistItem(itemId: string): Promise<{ boardId: string | null; cardId: string | null }> {
   const row = await prisma.organizerChecklistItem.findUnique({
     where: { id: itemId },
-    select: { checklist: { select: { card: { select: { list: { select: { boardId: true } } } } } } },
+    select: { checklist: { select: { cardId: true, card: { select: { list: { select: { boardId: true } } } } } } },
   });
-  return row?.checklist?.card?.list?.boardId ?? null;
-}
-
-async function getCardIdFromChecklistItem(itemId: string): Promise<string | null> {
-  const row = await prisma.organizerChecklistItem.findUnique({
-    where: { id: itemId },
-    select: { checklist: { select: { cardId: true } } },
-  });
-  return row?.checklist?.cardId ?? null;
+  return { boardId: row?.checklist?.card?.list?.boardId ?? null, cardId: row?.checklist?.cardId ?? null };
 }
 
 /** Card criado como espelho de uma delegação (restrições de edição). */
@@ -792,6 +776,7 @@ router.get('/boards/:id/join-requests', async (req: AuthRequest, res: Response):
         reviewedBy: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: 'desc' },
+      take: 100,
     });
 
     res.json({ success: true, data: requests });
@@ -1088,10 +1073,9 @@ router.post('/cards/:cardId/checklists', async (req: AuthRequest, res: Response)
 router.patch('/checklists/:id', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const clId = req.params['id']!;
-    const boardId = await getBoardIdFromChecklist(clId);
+    const { boardId, cardId: cid } = await getBoardAndCardFromChecklist(clId);
     if (!boardId) { res.status(404).json({ success: false, message: 'Checklist not found.' }); return; }
     if (!(await requireBoardWriteAccess(req, res, boardId))) return;
-    const cid = await getCardIdFromChecklist(clId);
     if (cid && (await isMirrorCard(cid))) {
       res.status(403).json({ success: false, message: 'Checklists não podem ser alterados em cards espelho de delegação.' });
       return;
@@ -1112,9 +1096,8 @@ router.patch('/checklists/:id', async (req: AuthRequest, res: Response): Promise
 router.delete('/checklists/:id', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const clId = req.params['id']!;
-    const boardId = await getBoardIdFromChecklist(clId);
+    const { boardId, cardId: cid } = await getBoardAndCardFromChecklist(clId);
     if (!boardId) { res.status(404).json({ success: false, message: 'Checklist not found.' }); return; }
-    const cid = await getCardIdFromChecklist(clId);
     if (cid && (await isMirrorCard(cid))) {
       res.status(403).json({ success: false, message: 'Checklists não podem ser alterados em cards espelho de delegação.' });
       return;
@@ -1131,10 +1114,9 @@ router.delete('/checklists/:id', async (req: AuthRequest, res: Response): Promis
 router.post('/checklists/:id/items', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const checklistId = req.params['id']!;
-    const boardId = await getBoardIdFromChecklist(checklistId);
+    const { boardId, cardId: cid } = await getBoardAndCardFromChecklist(checklistId);
     if (!boardId) { res.status(404).json({ success: false, message: 'Checklist not found.' }); return; }
     if (!(await requireBoardWriteAccess(req, res, boardId))) return;
-    const cid = await getCardIdFromChecklist(checklistId);
     if (cid && (await isMirrorCard(cid))) {
       res.status(403).json({ success: false, message: 'Checklists não podem ser alterados em cards espelho de delegação.' });
       return;
@@ -1357,10 +1339,9 @@ router.delete('/checklist-items/:id', async (req: AuthRequest, res: Response): P
 router.post('/checklist-items/:itemId/comments', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const itemId = req.params['itemId']!;
-    const boardId = await getBoardIdFromChecklistItem(itemId);
+    const { boardId, cardId: cid } = await getBoardAndCardFromChecklistItem(itemId);
     if (!boardId) { res.status(404).json({ success: false, message: 'Item not found.' }); return; }
     if (!(await requireBoardWriteAccess(req, res, boardId))) return;
-    const cid = await getCardIdFromChecklistItem(itemId);
     if (cid && (await isMirrorCard(cid))) {
       res.status(403).json({ success: false, message: 'Checklists não podem ser alterados em cards espelho de delegação.' });
       return;
@@ -1441,10 +1422,9 @@ router.delete('/checklist-item-comments/:id', async (req: AuthRequest, res: Resp
 router.post('/checklist-items/:itemId/attachments', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const itemId = req.params['itemId']!;
-    const boardId = await getBoardIdFromChecklistItem(itemId);
+    const { boardId, cardId: cid } = await getBoardAndCardFromChecklistItem(itemId);
     if (!boardId) { res.status(404).json({ success: false, message: 'Item not found.' }); return; }
     if (!(await requireBoardWriteAccess(req, res, boardId))) return;
-    const cid = await getCardIdFromChecklistItem(itemId);
     if (cid && (await isMirrorCard(cid))) {
       res.status(403).json({ success: false, message: 'Checklists não podem ser alterados em cards espelho de delegação.' });
       return;
@@ -2176,6 +2156,8 @@ router.get('/boards/:boardId/productivity-metrics', async (req: AuthRequest, res
           id: true, complexity: true, createdAt: true, completedAt: true,
           assignment: { select: { assigneeUserId: true, assignee: { select: { id: true, name: true } } } },
         },
+        orderBy: { completedAt: 'desc' },
+        take: 2000,
       }),
     ]);
     const expectedMinutes: Record<string, number> = {

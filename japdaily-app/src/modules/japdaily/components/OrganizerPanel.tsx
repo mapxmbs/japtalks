@@ -1275,9 +1275,8 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, canDeleg
                   boardMembers={boardMembers}
                   onToggle={ii => handleToggleItem(clIdx, ii)}
                   onAddItem={(text, complexity) => handleAddItem(clIdx, text, complexity)}
-                  onUpdateItem={(itemId, body) => japdailyApi.updateChecklistItem(itemId, body).then(updated => {
-                    setChecklists(prev => prev.map(c => ({ ...c, items: c.items.map(it => it.id === updated.id ? updated : it) })));
-                  }).catch(() => toast.error('Erro ao atualizar item.'))}
+                  onUpdateItem={async (itemId, body) => { try { const updated = await japdailyApi.updateChecklistItem(itemId, body);
+                    setChecklists(prev => prev.map(c => ({ ...c, items: c.items.map(it => it.id === updated.id ? updated : it) }))); } catch { toast.error('Erro ao atualizar item.'); } }}
                   onDelete={() => handleDeleteChecklist(cl.id)}
                   onAssignItem={handleAssignChecklistItem}
                   onAddItemComment={handleAddChecklistItemComment}

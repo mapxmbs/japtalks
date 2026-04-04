@@ -144,15 +144,49 @@ router.get('/area/:areaId', async (req: AuthRequest, res: Response) => {
     const lastWeek = new Date(now);
     lastWeek.setDate(lastWeek.getDate() - 7);
 
-    const tasks = await prisma.dailyTask.findMany({
-      where: { areaId },
-      include: {
-        area: { select: { id: true, label: true } },
-        assignedTo: { select: { id: true, name: true, email: true } },
-        createdBy: { select: { id: true, name: true } },
-      },
-      orderBy: [{ dueDate: 'asc' }, { priority: 'desc' }, { createdAt: 'desc' }],
-    });
+    const [tasks, score, lastScore, alerts, recentHistory, meetings] = await Promise.all([
+      prisma.dailyTask.findMany({
+        where: { areaId },
+        include: {
+          area: { select: { id: true, label: true } },
+          assignedTo: { select: { id: true, name: true, email: true } },
+          createdBy: { select: { id: true, name: true } },
+        },
+        orderBy: [{ dueDate: 'asc' }, { priority: 'desc' }, { createdAt: 'desc' }],
+      }),
+      calculateAreaScore(areaId),
+      prisma.dailyScore.findFirst({
+        where: { areaId, date: { gte: lastWeek } },
+        orderBy: { date: 'desc' },
+      }),
+      prisma.dailyAlert.findMany({
+        where: { areaId, status: 'ATIVO' },
+        include: {
+          person: { select: { id: true, name: true } },
+          area: { select: { id: true, label: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      }),
+      prisma.dailyTaskHistory.findMany({
+        where: { task: { areaId } },
+        include: {
+          task: { select: { id: true, title: true } },
+          changedBy: { select: { id: true, name: true } },
+        },
+        orderBy: { changedAt: 'desc' },
+        take: 20,
+      }),
+      prisma.dailyMeeting.findMany({
+        where: { areaId },
+        include: {
+          area: { select: { id: true, label: true } },
+          participants: { include: { user: { select: { id: true, name: true } } } },
+        },
+        orderBy: { date: 'desc' },
+        take: 5,
+      }),
+    ]);
 
     const totalTasks = tasks.length;
     const completed = tasks.filter(t => t.status === 'CONCLUIDA').length;
@@ -161,22 +195,7 @@ router.get('/area/:areaId', async (req: AuthRequest, res: Response) => {
     const inProgress = tasks.filter(t => t.status === 'EM_ANDAMENTO').length;
     const open = tasks.filter(t => t.status === 'ABERTA').length;
     const awaiting = tasks.filter(t => t.status === 'AGUARDANDO_APROVACAO').length;
-
-    const score = await calculateAreaScore(areaId);
-    const lastScore = await prisma.dailyScore.findFirst({
-      where: { areaId, date: { gte: lastWeek } },
-      orderBy: { date: 'desc' },
-    });
     const weekTrend = lastScore ? score - lastScore.score : 0;
-
-    const alerts = await prisma.dailyAlert.findMany({
-      where: { areaId, status: 'ATIVO' },
-      include: {
-        person: { select: { id: true, name: true } },
-        area: { select: { id: true, label: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
 
     const memberMap = new Map<string, {
       id: string; name: string; email: string; avatar: string;
@@ -203,26 +222,6 @@ router.get('/area/:areaId', async (req: AuthRequest, res: Response) => {
       return { ...m, score: memberScore };
     });
     members.sort((a, b) => a.score - b.score);
-
-    const recentHistory = await prisma.dailyTaskHistory.findMany({
-      where: { task: { areaId } },
-      include: {
-        task: { select: { id: true, title: true } },
-        changedBy: { select: { id: true, name: true } },
-      },
-      orderBy: { changedAt: 'desc' },
-      take: 20,
-    });
-
-    const meetings = await prisma.dailyMeeting.findMany({
-      where: { areaId },
-      include: {
-        area: { select: { id: true, label: true } },
-        participants: { include: { user: { select: { id: true, name: true } } } },
-      },
-      orderBy: { date: 'desc' },
-      take: 5,
-    });
 
     res.json({
       success: true,
@@ -259,7 +258,11 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
 
     const tasks = await prisma.dailyTask.findMany({
       where: taskWhere,
-      include: { assignedTo: { select: { id: true, name: true, email: true, role: true } } },
+      select: {
+        status: true,
+        dueDate: true,
+        assignedTo: { select: { id: true, name: true, email: true, role: true } },
+      },
     });
 
     const now = new Date();

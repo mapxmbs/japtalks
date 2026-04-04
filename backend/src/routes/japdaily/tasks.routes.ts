@@ -209,6 +209,7 @@ router.get('/area/:areaId', async (req: AuthRequest, res: Response) => {
         createdBy: { select: { id: true, name: true } },
       },
       orderBy: [{ dueDate: 'asc' }, { priority: 'desc' }, { createdAt: 'desc' }],
+      take: 500,
     });
     res.json({ success: true, data: tasks, total: tasks.length });
   } catch (err: any) {
@@ -227,6 +228,7 @@ router.get('/user/:userId', async (req: AuthRequest, res: Response) => {
         createdBy: { select: { id: true, name: true } },
       },
       orderBy: [{ dueDate: 'asc' }, { priority: 'desc' }, { createdAt: 'desc' }],
+      take: 500,
     });
     res.json({ success: true, data: tasks, total: tasks.length });
   } catch (err: any) {

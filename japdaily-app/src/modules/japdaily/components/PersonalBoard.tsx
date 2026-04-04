@@ -1060,7 +1060,7 @@ const WorkspaceView = memo(function WorkspaceView({ alerts }: { alerts: AlertDat
                     <span className={clsx('h-2 w-2 rounded-full shrink-0', row.kind === 'CARD' ? 'bg-indigo-500' : 'bg-violet-500')} />
                     <div className="flex-1 min-w-0">
                       <p className="text-[13px] text-zinc-800 font-medium truncate">
-                        {row.kind === 'CARD' ? (row.sourceCard?.title ?? 'Card') : row.checklistItem?.title ?? row.checklistItem?.text ?? 'Item'}
+                        {row.kind === 'CARD' ? (row.sourceCard?.title ?? 'Card') : (row.checklistItem as any)?.title ?? row.checklistItem?.text ?? 'Item'}
                       </p>
                       <p className="text-[10px] text-zinc-500">
                         {row.kind === 'CARD' ? `De: ${row.sourceCard?.list?.board?.name ?? '—'}` : `Card: ${row.checklistItem?.checklist?.card?.title ?? '—'}`}

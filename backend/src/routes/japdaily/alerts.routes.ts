@@ -33,6 +33,11 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       ];
     }
 
+    const needsManagedAreas = ['my-area', 'my-team'].includes(scope ?? '') || (!scope && !isAdmin);
+    const managedAreaIds = needsManagedAreas
+      ? (await prisma.dailyArea.findMany({ where: { managerId: userId }, select: { id: true } })).map(a => a.id)
+      : [];
+
     switch (scope) {
       case 'created-by-me':
         where.createdById = userId;
@@ -40,32 +45,18 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       case 'assigned-to-me':
         where.personId = userId;
         break;
-      case 'my-area': {
-        const managedAreas = await prisma.dailyArea.findMany({ where: { managerId: userId }, select: { id: true } });
-        const areaIds = managedAreas.map(a => a.id);
-        if (areaIds.length > 0) {
-          where.areaId = { in: areaIds };
-        } else {
-          where.personId = userId;
-        }
+      case 'my-area':
+        if (managedAreaIds.length > 0) { where.areaId = { in: managedAreaIds }; } else { where.personId = userId; }
         break;
-      }
-      case 'my-team': {
-        const managedAreas = await prisma.dailyArea.findMany({ where: { managerId: userId }, select: { id: true } });
-        const areaIds = managedAreas.map(a => a.id);
-        if (areaIds.length > 0) {
-          where.areaId = { in: areaIds };
-        }
+      case 'my-team':
+        if (managedAreaIds.length > 0) { where.areaId = { in: managedAreaIds }; }
         break;
-      }
       default:
         if (!isAdmin) {
-          const managedAreas = await prisma.dailyArea.findMany({ where: { managerId: userId }, select: { id: true } });
-          const areaIds = managedAreas.map(a => a.id);
           where.OR = [
             { personId: userId },
             { createdById: userId },
-            ...(areaIds.length > 0 ? [{ areaId: { in: areaIds } }] : []),
+            ...(managedAreaIds.length > 0 ? [{ areaId: { in: managedAreaIds } }] : []),
             ...(where.OR || []),
           ];
         }
@@ -81,6 +72,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
         silencedBy: { select: { id: true, name: true } },
       },
       orderBy: [{ status: 'asc' }, { severity: 'asc' }, { createdAt: 'desc' }],
+      take: 200,
     });
 
     res.json({ success: true, data: alerts });
@@ -98,6 +90,7 @@ router.get('/my-alerts', async (req: AuthRequest, res: Response) => {
         createdBy: { select: { id: true, name: true } },
       },
       orderBy: [{ severity: 'asc' }, { createdAt: 'desc' }],
+      take: 100,
     });
     res.json({ success: true, data: alerts });
   } catch (err: any) {
@@ -129,40 +122,47 @@ router.post('/', async (req: AuthRequest, res: Response): Promise<void> => {
         select: { assignedToId: true },
         distinct: ['assignedToId'],
       });
-      const memberIds = tasks.map(t => t.assignedToId!).filter(Boolean);
-      const uniqueIds = [...new Set(memberIds)];
+      const uniqueIds = [...new Set(tasks.map(t => t.assignedToId!).filter(Boolean))];
 
-      for (const pid of uniqueIds) {
-        const alert = await prisma.dailyAlert.create({
-          data: {
-            type: 'MANUAL',
+      if (uniqueIds.length > 0) {
+        await prisma.dailyAlert.createMany({
+          data: uniqueIds.map(pid => ({
+            type: 'MANUAL' as const,
             severity: validSeverity,
             title,
             description: description || null,
             personId: pid,
             areaId,
-            targetType: 'AREA',
+            targetType: 'AREA' as const,
             createdById: userId,
-          },
+          })),
         });
-        created.push(alert);
+        const recent = await prisma.dailyAlert.findMany({
+          where: { areaId, createdById: userId, targetType: 'AREA', title },
+          orderBy: { createdAt: 'desc' },
+          take: uniqueIds.length,
+        });
+        created.push(...recent);
       }
     } else if (targetUserIds?.length) {
-      for (const pid of targetUserIds) {
-        const alert = await prisma.dailyAlert.create({
-          data: {
-            type: 'MANUAL',
-            severity: validSeverity,
-            title,
-            description: description || null,
-            personId: pid,
-            areaId,
-            targetType: 'PERSON',
-            createdById: userId,
-          },
-        });
-        created.push(alert);
-      }
+      await prisma.dailyAlert.createMany({
+        data: targetUserIds.map((pid: string) => ({
+          type: 'MANUAL' as const,
+          severity: validSeverity,
+          title,
+          description: description || null,
+          personId: pid,
+          areaId,
+          targetType: 'PERSON' as const,
+          createdById: userId,
+        })),
+      });
+      const recent = await prisma.dailyAlert.findMany({
+        where: { areaId, createdById: userId, targetType: 'PERSON', title },
+        orderBy: { createdAt: 'desc' },
+        take: targetUserIds.length,
+      });
+      created.push(...recent);
     } else if (personId) {
       const alert = await prisma.dailyAlert.create({
         data: {

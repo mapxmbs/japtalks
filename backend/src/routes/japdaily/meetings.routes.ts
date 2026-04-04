@@ -31,15 +31,11 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     }
 
     if (!isAdmin) {
-      const managedAreas = await prisma.dailyArea.findMany({
-        where: { managerId: userId },
-        select: { id: true },
-      });
+      const [managedAreas, perm] = await Promise.all([
+        prisma.dailyArea.findMany({ where: { managerId: userId }, select: { id: true } }),
+        prisma.modulePermission.findFirst({ where: { userId, moduleName: 'japdaily' } }),
+      ]);
       const managedAreaIds = managedAreas.map(a => a.id);
-
-      const perm = await prisma.modulePermission.findFirst({
-        where: { userId, moduleName: 'japdaily' },
-      });
       const isDirector = perm?.canAccessJapDailyExecutive ?? false;
 
       if (!isDirector) {
@@ -64,6 +60,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       where,
       include: MEETING_INCLUDE,
       orderBy: [{ date: 'desc' }, { time: 'desc' }],
+      take: 100,
     });
 
     res.json({ success: true, data: meetings });
