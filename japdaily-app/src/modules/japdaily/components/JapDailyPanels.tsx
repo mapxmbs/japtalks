@@ -465,26 +465,33 @@ export function JapDailyTeamPanel() {
       return {
         id: a.areaId,
         label: a.area,
-        score: avgScore,
-        trend: a.weekTrend,
-        metrics: { membros: ms.length, destaques: ms.filter(m => m.score >= 80).length, atencao: ms.filter(m => m.score < 60).length, concluidas: ms.reduce((s, m) => s + m.completed, 0) },
+        score: canViewPerformance ? avgScore : 0,
+        trend: canViewPerformance ? a.weekTrend : 0,
+        metrics: canViewPerformance
+          ? { membros: ms.length, destaques: ms.filter(m => m.score >= 80).length, atencao: ms.filter(m => m.score < 60).length, concluidas: ms.reduce((s, m) => s + m.completed, 0) }
+          : { membros: ms.length },
       };
     });
   }, [execMetrics, enrichedMembers]);
 
-  const sectorColumns: SectorMetric[] = [
+  const sectorColumns: SectorMetric[] = canViewPerformance ? [
     { key: 'membros', label: 'Membros', color: 'text-zinc-800', bg: 'bg-zinc-100', barColor: 'bg-zinc-700' },
     { key: 'destaques', label: 'Destaques', color: 'text-emerald-700', bg: 'bg-emerald-50', barColor: 'bg-emerald-500' },
     { key: 'atencao', label: 'Atenção', color: 'text-red-700', bg: 'bg-red-50', barColor: 'bg-red-500' },
     { key: 'concluidas', label: 'Concluídas', color: 'text-blue-700', bg: 'bg-blue-50', barColor: 'bg-blue-500' },
+  ] : [
+    { key: 'membros', label: 'Membros', color: 'text-zinc-800', bg: 'bg-zinc-100', barColor: 'bg-zinc-700' },
   ];
 
-  const sectorSummary: SectorSummaryCard[] = [
+  const sectorSummary: SectorSummaryCard[] = canViewPerformance ? [
     { icon: Users, title: 'Colaboradores', value: String(teamSummary.total), variant: 'info', caption: `${teamSummary.managers} gerente(s)` },
     { icon: TrendingUp, title: 'Destaques', value: String(teamSummary.highlight), variant: 'success', caption: 'Score ≥ 80' },
     { icon: AlertTriangle, title: 'Atenção', value: String(teamSummary.attention), variant: 'danger', caption: 'Score < 60' },
     { icon: BarChart3, title: 'Score médio', value: String(teamSummary.avg), variant: teamSummary.avg >= 70 ? 'success' : 'warning', caption: getScoreClassification(teamSummary.avg).text },
     { icon: CheckCircle2, title: 'Conclusão', value: `${teamSummary.completionRate}%`, variant: teamSummary.completionRate >= 70 ? 'success' : 'warning', caption: 'Taxa de entrega' },
+  ] : [
+    { icon: Users, title: 'Colaboradores', value: String(teamSummary.total), variant: 'info', caption: `${teamSummary.managers} gerente(s)` },
+    { icon: Lock, title: 'Desempenho', value: '—', variant: 'warning', caption: 'Apenas gestores podem visualizar' },
   ];
 
   const perfFilters = useMemo(() => {
@@ -521,14 +528,14 @@ export function JapDailyTeamPanel() {
   if (!selectedArea) {
     return (
       <SectorOverview
-        title="JapTeam — Times & Desempenho"
+        title={canViewPerformance ? 'JapTeam — Times & Desempenho' : 'JapTeam — Times'}
         sectors={sectorRows}
         columns={sectorColumns}
         summaryCards={sectorSummary}
         chartMetric="membros"
         chartLabel="Membros"
         onSelectSector={setSelectedArea}
-        showScore
+        showScore={canViewPerformance}
         toolbarRightActions={
           <div className="flex items-center gap-1">
             <button onClick={() => nav('settings')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}>

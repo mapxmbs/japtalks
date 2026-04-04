@@ -101,6 +101,17 @@ router.get('/:id/members', async (req: AuthRequest, res: Response) => {
 router.post('/:id/members', async (req: AuthRequest, res: Response) => {
   try {
     const areaId = req.params['id']!;
+    const userId = req.user!.id;
+    const isAdmin = req.user!.role === 'admin';
+
+    if (!isAdmin) {
+      const area = await prisma.dailyArea.findUnique({ where: { id: areaId }, select: { managerId: true } });
+      if (!area || area.managerId !== userId) {
+        res.status(403).json({ success: false, message: 'Apenas gestores e administradores podem adicionar membros.' });
+        return;
+      }
+    }
+
     const { userIds } = req.body as { userIds: string[] };
     if (!userIds || userIds.length === 0) {
       res.status(400).json({ success: false, message: 'userIds é obrigatório.' });
