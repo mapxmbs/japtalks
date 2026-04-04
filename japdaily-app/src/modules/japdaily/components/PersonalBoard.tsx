@@ -102,6 +102,9 @@ interface BoardList {
   coverImage: string;
   description: string;
   position: number;
+  linkedBoardId?: string;
+  linkedOrgListId?: string;
+  linkedBoardName?: string;
 }
 
 interface BoardData {
@@ -779,11 +782,14 @@ function NewListDialog({ onClose, onCreate, boards }: {
           </div>
           {boards && boards.length > 0 && (
             <div>
-              <label className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1.5 block flex items-center gap-1.5"><Share2 className="h-3.5 w-3.5" /> Atribuir a um quadro (opcional)</label>
+              <label className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1.5 block flex items-center gap-1.5"><Share2 className="h-3.5 w-3.5" /> Vincular a um quadro (opcional)</label>
               <select value={boardId} onChange={e => setBoardId(e.target.value)} className="w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300">
-                <option value="">Apenas no My Day</option>
+                <option value="">Apenas local (My Day)</option>
                 {boards.map(b => <option key={b.id} value={b.id}>{b.name}{b.area?.label ? ` — ${b.area.label}` : ''}</option>)}
               </select>
+              {boardId && (
+                <p className="text-[10px] text-indigo-600 mt-1">Cards adicionados nesta lista serão automaticamente sincronizados com o quadro selecionado e visíveis para o gestor.</p>
+              )}
             </div>
           )}
         </div>
@@ -878,19 +884,26 @@ export function PersonalBoard() {
   }, [board.cards]);
 
   async function createList(name: string, color: string, description: string, boardId?: string) {
-    const newList: BoardList = { id: uid(), name, color, coverImage: '', description, position: board.lists.length };
-    persist({ ...board, lists: [...board.lists, newList] });
-    setExpandedLists(prev => new Set(prev).add(newList.id));
+    const linkedBoard = boardId ? (orgBoards ?? []).find(b => b.id === boardId) : undefined;
+    const newList: BoardList = {
+      id: uid(), name, color, coverImage: '', description, position: board.lists.length,
+      linkedBoardId: boardId, linkedBoardName: linkedBoard?.name,
+    };
+
     if (boardId) {
       try {
         const colorCfg = getColorCfg(color);
-        await japdailyApi.createOrganizerList(boardId, { name, color: colorCfg.hex, description: description || undefined });
-        toast.success(`Lista criada e sincronizada com o quadro!`);
+        const orgList = await japdailyApi.createOrganizerList(boardId, { name, color: colorCfg.hex, description: description || undefined });
+        newList.linkedOrgListId = orgList.id;
+        toast.success(`Lista vinculada ao quadro "${linkedBoard?.name ?? ''}"!`);
       } catch (err: any) {
         console.error('[createList→board]', err);
         toast.error(err?.response?.data?.message || 'Lista criada localmente, mas erro ao sincronizar com o quadro.');
       }
     }
+
+    persist({ ...board, lists: [...board.lists, newList] });
+    setExpandedLists(prev => new Set(prev).add(newList.id));
   }
 
   function deleteList(listId: string) {
@@ -908,7 +921,7 @@ export function PersonalBoard() {
     setListMenuOpen(null);
   }
 
-  function addCard(listId: string, title: string) {
+  async function addCard(listId: string, title: string) {
     const listCards = getListCards(listId);
     const newCard: BoardCard = {
       id: uid(), title, description: '', listId, startDate: '', dueDate: '',
@@ -917,6 +930,16 @@ export function PersonalBoard() {
     };
     persist({ ...board, cards: [...board.cards, newCard] });
     setAddingCardToList(null);
+
+    const list = board.lists.find(l => l.id === listId);
+    if (list?.linkedOrgListId) {
+      try {
+        await japdailyApi.createOrganizerCard(list.linkedOrgListId, { title });
+      } catch (err: any) {
+        console.error('[addCard→organizer]', err);
+        toast.error('Card criado localmente, mas erro ao sincronizar com o quadro.');
+      }
+    }
   }
 
   function updateCard(card: BoardCard) {
@@ -1123,6 +1146,12 @@ export function PersonalBoard() {
                       <span className="rounded-lg bg-zinc-800/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-zinc-600">{cards.length}</span>
                       <ListContextMenu list={list} isOpen={listMenuOpen === list.id} onToggle={() => setListMenuOpen(listMenuOpen === list.id ? null : list.id)} onRename={() => { setEditingList(list.id); setEditListName(list.name); setListMenuOpen(null); }} onChangeColor={c => changeListColor(list.id, c)} onDelete={() => { deleteList(list.id); setListMenuOpen(null); }} onShare={() => { setShareListId(list.id); setListMenuOpen(null); }} />
                     </div>
+                    {list.linkedBoardName && (
+                      <div className="px-4 py-1.5 border-b border-zinc-100 flex items-center gap-1.5">
+                        <Share2 className="h-3 w-3 text-indigo-500" />
+                        <span className="text-[10px] font-semibold text-indigo-600 truncate">Vinculada ao quadro: {list.linkedBoardName}</span>
+                      </div>
+                    )}
                     {list.description && <p className="px-4 py-2 text-[11px] text-zinc-500 border-b border-zinc-100">{list.description}</p>}
                     <SortableContext items={cards.map(c => c.id)} strategy={verticalListSortingStrategy}>
                       <div className="px-3 py-3 space-y-2.5 flex-1 max-h-[calc(100vh-320px)] overflow-y-auto">
@@ -1155,6 +1184,11 @@ export function PersonalBoard() {
                 <button onClick={() => toggleExpand(list.id)} className={clsx('w-full flex items-center gap-3 px-5 py-3.5 transition-colors', colorCfg.header, colorCfg.text, 'hover:brightness-110')}>
                   {isExpanded ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
                   <h3 className="text-[13px] font-bold tracking-wide flex-1 text-left truncate">{list.name}</h3>
+                  {list.linkedBoardName && (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-indigo-100/80 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 shrink-0">
+                      <Share2 className="h-2.5 w-2.5" /> {list.linkedBoardName}
+                    </span>
+                  )}
                   {list.description && <span className="text-[11px] opacity-70 hidden sm:inline truncate max-w-[200px]">{list.description}</span>}
                   <div className="flex items-center gap-2 shrink-0">
                     {completedCount > 0 && <span className="rounded-lg bg-zinc-800/10 px-2 py-0.5 text-[10px] font-bold text-zinc-600">{completedCount} feito(s)</span>}
