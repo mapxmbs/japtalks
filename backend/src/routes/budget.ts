@@ -178,43 +178,22 @@ router.get('/lines', async (req: Request, res: Response) => {
     const startDate = new Date(year, 0, 1);
     const endDate = new Date(year + 1, 0, 1);
 
-    const COMMITTED_OR_SPENT = ['COMPLIANCE_APPROVED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
-
     let spentByItemCC: Record<string, number> = {};
     if (ccIds.length > 0) {
-      const baseWhere = {
-        costCenterId: { in: ccIds },
-        dueDate: { gte: startDate, lt: endDate },
-        status: { in: COMMITTED_OR_SPENT },
-      };
-
-      const [nonBatchPayments, batchItems] = await Promise.all([
-        prisma.paymentRequest.groupBy({
-          by: ['costCenterId', 'item'],
-          where: { ...baseWhere, isBatchRequest: false, item: { not: null } },
-          _sum: { grossAmount: true },
-        }),
-        prisma.paymentRequestItem.findMany({
-          where: { paymentRequest: { ...baseWhere, isBatchRequest: true } },
-          select: {
-            item: true,
-            amount: true,
-            paymentRequest: { select: { costCenterId: true } },
-          },
-        }),
-      ]);
-
-      for (const p of nonBatchPayments) {
+      const payments = await prisma.paymentRequest.groupBy({
+        by: ['costCenterId', 'item'],
+        where: {
+          costCenterId: { in: ccIds },
+          dueDate: { gte: startDate, lt: endDate },
+          status: { in: ['COMPLIANCE_APPROVED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'] },
+          item: { not: null },
+        },
+        _sum: { grossAmount: true },
+      });
+      for (const p of payments) {
         if (p.costCenterId && p.item) {
           const key = `${p.costCenterId}::${p.item.toLowerCase().trim()}`;
           spentByItemCC[key] = (spentByItemCC[key] ?? 0) + Number(p._sum.grossAmount ?? 0);
-        }
-      }
-      for (const bi of batchItems) {
-        const ccId = bi.paymentRequest.costCenterId;
-        if (ccId && bi.item) {
-          const key = `${ccId}::${bi.item.toLowerCase().trim()}`;
-          spentByItemCC[key] = (spentByItemCC[key] ?? 0) + Number(bi.amount ?? 0);
         }
       }
     }
@@ -355,54 +334,30 @@ router.get('/top-items', async (req: Request, res: Response) => {
     const startDate = new Date(year, 0, 1);
     const endDate = new Date(year + 1, 0, 1);
 
-    const COMMITTED_OR_SPENT_TOP = ['COMPLIANCE_APPROVED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
-
-    const baseWhereTop: any = {
-      status: { in: COMMITTED_OR_SPENT_TOP },
+    const prWhere: any = {
+      status: { notIn: ['DRAFT', 'CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED'] },
       dueDate: { gte: startDate, lt: endDate },
+      item: { not: null },
     };
-    if (allowedCcIds !== null) baseWhereTop.costCenterId = { in: allowedCcIds };
+    if (allowedCcIds !== null) prWhere.costCenterId = { in: allowedCcIds };
 
     const ccWhere: any = { budgetYear: year };
     if (allowedCcIds !== null) ccWhere.id = { in: allowedCcIds };
 
-    const [nonBatchReqs, batchItemsRaw, costCenters] = await Promise.all([
+    const [requests, costCenters] = await Promise.all([
       prisma.paymentRequest.groupBy({
         by: ['item', 'itemCategory'],
-        where: { ...baseWhereTop, isBatchRequest: false, item: { not: null } },
+        where: prWhere,
         _sum: { grossAmount: true },
         _count: true,
         orderBy: { _sum: { grossAmount: 'desc' } },
-        take: 30,
-      }),
-      prisma.paymentRequestItem.findMany({
-        where: { paymentRequest: { ...baseWhereTop, isBatchRequest: true } },
-        select: { item: true, itemCategory: true, amount: true },
+        take: 20,
       }),
       prisma.costCenter.findMany({
         where: ccWhere,
         select: { metadata: true },
       }),
     ]);
-
-    const spentByItem: Record<string, { amount: number; count: number; category: string }> = {};
-
-    for (const r of nonBatchReqs) {
-      const key = (r.item || '').toLowerCase().trim();
-      if (!key) continue;
-      const existing = spentByItem[key] ?? { amount: 0, count: 0, category: r.itemCategory || '—' };
-      existing.amount += Number(r._sum.grossAmount ?? 0);
-      existing.count += r._count;
-      spentByItem[key] = existing;
-    }
-    for (const bi of batchItemsRaw) {
-      const key = (bi.item || '').toLowerCase().trim();
-      if (!key) continue;
-      const existing = spentByItem[key] ?? { amount: 0, count: 0, category: bi.itemCategory || '—' };
-      existing.amount += Number(bi.amount ?? 0);
-      existing.count += 1;
-      spentByItem[key] = existing;
-    }
 
     const budgetByItem: Record<string, number> = {};
     for (const cc of costCenters) {
@@ -414,22 +369,21 @@ router.get('/top-items', async (req: Request, res: Response) => {
       }
     }
 
-    const data = Object.entries(spentByItem)
-      .sort(([, a], [, b]) => b.amount - a.amount)
-      .slice(0, 20)
-      .map(([key, val]) => {
-        const orcado = budgetByItem[key] ?? 0;
-        const desvioR = val.amount - orcado;
-        const desvioPct = orcado > 0 ? (desvioR / orcado) * 100 : (val.amount > 0 ? 100 : 0);
-        return {
-          itemNome: key || '—',
-          categoria: val.category,
-          orcadoAcumulado: orcado,
-          realizadoAcumulado: val.amount,
-          desvioR,
-          desvioPct: Math.trunc(desvioPct * 10) / 10,
-        };
-      });
+    const data = requests.map((r) => {
+      const realizado = Number(r._sum.grossAmount ?? 0);
+      const key = (r.item || '').toLowerCase().trim();
+      const orcado = budgetByItem[key] ?? 0;
+      const desvioR = realizado - orcado;
+      const desvioPct = orcado > 0 ? (desvioR / orcado) * 100 : (realizado > 0 ? 100 : 0);
+      return {
+        itemNome: r.item || '—',
+        categoria: r.itemCategory || '—',
+        orcadoAcumulado: orcado,
+        realizadoAcumulado: realizado,
+        desvioR,
+        desvioPct: Math.trunc(desvioPct * 10) / 10,
+      };
+    });
 
     return res.json({ success: true, data });
   } catch (error) {
