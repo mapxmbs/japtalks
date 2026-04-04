@@ -453,7 +453,7 @@ const BOARD_DETAIL_INCLUDE_LIGHT = {
   area: { select: { id: true, label: true, managerId: true } },
   createdBy: { select: { id: true, name: true, email: true } },
   members: {
-    include: { user: { select: { id: true, name: true, email: true } } },
+    include: { user: { select: { id: true, name: true, email: true, picture: true } } },
     orderBy: { addedAt: 'asc' as const },
   },
   labels: true,
@@ -545,7 +545,7 @@ router.get('/boards', async (req: AuthRequest, res: Response) => {
     const memberRows: any[] = boardIds.length > 0
       ? await prisma.$queryRaw`
           SELECT m.id, m.board_id AS "boardId", m.user_id AS "userId", m.role, m.added_at AS "addedAt",
-                 u.id AS "uId", u.name AS "uName"
+                 u.id AS "uId", u.name AS "uName", u.picture AS "uPicture"
           FROM organizer_board_members m
           JOIN users u ON u.id = m.user_id
           WHERE m.board_id = ANY(${boardIds})
@@ -555,7 +555,7 @@ router.get('/boards', async (req: AuthRequest, res: Response) => {
     const membersByBoard = new Map<string, any[]>();
     for (const m of memberRows) {
       const list = membersByBoard.get(m.boardId) ?? [];
-      list.push({ id: m.id, boardId: m.boardId, userId: m.userId, role: m.role, addedAt: m.addedAt, user: { id: m.uId, name: m.uName } });
+      list.push({ id: m.id, boardId: m.boardId, userId: m.userId, role: m.role, addedAt: m.addedAt, user: { id: m.uId, name: m.uName, picture: m.uPicture ?? null } });
       membersByBoard.set(m.boardId, list);
     }
 
@@ -623,12 +623,21 @@ router.get('/boards/:id', async (req: AuthRequest, res: Response): Promise<void>
     const board = await findBoardDetailLightForResponse({ id: boardId });
     if (!board) { res.status(404).json({ success: false, message: 'Board not found.' }); return; }
 
-    if (!isAdmin(req)) {
-      const isMember = board.members.some(m => m.userId === req.user!.id);
-      const isAreaManager = board.area?.managerId === req.user!.id;
-      if (!isMember && !isAreaManager) {
-        res.status(403).json({ success: false, message: 'Access denied.' }); return;
-      }
+    const userId = req.user!.id;
+    const memberEntry = board.members.find(m => m.userId === userId);
+    const isAreaManager = board.area?.managerId === userId;
+    const isAppAdmin = isAdmin(req);
+
+    if (!isAppAdmin && !memberEntry && !isAreaManager) {
+      res.status(403).json({ success: false, message: 'Access denied.' }); return;
+    }
+
+    const canSeeAllLists = isAppAdmin || isAreaManager || memberEntry?.role === 'ADMIN';
+
+    if (!canSeeAllLists && board.lists) {
+      (board as any).lists = board.lists.filter((l: any) =>
+        l.cards?.some((c: any) => c.assignedToId === userId || c.createdById === userId),
+      );
     }
 
     res.json({ success: true, data: board });

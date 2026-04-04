@@ -206,11 +206,11 @@ router.patch('/me', authenticateToken, async (req: AuthRequest, res: Response): 
     };
 
     const data: Record<string, unknown> = {};
-    if (name !== undefined) data.name = name.trim();
-    if (apelido !== undefined) data.apelido = apelido.trim() || null;
-    if (bio !== undefined) data.bio = bio.trim() || null;
-    if (phone !== undefined) data.phone = phone.trim() || null;
-    if (statusMessage !== undefined) data.statusMessage = statusMessage.trim() || null;
+    if (name !== undefined) data['name'] = name.trim();
+    if (apelido !== undefined) data['apelido'] = apelido.trim() || null;
+    if (bio !== undefined) data['bio'] = bio.trim() || null;
+    if (phone !== undefined) data['phone'] = phone.trim() || null;
+    if (statusMessage !== undefined) data['statusMessage'] = statusMessage.trim() || null;
 
     if (Object.keys(data).length === 0) {
       res.status(400).json({ success: false, message: 'Nenhum campo para atualizar.' });

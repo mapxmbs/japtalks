@@ -144,7 +144,7 @@ export interface OrgBoardMemberData {
   userId: string;
   role: 'ADMIN' | 'MEMBER';
   addedAt: string;
-  user: { id: string; name: string; email?: string };
+  user: { id: string; name: string; email?: string; picture?: string | null };
 }
 
 export interface OrgLabelData {

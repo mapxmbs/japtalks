@@ -1924,6 +1924,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   const [boardSearch, setBoardSearch] = useState('');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [showShareMenu, setShowShareMenu] = useState(false);
+  const [showMembersView, setShowMembersView] = useState(false);
   const listEndRef = useRef<HTMLDivElement>(null);
 
   const currentUser = getUser();
@@ -2414,18 +2415,23 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
       )}
 
       {/* Members */}
-      <div className="flex -space-x-2 ml-1">
+      <button onClick={() => setShowMembersView(true)} className="flex -space-x-2 ml-1 cursor-pointer hover:opacity-80 transition-opacity" title="Ver participantes">
         {board.members?.slice(0, 5).map(m => (
-          <div key={m.id} className="h-7 w-7 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold flex items-center justify-center border-2 border-white shadow-sm" title={`${m.user?.name ?? ''} (${m.role})`}>
-            {m.user?.name?.charAt(0).toUpperCase() ?? '?'}
-          </div>
+          m.user?.picture ? (
+            <img key={m.id} src={m.user.picture} alt={m.user.name ?? ''} referrerPolicy="no-referrer"
+              className="h-7 w-7 rounded-full object-cover border-2 border-white shadow-sm" title={`${m.user?.name ?? ''} (${m.role})`} />
+          ) : (
+            <div key={m.id} className="h-7 w-7 rounded-full bg-zinc-200 text-zinc-700 text-[10px] font-bold flex items-center justify-center border-2 border-white shadow-sm" title={`${m.user?.name ?? ''} (${m.role})`}>
+              {m.user?.name?.charAt(0).toUpperCase() ?? '?'}
+            </div>
+          )
         ))}
         {(board.members?.length ?? 0) > 5 && (
           <div className="h-7 w-7 rounded-full bg-zinc-300 text-zinc-600 text-[10px] font-bold flex items-center justify-center border-2 border-white">
             +{(board.members?.length ?? 0) - 5}
           </div>
         )}
-      </div>
+      </button>
 
       {/* Join requests badge */}
       {canManageBoard && (board.joinRequests?.length ?? 0) > 0 && (
@@ -2662,6 +2668,43 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
           onClose={() => setMemberModal(false)}
           onAdd={handleAddMembers}
         />
+      )}
+
+      {showMembersView && (
+        <div className={DesignTokens.modal.overlay} onClick={() => setShowMembersView(false)}>
+          <div className={clsx(DesignTokens.modal.container, 'max-w-sm')} onClick={e => e.stopPropagation()}>
+            <div className={DesignTokens.modal.header}>
+              <div className="flex items-center justify-between">
+                <h2 className={DesignTokens.typography.modalTitle}>Participantes ({board.members?.length ?? 0})</h2>
+                <button onClick={() => setShowMembersView(false)} className={DesignTokens.button.icon}><X className="h-5 w-5" /></button>
+              </div>
+            </div>
+            <div className={clsx(DesignTokens.modal.body, 'space-y-2 max-h-[60vh] overflow-y-auto')}>
+              {board.members?.map(m => (
+                <div key={m.id} className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-zinc-50 transition-colors">
+                  {m.user?.picture ? (
+                    <img src={m.user.picture} alt={m.user.name ?? ''} referrerPolicy="no-referrer"
+                      className="h-9 w-9 rounded-full object-cover border border-zinc-200 shrink-0" />
+                  ) : (
+                    <div className="h-9 w-9 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-sm font-bold flex items-center justify-center shrink-0">
+                      {m.user?.name?.charAt(0).toUpperCase() ?? '?'}
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-zinc-800 truncate">{m.user?.name ?? 'Usuário'}</p>
+                    <p className="text-xs text-zinc-400 truncate">{m.user?.email ?? ''}</p>
+                  </div>
+                  <span className={clsx('text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full', m.role === 'ADMIN' ? 'bg-amber-100 text-amber-700' : 'bg-zinc-100 text-zinc-500')}>
+                    {m.role === 'ADMIN' ? 'Admin' : 'Membro'}
+                  </span>
+                </div>
+              ))}
+              {(!board.members || board.members.length === 0) && (
+                <p className="text-sm text-zinc-400 text-center py-6">Nenhum participante.</p>
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       {showJoinRequests && board.joinRequests && (
@@ -3048,9 +3091,14 @@ export function OrganizerPanel() {
                       <div className="flex items-center justify-between mt-1.5">
                         <div className="flex -space-x-1.5">
                           {board.members?.slice(0, 4).map(m => (
-                            <div key={m.id} className="h-6 w-6 rounded-full bg-zinc-200 text-zinc-600 text-[9px] font-bold flex items-center justify-center border border-white" title={m.user.name}>
-                              {m.user.name?.charAt(0).toUpperCase()}
-                            </div>
+                            m.user?.picture ? (
+                              <img key={m.id} src={m.user.picture} alt={m.user.name ?? ''} referrerPolicy="no-referrer"
+                                className="h-6 w-6 rounded-full object-cover border border-white" title={m.user.name} />
+                            ) : (
+                              <div key={m.id} className="h-6 w-6 rounded-full bg-zinc-200 text-zinc-600 text-[9px] font-bold flex items-center justify-center border border-white" title={m.user.name}>
+                                {m.user.name?.charAt(0).toUpperCase()}
+                              </div>
+                            )
                           ))}
                           {(board.memberCount ?? 0) > 4 && (
                             <div className="h-6 w-6 rounded-full bg-zinc-100 text-zinc-400 text-[9px] font-bold flex items-center justify-center border border-white">+{(board.memberCount ?? 0) - 4}</div>
