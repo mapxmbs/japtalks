@@ -30,6 +30,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { DesignTokens, PageToolbar } from '@japhub/shared';
 import {
   DndContext,
   DragOverlay,
@@ -1106,6 +1107,7 @@ export function PersonalBoard() {
   const [editingList, setEditingList] = useState<string | null>(null);
   const [editListName, setEditListName] = useState('');
   const [listMenuOpen, setListMenuOpen] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
@@ -1118,9 +1120,12 @@ export function PersonalBoard() {
 
   const sortedLists = useMemo(() => [...board.lists].sort((a, b) => a.position - b.position), [board.lists]);
 
+  const searchLower = search.toLowerCase();
   const getListCards = useCallback((listId: string) => {
-    return board.cards.filter(c => c.listId === listId).sort((a, b) => a.position - b.position);
-  }, [board.cards]);
+    return board.cards
+      .filter(c => c.listId === listId && (!searchLower || c.title.toLowerCase().includes(searchLower)))
+      .sort((a, b) => a.position - b.position);
+  }, [board.cards, searchLower]);
 
   async function createList(name: string, color: string, description: string, boardId?: string) {
     const linkedBoard = boardId ? (orgBoards ?? []).find(b => b.id === boardId) : undefined;
@@ -1319,24 +1324,28 @@ export function PersonalBoard() {
   }
 
   return (
-    <div className="space-y-0">
+    <div className="space-y-5">
       {/* Toolbar */}
-      <div className="flex items-center gap-2 mb-2 flex-wrap">
-        <div className="flex items-center rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
-          <button onClick={() => setViewMode('workspace')} className={clsx('flex items-center gap-2 px-4 py-2.5 text-[13px] font-semibold transition-colors', viewMode === 'workspace' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-100')}>
-            <LayoutDashboard className="h-4 w-4" /> Meu Espaço
-          </button>
-          <button onClick={() => setViewMode('kanban')} className={clsx('flex items-center gap-2 px-4 py-2.5 text-[13px] font-semibold transition-colors', viewMode === 'kanban' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-100')}>
-            <KanbanSquare className="h-4 w-4" /> Kanban
-          </button>
-        </div>
-        {viewMode !== 'workspace' && (
-          <button onClick={() => setShowNewList(true)} className="flex items-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/15 transition-all">
-            <Plus className="h-4 w-4" /> Nova lista
-          </button>
-        )}
-        {viewMode !== 'workspace' && <span className="text-[11px] text-zinc-400 ml-auto">{board.lists.length} lista(s) · {board.cards.length} card(s)</span>}
-      </div>
+      <PageToolbar
+        views={[
+          { id: 'workspace', label: 'Meu Espaço', icon: LayoutDashboard },
+          { id: 'kanban', label: 'Kanban', icon: KanbanSquare },
+        ]}
+        activeView={viewMode}
+        onViewChange={(v) => setViewMode(v as 'workspace' | 'kanban')}
+        onSearchChange={setSearch}
+        searchValue={search}
+        searchPlaceholder="Buscar cards..."
+        showPrimaryAction={viewMode !== 'workspace'}
+        primaryActionLabel="Nova lista"
+        primaryActionIcon={Plus}
+        onPrimaryAction={() => setShowNewList(true)}
+        rightActions={
+          viewMode !== 'workspace'
+            ? <span className="text-[11px] text-zinc-400 tabular-nums">{board.lists.length} lista(s) · {board.cards.length} card(s)</span>
+            : undefined
+        }
+      />
 
       {/* WORKSPACE VIEW */}
       {viewMode === 'workspace' && (
