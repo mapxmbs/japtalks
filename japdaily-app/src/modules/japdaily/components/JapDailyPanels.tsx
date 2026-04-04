@@ -28,7 +28,12 @@ import {
   LayoutList,
   ListChecks,
   Lock,
+  Mail,
   Mic,
+  Phone,
+  Quote,
+  Smile,
+  User,
   Paperclip,
   Pause,
   Play,
@@ -332,108 +337,117 @@ function enrichMember(m: any, areaLabel: string, _idx: number): TeamMemberProfil
 function MemberDetailModal({ member, onClose, canViewPerformance }: { member: TeamMemberProfile; onClose: () => void; canViewPerformance: boolean }) {
   const cls = getScoreClassification(member.score);
   const displayName = member.apelido || member.name;
+  const hasPhoto = !!member.picture;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[5vh] bg-black/40 backdrop-blur-sm animate-fade-in overflow-y-auto pb-10" onClick={onClose}>
-      <div className="relative w-full max-w-sm mx-4 rounded-3xl bg-white shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[4vh] bg-black/50 backdrop-blur-sm animate-fade-in overflow-y-auto pb-10" onClick={onClose}>
+      <div className="relative w-full max-w-[400px] mx-4 rounded-2xl bg-white shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
 
-        {/* Header */}
-        <div className="relative bg-gradient-to-br from-zinc-900 to-zinc-800 px-5 pt-5 pb-16">
-          <button onClick={onClose} className="absolute top-4 right-4 p-1 rounded-full bg-white/10 hover:bg-white/20 text-white/70 hover:text-white transition-colors"><X className="h-4 w-4" /></button>
+        {/* Header gradient */}
+        <div className="relative h-28 bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-500">
+          <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2240%22%20height%3D%2240%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%221%22%20fill%3D%22rgba(255%2C255%2C255%2C0.08)%22%2F%3E%3C%2Fsvg%3E')] opacity-60" />
+          <button onClick={onClose} className="absolute top-3 right-3 p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors z-10">
+            <X className="h-4 w-4" />
+          </button>
           {member.isManager && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/90 px-2 py-0.5 text-[9px] font-bold text-zinc-900 uppercase tracking-wider">
-              <Shield className="h-2.5 w-2.5" /> Gerente
-            </span>
-          )}
-          {member.statusMessage && (
-            <p className="text-xs text-white/50 mt-2 italic">"{member.statusMessage}"</p>
+            <div className="absolute top-3 left-4 z-10">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-1 text-[10px] font-bold text-zinc-900 uppercase tracking-wider shadow-sm">
+                <Shield className="h-3 w-3" /> Gerente
+              </span>
+            </div>
           )}
         </div>
 
-        {/* Avatar */}
-        <div className="flex justify-center -mt-12 relative z-10">
-          {member.picture ? (
-            <img src={member.picture} alt={member.name} className="h-24 w-24 rounded-full object-cover border-[3px] border-white shadow-lg" />
+        {/* Avatar centrado */}
+        <div className="flex justify-center -mt-14 relative z-10">
+          {hasPhoto ? (
+            <img src={member.picture} alt={member.name} className="h-28 w-28 rounded-full object-cover border-4 border-white shadow-xl" />
           ) : (
-            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-3xl font-bold border-[3px] border-white shadow-lg">
+            <div className="flex h-28 w-28 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white text-4xl font-bold border-4 border-white shadow-xl">
               {member.avatar}
             </div>
           )}
         </div>
 
         {/* Body */}
-        <div className="px-5 pt-3 pb-5">
+        <div className="px-6 pt-4 pb-6">
 
-          {/* Nome + cargo */}
-          <div className="text-center mb-4">
-            <h3 className="text-lg font-bold text-zinc-900 leading-tight">{displayName}</h3>
+          {/* Nome principal + setor */}
+          <div className="text-center mb-5">
+            <h3 className="text-xl font-bold text-zinc-900 leading-tight">{displayName}</h3>
             {member.apelido && member.apelido !== member.name && (
-              <p className="text-xs text-zinc-400 mt-0.5">{member.name}</p>
+              <p className="text-sm text-zinc-500 mt-0.5">{member.name}</p>
             )}
-            <p className="text-xs text-zinc-500 mt-1">{member.area}</p>
+            <p className="text-xs text-indigo-500 font-medium mt-1">{member.area || 'Sem setor'}</p>
           </div>
 
-          {/* Bio */}
-          {member.bio && (
-            <div className="mb-4 px-2">
-              <p className="text-[13px] text-zinc-500 text-center italic leading-relaxed">"{member.bio}"</p>
+          {/* Status / frase pessoal */}
+          <div className="mb-5 rounded-xl bg-zinc-50 border border-zinc-100 px-4 py-3">
+            <div className="flex items-start gap-2">
+              <Quote className="h-3.5 w-3.5 text-zinc-300 mt-0.5 shrink-0" />
+              <p className="text-[13px] text-zinc-600 italic leading-relaxed">
+                {member.statusMessage || member.bio || 'Nenhuma frase definida'}
+              </p>
             </div>
-          )}
+          </div>
 
-          {/* Info cards */}
-          <div className="space-y-1.5 mb-4">
-            <ProfileInfoRow icon={<Users className="h-3.5 w-3.5" />} label="Cargo" value={member.role} />
-            <ProfileInfoRow icon={<Hash className="h-3.5 w-3.5" />} label="E-mail" value={member.email} />
-            {member.phone && <ProfileInfoRow icon={<Mic className="h-3.5 w-3.5" />} label="Telefone" value={member.phone} />}
+          {/* Informações do perfil — sempre exibidas */}
+          <div className="space-y-0.5 mb-5">
+            <ProfileInfoRow icon={<User className="h-4 w-4" />} label="Nome completo" value={member.name} />
+            <ProfileInfoRow icon={<Smile className="h-4 w-4" />} label="Apelido" value={member.apelido || 'Não informado'} empty={!member.apelido} />
+            <ProfileInfoRow icon={<Mail className="h-4 w-4" />} label="E-mail" value={member.email || 'Não informado'} empty={!member.email} />
+            <ProfileInfoRow icon={<Phone className="h-4 w-4" />} label="Telefone" value={member.phone || 'Não informado'} empty={!member.phone} />
+            <ProfileInfoRow icon={<Shield className="h-4 w-4" />} label="Cargo" value={member.role || 'Não informado'} empty={!member.role} />
           </div>
 
           {/* Divider */}
-          <div className="h-px bg-zinc-100 my-4" />
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex-1 h-px bg-zinc-200" />
+            <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">Produtividade</span>
+            <div className="flex-1 h-px bg-zinc-200" />
+          </div>
 
           {/* Produtividade */}
-          <div>
-            <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider mb-3">Produtividade</p>
-
-            {canViewPerformance ? (
-              <div className="space-y-3">
-                <div className="flex items-center justify-center gap-4">
-                  <div className="flex flex-col items-center">
-                    <div className={clsx('w-14 h-14 rounded-full flex items-center justify-center border-[3px]', cls.tone === 'text-success-700' ? 'border-emerald-300' : cls.tone === 'text-info-700' ? 'border-blue-300' : cls.tone === 'text-warning-700' ? 'border-amber-300' : 'border-red-300')}>
-                      <span className={clsx('text-xl font-bold tabular-nums', cls.tone)}>{member.score}</span>
-                    </div>
-                    <span className={clsx('text-[10px] font-semibold mt-1', cls.tone)}>{cls.text}</span>
+          {canViewPerformance ? (
+            <div className="space-y-3">
+              <div className="flex items-center justify-center gap-5">
+                <div className="flex flex-col items-center">
+                  <div className={clsx('w-16 h-16 rounded-full flex items-center justify-center border-[3px]', cls.tone === 'text-success-700' ? 'border-emerald-300 bg-emerald-50' : cls.tone === 'text-info-700' ? 'border-blue-300 bg-blue-50' : cls.tone === 'text-warning-700' ? 'border-amber-300 bg-amber-50' : 'border-red-300 bg-red-50')}>
+                    <span className={clsx('text-2xl font-bold tabular-nums', cls.tone)}>{member.score}</span>
                   </div>
-                  <div className="h-10 w-px bg-zinc-200" />
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                    <span className="text-zinc-400">Total</span><span className="font-bold text-zinc-800 tabular-nums">{member.totalTasks}</span>
-                    <span className="text-emerald-500">Feitas</span><span className="font-bold text-emerald-700 tabular-nums">{member.completed}</span>
-                    <span className="text-blue-500">Andamento</span><span className="font-bold text-blue-700 tabular-nums">{member.inProgress}</span>
-                    <span className="text-red-400">Vencidas</span><span className="font-bold text-red-600 tabular-nums">{member.overdue}</span>
-                  </div>
+                  <span className={clsx('text-[10px] font-semibold mt-1.5', cls.tone)}>{cls.text}</span>
                 </div>
-                <ScoreBar score={member.score} size="sm" />
+                <div className="h-12 w-px bg-zinc-200" />
+                <div className="grid grid-cols-2 gap-x-5 gap-y-1.5 text-xs">
+                  <span className="text-zinc-400">Total</span><span className="font-bold text-zinc-800 tabular-nums">{member.totalTasks}</span>
+                  <span className="text-emerald-500">Feitas</span><span className="font-bold text-emerald-700 tabular-nums">{member.completed}</span>
+                  <span className="text-blue-500">Andamento</span><span className="font-bold text-blue-700 tabular-nums">{member.inProgress}</span>
+                  <span className="text-red-400">Vencidas</span><span className="font-bold text-red-600 tabular-nums">{member.overdue}</span>
+                </div>
               </div>
-            ) : (
-              <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50 py-5 flex flex-col items-center gap-2">
-                <Lock className="h-5 w-5 text-zinc-300" />
-                <p className="text-xs font-medium text-zinc-400">Apenas gestores podem visualizar</p>
+              <ScoreBar score={member.score} size="sm" />
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/80 py-6 flex flex-col items-center gap-2.5">
+              <div className="w-10 h-10 rounded-full bg-zinc-100 flex items-center justify-center">
+                <Lock className="h-5 w-5 text-zinc-400" />
               </div>
-            )}
-          </div>
+              <p className="text-xs font-medium text-zinc-400">Apenas gestores podem visualizar</p>
+            </div>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-function ProfileInfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  if (!value) return null;
+function ProfileInfoRow({ icon, label, value, empty }: { icon: React.ReactNode; label: string; value: string; empty?: boolean }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-zinc-50 transition-colors">
-      <div className="text-zinc-400 shrink-0">{icon}</div>
+    <div className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-zinc-50 transition-colors">
+      <div className={clsx('shrink-0', empty ? 'text-zinc-300' : 'text-indigo-400')}>{icon}</div>
       <div className="flex-1 min-w-0">
         <p className="text-[10px] text-zinc-400 uppercase tracking-wide leading-none mb-0.5">{label}</p>
-        <p className="text-sm text-zinc-800 truncate">{value}</p>
+        <p className={clsx('text-sm truncate', empty ? 'text-zinc-300 italic' : 'text-zinc-800')}>{value}</p>
       </div>
     </div>
   );
