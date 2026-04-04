@@ -2325,6 +2325,7 @@ export function JapDailyAreaDetailPanel() {
 const PROFILE_STORAGE_KEY = 'japdaily-profile';
 
 interface UserProfile {
+  nickname: string;
   bio: string;
   workDays: string;
   workHours: string;
@@ -2339,7 +2340,7 @@ function loadProfile(): UserProfile {
     const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
     if (raw) return JSON.parse(raw);
   } catch { /* ignore */ }
-  return { bio: '', workDays: 'Seg–Sex', workHours: '09:00–18:00', phone: '', notifyEmail: true, notifyPush: true, theme: 'light' };
+  return { nickname: '', bio: '', workDays: 'Seg–Sex', workHours: '09:00–18:00', phone: '', notifyEmail: true, notifyPush: true, theme: 'light' };
 }
 
 function saveProfile(p: UserProfile) {
@@ -2400,7 +2401,7 @@ export function JapDailySettingsPanel() {
       }
       metrics={
         <section className={jappayMetricGrid4}>
-          <MetricCard icon={Users} title="Nome" value={userName} variant="info" caption={userEmail} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={Users} title="Nome" value={profile.nickname || userName} variant="info" caption={userEmail} layout="compact" className={jappayMetricCardClass} />
           <MetricCard icon={BarChart3} title="Score" value={String(score)} variant={score >= 70 ? 'success' : score >= 50 ? 'warning' : 'danger'} caption={cls.text} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('my-day')} />
           <MetricCard icon={Clock} title="Horário" value={profile.workHours || '–'} variant="info" caption={profile.workDays || 'Não definido'} layout="compact" className={jappayMetricCardClass} />
           <MetricCard icon={Bell} title="Notificações" value={[profile.notifyEmail && 'E-mail', profile.notifyPush && 'Push'].filter(Boolean).join(', ') || 'Desligadas'} variant={profile.notifyEmail || profile.notifyPush ? 'success' : 'warning'} caption="Canais ativos" layout="compact" className={jappayMetricCardClass} />
@@ -2420,11 +2421,16 @@ export function JapDailySettingsPanel() {
               <div className="sm:col-span-2">
                 <label className="text-xs font-medium text-japhub-gray-medium mb-1 block">Nome completo</label>
                 <input type="text" value={userName} disabled className={clsx(DesignTokens.japhub.form.control, 'bg-japhub-gray-light/50 cursor-not-allowed')} />
-                <p className="text-[10px] text-japhub-gray-medium mt-0.5">Alterado via administrador do sistema.</p>
+                <p className="text-[10px] text-japhub-gray-medium mt-0.5">Definido pelo administrador do sistema.</p>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="text-xs font-medium text-japhub-gray-medium mb-1 block">Apelido / Nome de exibição</label>
+                <input type="text" value={profile.nickname} onChange={e => update({ nickname: e.target.value })} placeholder="Como deseja ser chamado(a)..." className={DesignTokens.japhub.form.control} />
               </div>
               <div className="sm:col-span-2">
                 <label className="text-xs font-medium text-japhub-gray-medium mb-1 block">E-mail</label>
                 <input type="email" value={userEmail} disabled className={clsx(DesignTokens.japhub.form.control, 'bg-japhub-gray-light/50 cursor-not-allowed')} />
+                <p className="text-[10px] text-japhub-gray-medium mt-0.5">Preenchido automaticamente pela sua conta.</p>
               </div>
               <div className="sm:col-span-2">
                 <label className="text-xs font-medium text-japhub-gray-medium mb-1 block">Telefone / WhatsApp</label>

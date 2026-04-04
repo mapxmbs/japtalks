@@ -13,7 +13,7 @@ const COMPLEXITY_MULTIPLIER: Record<string, number> = {
  */
 function componentExecution(tasks: Array<{ status: string; dueDate: Date | null; completedAt: Date | null }>): number {
   const withDeadline = tasks.filter(t => t.dueDate && !['CANCELADA'].includes(t.status));
-  if (withDeadline.length === 0) return 50;
+  if (withDeadline.length === 0) return 0;
 
   const onTime = withDeadline.filter(t => {
     if (t.status !== 'CONCLUIDA') return false;
@@ -39,7 +39,7 @@ function componentExecution(tasks: Array<{ status: string; dueDate: Date | null;
  */
 function componentVelocity(tasks: Array<{ status: string }>): number {
   const active = tasks.filter(t => !['CANCELADA'].includes(t.status));
-  if (active.length === 0) return 30;
+  if (active.length === 0) return 0;
 
   const moving = active.filter(t => ['EM_ANDAMENTO', 'CONCLUIDA', 'AGUARDANDO_APROVACAO', 'APROVADA'].includes(t.status)).length;
   const stuck = active.filter(t => ['BLOQUEADA', 'DEVOLVIDA'].includes(t.status)).length;
@@ -61,7 +61,7 @@ async function componentQuality(userId: string, areaId: string): Promise<number>
     where: { assignedToId: userId, areaId, status: { not: 'CANCELADA' } },
     select: { id: true },
   });
-  if (tasks.length === 0) return 20;
+  if (tasks.length === 0) return 0;
 
   const taskIds = tasks.map(t => t.id);
   const reworkEvents = await prisma.dailyTaskHistory.count({
@@ -81,7 +81,7 @@ export async function calculateUserScore(userId: string, areaId: string): Promis
     where: { assignedToId: userId, areaId },
   });
 
-  if (tasks.length === 0) return 100;
+  if (tasks.length === 0) return 0;
 
   const a = componentExecution(tasks);
   const b = componentVelocity(tasks);
@@ -99,7 +99,7 @@ export async function calculateUserScore(userId: string, areaId: string): Promis
 
 export async function calculateAreaScore(areaId: string): Promise<number> {
   const tasks = await prisma.dailyTask.findMany({ where: { areaId } });
-  if (tasks.length === 0) return 100;
+  if (tasks.length === 0) return 0;
 
   const a = componentExecution(tasks);
   const b = componentVelocity(tasks);

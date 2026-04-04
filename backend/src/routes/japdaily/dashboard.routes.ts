@@ -79,7 +79,7 @@ router.get('/executive', async (req: AuthRequest, res: Response) => {
       const compA = Math.max(0, Math.round((execRate - execPenalty) * 50));
 
       const active = tasks.filter(t => t.status !== 'CANCELADA');
-      let compB = 30;
+      let compB = 0;
       if (active.length > 0) {
         const moving = active.filter(t => ['EM_ANDAMENTO', 'CONCLUIDA', 'AGUARDANDO_APROVACAO', 'APROVADA'].includes(t.status)).length;
         const stuck = active.filter(t => ['BLOQUEADA', 'DEVOLVIDA'].includes(t.status)).length;
@@ -87,7 +87,7 @@ router.get('/executive', async (req: AuthRequest, res: Response) => {
         compB = Math.max(0, Math.round((moving / active.length - (stuck / active.length) * 0.5 - (pending / active.length) * 0.2) * 30));
       }
 
-      let compC = 20;
+      let compC = 0;
       if (totalTasks > 0) {
         const areaReworkCount = tasks.filter(t => reworkTaskIds.has(t.id)).length;
         const reworkRate = Math.min(areaReworkCount / totalTasks, 1);
