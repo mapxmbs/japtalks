@@ -72,6 +72,7 @@ import {
   useJapDailyAlerts,
   useMyAlerts,
   useAreas,
+  useUsers,
 } from '../../../hooks/useJapDailyData';
 
 // ---------------------------------------------------------------------------
@@ -1222,10 +1223,8 @@ export function JapDailyMeetingsPanel() {
   const [showNewMeeting, setShowNewMeeting] = useState(false);
   const { data: areas } = useAreas();
   const [newMeeting, setNewMeeting] = useState({ title: '', areaId: '', date: '', time: '', duration: '30min', participantIds: [] as string[] });
-  const [allUsers, setAllUsers] = useState<{ id: string; name: string; email: string }[]>([]);
+  const { users: allUsers } = useUsers();
   const [participantSearch, setParticipantSearch] = useState('');
-
-  useEffect(() => { japdailyApi.getUsers().then(setAllUsers).catch(() => {}); }, []);
 
   const meetingParams = useMemo(() => {
     const p: Record<string, string> = {};
@@ -1842,11 +1841,9 @@ function AlertCreateForm({ areas, onClose, onCreated }: { areas: { id: string; l
   const [targetType, setTargetType] = useState<'PERSON' | 'AREA'>('PERSON');
   const [areaId, setAreaId] = useState(areas[0]?.id ?? '');
   const [targetUserIds, setTargetUserIds] = useState<string[]>([]);
-  const [allUsers, setAllUsers] = useState<{ id: string; name: string; email: string }[]>([]);
+  const { users: allUsers } = useUsers();
   const [userSearch, setUserSearch] = useState('');
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => { japdailyApi.getUsers().then(setAllUsers).catch(() => {}); }, []);
 
   const filteredUsers = allUsers.filter(u =>
     u.name.toLowerCase().includes(userSearch.toLowerCase()) || u.email.toLowerCase().includes(userSearch.toLowerCase())

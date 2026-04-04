@@ -463,90 +463,6 @@ const CI_ASSIGNMENT_HUB_INCLUDE = {
 } as const;
 
 /** Cards no detalhe do quadro sem JOIN em organizer_card_delegations (DB legado). */
-const BOARD_CARD_DETAIL_INCLUDE_WITHOUT_DELEGATIONS = {
-  assignedTo: { select: { id: true, name: true, email: true } },
-  createdBy: { select: { id: true, name: true } },
-  labels: { include: { label: true } },
-  checklists: CHECKLISTS_CARD_INCLUDE_LIGHT,
-  _count: { select: { comments: true, attachments: true } },
-} as const;
-
-const BOARD_CARD_DETAIL_INCLUDE = {
-  ...BOARD_CARD_DETAIL_INCLUDE_WITHOUT_DELEGATIONS,
-  delegationAsSource: {
-    include: {
-      targetBoard: { select: { id: true, name: true } },
-      mirrorCard: { select: { id: true, title: true, completed: true, dueDate: true } },
-      assignee: { select: { id: true, name: true, email: true } },
-      assignedBy: { select: { id: true, name: true, email: true } },
-    },
-  },
-  delegationAsMirror: { include: DELEGATION_FULL },
-} as const;
-
-const BOARD_DETAIL_INCLUDE = {
-  area: { select: { id: true, label: true } },
-  createdBy: { select: { id: true, name: true, email: true } },
-  members: {
-    include: { user: { select: { id: true, name: true, email: true } } },
-    orderBy: { addedAt: 'asc' as const },
-  },
-  labels: true,
-  lists: {
-    orderBy: { position: 'asc' as const },
-    include: {
-      cards: {
-        orderBy: { position: 'asc' as const },
-        include: BOARD_CARD_DETAIL_INCLUDE,
-      },
-    },
-  },
-  joinRequests: {
-    where: { status: 'PENDING' as const },
-    include: { user: { select: { id: true, name: true, email: true } } },
-    orderBy: { createdAt: 'desc' as const },
-  },
-} as const;
-
-const BOARD_DETAIL_INCLUDE_WITHOUT_DELEGATIONS = {
-  area: { select: { id: true, label: true, managerId: true } },
-  createdBy: { select: { id: true, name: true, email: true } },
-  members: {
-    include: { user: { select: { id: true, name: true, email: true } } },
-    orderBy: { addedAt: 'asc' as const },
-  },
-  labels: true,
-  lists: {
-    orderBy: { position: 'asc' as const },
-    include: {
-      cards: {
-        orderBy: { position: 'asc' as const },
-        include: BOARD_CARD_DETAIL_INCLUDE_WITHOUT_DELEGATIONS,
-      },
-    },
-  },
-  joinRequests: {
-    where: { status: 'PENDING' as const },
-    include: { user: { select: { id: true, name: true, email: true } } },
-    orderBy: { createdAt: 'desc' as const },
-  },
-} as const;
-
-async function findBoardDetailForResponse(where: Prisma.OrganizerBoardWhereUniqueInput) {
-  try {
-    return await prisma.organizerBoard.findUnique({
-      where,
-      include: BOARD_DETAIL_INCLUDE,
-    });
-  } catch (err) {
-    if (!isMissingOrganizerOptionalTableError(err)) throw err;
-    return prisma.organizerBoard.findUnique({
-      where,
-      include: BOARD_DETAIL_INCLUDE_WITHOUT_DELEGATIONS,
-    });
-  }
-}
-
 const BOARD_CARD_SUMMARY_INCLUDE = {
   assignedTo: { select: { id: true, name: true } },
   labels: { include: { label: true } },
@@ -716,7 +632,7 @@ router.post('/boards', async (req: AuthRequest, res: Response): Promise<void> =>
         members: { create: memberCreates },
       },
     });
-    const board = await findBoardDetailForResponse({ id: created.id });
+    const board = await findBoardDetailLightForResponse({ id: created.id });
 
     res.status(201).json({ success: true, data: board });
   } catch (err: any) {
@@ -764,7 +680,7 @@ router.patch('/boards/:id', async (req: AuthRequest, res: Response): Promise<voi
         ...(visibility !== undefined && { visibility }),
       },
     });
-    const board = await findBoardDetailForResponse({ id: boardId });
+    const board = await findBoardDetailLightForResponse({ id: boardId });
     res.json({ success: true, data: board });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -803,7 +719,7 @@ router.post('/boards/:id/members', async (req: AuthRequest, res: Response): Prom
     );
     await Promise.all(creates);
 
-    const board = await findBoardDetailForResponse({ id: boardId });
+    const board = await findBoardDetailLightForResponse({ id: boardId });
     res.json({ success: true, data: board });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -1030,9 +946,12 @@ router.post('/lists/:listId/cards', async (req: AuthRequest, res: Response): Pro
 router.get('/cards/:id/full', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const cardId = req.params['id']!;
-    const boardId = await getBoardIdFromCard(cardId);
-    if (!boardId) { res.status(404).json({ success: false, message: 'Card not found.' }); return; }
-    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+    const cardWithBoard = await prisma.organizerCard.findUnique({
+      where: { id: cardId },
+      select: { id: true, list: { select: { boardId: true } } },
+    });
+    if (!cardWithBoard?.list?.boardId) { res.status(404).json({ success: false, message: 'Card not found.' }); return; }
+    if (!(await requireBoardWriteAccess(req, res, cardWithBoard.list.boardId))) return;
     let card;
     try {
       card = await prisma.organizerCard.findUnique({ where: { id: cardId }, include: CARD_FULL_INCLUDE });
@@ -1897,34 +1816,20 @@ router.post('/cards/:cardId/delegate', async (req: AuthRequest, res: Response): 
 router.get('/delegations/incoming', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    let cards: Awaited<ReturnType<typeof prisma.organizerCardDelegation.findMany>> = [];
-    try {
-      cards = await prisma.organizerCardDelegation.findMany({
-        where: {
-          assigneeUserId: userId,
-          status: { in: ['PENDING', 'DONE', 'CANCELLED'] },
-        },
+    const [cards, checklistAssignments] = await Promise.all([
+      prisma.organizerCardDelegation.findMany({
+        where: { assigneeUserId: userId, status: { in: ['PENDING', 'DONE', 'CANCELLED'] } },
         orderBy: { updatedAt: 'desc' },
         take: DELEGATION_HUB_MAX_ROWS,
         include: DELEGATION_FULL,
-      });
-    } catch (e) {
-      if (!isMissingOrganizerOptionalTableError(e)) throw e;
-    }
-    let checklistAssignments: Awaited<ReturnType<typeof prisma.organizerChecklistItemAssignment.findMany>> = [];
-    try {
-      checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
-        where: {
-          assigneeUserId: userId,
-          status: { in: ['PENDING', 'DONE', 'CANCELLED'] },
-        },
+      }).catch(e => { if (!isMissingOrganizerOptionalTableError(e)) throw e; return [] as Awaited<ReturnType<typeof prisma.organizerCardDelegation.findMany>>; }),
+      prisma.organizerChecklistItemAssignment.findMany({
+        where: { assigneeUserId: userId, status: { in: ['PENDING', 'DONE', 'CANCELLED'] } },
         orderBy: { updatedAt: 'desc' },
         take: DELEGATION_HUB_MAX_ROWS,
         include: CI_ASSIGNMENT_HUB_INCLUDE,
-      });
-    } catch (e) {
-      if (!isMissingOrganizerOptionalTableError(e)) throw e;
-    }
+      }).catch(e => { if (!isMissingOrganizerOptionalTableError(e)) throw e; return [] as Awaited<ReturnType<typeof prisma.organizerChecklistItemAssignment.findMany>>; }),
+    ]);
     const data = [
       ...cards.map(d => ({ kind: 'CARD' as const, ...d })),
       ...checklistAssignments.map(a => ({ kind: 'CHECKLIST_ITEM' as const, ...a })),
@@ -1940,34 +1845,20 @@ router.get('/delegations/incoming', async (req: AuthRequest, res: Response): Pro
 router.get('/delegations/outgoing', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    let cards: Awaited<ReturnType<typeof prisma.organizerCardDelegation.findMany>> = [];
-    try {
-      cards = await prisma.organizerCardDelegation.findMany({
-        where: {
-          assignedByUserId: userId,
-          status: { in: ['PENDING', 'DONE', 'CANCELLED'] },
-        },
+    const [cards, checklistAssignments] = await Promise.all([
+      prisma.organizerCardDelegation.findMany({
+        where: { assignedByUserId: userId, status: { in: ['PENDING', 'DONE', 'CANCELLED'] } },
         orderBy: { updatedAt: 'desc' },
         take: DELEGATION_HUB_MAX_ROWS,
         include: DELEGATION_FULL,
-      });
-    } catch (e) {
-      if (!isMissingOrganizerOptionalTableError(e)) throw e;
-    }
-    let checklistAssignments: Awaited<ReturnType<typeof prisma.organizerChecklistItemAssignment.findMany>> = [];
-    try {
-      checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
-        where: {
-          assignedByUserId: userId,
-          status: { in: ['PENDING', 'DONE', 'CANCELLED'] },
-        },
+      }).catch(e => { if (!isMissingOrganizerOptionalTableError(e)) throw e; return [] as Awaited<ReturnType<typeof prisma.organizerCardDelegation.findMany>>; }),
+      prisma.organizerChecklistItemAssignment.findMany({
+        where: { assignedByUserId: userId, status: { in: ['PENDING', 'DONE', 'CANCELLED'] } },
         orderBy: { updatedAt: 'desc' },
         take: DELEGATION_HUB_MAX_ROWS,
         include: CI_ASSIGNMENT_HUB_INCLUDE,
-      });
-    } catch (e) {
-      if (!isMissingOrganizerOptionalTableError(e)) throw e;
-    }
+      }).catch(e => { if (!isMissingOrganizerOptionalTableError(e)) throw e; return [] as Awaited<ReturnType<typeof prisma.organizerChecklistItemAssignment.findMany>>; }),
+    ]);
     const data = [
       ...cards.map(d => ({ kind: 'CARD' as const, ...d })),
       ...checklistAssignments.map(a => ({ kind: 'CHECKLIST_ITEM' as const, ...a })),
@@ -1999,36 +1890,20 @@ router.get('/boards/:boardId/delegations/incoming', async (req: AuthRequest, res
     }
 
     const userId = req.user!.id;
-    let cards: Awaited<ReturnType<typeof prisma.organizerCardDelegation.findMany>> = [];
-    try {
-      cards = await prisma.organizerCardDelegation.findMany({
-        where: {
-          targetBoardId: boardId,
-          assigneeUserId: userId,
-          status: { in: ['PENDING', 'DONE', 'CANCELLED'] },
-        },
+    const [cards, checklistAssignments] = await Promise.all([
+      prisma.organizerCardDelegation.findMany({
+        where: { targetBoardId: boardId, assigneeUserId: userId, status: { in: ['PENDING', 'DONE', 'CANCELLED'] } },
         orderBy: { updatedAt: 'desc' },
         take: DELEGATION_HUB_MAX_ROWS,
         include: DELEGATION_FULL,
-      });
-    } catch (e) {
-      if (!isMissingOrganizerOptionalTableError(e)) throw e;
-    }
-    let checklistAssignments: Awaited<ReturnType<typeof prisma.organizerChecklistItemAssignment.findMany>> = [];
-    try {
-      checklistAssignments = await prisma.organizerChecklistItemAssignment.findMany({
-        where: {
-          assigneeUserId: userId,
-          status: { in: ['PENDING', 'DONE', 'CANCELLED'] },
-          checklistItem: { checklist: { card: { list: { boardId } } } },
-        },
+      }).catch(e => { if (!isMissingOrganizerOptionalTableError(e)) throw e; return [] as Awaited<ReturnType<typeof prisma.organizerCardDelegation.findMany>>; }),
+      prisma.organizerChecklistItemAssignment.findMany({
+        where: { assigneeUserId: userId, status: { in: ['PENDING', 'DONE', 'CANCELLED'] }, checklistItem: { checklist: { card: { list: { boardId } } } } },
         orderBy: { updatedAt: 'desc' },
         take: DELEGATION_HUB_MAX_ROWS,
         include: CI_ASSIGNMENT_HUB_INCLUDE,
-      });
-    } catch (e) {
-      if (!isMissingOrganizerOptionalTableError(e)) throw e;
-    }
+      }).catch(e => { if (!isMissingOrganizerOptionalTableError(e)) throw e; return [] as Awaited<ReturnType<typeof prisma.organizerChecklistItemAssignment.findMany>>; }),
+    ]);
     const data = [
       ...cards.map(d => ({ kind: 'CARD' as const, ...d })),
       ...checklistAssignments.map(a => ({ kind: 'CHECKLIST_ITEM' as const, ...a })),
@@ -2303,24 +2178,25 @@ router.get('/boards/:boardId/productivity-metrics', async (req: AuthRequest, res
       return;
     }
 
-    const config = await prisma.organizerBoardProductivityConfig.findUnique({ where: { boardId } });
+    const [config, completedItems] = await Promise.all([
+      prisma.organizerBoardProductivityConfig.findUnique({ where: { boardId } }),
+      prisma.organizerChecklistItem.findMany({
+        where: {
+          checked: true,
+          completedAt: { not: null },
+          checklist: { card: { list: { boardId } } },
+        },
+        select: {
+          id: true, complexity: true, createdAt: true, completedAt: true,
+          assignment: { select: { assigneeUserId: true, assignee: { select: { id: true, name: true } } } },
+        },
+      }),
+    ]);
     const expectedMinutes: Record<string, number> = {
       LOW: (config?.lowValue ?? 1) * (UNIT_TO_MINUTES[config?.lowUnit ?? 'hours'] ?? 60),
       MEDIUM: (config?.mediumValue ?? 4) * (UNIT_TO_MINUTES[config?.mediumUnit ?? 'hours'] ?? 60),
       HIGH: (config?.highValue ?? 2) * (UNIT_TO_MINUTES[config?.highUnit ?? 'days'] ?? 1440),
     };
-
-    const completedItems = await prisma.organizerChecklistItem.findMany({
-      where: {
-        checked: true,
-        completedAt: { not: null },
-        checklist: { card: { list: { boardId } } },
-      },
-      select: {
-        id: true, complexity: true, createdAt: true, completedAt: true,
-        assignment: { select: { assigneeUserId: true, assignee: { select: { id: true, name: true } } } },
-      },
-    });
 
     const byUser = new Map<string, { name: string; items: { complexity: string; actualMin: number; expectedMin: number }[] }>();
     for (const it of completedItems) {

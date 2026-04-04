@@ -40,8 +40,8 @@ export function JapDailyLandingPage() {
   setSearchParamsRef.current = setSearchParams;
 
   const allowedSectionIds = useMemo(() => {
-    if (isAdmin) return [...SECTION_ORDER];
-    if (!japdaily?.canAccess) return [];
+    if (isAdmin) return SECTION_ORDER as unknown as SectionId[];
+    if (!japdaily?.canAccess) return [] as SectionId[];
     const ids: SectionId[] = [];
     if (japdaily.canAccessJapDailyExecutive) { ids.push('executive'); ids.push('area-detail'); }
     if (japdaily.canAccessJapDailyTeam) ids.push('team');
@@ -50,9 +50,8 @@ export function JapDailyLandingPage() {
     ids.push('settings');
     if (japdaily.canAccessJapDailyTeam) ids.push('alerts');
     if (japdaily.canAccessJapDailyMeetings) ids.push('meetings');
-
     return ids;
-  }, [japdaily, isAdmin]);
+  }, [japdaily?.canAccess, japdaily?.canAccessJapDailyExecutive, japdaily?.canAccessJapDailyTeam, japdaily?.canAccessJapDailyOrganizer, japdaily?.canAccessJapDailyMeetings, isAdmin]);
 
   const allowedRef = useRef(allowedSectionIds);
   allowedRef.current = allowedSectionIds;

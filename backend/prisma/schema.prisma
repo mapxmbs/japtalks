@@ -3427,6 +3427,7 @@ model OrganizerChecklistItem {
   attachments OrganizerChecklistItemAttachment[]
 
   @@index([checklistId])
+  @@index([checked, completedAt])
   @@map("organizer_checklist_items")
 }
 

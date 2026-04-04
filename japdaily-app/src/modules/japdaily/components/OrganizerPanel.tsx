@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useRef, useEffect, Suspense } from 'react';
+import { useState, useCallback, useMemo, useRef, useEffect, Suspense, memo } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
@@ -374,7 +374,7 @@ function CreateBoardModal({ areas, onClose, onCreate }: {
 
 // ─── Sortable Kanban Card ────────────────────────────────────────────────────
 
-function KanbanCard({ card, listColor, onClick, onDuplicate, onToggleComplete }: {
+const KanbanCard = memo(function KanbanCard({ card, listColor, onClick, onDuplicate, onToggleComplete }: {
   card: OrgCardData; listColor?: string; onClick: () => void; onDuplicate?: (card: OrgCardData) => void; onToggleComplete?: (card: OrgCardData) => void;
 }) {
   const isMirror = !!card.delegationAsMirror;
@@ -464,7 +464,7 @@ function KanbanCard({ card, listColor, onClick, onDuplicate, onToggleComplete }:
       </div>
     </div>
   );
-}
+});
 
 // ─── Kanban Column ───────────────────────────────────────────────────────────
 
