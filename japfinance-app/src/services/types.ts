@@ -234,9 +234,10 @@ export interface DashboardMetrics {
     rejected: number; // Valor rejeitado/cancelado (BUDGET_REJECTED/COMPLIANCE_REJECTED/CANCELED)
   };
   // Métricas financeiras
-  averageAmount: number; // Valor médio por solicitação
-  averageProcessingTime: number; // Tempo médio de processamento em dias
-  conversionRate: number; // Taxa de conversão SUBMITTED -> PAID (%)
+  averageAmount: number;
+  averageProcessingTime: number;
+  conversionRate: number;
+  distinctSupplierCount?: number;
   topSuppliers: Array<{
     supplierName: string;
     count: number;

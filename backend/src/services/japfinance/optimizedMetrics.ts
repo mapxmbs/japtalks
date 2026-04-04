@@ -36,6 +36,7 @@ interface MetricsResult {
   averageAmount: number;
   averageProcessingTime: number;
   conversionRate: number;
+  distinctSupplierCount: number;
   topSuppliers: Array<{
     supplierName: string;
     count: number;
@@ -251,8 +252,9 @@ async function getConsolidatedMetrics(whereClause: string): Promise<any> {
           AND due_date >= ${now}::timestamp 
           AND due_date <= (${now}::timestamp + INTERVAL '7 days')
         ), 0) as due_soon_amount,
-        -- Média
-        COALESCE(AVG(gross_amount), 0) as avg_amount
+        -- Média e fornecedores distintos
+        COALESCE(AVG(gross_amount), 0) as avg_amount,
+        COUNT(DISTINCT supplier_name) FILTER (WHERE supplier_name IS NOT NULL) as distinct_supplier_count
       FROM base_requests
     ),
     by_status AS (
@@ -554,8 +556,9 @@ export async function getDashboardMetricsOptimized(
         rejected: Number(mainMetrics.rejected_amount)
       },
       averageAmount: Number(mainMetrics.avg_amount),
-      averageProcessingTime: 0, // Calculado separadamente se necessário
+      averageProcessingTime: 0,
       conversionRate: Math.round(conversionRate * 10) / 10,
+      distinctSupplierCount: Number(mainMetrics.distinct_supplier_count || 0),
       topSuppliers: mainMetrics.supplier_data || [],
       budgetMetrics: budgetData,
       cashFlowProjection: {

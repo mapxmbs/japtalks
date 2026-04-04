@@ -163,7 +163,9 @@ export const DashboardPage = () => {
   
   // Solicitações pendentes de ações
   const [compliancePendingRequests, setCompliancePendingRequests] = useState<PaymentRequest[]>([]);
+  const [complianceTotalCount, setComplianceTotalCount] = useState(0);
   const [paymentPendingRequests, setPaymentPendingRequests] = useState<PaymentRequest[]>([]);
+  const [paymentTotalCount, setPaymentTotalCount] = useState(0);
   const [isLoadingPendingActions, setIsLoadingPendingActions] = useState(false);
   const [showBudgetDetail, setShowBudgetDetail] = useState(false);
   const [showApprovalDetail, setShowApprovalDetail] = useState(false);
@@ -738,25 +740,24 @@ export const DashboardPage = () => {
               page: 1,
               limit: 5,
               status: ['COMPLIANCE_PENDING'] as PaymentRequestStatus[],
-            }).then(response => ({ type: 'compliance', data: response.data || [] }))
+            }).then(response => ({ type: 'compliance', data: response.data || [], total: response.pagination?.total ?? 0 }))
             .catch(error => {
               console.error('[DashboardPage] Erro ao carregar compliance pendentes:', error);
-              return { type: 'compliance', data: [] };
+              return { type: 'compliance', data: [], total: 0 };
             })
           );
         }
 
-        // Carregar solicitações pendentes de pagamento
         if (hasExecutePermission) {
           promises.push(
             japFinanceApi.listRequests({
               page: 1,
               limit: 5,
               status: ['AWAITING_SCHEDULING', 'SCHEDULED'] as PaymentRequestStatus[],
-            }).then(response => ({ type: 'payment', data: response.data || [] }))
+            }).then(response => ({ type: 'payment', data: response.data || [], total: response.pagination?.total ?? 0 }))
             .catch(error => {
               console.error('[DashboardPage] Erro ao carregar pagamentos pendentes:', error);
-              return { type: 'payment', data: [] };
+              return { type: 'payment', data: [], total: 0 };
             })
           );
         }
@@ -766,15 +767,18 @@ export const DashboardPage = () => {
         results.forEach((result) => {
           if (result.type === 'compliance') {
             setCompliancePendingRequests(result.data || []);
+            setComplianceTotalCount(result.total);
           } else if (result.type === 'payment') {
             setPaymentPendingRequests(result.data || []);
+            setPaymentTotalCount(result.total);
           }
         });
       } catch (error: any) {
         console.error('[DashboardPage] Erro ao carregar ações pendentes:', error);
-        // Garantir que os arrays sejam vazios em caso de erro
         setCompliancePendingRequests([]);
+        setComplianceTotalCount(0);
         setPaymentPendingRequests([]);
+        setPaymentTotalCount(0);
       } finally {
         setIsLoadingPendingActions(false);
       }
@@ -1218,9 +1222,9 @@ export const DashboardPage = () => {
             { label: 'Tempo médio', value: averageProcessingTime > 0 ? `${averageProcessingTime.toFixed(1)} dias` : '—', icon: Clock, iconColor: 'text-info-700', iconBg: 'bg-info-50' },
             { label: 'Ticket médio', value: averageAmount > 0 ? formatCurrencyBRL(averageAmount) : '—', icon: Wallet, iconColor: 'text-japhub-gray-dark', iconBg: 'bg-japhub-gray-light' },
             { label: 'Volume', value: String(metrics.totalRequests), icon: FileText, iconColor: 'text-japhub-gray-dark', iconBg: 'bg-japhub-gray-light' },
-            { label: 'Compliance', value: String(compliancePendingRequests.length), icon: ShieldCheck, iconColor: 'text-warning-700', iconBg: 'bg-warning-50' },
-            { label: 'Pagamentos', value: String(paymentPendingRequests.length), icon: CreditCard, iconColor: 'text-success-700', iconBg: 'bg-success-50' },
-            { label: 'Fornecedores', value: String(topSuppliers.length), icon: Users, iconColor: 'text-info-700', iconBg: 'bg-info-50' },
+            { label: 'Compliance', value: String(complianceTotalCount), icon: ShieldCheck, iconColor: 'text-warning-700', iconBg: 'bg-warning-50' },
+            { label: 'Pagamentos', value: String(paymentTotalCount), icon: CreditCard, iconColor: 'text-success-700', iconBg: 'bg-success-50' },
+            { label: 'Fornecedores', value: String(metrics.distinctSupplierCount ?? topSuppliers.length), icon: Users, iconColor: 'text-info-700', iconBg: 'bg-info-50' },
           ].map((kpi) => (
             <div
               key={kpi.label}
@@ -1445,9 +1449,9 @@ export const DashboardPage = () => {
                 </div>
                 <p className="text-base font-semibold text-japhub-black">Compliance Pendente</p>
               </div>
-                {compliancePendingRequests.length > 0 && (
+                {complianceTotalCount > 0 && (
                   <span className="rounded-full bg-japhub-gray-dark text-white text-sm font-bold min-w-[20px] h-5 flex items-center justify-center px-1.5">
-                    {compliancePendingRequests.length}
+                    {complianceTotalCount}
                   </span>
                 )}
               </div>
@@ -1457,7 +1461,7 @@ export const DashboardPage = () => {
                     <div key={i} className="animate-pulse bg-zinc-100 h-12 rounded-lg" />
                   ))}
                 </div>
-              ) : compliancePendingRequests.length === 0 ? (
+              ) : complianceTotalCount === 0 ? (
                 <div className="rounded-lg bg-zinc-50/80 py-4 text-center">
                   <p className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-400')}>Nenhuma pendência de compliance.</p>
                 </div>
@@ -1490,9 +1494,9 @@ export const DashboardPage = () => {
                       );
                     })}
                   </ul>
-                  {compliancePendingRequests.length > 3 && (
+                  {complianceTotalCount > 3 && (
                     <Link to="/jappay/compliance" className={clsx('block text-center pt-2 mt-1 border-t border-zinc-100', DesignTokens.typography.bodySmall, 'font-medium !text-japhub-gray-medium hover:!text-japhub-gray-dark transition-colors')}>
-                      Ver todas ({compliancePendingRequests.length}) →
+                      Ver todas ({complianceTotalCount}) →
                     </Link>
                   )}
                 </>
@@ -1507,9 +1511,9 @@ export const DashboardPage = () => {
                 </div>
                 <p className="text-base font-semibold text-japhub-black">Pagamentos Pendentes</p>
               </div>
-                {paymentPendingRequests.length > 0 && (
+                {paymentTotalCount > 0 && (
                   <span className="rounded-full bg-japhub-gray-dark text-white text-sm font-bold min-w-[20px] h-5 flex items-center justify-center px-1.5">
-                    {paymentPendingRequests.length}
+                    {paymentTotalCount}
                   </span>
                 )}
               </div>
@@ -1519,7 +1523,7 @@ export const DashboardPage = () => {
                     <div key={i} className="animate-pulse bg-zinc-100 h-12 rounded-lg" />
                   ))}
                 </div>
-              ) : paymentPendingRequests.length === 0 ? (
+              ) : paymentTotalCount === 0 ? (
                 <div className="rounded-lg bg-zinc-50/80 py-4 text-center">
                   <p className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-400')}>Nenhum pagamento pendente.</p>
                 </div>
@@ -1552,9 +1556,9 @@ export const DashboardPage = () => {
                       );
                     })}
                   </ul>
-                  {paymentPendingRequests.length > 3 && (
+                  {paymentTotalCount > 3 && (
                     <Link to="/jappay/scheduling" className={clsx('block text-center pt-2 mt-1 border-t border-zinc-100', DesignTokens.typography.bodySmall, 'font-medium !text-japhub-gray-medium hover:!text-japhub-gray-dark transition-colors')}>
-                      Ver todas ({paymentPendingRequests.length}) →
+                      Ver todas ({paymentTotalCount}) →
                     </Link>
                   )}
                 </>
