@@ -397,8 +397,8 @@ export const japdailyApi = {
     return data.data;
   },
 
-  async updateMyName(name: string): Promise<{ id: string; name: string; email: string }> {
-    const { data } = await axios.patch(apiUrl.build('/users/me'), { name }, { headers: authHeaders(), timeout: TIMEOUT });
+  async updateMyProfile(body: { name?: string; apelido?: string; bio?: string; phone?: string; statusMessage?: string }): Promise<Record<string, unknown>> {
+    const { data } = await axios.patch(apiUrl.build('/users/me'), body, { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
   },
 

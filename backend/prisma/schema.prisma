@@ -26,8 +26,10 @@ model User {
   lastLoginAt  DateTime? @map("last_login_at")
   slackUserId      String?   @map("slack_user_id")
   slackNotify      Boolean   @default(true) @map("slack_notify")
-  // Perfil JapStation
+  // Perfil
   apelido          String?   @map("apelido")
+  bio              String?   @map("bio")
+  phone            String?   @map("phone")
   dataAniversario  DateTime? @map("data_aniversario")
   dataInicioEmpresa DateTime? @map("data_inicio_empresa")
   statusMessage    String?   @map("status_message")

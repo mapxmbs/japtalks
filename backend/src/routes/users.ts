@@ -192,20 +192,32 @@ router.post('/', authenticateToken, async (req: AuthRequest, res: Response): Pro
   }
 })
 
-// PATCH /api/users/me - Atualizar próprio perfil (nome)
+const PROFILE_SELECT = {
+  id: true, name: true, email: true, role: true, department: true,
+  apelido: true, bio: true, phone: true, picture: true, statusMessage: true,
+} as const;
+
+// PATCH /api/users/me - Atualizar próprio perfil
 router.patch('/me', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    const { name } = req.body as { name?: string };
-    if (!name || !name.trim()) {
-      res.status(400).json({ success: false, message: 'Nome é obrigatório.' });
+    const { name, apelido, bio, phone, statusMessage } = req.body as {
+      name?: string; apelido?: string; bio?: string; phone?: string; statusMessage?: string;
+    };
+
+    const data: Record<string, unknown> = {};
+    if (name !== undefined) data.name = name.trim();
+    if (apelido !== undefined) data.apelido = apelido.trim() || null;
+    if (bio !== undefined) data.bio = bio.trim() || null;
+    if (phone !== undefined) data.phone = phone.trim() || null;
+    if (statusMessage !== undefined) data.statusMessage = statusMessage.trim() || null;
+
+    if (Object.keys(data).length === 0) {
+      res.status(400).json({ success: false, message: 'Nenhum campo para atualizar.' });
       return;
     }
-    const updated = await prisma.user.update({
-      where: { id: userId },
-      select: { id: true, name: true, email: true, role: true },
-      data: { name: name.trim() },
-    });
+
+    const updated = await prisma.user.update({ where: { id: userId }, select: PROFILE_SELECT, data });
     res.json({ success: true, data: updated });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -216,10 +228,7 @@ router.patch('/me', authenticateToken, async (req: AuthRequest, res: Response): 
 router.get('/:id/profile', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { id } = req.params as { id: string }
-    const user = await prisma.user.findUnique({
-      where: { id },
-      select: { id: true, name: true, email: true, role: true, department: true },
-    })
+    const user = await prisma.user.findUnique({ where: { id }, select: PROFILE_SELECT })
     if (!user) {
       res.status(404).json({ success: false, message: 'Usuário não encontrado' })
       return

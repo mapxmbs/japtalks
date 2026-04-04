@@ -280,7 +280,6 @@ export function JapDailyExecutivePanel() {
 // 2. MEU TIME (GESTOR)
 // ---------------------------------------------------------------------------
 
-// ── Team Member enriched profile (extends API data with UI-only mock fields) ──
 interface TeamMemberProfile {
   id: string;
   name: string;
@@ -296,11 +295,12 @@ interface TeamMemberProfile {
   area: string;
   areaId: string;
   isManager: boolean;
-  bio: string;
-  workDays: string;
-  workHours: string;
-  joinedAt: string;
   email: string;
+  apelido: string;
+  bio: string;
+  phone: string;
+  picture: string;
+  statusMessage: string;
 }
 
 function enrichMember(m: any, areaLabel: string, _idx: number): TeamMemberProfile {
@@ -319,117 +319,121 @@ function enrichMember(m: any, areaLabel: string, _idx: number): TeamMemberProfil
     area: areaLabel || (m as any).area || 'Geral',
     areaId: (m as any).areaId || '',
     isManager: !!(m as any).isManager,
-    bio: '',
-    workDays: '',
-    workHours: '',
-    joinedAt: '',
     email: m.email ?? '',
+    apelido: m.apelido ?? '',
+    bio: m.bio ?? '',
+    phone: m.phone ?? '',
+    picture: m.picture ?? '',
+    statusMessage: m.statusMessage ?? '',
   };
 }
 
 // ── Member Detail Modal ──
 function MemberDetailModal({ member, onClose, canViewPerformance }: { member: TeamMemberProfile; onClose: () => void; canViewPerformance: boolean }) {
   const cls = getScoreClassification(member.score);
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[6vh] bg-black/50 backdrop-blur-sm animate-fade-in overflow-y-auto pb-10" onClick={onClose}>
-      <div className="relative w-full max-w-md mx-4 rounded-2xl bg-white shadow-2xl border border-zinc-200 overflow-hidden" onClick={e => e.stopPropagation()}>
+  const displayName = member.apelido || member.name;
 
-        {/* Header gradient */}
-        <div className="h-28 bg-gradient-to-br from-zinc-800 via-zinc-900 to-black relative">
-          <button onClick={onClose} className="absolute top-3 right-3 p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white transition-colors"><X className="h-4 w-4" /></button>
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[5vh] bg-black/40 backdrop-blur-sm animate-fade-in overflow-y-auto pb-10" onClick={onClose}>
+      <div className="relative w-full max-w-sm mx-4 rounded-3xl bg-white shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+
+        {/* Header */}
+        <div className="relative bg-gradient-to-br from-zinc-900 to-zinc-800 px-5 pt-5 pb-16">
+          <button onClick={onClose} className="absolute top-4 right-4 p-1 rounded-full bg-white/10 hover:bg-white/20 text-white/70 hover:text-white transition-colors"><X className="h-4 w-4" /></button>
           {member.isManager && (
-            <span className="absolute top-3 left-4 rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-bold text-zinc-900 uppercase tracking-wide flex items-center gap-1">
-              <Shield className="h-3 w-3" /> Gerente
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/90 px-2 py-0.5 text-[9px] font-bold text-zinc-900 uppercase tracking-wider">
+              <Shield className="h-2.5 w-2.5" /> Gerente
             </span>
+          )}
+          {member.statusMessage && (
+            <p className="text-xs text-white/50 mt-2 italic">"{member.statusMessage}"</p>
           )}
         </div>
 
         {/* Avatar */}
-        <div className="flex justify-center -mt-12">
-          <div className="flex h-24 w-24 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-700 text-white text-3xl font-bold border-4 border-white shadow-xl">
-            {member.avatar}
-          </div>
-        </div>
-
-        <div className="px-6 pt-4 pb-6 space-y-5">
-
-          {/* Nome e cargo */}
-          <div className="text-center">
-            <h3 className="text-xl font-bold text-zinc-900">{member.name}</h3>
-            <p className="text-sm text-zinc-500 mt-0.5">{member.role}</p>
-            {member.bio && <p className="text-sm text-zinc-400 italic mt-2 max-w-xs mx-auto">"{member.bio}"</p>}
-          </div>
-
-          {/* Informações do perfil */}
-          <div className="space-y-2.5">
-            <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide">Informações</p>
-            <div className="grid grid-cols-1 gap-2">
-              <div className="flex items-center gap-3 rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3">
-                <Users className="h-4 w-4 text-zinc-400 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-[10px] text-zinc-400 uppercase tracking-wide">Setor</p>
-                  <p className="text-sm font-semibold text-zinc-800 truncate">{member.area}</p>
-                </div>
-              </div>
-              {member.email && (
-                <div className="flex items-center gap-3 rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3">
-                  <AlertCircle className="h-4 w-4 text-zinc-400 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-[10px] text-zinc-400 uppercase tracking-wide">E-mail</p>
-                    <p className="text-sm font-medium text-zinc-700 truncate">{member.email}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Divider */}
-          <div className="border-t border-zinc-100" />
-
-          {/* Produtividade */}
-          {canViewPerformance ? (
-            <div className="space-y-3">
-              <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide">Produtividade</p>
-
-              <div className="flex justify-center">
-                <div className="flex flex-col items-center">
-                  <div className={clsx('w-16 h-16 rounded-full flex items-center justify-center border-4', cls.tone === 'text-success-700' ? 'border-emerald-200' : cls.tone === 'text-info-700' ? 'border-blue-200' : cls.tone === 'text-warning-700' ? 'border-amber-200' : 'border-red-200')}>
-                    <span className={clsx('text-2xl font-bold tabular-nums', cls.tone)}>{member.score}</span>
-                  </div>
-                  <span className={clsx('text-xs font-medium mt-1', cls.tone)}>{cls.text}</span>
-                  <TrendBadge value={member.weekTrend} />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-5 gap-1.5">
-                {[
-                  { l: 'Total', v: member.totalTasks, c: 'text-zinc-800 bg-zinc-100 border-zinc-200' },
-                  { l: 'Feitas', v: member.completed, c: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
-                  { l: 'Andamento', v: member.inProgress, c: 'text-blue-700 bg-blue-50 border-blue-200' },
-                  { l: 'Vencidas', v: member.overdue, c: 'text-red-700 bg-red-50 border-red-200' },
-                  { l: 'Bloq.', v: member.blocked, c: 'text-amber-700 bg-amber-50 border-amber-200' },
-                ].map(st => (
-                  <div key={st.l} className={clsx('rounded-xl border p-2 text-center', st.c)}>
-                    <p className="text-base font-bold tabular-nums">{st.v}</p>
-                    <p className="text-[9px] font-medium opacity-70">{st.l}</p>
-                  </div>
-                ))}
-              </div>
-              <ScoreBar score={member.score} />
-            </div>
+        <div className="flex justify-center -mt-12 relative z-10">
+          {member.picture ? (
+            <img src={member.picture} alt={member.name} className="h-24 w-24 rounded-full object-cover border-[3px] border-white shadow-lg" />
           ) : (
-            <div className="space-y-3">
-              <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide">Produtividade</p>
-              <div className="rounded-2xl border border-dashed border-zinc-300 bg-zinc-50/80 p-6 flex flex-col items-center gap-2.5">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-200/80">
-                  <Lock className="h-5 w-5 text-zinc-400" />
-                </div>
-                <p className="text-sm font-semibold text-zinc-500">Acesso restrito</p>
-                <p className="text-xs text-zinc-400 text-center leading-relaxed">Apenas gestores do setor podem visualizar os dados de produtividade.</p>
-              </div>
+            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-3xl font-bold border-[3px] border-white shadow-lg">
+              {member.avatar}
             </div>
           )}
         </div>
+
+        {/* Body */}
+        <div className="px-5 pt-3 pb-5">
+
+          {/* Nome + cargo */}
+          <div className="text-center mb-4">
+            <h3 className="text-lg font-bold text-zinc-900 leading-tight">{displayName}</h3>
+            {member.apelido && member.apelido !== member.name && (
+              <p className="text-xs text-zinc-400 mt-0.5">{member.name}</p>
+            )}
+            <p className="text-xs text-zinc-500 mt-1">{member.area}</p>
+          </div>
+
+          {/* Bio */}
+          {member.bio && (
+            <div className="mb-4 px-2">
+              <p className="text-[13px] text-zinc-500 text-center italic leading-relaxed">"{member.bio}"</p>
+            </div>
+          )}
+
+          {/* Info cards */}
+          <div className="space-y-1.5 mb-4">
+            <ProfileInfoRow icon={<Users className="h-3.5 w-3.5" />} label="Cargo" value={member.role} />
+            <ProfileInfoRow icon={<Hash className="h-3.5 w-3.5" />} label="E-mail" value={member.email} />
+            {member.phone && <ProfileInfoRow icon={<Mic className="h-3.5 w-3.5" />} label="Telefone" value={member.phone} />}
+          </div>
+
+          {/* Divider */}
+          <div className="h-px bg-zinc-100 my-4" />
+
+          {/* Produtividade */}
+          <div>
+            <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider mb-3">Produtividade</p>
+
+            {canViewPerformance ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-center gap-4">
+                  <div className="flex flex-col items-center">
+                    <div className={clsx('w-14 h-14 rounded-full flex items-center justify-center border-[3px]', cls.tone === 'text-success-700' ? 'border-emerald-300' : cls.tone === 'text-info-700' ? 'border-blue-300' : cls.tone === 'text-warning-700' ? 'border-amber-300' : 'border-red-300')}>
+                      <span className={clsx('text-xl font-bold tabular-nums', cls.tone)}>{member.score}</span>
+                    </div>
+                    <span className={clsx('text-[10px] font-semibold mt-1', cls.tone)}>{cls.text}</span>
+                  </div>
+                  <div className="h-10 w-px bg-zinc-200" />
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                    <span className="text-zinc-400">Total</span><span className="font-bold text-zinc-800 tabular-nums">{member.totalTasks}</span>
+                    <span className="text-emerald-500">Feitas</span><span className="font-bold text-emerald-700 tabular-nums">{member.completed}</span>
+                    <span className="text-blue-500">Andamento</span><span className="font-bold text-blue-700 tabular-nums">{member.inProgress}</span>
+                    <span className="text-red-400">Vencidas</span><span className="font-bold text-red-600 tabular-nums">{member.overdue}</span>
+                  </div>
+                </div>
+                <ScoreBar score={member.score} size="sm" />
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50 py-5 flex flex-col items-center gap-2">
+                <Lock className="h-5 w-5 text-zinc-300" />
+                <p className="text-xs font-medium text-zinc-400">Apenas gestores podem visualizar</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProfileInfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+  if (!value) return null;
+  return (
+    <div className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-zinc-50 transition-colors">
+      <div className="text-zinc-400 shrink-0">{icon}</div>
+      <div className="flex-1 min-w-0">
+        <p className="text-[10px] text-zinc-400 uppercase tracking-wide leading-none mb-0.5">{label}</p>
+        <p className="text-sm text-zinc-800 truncate">{value}</p>
       </div>
     </div>
   );
@@ -2478,10 +2482,17 @@ export function JapDailySettingsPanel() {
     { id: 'notifications', label: 'Notificações', icon: Bell },
   ];
 
-  function handleSave() {
+  async function handleSave() {
     saveProfile(profile);
+    try {
+      await japdailyApi.updateMyProfile({
+        apelido: profile.nickname || undefined,
+        bio: profile.bio || undefined,
+        phone: profile.phone || undefined,
+      });
+    } catch { /* salvo localmente de qualquer forma */ }
     setSaved(true);
-    toast.success('Configurações salvas com sucesso!');
+    toast.success('Configurações salvas!');
     setTimeout(() => setSaved(false), 2500);
   }
 
@@ -2489,10 +2500,10 @@ export function JapDailySettingsPanel() {
     if (!editableName.trim()) return toast.error('Nome não pode ser vazio.');
     setSavingName(true);
     try {
-      const updated = await japdailyApi.updateMyName(editableName.trim());
+      const updated = await japdailyApi.updateMyProfile({ name: editableName.trim() });
       const stored = getUser();
       if (stored) {
-        stored.name = updated.name;
+        stored.name = (updated as any).name;
         localStorage.setItem('japhub_user', JSON.stringify(stored));
       }
       toast.success('Nome atualizado!');

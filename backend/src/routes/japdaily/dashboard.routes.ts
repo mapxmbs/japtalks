@@ -257,7 +257,7 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
           status: true,
           dueDate: true,
           areaId: true,
-          assignedTo: { select: { id: true, name: true, email: true, role: true } },
+          assignedTo: { select: { id: true, name: true, email: true, role: true, apelido: true, bio: true, phone: true, picture: true, statusMessage: true } },
         },
       }),
       prisma.dailyArea.findMany({
@@ -273,6 +273,7 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
     const now = new Date();
     const memberMap = new Map<string, {
       id: string; name: string; email: string; role: string; avatar: string; areaId: string; isManager: boolean;
+      apelido: string | null; bio: string | null; phone: string | null; picture: string | null; statusMessage: string | null;
       totalTasks: number; completed: number; inProgress: number; overdue: number; blocked: number;
     }>();
 
@@ -282,6 +283,7 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
       if (!memberMap.has(uid)) {
         const nameParts = t.assignedTo.name.split(' ');
         const avatar = (nameParts[0]?.[0] ?? '') + (nameParts[nameParts.length - 1]?.[0] ?? '');
+        const u = t.assignedTo as any;
         memberMap.set(uid, {
           id: uid,
           name: t.assignedTo.name,
@@ -290,6 +292,11 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
           avatar: avatar.toUpperCase(),
           areaId: t.areaId ?? '',
           isManager: managerIds.has(uid),
+          apelido: u.apelido ?? null,
+          bio: u.bio ?? null,
+          phone: u.phone ?? null,
+          picture: u.picture ?? null,
+          statusMessage: u.statusMessage ?? null,
           totalTasks: 0, completed: 0, inProgress: 0, overdue: 0, blocked: 0,
         });
       }
