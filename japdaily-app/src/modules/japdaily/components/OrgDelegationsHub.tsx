@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import {
@@ -26,6 +26,7 @@ import {
   type OrgDelegationHubRow,
 } from '../../../services/japdailyApi';
 import { getUser } from '@japhub/shared';
+import { useDelegationsIncoming, useDelegationsOutgoing } from '../../../hooks/useJapDailyData';
 
 /** Mesmas opções do Kanban pessoal — cores persistidas em localStorage */
 const DELEGATION_LIST_COLORS = [
@@ -916,10 +917,17 @@ function OutgoingDelegateModal({
 export function OrgDelegationsHub() {
   const [, setSearchParams] = useSearchParams();
   const [listColors, setListColors] = useState<StoredDelegationColors>(() => loadDelegationListColors());
-  const [incoming, setIncoming] = useState<OrgDelegationHubRow[] | null>(null);
-  const [outgoing, setOutgoing] = useState<OrgDelegationHubRow[] | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: incomingData, loading: incLoading, reload: reloadIncoming } = useDelegationsIncoming();
+  const { data: outgoingData, loading: outLoading, reload: reloadOutgoing } = useDelegationsOutgoing();
+  const incoming = incomingData;
+  const outgoing = outgoingData;
+  const loading = incLoading || outLoading;
   const [delegateAssignee, setDelegateAssignee] = useState<{ id: string; name: string; email: string } | null>(null);
+
+  const load = useCallback(async () => {
+    reloadIncoming();
+    reloadOutgoing();
+  }, [reloadIncoming, reloadOutgoing]);
 
   const setIncomingListColor = useCallback((key: string) => {
     setListColors(prev => {
@@ -939,27 +947,6 @@ export function OrgDelegationsHub() {
 
   const incColorCfg = useMemo(() => getDelegationListColorCfg(listColors.incoming), [listColors.incoming]);
   const outColorCfg = useMemo(() => getDelegationListColorCfg(listColors.outgoing), [listColors.outgoing]);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [inc, out] = await Promise.all([
-        japdailyApi.getDelegationsIncoming(),
-        japdailyApi.getDelegationsOutgoing(),
-      ]);
-      setIncoming(inc);
-      setOutgoing(out);
-    } catch {
-      setIncoming([]);
-      setOutgoing([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const incomingGroups = useMemo(() => {
     const list = incoming ?? [];

@@ -329,7 +329,7 @@ async function notifyCardCommentOnDelegationIfAny(params: {
 // ── Includes ─────────────────────────────────────────────────────────────────
 
 /** Limite de linhas no hub global (histórico + pendentes) — evita respostas gigantes. */
-const DELEGATION_HUB_MAX_ROWS = 120;
+const DELEGATION_HUB_MAX_ROWS = 50;
 
 function hubDelegationMergedSortMs(row: {
   updatedAt: Date | string;
@@ -431,6 +431,29 @@ const CARD_INCLUDE_LIGHT = {
   checklists: CHECKLISTS_CARD_INCLUDE_LIGHT,
   comments: { include: { user: { select: { id: true, name: true } } }, orderBy: { createdAt: 'desc' as const } },
   attachments: { include: { uploadedBy: { select: { id: true, name: true } } }, orderBy: { createdAt: 'desc' as const } },
+} as const;
+
+const CI_ASSIGNMENT_HUB_INCLUDE_LIGHT = {
+  checklistItem: {
+    select: {
+      id: true, title: true, checked: true, complexity: true, completedAt: true, createdAt: true,
+      _count: { select: { comments: true, attachments: true } },
+      checklist: {
+        select: {
+          title: true,
+          card: {
+            select: {
+              id: true,
+              title: true,
+              list: { select: { board: { select: { id: true, name: true } } } },
+            },
+          },
+        },
+      },
+    },
+  },
+  assignee: { select: { id: true, name: true, email: true } },
+  assignedBy: { select: { id: true, name: true, email: true } },
 } as const;
 
 const CI_ASSIGNMENT_HUB_INCLUDE = {
@@ -1827,7 +1850,7 @@ router.get('/delegations/incoming', async (req: AuthRequest, res: Response): Pro
         where: { assigneeUserId: userId, status: { in: ['PENDING', 'DONE', 'CANCELLED'] } },
         orderBy: { updatedAt: 'desc' },
         take: DELEGATION_HUB_MAX_ROWS,
-        include: CI_ASSIGNMENT_HUB_INCLUDE,
+        include: CI_ASSIGNMENT_HUB_INCLUDE_LIGHT,
       }).catch(e => { if (!isMissingOrganizerOptionalTableError(e)) throw e; return [] as Awaited<ReturnType<typeof prisma.organizerChecklistItemAssignment.findMany>>; }),
     ]);
     const data = [
@@ -1856,7 +1879,7 @@ router.get('/delegations/outgoing', async (req: AuthRequest, res: Response): Pro
         where: { assignedByUserId: userId, status: { in: ['PENDING', 'DONE', 'CANCELLED'] } },
         orderBy: { updatedAt: 'desc' },
         take: DELEGATION_HUB_MAX_ROWS,
-        include: CI_ASSIGNMENT_HUB_INCLUDE,
+        include: CI_ASSIGNMENT_HUB_INCLUDE_LIGHT,
       }).catch(e => { if (!isMissingOrganizerOptionalTableError(e)) throw e; return [] as Awaited<ReturnType<typeof prisma.organizerChecklistItemAssignment.findMany>>; }),
     ]);
     const data = [

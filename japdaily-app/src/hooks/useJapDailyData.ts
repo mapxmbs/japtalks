@@ -12,6 +12,7 @@ import {
   type DailyAreaData,
   type OrgBoardData,
   type OrgBoardDetailData,
+  type OrgDelegationHubRow,
 } from '../services/japdailyApi';
 
 const apiCache = new Map<string, { data: unknown; ts: number }>();
@@ -166,6 +167,14 @@ export function useOrganizerBoardDetail(boardId: string | null) {
     [boardId],
     { cacheKey: boardId ? `org-board-${boardId}` : undefined, ttl: 120_000 },
   );
+}
+
+export function useDelegationsIncoming() {
+  return useApiData<OrgDelegationHubRow[]>(() => japdailyApi.getDelegationsIncoming(), [], { cacheKey: 'del-incoming', ttl: 60_000 });
+}
+
+export function useDelegationsOutgoing() {
+  return useApiData<OrgDelegationHubRow[]>(() => japdailyApi.getDelegationsOutgoing(), [], { cacheKey: 'del-outgoing', ttl: 60_000 });
 }
 
 const usersCache: { data: { id: string; name: string; email: string }[] | null; ts: number } = { data: null, ts: 0 };
