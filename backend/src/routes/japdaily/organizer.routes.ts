@@ -547,6 +547,72 @@ async function findBoardDetailForResponse(where: Prisma.OrganizerBoardWhereUniqu
   }
 }
 
+const BOARD_CARD_SUMMARY_INCLUDE = {
+  assignedTo: { select: { id: true, name: true } },
+  labels: { include: { label: true } },
+  _count: { select: { comments: true, attachments: true, checklists: true } },
+  delegationAsSource: {
+    select: { id: true, targetBoard: { select: { id: true, name: true } }, assignee: { select: { id: true, name: true } }, mirrorCard: { select: { completed: true } } },
+  },
+  delegationAsMirror: {
+    select: { id: true, assignedBy: { select: { id: true, name: true } }, sourceCard: { select: { list: { select: { board: { select: { id: true, name: true } } } } } } },
+  },
+} as const;
+
+const BOARD_DETAIL_INCLUDE_LIGHT = {
+  area: { select: { id: true, label: true, managerId: true } },
+  createdBy: { select: { id: true, name: true, email: true } },
+  members: {
+    include: { user: { select: { id: true, name: true, email: true } } },
+    orderBy: { addedAt: 'asc' as const },
+  },
+  labels: true,
+  lists: {
+    orderBy: { position: 'asc' as const },
+    include: {
+      cards: {
+        orderBy: { position: 'asc' as const },
+        include: BOARD_CARD_SUMMARY_INCLUDE,
+      },
+    },
+  },
+  joinRequests: {
+    where: { status: 'PENDING' as const },
+    include: { user: { select: { id: true, name: true, email: true } } },
+    orderBy: { createdAt: 'desc' as const },
+  },
+} as const;
+
+async function findBoardDetailLightForResponse(where: Prisma.OrganizerBoardWhereUniqueInput) {
+  return prisma.organizerBoard.findUnique({ where, include: BOARD_DETAIL_INCLUDE_LIGHT });
+}
+
+const CARD_FULL_INCLUDE = {
+  assignedTo: { select: { id: true, name: true, email: true } },
+  createdBy: { select: { id: true, name: true } },
+  labels: { include: { label: true } },
+  checklists: {
+    orderBy: { position: 'asc' as const },
+    include: {
+      items: {
+        orderBy: { position: 'asc' as const },
+        include: CHECKLIST_ITEM_DETAIL_INCLUDE,
+      },
+    },
+  },
+  comments: { include: { user: { select: { id: true, name: true } } }, orderBy: { createdAt: 'desc' as const } },
+  attachments: { include: { uploadedBy: { select: { id: true, name: true } } }, orderBy: { createdAt: 'desc' as const } },
+  delegationAsSource: {
+    include: {
+      targetBoard: { select: { id: true, name: true } },
+      mirrorCard: { select: { id: true, title: true, completed: true, dueDate: true } },
+      assignee: { select: { id: true, name: true, email: true } },
+      assignedBy: { select: { id: true, name: true, email: true } },
+    },
+  },
+  delegationAsMirror: { include: DELEGATION_FULL },
+} as const;
+
 const MSG_ORGANIZER_DELEGATION_TABLE_MISSING =
   'A tabela organizer_card_delegations não existe neste banco. Na pasta backend execute: npm run db:japdaily-organizer-bootstrap (ou aplique as migrações Prisma do organizer).';
 
@@ -660,14 +726,20 @@ router.post('/boards', async (req: AuthRequest, res: Response): Promise<void> =>
 
 router.get('/boards/:id', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const board = await findBoardDetailForResponse({ id: req.params['id']! });
-    if (!board) { res.status(404).json({ success: false, message: 'Board not found.' }); return; }
-
-    const isMember = board.members.some(m => m.userId === req.user!.id);
-    const isPublic = board.visibility === 'public';
-    if (!isAdmin(req) && !isMember && !isPublic) {
-      res.status(403).json({ success: false, message: 'Access denied.' }); return;
+    const boardId = req.params['id']!;
+    if (!isAdmin(req)) {
+      const access = await prisma.organizerBoard.findUnique({
+        where: { id: boardId },
+        select: { visibility: true, members: { where: { userId: req.user!.id }, select: { userId: true } } },
+      });
+      if (!access) { res.status(404).json({ success: false, message: 'Board not found.' }); return; }
+      if (access.visibility !== 'public' && access.members.length === 0) {
+        res.status(403).json({ success: false, message: 'Access denied.' }); return;
+      }
     }
+
+    const board = await findBoardDetailLightForResponse({ id: boardId });
+    if (!board) { res.status(404).json({ success: false, message: 'Board not found.' }); return; }
 
     res.json({ success: true, data: board });
   } catch (err: any) {
@@ -950,6 +1022,33 @@ router.post('/lists/:listId/cards', async (req: AuthRequest, res: Response): Pro
       include: CARD_INCLUDE_LIGHT,
     });
     res.status(201).json({ success: true, data: card });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.get('/cards/:id/full', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const cardId = req.params['id']!;
+    const boardId = await getBoardIdFromCard(cardId);
+    if (!boardId) { res.status(404).json({ success: false, message: 'Card not found.' }); return; }
+    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+    let card;
+    try {
+      card = await prisma.organizerCard.findUnique({ where: { id: cardId }, include: CARD_FULL_INCLUDE });
+    } catch (err) {
+      if (!isMissingOrganizerOptionalTableError(err)) throw err;
+      card = await prisma.organizerCard.findUnique({
+        where: { id: cardId },
+        include: {
+          ...CARD_INCLUDE_LIGHT,
+          delegationAsSource: undefined as any,
+          delegationAsMirror: undefined as any,
+        },
+      });
+    }
+    if (!card) { res.status(404).json({ success: false, message: 'Card not found.' }); return; }
+    res.json({ success: true, data: card });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }

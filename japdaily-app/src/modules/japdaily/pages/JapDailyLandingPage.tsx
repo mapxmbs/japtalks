@@ -1,21 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getUser } from '@japhub/shared';
 import { AccessDenied } from '../../../components/ui/AccessDenied';
 import { LoadingView } from '../../../components/ui/LoadingView';
 import { useJapDailyPermissions } from '../../../hooks/useJapDailyPermissions';
-import {
-  JapDailyExecutivePanel,
-  JapDailyAreaDetailPanel,
-  JapDailyTeamPanel,
-  JapDailyMyDayPanel,
-  JapDailyMeetingsPanel,
 
-  JapDailyAlertsPanel,
-  JapDailyAreasReference,
-  JapDailySettingsPanel,
-} from '../components/JapDailyPanels';
-import { OrganizerPanel } from '../components/OrganizerPanel';
+const JapDailyExecutivePanel = lazy(() => import('../components/JapDailyPanels').then(m => ({ default: m.JapDailyExecutivePanel })));
+const JapDailyAreaDetailPanel = lazy(() => import('../components/JapDailyPanels').then(m => ({ default: m.JapDailyAreaDetailPanel })));
+const JapDailyTeamPanel = lazy(() => import('../components/JapDailyPanels').then(m => ({ default: m.JapDailyTeamPanel })));
+const JapDailyMyDayPanel = lazy(() => import('../components/JapDailyPanels').then(m => ({ default: m.JapDailyMyDayPanel })));
+const JapDailyMeetingsPanel = lazy(() => import('../components/JapDailyPanels').then(m => ({ default: m.JapDailyMeetingsPanel })));
+const JapDailyAlertsPanel = lazy(() => import('../components/JapDailyPanels').then(m => ({ default: m.JapDailyAlertsPanel })));
+const JapDailyAreasReference = lazy(() => import('../components/JapDailyPanels').then(m => ({ default: m.JapDailyAreasReference })));
+const JapDailySettingsPanel = lazy(() => import('../components/JapDailyPanels').then(m => ({ default: m.JapDailySettingsPanel })));
+const OrganizerPanel = lazy(() => import('../components/OrganizerPanel').then(m => ({ default: m.OrganizerPanel })));
 
 const SECTION_ORDER = [
   'executive',
@@ -131,5 +129,5 @@ export function JapDailyLandingPage() {
     return <LoadingView inline />;
   }
 
-  return <div className="min-w-0">{renderContent()}</div>;
+  return <div className="min-w-0"><Suspense fallback={<LoadingView inline />}>{renderContent()}</Suspense></div>;
 }

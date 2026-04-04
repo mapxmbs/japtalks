@@ -157,13 +157,42 @@ export function useMyAlerts() {
 }
 
 export function useOrganizerBoards() {
-  return useApiData<OrgBoardData[]>(() => japdailyApi.getOrganizerBoards(), [], { cacheKey: 'org-boards' });
+  return useApiData<OrgBoardData[]>(() => japdailyApi.getOrganizerBoards(), [], { cacheKey: 'org-boards', ttl: 120_000 });
 }
 
 export function useOrganizerBoardDetail(boardId: string | null) {
   return useApiData<OrgBoardDetailData>(
     () => boardId ? japdailyApi.getOrganizerBoard(boardId) : Promise.reject('no boardId'),
     [boardId],
-    { cacheKey: boardId ? `org-board-${boardId}` : undefined },
+    { cacheKey: boardId ? `org-board-${boardId}` : undefined, ttl: 120_000 },
   );
+}
+
+const usersCache: { data: { id: string; name: string; email: string }[] | null; ts: number } = { data: null, ts: 0 };
+const USERS_TTL = 120_000;
+
+export function useUsers() {
+  const [users, setUsers] = useState<{ id: string; name: string; email: string }[]>(
+    usersCache.data && Date.now() - usersCache.ts < USERS_TTL ? usersCache.data : [],
+  );
+  const [loading, setLoading] = useState(!usersCache.data || Date.now() - usersCache.ts >= USERS_TTL);
+
+  useEffect(() => {
+    if (usersCache.data && Date.now() - usersCache.ts < USERS_TTL) {
+      setUsers(usersCache.data);
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    japdailyApi.getUsers().then(data => {
+      if (cancelled) return;
+      usersCache.data = data;
+      usersCache.ts = Date.now();
+      setUsers(data);
+    }).catch(() => {}).finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+
+  return { users, loading };
 }

@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
+import { useState, useCallback, useMemo, useRef, useEffect, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
@@ -70,7 +70,7 @@ import { jappayToolbarIconClass } from '../../jappay/jappayUi';
 import { useJapDailyHeader } from '../../../contexts/JapDailyHeaderContext';
 import { getBoardWallpaper, setBoardWallpaper } from '../boardWallpaperStorage';
 import { LoadingView } from '../../../components/ui/LoadingView';
-import { useOrganizerBoards, useOrganizerBoardDetail, invalidateCache } from '../../../hooks/useJapDailyData';
+import { useOrganizerBoards, useOrganizerBoardDetail, invalidateCache, useUsers } from '../../../hooks/useJapDailyData';
 import {
   japdailyApi,
   type OrgBoardData,
@@ -87,6 +87,15 @@ import {
   type OrgDelegationHubRow,
 } from '../../../services/japdailyApi';
 import { useAreas } from '../../../hooks/useJapDailyData';
+
+function useDebounce<T>(value: T, delay = 300): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(id);
+  }, [value, delay]);
+  return debounced;
+}
 
 // ─── Card Colors ─────────────────────────────────────────────────────────────
 
@@ -192,11 +201,9 @@ function CreateBoardModal({ areas, onClose, onCreate }: {
   const [boardColor, setBoardColor] = useState(BOARD_COLORS[0]!);
   const [coverImage, setCoverImage] = useState('');
   const [saving, setSaving] = useState(false);
-  const [allUsers, setAllUsers] = useState<{ id: string; name: string; email: string }[]>([]);
+  const { users: allUsers } = useUsers();
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [userSearch, setUserSearch] = useState('');
-
-  useEffect(() => { japdailyApi.getUsers().then(setAllUsers).catch(() => {}); }, []);
 
   const filteredUsers = allUsers.filter(u =>
     !memberIds.includes(u.id) &&
@@ -383,8 +390,7 @@ function KanbanCard({ card, listColor, onClick, onDuplicate, onToggleComplete }:
     backgroundColor: cardBg,
   };
   const overdue = card.dueDate && !card.completed && new Date(card.dueDate) < new Date();
-  const totalItems = card.checklists?.reduce((s, cl) => s + (cl.items?.length ?? 0), 0) ?? 0;
-  const doneItems = card.checklists?.reduce((s, cl) => s + (cl.items?.filter(i => i.checked).length ?? 0), 0) ?? 0;
+  const hasChecklists = (card._count?.checklists ?? card.checklists?.length ?? 0) > 0;
   const headerColor = listColor ? toPastel(listColor) : '#d1d5db';
 
   const dateStr = (() => {
@@ -443,7 +449,7 @@ function KanbanCard({ card, listColor, onClick, onDuplicate, onToggleComplete }:
                   <Clock className="h-3 w-3" />{dateStr}
                 </span>
               )}
-              {totalItems > 0 && <span className={clsx('flex items-center gap-0.5', doneItems === totalItems ? 'text-emerald-600' : '')}><CheckCircle2 className="h-3 w-3" />{doneItems}/{totalItems}</span>}
+              {hasChecklists && <span className="flex items-center gap-0.5"><ListChecks className="h-3 w-3" /></span>}
               {(card._count?.comments ?? card.comments?.length ?? 0) > 0 && <span className="flex items-center gap-0.5 text-zinc-400"><MessageSquare className="h-3 w-3" />{card._count?.comments ?? card.comments?.length ?? 0}</span>}
               {(card._count?.attachments ?? card.attachments?.length ?? 0) > 0 && <span className="flex items-center gap-0.5 text-zinc-400"><Paperclip className="h-3 w-3" />{card._count?.attachments ?? card.attachments?.length ?? 0}</span>}
             </div>
@@ -650,9 +656,12 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
   const [coverImage, setCoverImage] = useState(card.coverImage ?? '');
   const [assignedToId, setAssignedToId] = useState(card.assignedToId ?? '');
   const [completed, setCompleted] = useState(card.completed);
+  const [cardFullLoading, setCardFullLoading] = useState(true);
   const [checklists, setChecklists] = useState<OrgChecklistData[]>(card.checklists ?? []);
   const [comments, setComments] = useState<OrgCommentData[]>(card.comments ?? []);
   const [attachments, setAttachments] = useState<OrgAttachmentData[]>(card.attachments ?? []);
+  const [cardDelegationAsSource, setCardDelegationAsSource] = useState(card.delegationAsSource ?? null);
+  const [cardDelegationAsMirror, setCardDelegationAsMirror] = useState(card.delegationAsMirror ?? null);
   const [newComment, setNewComment] = useState('');
   const [saving, setSaving] = useState(false);
   const [newChecklistTitle, setNewChecklistTitle] = useState('');
@@ -662,7 +671,22 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
   const [delDue, setDelDue] = useState('');
   const [delBoardDetail, setDelBoardDetail] = useState<OrgBoardDetailData | null>(null);
   const [delLoading, setDelLoading] = useState(false);
-  const mirrorDel = card.delegationAsMirror;
+
+  useEffect(() => {
+    let cancelled = false;
+    setCardFullLoading(true);
+    japdailyApi.getCardFull(card.id).then(full => {
+      if (cancelled) return;
+      setChecklists(full.checklists ?? []);
+      setComments(full.comments ?? []);
+      setAttachments(full.attachments ?? []);
+      if (full.delegationAsSource !== undefined) setCardDelegationAsSource(full.delegationAsSource ?? null);
+      if (full.delegationAsMirror !== undefined) setCardDelegationAsMirror(full.delegationAsMirror ?? null);
+    }).catch(() => {}).finally(() => { if (!cancelled) setCardFullLoading(false); });
+    return () => { cancelled = true; };
+  }, [card.id]);
+
+  const mirrorDel = cardDelegationAsMirror;
   const isMirror = !!mirrorDel;
   const [mirrorExtOpen, setMirrorExtOpen] = useState(false);
   const [mirrorExtDate, setMirrorExtDate] = useState('');
@@ -1048,15 +1072,15 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
             </div>
           )}
 
-          {card.delegationAsSource && (
+          {cardDelegationAsSource && (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-[13px] text-emerald-900">
               <p className="font-bold flex items-center gap-2">
                 <GitBranch className="h-4 w-4" />
-                Delegado para {card.delegationAsSource.targetBoard.name}
+                Delegado para {cardDelegationAsSource.targetBoard.name}
               </p>
               <p className="text-xs mt-1 text-emerald-800">
-                Responsável no outro quadro: {card.delegationAsSource.assignee.name}
-                {card.delegationAsSource.mirrorCard?.completed ? ' · Concluído' : ' · Pendente'}
+                Responsável no outro quadro: {cardDelegationAsSource.assignee.name}
+                {cardDelegationAsSource.mirrorCard?.completed ? ' · Concluído' : ' · Pendente'}
               </p>
             </div>
           )}
@@ -1121,7 +1145,7 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
             </div>
           )}
 
-          {canDelegate && !card.delegationAsSource && !isMirror && (
+          {canDelegate && !cardDelegationAsSource && !isMirror && (
             <div className="rounded-xl border border-dashed border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
               <h4 className={sectionTitle}><GitBranch className="h-3.5 w-3.5" /> Delegar a outro quadro</h4>
               <p className="text-xs text-zinc-600">
@@ -1244,6 +1268,7 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
               <h4 className={sectionTitle}>
                 <ListChecks className="h-3.5 w-3.5" /> Checklists
                 {totalCheckItems > 0 && <span className="text-[10px] text-zinc-500 font-normal ml-1">({checkedItems}/{totalCheckItems})</span>}
+                {cardFullLoading && <Loader2 className="h-3 w-3 animate-spin text-zinc-400 ml-1" />}
               </h4>
               {checklists.map((cl, clIdx) => (
                 <OrgChecklistSection
@@ -1671,14 +1696,10 @@ function AddMemberModal({ currentMemberIds, onClose, onAdd }: {
   onClose: () => void;
   onAdd: (userIds: string[]) => Promise<void>;
 }) {
-  const [allUsers, setAllUsers] = useState<{ id: string; name: string; email: string }[]>([]);
+  const { users: allUsers } = useUsers();
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    japdailyApi.getUsers().then(setAllUsers).catch(() => {});
-  }, []);
 
   const filtered = allUsers.filter(u =>
     !currentMemberIds.includes(u.id) &&
@@ -1894,6 +1915,8 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   const allCards = useMemo(() => board?.lists?.flatMap(l => l.cards) ?? [], [board]);
   const memberOptions = useMemo(() => board?.members?.map(m => ({ id: m.userId, name: m.user?.name ?? '—' })) ?? [], [board]);
 
+  const debouncedBoardSearch = useDebounce(boardSearch);
+
   const filteredLists = useMemo(() => {
     if (!board?.lists) return [];
     let lists = board.lists;
@@ -1903,8 +1926,8 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
         cards: (l.cards ?? []).filter(c => c.assignedToId === memberFilter || c.createdById === memberFilter),
       }));
     }
-    if (boardSearch.trim()) {
-      const q = boardSearch.toLowerCase();
+    if (debouncedBoardSearch.trim()) {
+      const q = debouncedBoardSearch.toLowerCase();
       lists = lists.map(l => ({
         ...l,
         cards: (l.cards ?? []).filter(c => c.title.toLowerCase().includes(q)),
@@ -1912,7 +1935,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     }
     if (sortDir === 'desc') lists = [...lists].reverse();
     return lists;
-  }, [board, memberFilter, boardSearch, sortDir]);
+  }, [board, memberFilter, debouncedBoardSearch, sortDir]);
 
   const handleDragStart = (e: DragStartEvent) => setActiveId(e.active.id as string);
 
@@ -2859,14 +2882,16 @@ export function OrganizerPanel() {
   const [sortAsc, setSortAsc] = useState(true);
   const [contextMenu, setContextMenu] = useState<string | null>(null);
 
+  const debouncedSearch = useDebounce(search);
+
   const filteredBoards = useMemo(() => {
     if (!boards) return [];
     let list = [...boards];
-    if (search) list = list.filter(b => b.name.toLowerCase().includes(search.toLowerCase()) || b.area?.label?.toLowerCase().includes(search.toLowerCase()));
+    if (debouncedSearch) list = list.filter(b => b.name.toLowerCase().includes(debouncedSearch.toLowerCase()) || b.area?.label?.toLowerCase().includes(debouncedSearch.toLowerCase()));
     if (areaFilter !== 'all') list = list.filter(b => b.areaId === areaFilter);
     list.sort((a, b) => sortAsc ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name));
     return list;
-  }, [boards, search, areaFilter, sortAsc]);
+  }, [boards, debouncedSearch, areaFilter, sortAsc]);
 
   const handleCreateBoard = async (data: { name: string; areaId: string; description?: string; visibility?: string; memberIds?: string[]; coverImage?: string; boardColor?: string }) => {
     try {
@@ -3093,13 +3118,11 @@ function DeskSettingsModal({ areas, boards, onClose, onReload }: {
 }) {
   const [tab, setTab] = useState<'sectors' | 'users'>('sectors');
   const [newSectorName, setNewSectorName] = useState('');
-  const [allUsers, setAllUsers] = useState<{ id: string; name: string; email: string }[]>([]);
+  const { users: allUsers } = useUsers();
   const [userSearch, setUserSearch] = useState('');
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const [selectedBoards, setSelectedBoards] = useState<Record<string, string[]>>({});
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => { japdailyApi.getUsers().then(setAllUsers).catch(() => {}); }, []);
 
   const filteredUsers = allUsers.filter(u =>
     u.name.toLowerCase().includes(userSearch.toLowerCase()) || u.email.toLowerCase().includes(userSearch.toLowerCase())

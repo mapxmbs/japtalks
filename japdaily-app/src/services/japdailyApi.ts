@@ -240,10 +240,10 @@ export interface OrgCardData {
   assignedTo: { id: string; name: string; email: string } | null;
   createdBy: { id: string; name: string };
   labels: { label: OrgLabelData }[];
-  checklists: OrgChecklistData[];
+  checklists?: OrgChecklistData[];
   comments?: OrgCommentData[];
   attachments?: OrgAttachmentData[];
-  _count?: { comments: number; attachments: number };
+  _count?: { comments: number; attachments: number; checklists?: number };
   delegationAsSource?: OrgCardDelegationData | null;
   /** Presente quando este card é o espelho criado por uma delegação (edição limitada). */
   delegationAsMirror?: OrgCardDelegationData | null;
@@ -610,6 +610,11 @@ export const japdailyApi = {
 
   async addChecklistItem(checklistId: string, text: string, complexity: ItemComplexity = 'MEDIUM', dueDate?: string): Promise<OrgChecklistItemData> {
     const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/checklists/${checklistId}/items`), { text, complexity, dueDate }, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async getCardFull(cardId: string): Promise<OrgCardData> {
+    const { data } = await axios.get(apiUrl.build(`/japdaily/organizer/cards/${cardId}/full`), { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
   },
 
