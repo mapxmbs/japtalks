@@ -128,6 +128,7 @@ model User {
   checklistItemAssignmentsAsAssigner OrganizerChecklistItemAssignment[] @relation("ChecklistItemDelegationAssigner")
   organizerChecklistItemComments     OrganizerChecklistItemComment[]    @relation("OrgChecklistItemCommentAuthor")
   organizerChecklistItemAttachments  OrganizerChecklistItemAttachment[] @relation("OrgChecklistItemAttachmentUploader")
+  productivityConfigsUpdated         OrganizerBoardProductivityConfig[] @relation("ProductivityConfigUpdater")
 
   @@map("users")
 }
@@ -456,9 +457,10 @@ model ModulePermission {
   canAccessJapReceiveAuditoria  Boolean @default(false) @map("can_access_jap_receive_auditoria")
 
   // JapDaily (tarefas, JapMeeting, diretoria)
-  canAccessJapDailyExecutive Boolean @default(false) @map("can_access_jap_daily_executive")
-  canAccessJapDailyTeam      Boolean @default(false) @map("can_access_jap_daily_team")
-  canAccessJapDailyMeetings  Boolean @default(false) @map("can_access_jap_daily_meetings")
+  canAccessJapDailyExecutive  Boolean @default(false) @map("can_access_jap_daily_executive")
+  canAccessJapDailyTeam       Boolean @default(false) @map("can_access_jap_daily_team")
+  canAccessJapDailyMeetings   Boolean @default(false) @map("can_access_jap_daily_meetings")
+  canAccessJapDailyOrganizer  Boolean @default(false) @map("can_access_jap_daily_organizer")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
@@ -3243,6 +3245,7 @@ model OrganizerBoard {
   labels       OrganizerLabel[]
   joinRequests OrganizerBoardJoinRequest[]
   delegationsToTarget OrganizerCardDelegation[] @relation("DelegationTargetBoard")
+  productivityConfig  OrganizerBoardProductivityConfig?
 
   @@index([areaId])
   @@index([createdById])
@@ -3613,4 +3616,23 @@ model DriveFile {
   @@index([areaId])
   @@index([meetingId])
   @@map("drive_files")
+}
+
+model OrganizerBoardProductivityConfig {
+  id          String   @id @default(uuid())
+  boardId     String   @unique @map("board_id")
+  lowUnit     String   @default("hours") @map("low_unit")
+  lowValue    Int      @default(1) @map("low_value")
+  mediumUnit  String   @default("hours") @map("medium_unit")
+  mediumValue Int      @default(4) @map("medium_value")
+  highUnit    String   @default("days") @map("high_unit")
+  highValue   Int      @default(2) @map("high_value")
+  updatedById String   @map("updated_by_id")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  board     OrganizerBoard @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  updatedBy User           @relation("ProductivityConfigUpdater", fields: [updatedById], references: [id])
+
+  @@index([boardId])
+  @@map("organizer_board_productivity_configs")
 }

@@ -47,7 +47,9 @@ export function JapDailyLandingPage() {
     const ids: SectionId[] = [];
     if (japdaily.canAccessJapDailyExecutive) { ids.push('executive'); ids.push('area-detail'); }
     if (japdaily.canAccessJapDailyTeam) ids.push('team');
-    ids.push('my-day', 'organizer', 'settings');
+    ids.push('my-day');
+    if (japdaily.canAccessJapDailyOrganizer) ids.push('organizer');
+    ids.push('settings');
     if (japdaily.canAccessJapDailyTeam) ids.push('alerts');
     if (japdaily.canAccessJapDailyMeetings) ids.push('meetings');
 

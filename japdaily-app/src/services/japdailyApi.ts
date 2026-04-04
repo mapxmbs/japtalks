@@ -329,7 +329,7 @@ export interface OrgBoardData {
   visibility: string;
   createdAt: string;
   updatedAt: string;
-  area: { id: string; label: string };
+  area: { id: string; label: string; managerId?: string | null };
   createdBy: { id: string; name: string };
   members: OrgBoardMemberData[];
   cardCount?: number;
@@ -704,6 +704,26 @@ export const japdailyApi = {
 
   async resolveDelegationExtension(delegationId: string, approve: boolean): Promise<OrgCardDelegationData> {
     const { data } = await axios.patch(apiUrl.build(`/japdaily/organizer/delegations/${delegationId}/resolve-extension`), { approve }, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  // Productivity config
+  async getProductivityConfig(boardId: string): Promise<{
+    boardId: string;
+    lowUnit: string; lowValue: number;
+    mediumUnit: string; mediumValue: number;
+    highUnit: string; highValue: number;
+  }> {
+    const { data } = await axios.get(apiUrl.build(`/japdaily/organizer/boards/${boardId}/productivity-config`), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async upsertProductivityConfig(boardId: string, body: {
+    lowUnit: string; lowValue: number;
+    mediumUnit: string; mediumValue: number;
+    highUnit: string; highValue: number;
+  }): Promise<any> {
+    const { data } = await axios.put(apiUrl.build(`/japdaily/organizer/boards/${boardId}/productivity-config`), body, { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
   },
 

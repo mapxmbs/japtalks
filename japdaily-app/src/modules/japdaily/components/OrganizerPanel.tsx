@@ -1680,6 +1680,89 @@ function AddMemberModal({ currentMemberIds, onClose, onAdd }: {
   );
 }
 
+// ─── Productivity Config Tab ──────────────────────────────────────────────────
+
+const UNIT_LABELS: Record<string, string> = { minutes: 'Minutos', hours: 'Horas', days: 'Dias', weeks: 'Semanas', months: 'Meses' };
+const UNIT_OPTIONS = Object.entries(UNIT_LABELS);
+
+function ProductivityConfigTab({ boardId }: { boardId: string }) {
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    lowUnit: 'hours', lowValue: 1,
+    mediumUnit: 'hours', mediumValue: 4,
+    highUnit: 'days', highValue: 2,
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    japdailyApi.getProductivityConfig(boardId).then(cfg => {
+      if (cancelled) return;
+      setForm({ lowUnit: cfg.lowUnit, lowValue: cfg.lowValue, mediumUnit: cfg.mediumUnit, mediumValue: cfg.mediumValue, highUnit: cfg.highUnit, highValue: cfg.highValue });
+    }).catch(() => {}).finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [boardId]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await japdailyApi.upsertProductivityConfig(boardId, form);
+      toast.success('Tempos de produtividade salvos!');
+    } catch { toast.error('Erro ao salvar configuração.'); }
+    finally { setSaving(false); }
+  };
+
+  if (loading) return <div className={clsx(DesignTokens.modal.body, 'flex items-center justify-center py-10')}><Loader2 className="h-5 w-5 animate-spin text-zinc-400" /></div>;
+
+  const blocks: { key: 'low' | 'medium' | 'high'; label: string; color: string }[] = [
+    { key: 'low', label: 'Baixa complexidade', color: 'bg-emerald-50 border-emerald-200 text-emerald-800' },
+    { key: 'medium', label: 'Média complexidade', color: 'bg-amber-50 border-amber-200 text-amber-800' },
+    { key: 'high', label: 'Alta complexidade', color: 'bg-red-50 border-red-200 text-red-800' },
+  ];
+
+  return (
+    <div className={clsx(DesignTokens.modal.body, 'space-y-4')}>
+      <p className="text-sm text-zinc-600">
+        Defina quanto tempo os colaboradores devem levar para concluir tarefas de cada nível de complexidade neste quadro.
+      </p>
+      {blocks.map(({ key, label, color }) => {
+        const unitKey = `${key}Unit` as 'lowUnit' | 'mediumUnit' | 'highUnit';
+        const valKey = `${key}Value` as 'lowValue' | 'mediumValue' | 'highValue';
+        return (
+          <div key={key} className={clsx('rounded-xl border p-4', color)}>
+            <p className="text-sm font-bold mb-3">{label}</p>
+            <div className="flex items-center gap-3">
+              <input
+                type="number"
+                min={1}
+                value={form[valKey]}
+                onChange={e => setForm(f => ({ ...f, [valKey]: Math.max(1, parseInt(e.target.value) || 1) }))}
+                className="h-10 w-24 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-300"
+              />
+              <select
+                value={form[unitKey]}
+                onChange={e => setForm(f => ({ ...f, [unitKey]: e.target.value }))}
+                className="h-10 flex-1 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 outline-none focus:ring-2 focus:ring-zinc-300"
+              >
+                {UNIT_OPTIONS.map(([val, lbl]) => <option key={val} value={val}>{lbl}</option>)}
+              </select>
+            </div>
+          </div>
+        );
+      })}
+      <button
+        type="button"
+        onClick={handleSave}
+        disabled={saving}
+        className={clsx('w-full rounded-xl py-3 text-sm font-bold transition', saving ? 'bg-zinc-300 text-zinc-500 cursor-not-allowed' : 'bg-zinc-900 text-white hover:bg-zinc-800 shadow-sm')}
+      >
+        {saving ? 'Salvando...' : 'Salvar tempos'}
+      </button>
+    </div>
+  );
+}
+
 // ─── Board Detail (Kanban) ───────────────────────────────────────────────────
 
 function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void }) {
@@ -1697,7 +1780,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showJoinRequests, setShowJoinRequests] = useState(false);
   const [showBoardSettings, setShowBoardSettings] = useState(false);
-  const [boardSettingsTab, setBoardSettingsTab] = useState<'members' | 'appearance'>('members');
+  const [boardSettingsTab, setBoardSettingsTab] = useState<'members' | 'appearance' | 'productivity'>('members');
   const [wallpaper, setWallpaper] = useState<string | null>(null);
   const [boardSearch, setBoardSearch] = useState('');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -2465,7 +2548,9 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                   <p className={DesignTokens.typography.bodySmall}>
                     {boardSettingsTab === 'members'
                       ? `${board.members.length} membros`
-                      : 'Papel de parede do fundo (listas permanecem com fundo branco)'}
+                      : boardSettingsTab === 'appearance'
+                        ? 'Papel de parede do fundo (listas permanecem com fundo branco)'
+                        : 'Tempos esperados por complexidade de tarefa'}
                   </p>
                 </div>
                 <button type="button" onClick={() => setShowBoardSettings(false)} className={DesignTokens.button.icon}>
@@ -2493,6 +2578,18 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                 >
                   Aparência
                 </button>
+                {(userIsAdmin || board.area.managerId === currentUser?.id) && (
+                  <button
+                    type="button"
+                    onClick={() => setBoardSettingsTab('productivity')}
+                    className={clsx(
+                      'flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
+                      boardSettingsTab === 'productivity' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-800',
+                    )}
+                  >
+                    Produtividade
+                  </button>
+                )}
               </div>
             </div>
             {boardSettingsTab === 'members' && (
@@ -2605,6 +2702,9 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                   Remover papel de parede
                 </button>
               </div>
+            )}
+            {boardSettingsTab === 'productivity' && (
+              <ProductivityConfigTab boardId={board.id} />
             )}
           </div>
         </div>

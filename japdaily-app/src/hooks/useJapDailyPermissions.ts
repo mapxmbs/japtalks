@@ -7,6 +7,7 @@ export interface JapdailyPermissions {
   canAccessJapDailyExecutive?: boolean;
   canAccessJapDailyTeam?: boolean;
   canAccessJapDailyMeetings?: boolean;
+  canAccessJapDailyOrganizer?: boolean;
 }
 
 export function useJapDailyPermissions(): { japdaily: JapdailyPermissions | null; isLoading: boolean } {
@@ -36,6 +37,7 @@ export function useJapDailyPermissions(): { japdaily: JapdailyPermissions | null
             canAccessJapDailyExecutive: response.data.data.canAccessJapDailyExecutive === true,
             canAccessJapDailyTeam: response.data.data.canAccessJapDailyTeam === true,
             canAccessJapDailyMeetings: response.data.data.canAccessJapDailyMeetings === true,
+            canAccessJapDailyOrganizer: response.data.data.canAccessJapDailyOrganizer === true,
           });
         } else if (isAdmin) {
           setJapdaily({
@@ -43,6 +45,7 @@ export function useJapDailyPermissions(): { japdaily: JapdailyPermissions | null
             canAccessJapDailyExecutive: true,
             canAccessJapDailyTeam: true,
             canAccessJapDailyMeetings: true,
+            canAccessJapDailyOrganizer: true,
           });
         }
       } catch {
@@ -53,6 +56,7 @@ export function useJapDailyPermissions(): { japdaily: JapdailyPermissions | null
           canAccessJapDailyExecutive: isAdmin,
           canAccessJapDailyTeam: isAdmin,
           canAccessJapDailyMeetings: isAdmin,
+          canAccessJapDailyOrganizer: isAdmin,
         });
       } finally {
         setIsLoading(false);

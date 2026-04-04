@@ -47,7 +47,8 @@ export const requireModuleAccess = (moduleName: SupportedModuleName) => {
       const hasAnyJapDailyFlag = moduleName === 'japdaily' && (
         permission?.canAccessJapDailyExecutive ||
         permission?.canAccessJapDailyTeam ||
-        permission?.canAccessJapDailyMeetings
+        permission?.canAccessJapDailyMeetings ||
+        permission?.canAccessJapDailyOrganizer
       );
 
       if (!permission && !isAdmin) {

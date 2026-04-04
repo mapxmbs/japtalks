@@ -509,7 +509,7 @@ const BOARD_DETAIL_INCLUDE = {
 } as const;
 
 const BOARD_DETAIL_INCLUDE_WITHOUT_DELEGATIONS = {
-  area: { select: { id: true, label: true } },
+  area: { select: { id: true, label: true, managerId: true } },
   createdBy: { select: { id: true, name: true, email: true } },
   members: {
     include: { user: { select: { id: true, name: true, email: true } } },
@@ -2063,6 +2063,74 @@ router.patch('/delegations/:id/resolve-extension', async (req: AuthRequest, res:
     }).catch(() => {});
 
     res.json({ success: true, data: updated });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ── Productivity Config ────────────────────────────────────────────────────────
+
+const VALID_UNITS = ['minutes', 'hours', 'days', 'weeks', 'months'] as const;
+
+router.get('/boards/:boardId/productivity-config', async (req: AuthRequest, res: Response) => {
+  try {
+    const { boardId } = req.params;
+    const config = await prisma.organizerBoardProductivityConfig.findUnique({ where: { boardId } });
+
+    const defaults = {
+      lowUnit: 'hours', lowValue: 1,
+      mediumUnit: 'hours', mediumValue: 4,
+      highUnit: 'days', highValue: 2,
+    };
+
+    res.json({ success: true, data: config ?? { boardId, ...defaults } });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.put('/boards/:boardId/productivity-config', async (req: AuthRequest, res: Response) => {
+  try {
+    const { boardId } = req.params;
+    const userId = req.user!.id;
+
+    const board = await prisma.organizerBoard.findUnique({
+      where: { id: boardId },
+      include: { area: { select: { managerId: true } } },
+    });
+    if (!board) {
+      res.status(404).json({ success: false, message: 'Quadro não encontrado.' });
+      return;
+    }
+
+    const isAreaManager = board.area.managerId === userId;
+    if (!isAdmin(req) && !isAreaManager) {
+      res.status(403).json({ success: false, message: 'Apenas admin ou gestor do setor podem configurar tempos de produtividade.' });
+      return;
+    }
+
+    const { lowUnit, lowValue, mediumUnit, mediumValue, highUnit, highValue } = req.body;
+
+    for (const u of [lowUnit, mediumUnit, highUnit]) {
+      if (!VALID_UNITS.includes(u)) {
+        res.status(400).json({ success: false, message: `Unidade inválida: ${u}. Use: ${VALID_UNITS.join(', ')}` });
+        return;
+      }
+    }
+    for (const v of [lowValue, mediumValue, highValue]) {
+      if (typeof v !== 'number' || v < 1) {
+        res.status(400).json({ success: false, message: 'Valores devem ser números positivos.' });
+        return;
+      }
+    }
+
+    const config = await prisma.organizerBoardProductivityConfig.upsert({
+      where: { boardId },
+      update: { lowUnit, lowValue, mediumUnit, mediumValue, highUnit, highValue, updatedById: userId },
+      create: { boardId, lowUnit, lowValue, mediumUnit, mediumValue, highUnit, highValue, updatedById: userId },
+    });
+
+    res.json({ success: true, data: config });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }

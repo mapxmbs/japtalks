@@ -116,6 +116,7 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Authenti
       canAccessJapDailyExecutive: z.boolean().optional(),
       canAccessJapDailyTeam: z.boolean().optional(),
       canAccessJapDailyMeetings: z.boolean().optional(),
+      canAccessJapDailyOrganizer: z.boolean().optional(),
       // Campos de escopo assinaturas / tabelas
       allowedSectors: z.array(z.string()).optional(),
       allowedDepartmentIds: z.array(z.string().uuid()).optional(),
@@ -164,6 +165,7 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Authenti
       canAccessJapDailyExecutive: parseResult.data.canAccessJapDailyExecutive ?? false,
       canAccessJapDailyTeam: parseResult.data.canAccessJapDailyTeam ?? false,
       canAccessJapDailyMeetings: parseResult.data.canAccessJapDailyMeetings ?? false,
+      canAccessJapDailyOrganizer: parseResult.data.canAccessJapDailyOrganizer ?? false,
       // Escopo de assinaturas / tabelas
       allowedSectors: parseResult.data.allowedSectors ?? [],
       allowedDepartmentIds: parseResult.data.allowedDepartmentIds ?? [],
@@ -285,8 +287,9 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
     const canAccessJapDailyExecutive = isAdmin || perm?.['canAccessJapDailyExecutive'] || false;
     const canAccessJapDailyTeam = isAdmin || perm?.['canAccessJapDailyTeam'] || false;
     const canAccessJapDailyMeetings = isAdmin || perm?.['canAccessJapDailyMeetings'] || false;
+    const canAccessJapDailyOrganizer = isAdmin || perm?.['canAccessJapDailyOrganizer'] || false;
     const hasAnyJapDailyFlag =
-      canAccessJapDailyExecutive || canAccessJapDailyTeam || canAccessJapDailyMeetings;
+      canAccessJapDailyExecutive || canAccessJapDailyTeam || canAccessJapDailyMeetings || canAccessJapDailyOrganizer;
     const canAccess =
       moduleName === 'japreceive'
         ? isAdmin || permission?.canAccess || canAccessJapReceive || canAccessJapReceiveAdmin || hasAnyJapReceiveRouteAccess
@@ -340,6 +343,7 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
       canAccessJapDailyExecutive: moduleName === 'japdaily' ? canAccessJapDailyExecutive : undefined,
       canAccessJapDailyTeam: moduleName === 'japdaily' ? canAccessJapDailyTeam : undefined,
       canAccessJapDailyMeetings: moduleName === 'japdaily' ? canAccessJapDailyMeetings : undefined,
+      canAccessJapDailyOrganizer: moduleName === 'japdaily' ? canAccessJapDailyOrganizer : undefined,
       canCreateRequests,
       canViewAllCostCenters,
       canViewAllRequests,

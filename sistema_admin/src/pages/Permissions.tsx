@@ -75,6 +75,7 @@ interface ModulePermission {
   canAccessJapDailyExecutive?: boolean;
   canAccessJapDailyTeam?: boolean;
   canAccessJapDailyMeetings?: boolean;
+  canAccessJapDailyOrganizer?: boolean;
   canAccessSubscriptions?: boolean;
   canViewAllSubscriptions?: boolean;
   departmentIds: string[];
@@ -308,6 +309,7 @@ export const Permissions: React.FC = () => {
         canAccessJapDailyExecutive: isAdmin,
         canAccessJapDailyTeam: isAdmin,
         canAccessJapDailyMeetings: isAdmin,
+        canAccessJapDailyOrganizer: isAdmin,
         departmentIds: [],
         allowedSectors: [],
         allowedDepartmentIds: [],
@@ -683,6 +685,7 @@ export const Permissions: React.FC = () => {
               canAccessJapDailyExecutive: modulePermissions.japdaily.canAccessJapDailyExecutive ?? false,
               canAccessJapDailyTeam: modulePermissions.japdaily.canAccessJapDailyTeam ?? false,
               canAccessJapDailyMeetings: modulePermissions.japdaily.canAccessJapDailyMeetings ?? false,
+              canAccessJapDailyOrganizer: modulePermissions.japdaily.canAccessJapDailyOrganizer ?? false,
               departmentIds: modulePermissions.japdaily.departmentIds,
             },
             {
@@ -972,6 +975,7 @@ export const Permissions: React.FC = () => {
                                 {modulePermissions.japdaily.canAccessJapDailyExecutive && <span className={DesignTokens.typography.bodySmall}>COO</span>}
                                 {modulePermissions.japdaily.canAccessJapDailyTeam && <span className={DesignTokens.typography.bodySmall}>Time</span>}
                                 {modulePermissions.japdaily.canAccessJapDailyMeetings && <span className={DesignTokens.typography.bodySmall}>Reuniões</span>}
+                                {modulePermissions.japdaily.canAccessJapDailyOrganizer && <span className={DesignTokens.typography.bodySmall}>Quadros</span>}
 
                               </div>
                             )}
@@ -1505,6 +1509,7 @@ export const Permissions: React.FC = () => {
                                   ['canAccessJapDailyExecutive', 'Visão executiva (COO)', 'Painel das 11 áreas'],
                                   ['canAccessJapDailyTeam', 'Meu time', 'Gestor: equipe e aprovações'],
                                   ['canAccessJapDailyMeetings', 'JapMeeting', 'Reuniões, transcrição e atas'],
+                                  ['canAccessJapDailyOrganizer', 'Quadros (Organizer)', 'Quadros de tarefas por setor'],
                                 ].map(([key, label, description]) => {
                                   const permission = modulePermissions.japdaily!;
                                   const isEnabled = permission[key as keyof ModulePermission] as boolean;
