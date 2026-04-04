@@ -19,44 +19,99 @@ router.get('/executive', async (req: AuthRequest, res: Response) => {
     }
   }
   try {
-    const areas = await prisma.dailyArea.findMany({ where: { isActive: true }, orderBy: { label: 'asc' } });
     const now = new Date();
     const lastWeek = new Date(now);
     lastWeek.setDate(lastWeek.getDate() - 7);
 
-    const metrics = await Promise.all(areas.map(async (area) => {
-      const tasks = await prisma.dailyTask.findMany({ where: { areaId: area.id } });
+    const [areas, allTasks, alertCounts, topAlerts, reworkCounts, lastScores] = await Promise.all([
+      prisma.dailyArea.findMany({ where: { isActive: true }, orderBy: { label: 'asc' } }),
+      prisma.dailyTask.findMany({ select: { id: true, areaId: true, status: true, dueDate: true, completedAt: true } }),
+      prisma.dailyAlert.groupBy({ by: ['areaId'], where: { status: 'ATIVO' }, _count: true }),
+      prisma.dailyAlert.findMany({
+        where: { status: 'ATIVO' },
+        orderBy: { createdAt: 'desc' },
+        distinct: ['areaId' as any],
+        select: { areaId: true, title: true },
+      }),
+      prisma.dailyTaskHistory.groupBy({
+        by: ['taskId'],
+        where: { toStatus: 'DEVOLVIDA' },
+        _count: true,
+      }),
+      prisma.dailyScore.findMany({
+        where: { date: { gte: lastWeek } },
+        orderBy: { date: 'desc' },
+        distinct: ['areaId' as any],
+        select: { areaId: true, score: true },
+      }),
+    ]);
+
+    const tasksByArea = new Map<string, typeof allTasks>();
+    for (const t of allTasks) {
+      const arr = tasksByArea.get(t.areaId) ?? [];
+      arr.push(t);
+      tasksByArea.set(t.areaId, arr);
+    }
+
+    const alertCountMap = new Map(alertCounts.map(r => [r.areaId, r._count]));
+    const topAlertMap = new Map(topAlerts.map(r => [r.areaId, r.title]));
+    const lastScoreMap = new Map(lastScores.map(r => [r.areaId, r.score]));
+
+    const reworkTaskIds = new Set(reworkCounts.map(r => r.taskId));
+
+    const metrics = areas.map(area => {
+      const tasks = tasksByArea.get(area.id) ?? [];
       const totalTasks = tasks.length;
       const completed = tasks.filter(t => t.status === 'CONCLUIDA').length;
       const overdue = tasks.filter(t => t.dueDate && t.dueDate < now && !['CONCLUIDA', 'CANCELADA'].includes(t.status)).length;
       const blocked = tasks.filter(t => t.status === 'BLOQUEADA').length;
       const inProgress = tasks.filter(t => t.status === 'EM_ANDAMENTO').length;
-      const alertCount = await prisma.dailyAlert.count({ where: { areaId: area.id, status: 'ATIVO' } });
-      const topAlert = await prisma.dailyAlert.findFirst({
-        where: { areaId: area.id, status: 'ATIVO' },
-        orderBy: { createdAt: 'desc' },
-      });
 
-      const score = await calculateAreaScore(area.id);
-      const lastScore = await prisma.dailyScore.findFirst({
-        where: { areaId: area.id, date: { gte: lastWeek } },
-        orderBy: { date: 'desc' },
-      });
+      const withDeadline = tasks.filter(t => t.dueDate && t.status !== 'CANCELADA');
+      const onTime = withDeadline.filter(t => t.status === 'CONCLUIDA' && t.completedAt && t.dueDate && t.completedAt <= t.dueDate).length;
+      const overdueDeadline = withDeadline.filter(t => {
+        if (t.status === 'CONCLUIDA' && t.completedAt && t.dueDate) return t.completedAt > t.dueDate;
+        if (t.dueDate && t.dueDate < now && t.status !== 'CONCLUIDA') return true;
+        return false;
+      }).length;
+      const execRate = withDeadline.length > 0 ? onTime / withDeadline.length : 0;
+      const execPenalty = withDeadline.length > 0 ? (overdueDeadline / withDeadline.length) * 0.3 : 0;
+      const compA = Math.max(0, Math.round((execRate - execPenalty) * 50));
+
+      const active = tasks.filter(t => t.status !== 'CANCELADA');
+      let compB = 30;
+      if (active.length > 0) {
+        const moving = active.filter(t => ['EM_ANDAMENTO', 'CONCLUIDA', 'AGUARDANDO_APROVACAO', 'APROVADA'].includes(t.status)).length;
+        const stuck = active.filter(t => ['BLOQUEADA', 'DEVOLVIDA'].includes(t.status)).length;
+        const pending = active.filter(t => t.status === 'ABERTA').length;
+        compB = Math.max(0, Math.round((moving / active.length - (stuck / active.length) * 0.5 - (pending / active.length) * 0.2) * 30));
+      }
+
+      let compC = 20;
+      if (totalTasks > 0) {
+        const areaReworkCount = tasks.filter(t => reworkTaskIds.has(t.id)).length;
+        const reworkRate = Math.min(areaReworkCount / totalTasks, 1);
+        compC = Math.max(0, Math.round((1 - reworkRate) * 20));
+      }
+
+      const score = Math.min(100, Math.max(0, compA + compB + compC));
+      const lastScoreVal = lastScoreMap.get(area.id);
+      const weekTrend = lastScoreVal != null ? score - lastScoreVal : 0;
 
       return {
         area: area.label,
         areaId: area.id,
         score,
-        weekTrend: lastScore ? score - lastScore.score : 0,
+        weekTrend,
         totalTasks,
         completed,
         overdue,
         blocked,
         inProgress,
-        alertCount,
-        topAlert: topAlert?.title ?? '—',
+        alertCount: alertCountMap.get(area.id) ?? 0,
+        topAlert: topAlertMap.get(area.id) ?? '—',
       };
-    }));
+    });
 
     res.json({ success: true, data: metrics });
   } catch (err: any) {

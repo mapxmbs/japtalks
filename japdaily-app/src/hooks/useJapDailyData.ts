@@ -118,7 +118,7 @@ export function useAreas() {
 }
 
 export function useExecutiveDashboard() {
-  return useApiData<AreaMetricsData[]>(() => japdailyApi.getExecutiveDashboard(), [], { cacheKey: 'exec-dash', ttl: 60_000 });
+  return useApiData<AreaMetricsData[]>(() => japdailyApi.getExecutiveDashboard(), [], { cacheKey: 'exec-dash', ttl: 180_000 });
 }
 
 export function useAreaDetail(areaId: string) {
