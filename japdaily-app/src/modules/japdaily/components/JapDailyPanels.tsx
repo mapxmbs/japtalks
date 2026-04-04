@@ -476,7 +476,11 @@ export function JapDailyTeamPanel() {
   const [showAddMemberModal, setShowAddMemberModal] = useState(false);
   const [addMemberSearch, setAddMemberSearch] = useState('');
   const [addMemberSelected, setAddMemberSelected] = useState<Set<string>>(new Set());
+  const [addMemberRoles, setAddMemberRoles] = useState<Map<string, 'member' | 'manager'>>(new Map());
   const [addingMembers, setAddingMembers] = useState(false);
+
+  const currentUser = getUser();
+  const isAppAdmin = currentUser?.role === 'admin';
 
   const members = teamData?.members ?? [];
   const canViewPerformance = teamData?.canViewPerformance ?? false;
@@ -610,7 +614,10 @@ export function JapDailyTeamPanel() {
             <div className="flex items-center gap-1">
               {canViewPerformance && (
                 <>
-                  <button onClick={() => { setAddMemberSearch(''); setAddMemberSelected(new Set()); setShowAddMemberModal(true); }} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Adicionar membro"><Plus className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Adicionar</span></button>
+                  <button onClick={() => {
+                    if (!selectedArea) { toast.error('Selecione um setor primeiro.'); return; }
+                    setAddMemberSearch(''); setAddMemberSelected(new Set()); setAddMemberRoles(new Map()); setShowAddMemberModal(true);
+                  }} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Adicionar membro"><Plus className={jappayToolbarIconClass} strokeWidth={2} /><span className="hidden sm:inline">Adicionar</span></button>
                   <span className="w-px h-5 bg-japhub-gray-medium/20 mx-1" />
                 </>
               )}
@@ -785,10 +792,13 @@ export function JapDailyTeamPanel() {
           if (addMemberSelected.size === 0) return;
           setAddingMembers(true);
           try {
-            const result = await japdailyApi.addAreaMembers(selectedArea, [...addMemberSelected]);
+            const allIds = [...addMemberSelected];
+            const managerIds = allIds.filter(id => addMemberRoles.get(id) === 'manager');
+            const result = await japdailyApi.addAreaMembers(selectedArea, allIds, managerIds.length > 0 ? managerIds : undefined);
             toast.success(`${result.added} membro(s) adicionado(s) ao time!`);
             setShowAddMemberModal(false);
             invalidateCache('team');
+            invalidateCache('executive');
             refetchTeam();
           } catch { toast.error('Erro ao adicionar membros.'); }
           finally { setAddingMembers(false); }
@@ -814,22 +824,37 @@ export function JapDailyTeamPanel() {
               <div className="max-h-[40vh] overflow-y-auto px-2 py-2">
                 {shown.length === 0 ? (
                   <p className="text-center text-sm text-zinc-400 py-6">Nenhum usuário disponível.</p>
-                ) : shown.map(user => (
-                  <button key={user.id} type="button" onClick={() => toggleUser(user.id)}
-                    className={clsx('w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
-                      addMemberSelected.has(user.id) ? 'bg-indigo-50 ring-1 ring-indigo-300' : 'hover:bg-zinc-50')}
-                  >
-                    <div className={clsx('flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold shrink-0',
-                      addMemberSelected.has(user.id) ? 'bg-indigo-600 text-white' : 'bg-zinc-200 text-zinc-600')}>
-                      {(user.name ?? '?').charAt(0).toUpperCase()}
+                ) : shown.map(user => {
+                  const selected = addMemberSelected.has(user.id);
+                  const role = addMemberRoles.get(user.id) ?? 'member';
+                  return (
+                    <div key={user.id} className={clsx('rounded-xl px-3 py-2.5 transition-colors', selected ? 'bg-indigo-50 ring-1 ring-indigo-300' : 'hover:bg-zinc-50')}>
+                      <button type="button" onClick={() => toggleUser(user.id)} className="w-full flex items-center gap-3 text-left">
+                        <div className={clsx('flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold shrink-0',
+                          selected ? 'bg-indigo-600 text-white' : 'bg-zinc-200 text-zinc-600')}>
+                          {(user.name ?? '?').charAt(0).toUpperCase()}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-zinc-800 truncate">{user.name}</p>
+                          <p className="text-[11px] text-zinc-400 truncate">{user.email}</p>
+                        </div>
+                        {selected && <CheckCircle2 className="h-4 w-4 text-indigo-600 shrink-0" />}
+                      </button>
+                      {selected && isAppAdmin && (
+                        <div className="flex items-center gap-2 mt-2 ml-12">
+                          <button type="button" onClick={() => setAddMemberRoles(prev => { const n = new Map(prev); n.set(user.id, 'member'); return n; })}
+                            className={clsx('text-[10px] font-semibold px-2.5 py-1 rounded-full transition-colors', role === 'member' ? 'bg-indigo-600 text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200')}>
+                            Membro
+                          </button>
+                          <button type="button" onClick={() => setAddMemberRoles(prev => { const n = new Map(prev); n.set(user.id, 'manager'); return n; })}
+                            className={clsx('text-[10px] font-semibold px-2.5 py-1 rounded-full transition-colors', role === 'manager' ? 'bg-amber-500 text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200')}>
+                            Gerente
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-zinc-800 truncate">{user.name}</p>
-                      <p className="text-[11px] text-zinc-400 truncate">{user.email}</p>
-                    </div>
-                    {addMemberSelected.has(user.id) && <CheckCircle2 className="h-4 w-4 text-indigo-600 shrink-0" />}
-                  </button>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="flex items-center justify-between px-5 py-3 border-t border-zinc-100">

@@ -112,14 +112,23 @@ router.post('/:id/members', async (req: AuthRequest, res: Response) => {
       }
     }
 
-    const { userIds } = req.body as { userIds: string[] };
+    const { userIds, managerIds } = req.body as { userIds: string[]; managerIds?: string[] };
     if (!userIds || userIds.length === 0) {
       res.status(400).json({ success: false, message: 'userIds é obrigatório.' });
       return;
     }
 
-    const area = await prisma.dailyArea.findUnique({ where: { id: areaId }, select: { id: true, label: true } });
+    const area = await prisma.dailyArea.findUnique({ where: { id: areaId }, select: { id: true, label: true, managerId: true } });
     if (!area) { res.status(404).json({ success: false, message: 'Área não encontrada.' }); return; }
+
+    if (managerIds && managerIds.length > 0 && !isAdmin) {
+      res.status(403).json({ success: false, message: 'Apenas administradores podem definir gerentes.' });
+      return;
+    }
+
+    if (managerIds && managerIds.length > 0 && isAdmin) {
+      await prisma.dailyArea.update({ where: { id: areaId }, data: { managerId: managerIds[0] } });
+    }
 
     const existing = await prisma.dailyTask.findMany({
       where: { areaId, assignedToId: { in: userIds } },
