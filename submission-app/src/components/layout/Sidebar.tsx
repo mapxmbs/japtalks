@@ -76,7 +76,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen: controlledOpen, onTogg
         className={`
           fixed inset-y-0 left-0 z-40 flex flex-col h-screen transform transition-[width] duration-200 ease-out
           ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
-          lg:translate-x-0 lg:static lg:h-full
+          lg:translate-x-0 lg:relative lg:z-10 lg:h-full
           ${collapsed ? 'w-[4.5rem]' : 'w-72'}
         `}
       >

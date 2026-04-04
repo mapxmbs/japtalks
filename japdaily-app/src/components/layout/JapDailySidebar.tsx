@@ -74,7 +74,7 @@ export const JapDailySidebar = () => {
       <aside
         className={clsx(
           'fixed top-0 left-0 bottom-0 z-40 flex flex-col overflow-visible transform transition-[transform,width] duration-200 ease-out h-screen',
-          'lg:static lg:h-full',
+          'lg:relative lg:z-10 lg:h-full',
           isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
           collapsed ? 'lg:w-[4.5rem]' : 'lg:w-72',
           'w-full max-w-[18rem]',

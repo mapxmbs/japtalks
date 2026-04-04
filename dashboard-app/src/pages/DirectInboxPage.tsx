@@ -375,7 +375,7 @@ export const DirectInboxPage: React.FC = () => {
       style={{ ['--sidebar-brand-height' as string]: '160px' }}
     >
       <DirectSidebar defaultCollapsed />
-      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+      <div className="relative z-0 flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
       {/* Header */}
       <div className="flex-shrink-0 bg-white border-b border-gray-200 px-4 sm:px-6">
         <div className="flex items-center justify-between h-12">

@@ -69,7 +69,7 @@ export const JapDailyLayout = ({ children, user }: JapDailyLayoutProps) => {
     >
       <div className="flex min-h-0 min-w-0 flex-1 overflow-x-hidden">
         <JapDailySidebar />
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="relative z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <main className="main-scroll-clean min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-japhub-gray-light">
             {!hideTopbar && (
               <div className="sticky top-0 z-40 shrink-0 bg-japhub-gray-light">

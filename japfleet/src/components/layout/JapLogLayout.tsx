@@ -72,7 +72,7 @@ export const JapLogLayout = ({ children, user }: JapLogLayoutProps) => {
       <ImpersonationBanner />
       <div className="flex flex-1 min-w-0 min-h-0 overflow-hidden">
         <ModuleSidebar user={user} />
-        <div className="flex-1 min-w-0 flex flex-col min-h-0 overflow-hidden">
+        <div className="relative z-0 flex-1 min-w-0 flex flex-col min-h-0 overflow-hidden">
           <main
             ref={mainRef}
             className={`flex-1 min-h-0 bg-japhub-gray-light ${

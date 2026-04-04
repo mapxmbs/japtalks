@@ -947,7 +947,7 @@ export const DirectTableAccessPage: React.FC = () => {
       style={{ ['--sidebar-brand-height' as string]: '160px' }}
     >
       <DirectSidebar defaultCollapsed />
-      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+      <div className="relative z-0 flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
       <main className="flex flex-1 min-h-0 bg-japhub-gray-light p-1 sm:p-2 overflow-hidden">
         <div
           className={`flex flex-1 min-h-0 flex-col transition-[border-radius] overflow-hidden ${

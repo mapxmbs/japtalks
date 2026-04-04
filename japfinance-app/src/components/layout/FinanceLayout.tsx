@@ -196,7 +196,7 @@ export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
       {/* Só clip horizontal — vertical visível ajuda foco/triângulo da sidebar; coluna direita continua com scroll próprio */}
       <div className="flex min-h-0 min-w-0 flex-1 overflow-x-hidden">
         <ModuleSidebar />
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="relative z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <main className="main-scroll-clean min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-japhub-gray-light">
             <Topbar
               title={current.title}
