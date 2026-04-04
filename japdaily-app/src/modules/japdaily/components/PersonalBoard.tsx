@@ -56,6 +56,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { useMyAlerts, useMyDay, useDelegationsIncoming, useOrganizerBoards } from '../../../hooks/useJapDailyData';
 import { japdailyApi, type AlertData } from '../../../services/japdailyApi';
 import { OrgDelegationsHub } from './OrgDelegationsHub';
+import { useJapDailyHeader } from '../../../contexts/JapDailyHeaderContext';
 import toast from 'react-hot-toast';
 
 // ── Data Model ──
@@ -1168,18 +1169,53 @@ export function PersonalBoard() {
   const [search, setSearch] = useState('');
   const [wallpaper, setWallpaper] = useState<string | null>(null);
   const [showAppearance, setShowAppearance] = useState(false);
+  const { setHeader, setHideFooter, setHideTopbar } = useJapDailyHeader();
 
   useEffect(() => {
-    getBoardWallpaper(PERSONAL_BOARD_WP_KEY).then(v => setWallpaper(v)).catch(() => {});
+    let cancelled = false;
+    void (async () => {
+      try {
+        const v = await getBoardWallpaper(PERSONAL_BOARD_WP_KEY);
+        if (!cancelled) setWallpaper(v);
+      } catch {
+        if (!cancelled) setWallpaper(null);
+      }
+    })();
+    return () => { cancelled = true; };
   }, []);
+
+  const immersiveKanban = !!wallpaper && viewMode === 'kanban';
+
+  useEffect(() => {
+    if (immersiveKanban) {
+      setHeader(null);
+    } else {
+      setHeader('Minha Área de Trabalho', 'JapDaily · Minha Área de Trabalho');
+    }
+    return () => setHeader(null);
+  }, [immersiveKanban, setHeader]);
+
+  useEffect(() => {
+    setHideFooter(immersiveKanban);
+    setHideTopbar(immersiveKanban);
+    return () => {
+      setHideFooter(false);
+      setHideTopbar(false);
+    };
+  }, [immersiveKanban, setHideFooter, setHideTopbar]);
 
   const saveWallpaper = useCallback(async (value: string | null) => {
     try {
       await setBoardWallpaper(PERSONAL_BOARD_WP_KEY, value);
       setWallpaper(value);
       toast.success(value ? 'Fundo aplicado!' : 'Fundo removido.');
-    } catch {
-      toast.error('Erro ao salvar fundo.');
+    } catch (e) {
+      const quota = e instanceof DOMException && (e.name === 'QuotaExceededError' || e.code === 22);
+      toast.error(
+        quota
+          ? 'Armazenamento cheio. Tente uma imagem menor ou limpe dados deste site.'
+          : 'Erro ao salvar fundo.',
+      );
     }
   }, []);
 
@@ -1412,35 +1448,72 @@ export function PersonalBoard() {
       />
     )}
 
-    <div className={clsx('space-y-5', wallpaper && viewMode === 'kanban' && 'relative z-[2]')}>
+    <div className={clsx('space-y-5', immersiveKanban && 'relative z-[2]')}>
       {/* Toolbar */}
-      <PageToolbar
-        views={[
-          { id: 'workspace', label: 'Meu Espaço', icon: LayoutDashboard },
-          { id: 'kanban', label: 'Kanban', icon: KanbanSquare },
-        ]}
-        activeView={viewMode}
-        onViewChange={(v) => setViewMode(v as 'workspace' | 'kanban')}
-        onSearchChange={setSearch}
-        searchValue={search}
-        searchPlaceholder="Buscar cards..."
-        showPrimaryAction={viewMode !== 'workspace'}
-        primaryActionLabel="Nova lista"
-        primaryActionIcon={Plus}
-        onPrimaryAction={() => setShowNewList(true)}
-        rightActions={
-          viewMode !== 'workspace'
-            ? (
-              <div className="flex items-center gap-1">
-                <button onClick={() => setShowAppearance(true)} className={DesignTokens.projectTab.iconBtn} title="Personalizar fundo">
-                  <Palette className="w-4 h-4" />
-                </button>
-                <span className="text-[11px] text-zinc-400 tabular-nums">{board.lists.length} lista(s) · {board.cards.length} card(s)</span>
-              </div>
-            )
-            : undefined
-        }
-      />
+      {immersiveKanban ? (
+        <>
+          <div
+            className={clsx(
+              'fixed top-0 z-[35] bg-transparent px-6 pt-6 pb-2 lg:px-8 xl:px-10',
+              'left-0 right-0 lg:left-[var(--sidebar-width,18rem)]',
+            )}
+          >
+            <PageToolbar
+              className="pb-0"
+              views={[
+                { id: 'workspace', label: 'Meu Espaço', icon: LayoutDashboard },
+                { id: 'kanban', label: 'Kanban', icon: KanbanSquare },
+              ]}
+              activeView={viewMode}
+              onViewChange={(v) => setViewMode(v as 'workspace' | 'kanban')}
+              onSearchChange={setSearch}
+              searchValue={search}
+              searchPlaceholder="Buscar cards..."
+              showPrimaryAction
+              primaryActionLabel="Nova lista"
+              primaryActionIcon={Plus}
+              onPrimaryAction={() => setShowNewList(true)}
+              rightActions={
+                <div className="flex items-center gap-1">
+                  <button onClick={() => setShowAppearance(true)} className={DesignTokens.projectTab.iconBtn} title="Personalizar fundo">
+                    <Palette className="w-4 h-4" />
+                  </button>
+                  <span className="text-[11px] text-white/70 tabular-nums drop-shadow">{board.lists.length} lista(s) · {board.cards.length} card(s)</span>
+                </div>
+              }
+            />
+          </div>
+          <div className="h-20 w-full shrink-0" aria-hidden />
+        </>
+      ) : (
+        <PageToolbar
+          views={[
+            { id: 'workspace', label: 'Meu Espaço', icon: LayoutDashboard },
+            { id: 'kanban', label: 'Kanban', icon: KanbanSquare },
+          ]}
+          activeView={viewMode}
+          onViewChange={(v) => setViewMode(v as 'workspace' | 'kanban')}
+          onSearchChange={setSearch}
+          searchValue={search}
+          searchPlaceholder="Buscar cards..."
+          showPrimaryAction={viewMode !== 'workspace'}
+          primaryActionLabel="Nova lista"
+          primaryActionIcon={Plus}
+          onPrimaryAction={() => setShowNewList(true)}
+          rightActions={
+            viewMode !== 'workspace'
+              ? (
+                <div className="flex items-center gap-1">
+                  <button onClick={() => setShowAppearance(true)} className={DesignTokens.projectTab.iconBtn} title="Personalizar fundo">
+                    <Palette className="w-4 h-4" />
+                  </button>
+                  <span className="text-[11px] text-zinc-400 tabular-nums">{board.lists.length} lista(s) · {board.cards.length} card(s)</span>
+                </div>
+              )
+              : undefined
+          }
+        />
+      )}
 
       {/* WORKSPACE VIEW */}
       {viewMode === 'workspace' && (
@@ -1649,41 +1722,86 @@ export function PersonalBoard() {
 
       {/* Appearance Modal */}
       {showAppearance && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in" onClick={() => setShowAppearance(false)}>
-          <div className="relative w-full max-w-md mx-4 rounded-2xl bg-white shadow-2xl border border-zinc-200 overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="px-6 py-5 border-b border-zinc-100 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-zinc-900">Personalizar fundo</h3>
-                <p className="text-[12px] text-zinc-500 mt-0.5">O fundo cobre toda a área do kanban atrás das listas.</p>
+        <div className={DesignTokens.modal.overlay} onClick={() => setShowAppearance(false)}>
+          <div className={clsx(DesignTokens.modal.container, 'max-w-md')} onClick={e => e.stopPropagation()}>
+            <div className={DesignTokens.modal.header}>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className={DesignTokens.typography.modalTitle}>Personalizar fundo</h2>
+                  <p className={DesignTokens.typography.bodySmall}>O fundo cobre toda a área do kanban atrás das listas.</p>
+                </div>
+                <button type="button" onClick={() => setShowAppearance(false)} className={DesignTokens.button.icon}>
+                  <X className="h-5 w-5" />
+                </button>
               </div>
-              <button onClick={() => setShowAppearance(false)} className="p-1.5 rounded-lg hover:bg-zinc-100 transition-colors"><X className="h-4 w-4 text-zinc-400" /></button>
             </div>
-            <div className="px-6 py-5 space-y-5 max-h-[70vh] overflow-y-auto">
+            <div className={clsx(DesignTokens.modal.body, 'space-y-5')}>
+              {wallpaper && (
+                <div>
+                  <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-600">Fundo atual</p>
+                  <div
+                    className="h-24 w-full rounded-xl border border-zinc-200 shadow-inner"
+                    style={
+                      wallpaper.startsWith('css:')
+                        ? { background: wallpaper.slice(4) }
+                        : { backgroundImage: `url(${wallpaper})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+                    }
+                  />
+                </div>
+              )}
               <div>
                 <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-zinc-600">Imagem do arquivo</label>
                 <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 bg-zinc-50 px-4 py-6 transition hover:border-zinc-400 hover:bg-zinc-100">
                   <ImageIcon className="h-8 w-8 text-zinc-400" />
                   <span className="text-center text-sm font-medium text-zinc-600">Enviar imagem (PNG, JPG)</span>
-                  <input type="file" accept="image/*" className="hidden" onChange={e => {
-                    const file = e.target.files?.[0];
-                    const input = e.target;
-                    if (!file) return;
-                    if (file.size > 8_000_000) { toast.error('Imagem muito grande (máx. ~8 MB).'); input.value = ''; return; }
-                    void (async () => {
-                      try { const dataUrl = await compressWallpaperImage(file); await saveWallpaper(dataUrl); } catch { toast.error('Erro ao processar imagem.'); } finally { input.value = ''; }
-                    })();
-                  }} />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={e => {
+                      const file = e.target.files?.[0];
+                      const input = e.target;
+                      if (!file) return;
+                      if (file.size > 8_000_000) {
+                        toast.error('Imagem muito grande (máx. ~8 MB).');
+                        input.value = '';
+                        return;
+                      }
+                      void (async () => {
+                        try {
+                          const dataUrl = await compressWallpaperImage(file);
+                          await saveWallpaper(dataUrl);
+                        } catch {
+                          toast.error('Não foi possível processar a imagem.');
+                        } finally {
+                          input.value = '';
+                        }
+                      })();
+                    }}
+                  />
                 </label>
               </div>
               <div>
                 <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-600">Presets</p>
                 <div className="flex flex-wrap gap-2.5">
                   {WALLPAPER_PRESETS.map(p => (
-                    <button key={p.label} type="button" onClick={() => void saveWallpaper(`css:${p.css}`)} title={p.label} className="h-9 w-9 shrink-0 rounded-full border border-zinc-300/90 shadow-sm ring-1 ring-black/5 transition hover:scale-110 hover:ring-2 hover:ring-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900" style={{ background: p.css }} />
+                    <button
+                      key={p.label}
+                      type="button"
+                      onClick={() => void saveWallpaper(`css:${p.css}`)}
+                      title={p.label}
+                      aria-label={`Papel de parede ${p.label}`}
+                      className="h-9 w-9 shrink-0 rounded-full border border-zinc-300/90 shadow-sm ring-1 ring-black/5 transition hover:scale-110 hover:ring-2 hover:ring-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2"
+                      style={{ background: p.css }}
+                    />
                   ))}
                 </div>
               </div>
-              <button type="button" onClick={() => void saveWallpaper(null)} className="w-full rounded-xl border border-zinc-300 bg-white py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50">
+              <button
+                type="button"
+                onClick={() => void saveWallpaper(null)}
+                className="w-full rounded-xl border border-zinc-300 bg-white py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50"
+              >
                 Remover papel de parede
               </button>
             </div>
