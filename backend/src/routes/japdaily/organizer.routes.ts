@@ -420,7 +420,7 @@ const CARD_INCLUDE_LIGHT = {
 const CI_ASSIGNMENT_HUB_INCLUDE_LIGHT = {
   checklistItem: {
     select: {
-      id: true, title: true, checked: true, complexity: true, completedAt: true, createdAt: true,
+      id: true, text: true, checked: true, complexity: true, completedAt: true, createdAt: true,
       _count: { select: { comments: true, attachments: true } },
       checklist: {
         select: {
