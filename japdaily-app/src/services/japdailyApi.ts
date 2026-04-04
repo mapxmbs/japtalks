@@ -566,6 +566,19 @@ export const japdailyApi = {
     await axios.patch(apiUrl.build(`/japdaily/organizer/join-requests/${requestId}`), { action }, { headers: authHeaders(), timeout: TIMEOUT });
   },
 
+  async sharePersonalList(
+    boardId: string,
+    body: {
+      name: string;
+      color?: string;
+      description?: string;
+      cards?: { title: string; description?: string; dueDate?: string; startDate?: string; cardColor?: string }[];
+    },
+  ): Promise<{ listId: string; listName: string; boardId: string; boardName: string; cardsCreated: number }> {
+    const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/boards/${boardId}/share-personal-list`), body, { headers: authHeaders(), timeout: 30_000 });
+    return data.data;
+  },
+
   // Organizer (Lists)
   async createOrganizerList(boardId: string, body: { name: string; color?: string; description?: string }): Promise<OrgListData> {
     const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/boards/${boardId}/lists`), body, { headers: authHeaders(), timeout: TIMEOUT });

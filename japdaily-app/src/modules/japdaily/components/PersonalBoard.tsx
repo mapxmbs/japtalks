@@ -1351,42 +1351,42 @@ export function PersonalBoard() {
     persist({ ...board, cards: [...board.cards, newCard] });
   }
 
+  const [sharing, setSharing] = useState(false);
+
   async function shareListWithBoard(listId: string, boardId: string) {
     const list = board.lists.find(l => l.id === listId);
     if (!list) { toast.error('Lista não encontrada.'); return; }
     const cards = getListCards(listId);
+    const colorMap: Record<string, string> = {
+      slate: '#d1d5db', red: '#fecaca', orange: '#fed7aa', amber: '#fde68a',
+      green: '#bbf7d0', teal: '#a5f3fc', blue: '#bfdbfe', indigo: '#c7d2fe',
+      purple: '#e9d5ff', pink: '#fbcfe8',
+    };
+    setSharing(true);
     try {
-      const colorMap: Record<string, string> = {
-        slate: '#d1d5db', red: '#fecaca', orange: '#fed7aa', amber: '#fde68a',
-        green: '#bbf7d0', teal: '#a5f3fc', blue: '#bfdbfe', indigo: '#c7d2fe',
-        purple: '#e9d5ff', pink: '#fbcfe8',
-      };
-      const newList = await japdailyApi.createOrganizerList(boardId, {
+      const result = await japdailyApi.sharePersonalList(boardId, {
         name: list.name,
         color: colorMap[list.color] ?? '#c7d2fe',
         description: list.description || undefined,
+        cards: cards.map(c => ({
+          title: c.title,
+          description: c.description || undefined,
+          dueDate: c.dueDate || undefined,
+          startDate: c.startDate || undefined,
+          cardColor: c.cardColor || undefined,
+        })),
       });
-      let cardErrors = 0;
-      for (const card of cards) {
-        try {
-          await japdailyApi.createOrganizerCard(newList.id, {
-            title: card.title,
-            description: card.description || undefined,
-            dueDate: card.dueDate || undefined,
-            startDate: card.startDate || undefined,
-            cardColor: card.cardColor || undefined,
-          });
-        } catch { cardErrors++; }
-      }
-      if (cardErrors > 0) {
-        toast.success(`Lista compartilhada! ${cards.length - cardErrors}/${cards.length} cards sincronizados.`);
-      } else {
-        toast.success(`Lista "${list.name}" e ${cards.length} card(s) compartilhados com o quadro!`);
-      }
+      const updatedLists = board.lists.map(l =>
+        l.id === listId ? { ...l, linkedBoardId: result.boardId, linkedBoardName: result.boardName } : l,
+      );
+      persist({ ...board, lists: updatedLists });
+      toast.success(`Lista "${list.name}" e ${result.cardsCreated} card(s) enviados para "${result.boardName}"!`);
       setShareListId(null);
     } catch (err: any) {
       console.error('[shareListWithBoard]', err);
       toast.error(err?.response?.data?.message || 'Erro ao compartilhar lista com o quadro.');
+    } finally {
+      setSharing(false);
     }
   }
 
@@ -1771,30 +1771,44 @@ export function PersonalBoard() {
 
       {/* Share list with board modal */}
       {shareListId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in" onClick={() => setShareListId(null)}>
-          <div className="relative w-full max-w-sm mx-4 rounded-2xl bg-white shadow-2xl border border-zinc-200 overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="px-6 py-5 border-b border-zinc-100">
-              <h3 className="text-base font-bold text-zinc-900">Compartilhar lista com quadro</h3>
-              <p className="text-[12px] text-zinc-500 mt-1">Selecione um quadro do JAPDesk para enviar esta lista e seus cards.</p>
+        <div className={DesignTokens.modal.overlay} onClick={() => !sharing && setShareListId(null)}>
+          <div className={clsx(DesignTokens.modal.container, 'max-w-sm')} onClick={e => e.stopPropagation()}>
+            <div className={DesignTokens.modal.header}>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className={DesignTokens.typography.modalTitle}>Compartilhar lista com quadro</h2>
+                  <p className={DesignTokens.typography.bodySmall}>Selecione um quadro para enviar esta lista e seus cards.</p>
+                </div>
+                <button type="button" onClick={() => !sharing && setShareListId(null)} className={DesignTokens.button.icon} disabled={sharing}>
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
-            <div className="px-6 py-4 space-y-2 max-h-64 overflow-y-auto">
-              {(!orgBoards || orgBoards.length === 0) ? (
+            <div className={clsx(DesignTokens.modal.body, 'space-y-2 max-h-64 overflow-y-auto')}>
+              {sharing ? (
+                <div className="flex flex-col items-center gap-3 py-10">
+                  <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-zinc-200 border-t-zinc-700" />
+                  <p className="text-[13px] font-medium text-zinc-600">Enviando lista e cards...</p>
+                </div>
+              ) : (!orgBoards || orgBoards.length === 0) ? (
                 <p className="text-[13px] text-zinc-400 text-center py-6">Nenhum quadro disponível.</p>
               ) : orgBoards.map(b => (
                 <button key={b.id} onClick={() => shareListWithBoard(shareListId, b.id)} className="w-full text-left rounded-xl border border-zinc-200 px-4 py-3 hover:bg-zinc-50 hover:border-zinc-300 transition-all flex items-center gap-3">
-                  <div className="h-8 w-8 rounded-lg flex items-center justify-center text-zinc-700 text-xs font-bold shrink-0" style={{ backgroundColor: b.boardColor ?? '#c7d2fe' }}>
+                  <div className="h-8 w-8 rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0" style={{ backgroundColor: b.boardColor ?? '#6366f1' }}>
                     {b.name.charAt(0).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-[13px] font-bold text-zinc-800 truncate">{b.name}</p>
-                    <p className="text-[11px] text-zinc-400">{b.area?.label}</p>
+                    {b.area?.label && <p className="text-[11px] text-zinc-400">{b.area.label}</p>}
                   </div>
                 </button>
               ))}
             </div>
-            <div className="px-6 py-4 border-t border-zinc-100 flex justify-end">
-              <button onClick={() => setShareListId(null)} className="rounded-xl px-4 py-2 text-[13px] font-medium text-zinc-600 hover:bg-zinc-100">Cancelar</button>
-            </div>
+            {!sharing && (
+              <div className="px-6 py-4 border-t border-zinc-100 flex justify-end">
+                <button onClick={() => setShareListId(null)} className="rounded-xl px-4 py-2 text-[13px] font-medium text-zinc-600 hover:bg-zinc-100 transition">Cancelar</button>
+              </div>
+            )}
           </div>
         </div>
       )}

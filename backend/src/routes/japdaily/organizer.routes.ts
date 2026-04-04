@@ -822,6 +822,78 @@ router.patch('/join-requests/:requestId', async (req: AuthRequest, res: Response
   }
 });
 
+// ── Share Personal List → Board (batch) ─────────────────────────────────────
+
+router.post('/boards/:boardId/share-personal-list', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const boardId = req.params['boardId']!;
+    const userId = req.user!.id;
+
+    const board = await prisma.organizerBoard.findUnique({
+      where: { id: boardId },
+      select: { id: true, name: true, areaId: true },
+    });
+    if (!board) { res.status(404).json({ success: false, message: 'Quadro não encontrado.' }); return; }
+
+    const existingMember = await prisma.organizerBoardMember.findUnique({
+      where: { boardId_userId: { boardId, userId } },
+    });
+    if (!existingMember && !isAdmin(req)) {
+      await prisma.organizerBoardMember.create({
+        data: { boardId, userId, role: 'MEMBER' },
+      });
+    }
+
+    const { name, color, description, cards } = req.body as {
+      name: string;
+      color?: string;
+      description?: string;
+      cards?: { title: string; description?: string; dueDate?: string; startDate?: string; cardColor?: string }[];
+    };
+    if (!name) { res.status(400).json({ success: false, message: 'name required.' }); return; }
+
+    const maxPos = await prisma.organizerList.aggregate({ where: { boardId }, _max: { position: true } });
+    const list = await prisma.organizerList.create({
+      data: {
+        boardId,
+        name,
+        color: color || '#c7d2fe',
+        description: description || null,
+        position: (maxPos._max.position ?? -1) + 1,
+      },
+    });
+
+    let createdCards = 0;
+    if (cards && cards.length > 0) {
+      const cardData = cards.map((c, i) => ({
+        listId: list.id,
+        title: c.title,
+        description: c.description || null,
+        dueDate: c.dueDate ? new Date(c.dueDate) : null,
+        startDate: c.startDate ? new Date(c.startDate) : null,
+        cardColor: c.cardColor || null,
+        createdById: userId,
+        position: i,
+      }));
+      const result = await prisma.organizerCard.createMany({ data: cardData });
+      createdCards = result.count;
+    }
+
+    res.status(201).json({
+      success: true,
+      data: {
+        listId: list.id,
+        listName: list.name,
+        boardId: board.id,
+        boardName: board.name,
+        cardsCreated: createdCards,
+      },
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // ── Lists ────────────────────────────────────────────────────────────────────
 
 router.post('/boards/:boardId/lists', async (req: AuthRequest, res: Response): Promise<void> => {
