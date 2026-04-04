@@ -78,7 +78,7 @@ const LayoutWithStaticFooter: React.FC<LayoutWithStaticFooterProps> = ({
       }}
     >
       <Sidebar isOpen={sidebarOpen} onToggle={setSidebarOpen} />
-      <div className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="relative z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <main className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto bg-japhub-gray-light main-scroll-clean">
           <Header
             onMenuClick={() => setSidebarOpen(!sidebarOpen)}

@@ -333,7 +333,7 @@ export const AppSelector: React.FC = () => {
         userName={user?.name}
         userEmail={user?.email}
       />
-      <div className="flex-1 flex flex-col min-w-0 min-h-0">
+      <div className="relative z-0 flex-1 flex flex-col min-w-0 min-h-0">
         {/* Faixa cinza até a linha da marcação — empurra "Seus módulos" para baixo */}
         <header
           className="flex-shrink-0 relative min-h-[56px] sm:min-h-[80px] lg:min-h-[115px] overflow-hidden bg-japhub-sidebar"
