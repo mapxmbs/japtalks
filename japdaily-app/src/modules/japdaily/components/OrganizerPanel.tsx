@@ -24,6 +24,7 @@ import {
   SortableContext,
   arrayMove,
   verticalListSortingStrategy,
+  horizontalListSortingStrategy,
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -590,11 +591,21 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState(list.name);
-  const { setNodeRef, isOver } = useDroppable({ id: list.id });
+  const { setNodeRef: setDropRef, isOver } = useDroppable({ id: list.id });
+  const { attributes, listeners, setNodeRef: setSortRef, transform, transition, isDragging } = useSortable({
+    id: `list-${list.id}`,
+    data: { type: 'list', listId: list.id },
+  });
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform ? { ...transform, scaleX: 1, scaleY: 1 } : null),
+    transition,
+    opacity: isDragging ? 0.4 : 1,
+  };
+  const combinedRef = useCallback((node: HTMLDivElement | null) => { setDropRef(node); setSortRef(node); }, [setDropRef, setSortRef]);
 
   return (
-    <div ref={setNodeRef} className={clsx('w-[264px] shrink-0 flex flex-col rounded-2xl bg-white border border-zinc-200 shadow-xl overflow-hidden transition-all max-h-full', isOver && 'ring-2 ring-zinc-400/40')}>
-      <div className="px-4 py-3 flex items-center gap-2 text-zinc-800" style={{ backgroundColor: toPastel(list.color) }}>
+    <div ref={combinedRef} style={style} className={clsx('w-[264px] shrink-0 flex flex-col rounded-2xl bg-white border border-zinc-200 shadow-xl overflow-hidden transition-all max-h-full', isOver && !isDragging && 'ring-2 ring-zinc-400/40', isDragging && 'ring-2 ring-indigo-400/50 shadow-2xl z-50')}>
+      <div {...attributes} {...listeners} className="px-4 py-3 flex items-center gap-2 text-zinc-800 cursor-grab active:cursor-grabbing touch-none" style={{ backgroundColor: toPastel(list.color) }}>
         {editing ? (
           <input type="text" value={editName} onChange={e => setEditName(e.target.value)}
             onBlur={() => { if (editName.trim() && onRenameList) onRenameList(list.id, editName.trim()); setEditing(false); }}
@@ -1951,24 +1962,63 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     return lists;
   }, [board, memberFilter, debouncedBoardSearch, sortDir]);
 
-  const handleDragStart = (e: DragStartEvent) => setActiveId(e.active.id as string);
+  const [activeListId, setActiveListId] = useState<string | null>(null);
+  const handleDragStart = (e: DragStartEvent) => {
+    const id = String(e.active.id);
+    if (id.startsWith('list-')) {
+      setActiveListId(id.slice(5));
+      setActiveId(null);
+    } else {
+      setActiveId(id);
+      setActiveListId(null);
+    }
+  };
 
   /** Ignora o próprio card ativo: senão o ponteiro continua “em cima” do item arrastado e over === active, quebrando movimento entre listas. */
   const multiContainerCollision: CollisionDetection = useCallback((args) => {
+    const isDraggingList = String(args.active.id).startsWith('list-');
     const notSelf = (id: string | number) => id !== args.active.id;
-    const pointerHits = pointerWithin(args).filter(h => notSelf(h.id));
+    if (isDraggingList) {
+      const filtered = { ...args, droppableContainers: args.droppableContainers.filter(c => String(c.id).startsWith('list-')) };
+      return closestCenter(filtered).filter(h => notSelf(h.id));
+    }
+    const cardArgs = { ...args, droppableContainers: args.droppableContainers.filter(c => !String(c.id).startsWith('list-')) };
+    const pointerHits = pointerWithin(cardArgs).filter(h => notSelf(h.id));
     if (pointerHits.length > 0) return pointerHits;
-    const rectHits = rectIntersection(args).filter(h => notSelf(h.id));
+    const rectHits = rectIntersection(cardArgs).filter(h => notSelf(h.id));
     if (rectHits.length > 0) return rectHits;
-    const cornerHits = closestCorners(args).filter(h => notSelf(h.id));
+    const cornerHits = closestCorners(cardArgs).filter(h => notSelf(h.id));
     if (cornerHits.length > 0) return cornerHits;
-    return closestCenter(args).filter(h => notSelf(h.id));
+    return closestCenter(cardArgs).filter(h => notSelf(h.id));
   }, []);
 
   const handleDragEnd = async (e: DragEndEvent) => {
     setActiveId(null);
+    setActiveListId(null);
     const { active, over } = e;
     if (!over) return;
+
+    const activeStr = String(active.id);
+    const overStr = String(over.id);
+
+    if (activeStr.startsWith('list-') && overStr.startsWith('list-')) {
+      const fromId = activeStr.slice(5);
+      const toId = overStr.slice(5);
+      if (fromId === toId || !board) return;
+      const sorted = [...board.lists].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+      const oldIdx = sorted.findIndex(l => l.id === fromId);
+      const newIdx = sorted.findIndex(l => l.id === toId);
+      if (oldIdx < 0 || newIdx < 0) return;
+      const reordered = arrayMove(sorted, oldIdx, newIdx);
+      setBoard(prev => {
+        if (!prev) return prev;
+        return { ...prev, lists: reordered.map((l, i) => ({ ...l, position: i })) };
+      });
+      try {
+        await Promise.all(reordered.map((l, i) => japdailyApi.updateOrganizerList(l.id, { position: i })));
+      } catch { toast.error('Erro ao reordenar listas.'); softReload(); }
+      return;
+    }
 
     const cardId = active.id as string;
     const sourceList = board?.lists?.find(l => (l.cards ?? []).some(c => c.id === cardId));
@@ -2473,10 +2523,12 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
             minHeight: wallpaper ? 'calc(100dvh - 120px)' : 'calc(100vh - 300px)',
           }}
         >
+          <SortableContext items={filteredLists.map(l => `list-${l.id}`)} strategy={horizontalListSortingStrategy}>
           {filteredLists.map(list => (
             <KanbanColumn key={list.id} list={list} onCardClick={setSelectedCard} onAddCard={handleAddCard} onDuplicateCard={handleDuplicateCard} onDeleteList={handleDeleteList} onRenameList={handleRenameList} onChangeListColor={handleChangeListColor} onToggleComplete={handleToggleComplete}
               isAdding={addingCardToList === list.id} onStartAdd={() => setAddingCardToList(list.id)} onCancelAdd={() => setAddingCardToList(null)} />
           ))}
+          </SortableContext>
 
           {addingList ? (
             <div className="w-[264px] shrink-0 rounded-2xl bg-white border border-zinc-200 shadow-xl p-4 space-y-3">
@@ -2507,11 +2559,19 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
         </div>
 
         <DragOverlay>
-          {draggedCard && (
+          {draggedCard ? (
             <div className="bg-white rounded-lg border border-zinc-300 shadow-xl p-3 max-w-[248px] rotate-2">
               <p className="text-sm font-medium text-zinc-800">{draggedCard.title}</p>
             </div>
-          )}
+          ) : activeListId ? (() => {
+            const dl = board?.lists?.find(l => l.id === activeListId);
+            return dl ? (
+              <div className="w-[264px] rounded-2xl bg-white border border-zinc-300 shadow-2xl overflow-hidden rotate-1 opacity-90">
+                <div className="px-4 py-3 text-[13px] font-bold text-zinc-800" style={{ backgroundColor: toPastel(dl.color) }}>{dl.name}</div>
+                <div className="px-3 py-3 text-[11px] text-zinc-400">{dl.cards?.length ?? 0} card(s)</div>
+              </div>
+            ) : null;
+          })() : null}
         </DragOverlay>
       </DndContext>
 

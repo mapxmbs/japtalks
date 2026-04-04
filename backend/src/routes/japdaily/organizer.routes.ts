@@ -948,7 +948,7 @@ router.delete('/lists/:id', async (req: AuthRequest, res: Response): Promise<voi
     const listId = req.params['id']!;
     const boardId = await getBoardIdFromList(listId);
     if (!boardId) { res.status(404).json({ success: false, message: 'List not found.' }); return; }
-    if (!(await requireBoardAdminAccess(req, res, boardId))) return;
+    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
 
     await prisma.organizerList.delete({ where: { id: listId } });
     res.json({ success: true });
