@@ -822,7 +822,7 @@ function SortableColumn({ id, children, className }: {
     id: `list-${id}`,
     data: { type: 'list', listId: id },
   });
-  const { setNodeRef: setDropRef, isOver } = useDroppable({ id });
+  const { setNodeRef: setDropRef, isOver } = useDroppable({ id: `drop-${id}`, data: { listId: id } });
   const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform ? { ...transform, scaleX: 1, scaleY: 1 } : null),
     transition,
@@ -1408,11 +1408,17 @@ export function PersonalBoard() {
         droppableContainers: args.droppableContainers.filter(c => String(c.id).startsWith('list-')),
       });
     }
-    const pointerHits = pointerWithin(args);
+    // When dragging cards, exclude the list-level sortable containers (list-*)
+    // but keep drop zones (drop-*) and card sortables
+    const cardArgs = {
+      ...args,
+      droppableContainers: args.droppableContainers.filter(c => !String(c.id).startsWith('list-')),
+    };
+    const pointerHits = pointerWithin(cardArgs);
     if (pointerHits.length > 0) return pointerHits;
-    const rectHits = rectIntersection(args);
+    const rectHits = rectIntersection(cardArgs);
     if (rectHits.length > 0) return rectHits;
-    return closestCenter(args);
+    return closestCenter(cardArgs);
   }, []);
 
   function handleDragStart(e: DragStartEvent) {
@@ -1455,11 +1461,20 @@ export function PersonalBoard() {
     let targetListId: string | null = null;
     let targetPosition: number | undefined;
 
-    if (board.lists.some(l => l.id === over.id)) {
-      targetListId = over.id as string;
+    const overId = String(over.id);
+    let rawListId = overId;
+    if (overId.startsWith('list-')) rawListId = overId.slice(5);
+    else if (overId.startsWith('drop-')) rawListId = overId.slice(5);
+    const overListData = (over.data.current as any)?.listId as string | undefined;
+
+    if (overListData && board.lists.some(l => l.id === overListData)) {
+      targetListId = overListData;
+      targetPosition = getListCards(targetListId).length;
+    } else if (board.lists.some(l => l.id === rawListId)) {
+      targetListId = rawListId;
       targetPosition = getListCards(targetListId).length;
     } else {
-      const overCard = board.cards.find(c => c.id === over.id);
+      const overCard = board.cards.find(c => c.id === overId);
       if (overCard) {
         targetListId = overCard.listId;
         const targetCards = getListCards(overCard.listId);
