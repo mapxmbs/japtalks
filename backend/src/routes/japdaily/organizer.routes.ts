@@ -555,30 +555,69 @@ const MSG_ORGANIZER_DELEGATION_TABLE_MISSING =
 router.get('/boards', async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.id;
-    const where: any = { isActive: true };
-    if (!isAdmin(req)) {
-      where.OR = [
-        { members: { some: { userId } } },
-        { visibility: 'public' },
-      ];
+    const admin = isAdmin(req);
+
+    const boardRows: any[] = admin
+      ? await prisma.$queryRaw`
+          SELECT b.*, a.id AS "areaId2", a.label AS "areaLabel", a.manager_id AS "areaMgrId",
+                 u.id AS "creatorId", u.name AS "creatorName",
+                 (SELECT count(*)::int FROM organizer_lists l WHERE l.board_id = b.id) AS "listCount"
+          FROM organizer_boards b
+          JOIN daily_areas a ON a.id = b.area_id
+          JOIN users u ON u.id = b.created_by_id
+          WHERE b.is_active = true
+          ORDER BY b.updated_at DESC
+        `
+      : await prisma.$queryRaw`
+          SELECT b.*, a.id AS "areaId2", a.label AS "areaLabel", a.manager_id AS "areaMgrId",
+                 u.id AS "creatorId", u.name AS "creatorName",
+                 (SELECT count(*)::int FROM organizer_lists l WHERE l.board_id = b.id) AS "listCount"
+          FROM organizer_boards b
+          JOIN daily_areas a ON a.id = b.area_id
+          JOIN users u ON u.id = b.created_by_id
+          WHERE b.is_active = true
+            AND (b.visibility = 'public' OR EXISTS (
+              SELECT 1 FROM organizer_board_members m WHERE m.board_id = b.id AND m.user_id = ${userId}
+            ))
+          ORDER BY b.updated_at DESC
+        `;
+
+    const boardIds = boardRows.map(b => b.id);
+    const memberRows: any[] = boardIds.length > 0
+      ? await prisma.$queryRaw`
+          SELECT m.id, m.board_id AS "boardId", m.user_id AS "userId", m.role, m.added_at AS "addedAt",
+                 u.id AS "uId", u.name AS "uName"
+          FROM organizer_board_members m
+          JOIN users u ON u.id = m.user_id
+          WHERE m.board_id = ANY(${boardIds})
+        `
+      : [];
+
+    const membersByBoard = new Map<string, any[]>();
+    for (const m of memberRows) {
+      const list = membersByBoard.get(m.boardId) ?? [];
+      list.push({ id: m.id, boardId: m.boardId, userId: m.userId, role: m.role, addedAt: m.addedAt, user: { id: m.uId, name: m.uName } });
+      membersByBoard.set(m.boardId, list);
     }
 
-    const boards = await prisma.organizerBoard.findMany({
-      where,
-      include: {
-        area: { select: { id: true, label: true } },
-        createdBy: { select: { id: true, name: true } },
-        members: { include: { user: { select: { id: true, name: true } } } },
-        _count: { select: { lists: true } },
-      },
-      orderBy: { updatedAt: 'desc' },
-    });
-
-    const data = boards.map(b => ({
-      ...b,
+    const data = boardRows.map(b => ({
+      id: b.id,
+      name: b.name,
+      description: b.description,
+      coverImage: b.cover_image,
+      boardColor: b.board_color,
+      areaId: b.area_id,
+      createdById: b.created_by_id,
+      isActive: b.is_active,
+      visibility: b.visibility,
+      createdAt: b.created_at,
+      updatedAt: b.updated_at,
+      area: { id: b.areaId2, label: b.areaLabel, managerId: b.areaMgrId },
+      createdBy: { id: b.creatorId, name: b.creatorName },
+      members: membersByBoard.get(b.id) ?? [],
       cardCount: 0,
-      listCount: (b as any)._count?.lists ?? 0,
-      memberCount: b.members.length,
+      listCount: b.listCount ?? 0,
+      memberCount: (membersByBoard.get(b.id) ?? []).length,
     }));
 
     res.json({ success: true, data });

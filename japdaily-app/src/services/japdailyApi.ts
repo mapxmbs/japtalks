@@ -509,7 +509,7 @@ export const japdailyApi = {
 
   // Organizer (Boards)
   async getOrganizerBoards(): Promise<OrgBoardData[]> {
-    const { data } = await axios.get(apiUrl.build('/japdaily/organizer/boards'), { headers: authHeaders(), timeout: TIMEOUT });
+    const { data } = await axios.get(apiUrl.build('/japdaily/organizer/boards'), { headers: authHeaders(), timeout: 30_000 });
     return data.data;
   },
 
