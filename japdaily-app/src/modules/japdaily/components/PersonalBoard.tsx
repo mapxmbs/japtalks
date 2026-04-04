@@ -50,7 +50,9 @@ import {
 import {
   SortableContext,
   verticalListSortingStrategy,
+  horizontalListSortingStrategy,
   useSortable,
+  arrayMove,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useMyAlerts, useMyDay, useDelegationsIncoming, useOrganizerBoards } from '../../../hooks/useJapDailyData';
@@ -811,6 +813,32 @@ function DroppableColumn({ id, children, className }: { id: string; children: Re
   );
 }
 
+function SortableColumn({ id, children, className }: {
+  id: string;
+  children: (handleProps: Record<string, any>) => React.ReactNode;
+  className?: string;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: `list-${id}`,
+    data: { type: 'list', listId: id },
+  });
+  const { setNodeRef: setDropRef, isOver } = useDroppable({ id });
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform ? { ...transform, scaleX: 1, scaleY: 1 } : null),
+    transition,
+    opacity: isDragging ? 0.4 : 1,
+  };
+  const combinedRef = (node: HTMLDivElement | null) => {
+    setNodeRef(node);
+    setDropRef(node);
+  };
+  return (
+    <div ref={combinedRef} style={style} className={clsx(className, isDragging && 'ring-2 ring-indigo-400/50 shadow-2xl z-50', isOver && !isDragging && 'ring-2 ring-zinc-400/40')}>
+      {children({ ...attributes, ...listeners })}
+    </div>
+  );
+}
+
 // ── New List Dialog ──
 
 function NewListDialog({ onClose, onCreate, boards }: {
@@ -1160,6 +1188,7 @@ export function PersonalBoard() {
   const [showNewList, setShowNewList] = useState(false);
   const [selectedCard, setSelectedCard] = useState<BoardCard | null>(null);
   const [activeCard, setActiveCard] = useState<BoardCard | null>(null);
+  const [activeList, setActiveList] = useState<BoardList | null>(null);
   const [shareListId, setShareListId] = useState<string | null>(null);
   const [expandedLists, setExpandedLists] = useState<Set<string>>(() => new Set(loadBoard().lists.map(l => l.id)));
   const [addingCardToList, setAddingCardToList] = useState<string | null>(null);
@@ -1372,6 +1401,13 @@ export function PersonalBoard() {
   }, [selectedCard, board.cards]);
 
   const multiContainerCollision: CollisionDetection = useCallback((args) => {
+    const isDraggingList = (args.active.data.current as any)?.type === 'list';
+    if (isDraggingList) {
+      return closestCenter({
+        ...args,
+        droppableContainers: args.droppableContainers.filter(c => String(c.id).startsWith('list-')),
+      });
+    }
     const pointerHits = pointerWithin(args);
     if (pointerHits.length > 0) return pointerHits;
     const rectHits = rectIntersection(args);
@@ -1380,14 +1416,39 @@ export function PersonalBoard() {
   }, []);
 
   function handleDragStart(e: DragStartEvent) {
-    const card = (e.active.data.current as any)?.card as BoardCard | undefined;
-    if (card) setActiveCard(card);
+    const data = e.active.data.current as any;
+    if (data?.type === 'list') {
+      const list = board.lists.find(l => l.id === data.listId);
+      if (list) setActiveList(list);
+    } else {
+      const card = data?.card as BoardCard | undefined;
+      if (card) setActiveCard(card);
+    }
   }
 
   function handleDragEnd(e: DragEndEvent) {
+    const wasDraggingList = !!activeList;
     setActiveCard(null);
+    setActiveList(null);
     const { active, over } = e;
     if (!over) return;
+
+    if (wasDraggingList) {
+      const activeId = String(active.id).replace('list-', '');
+      const overId = String(over.id).replace('list-', '');
+      if (activeId === overId) return;
+      const oldIndex = sortedLists.findIndex(l => l.id === activeId);
+      const newIndex = sortedLists.findIndex(l => l.id === overId);
+      if (oldIndex < 0 || newIndex < 0) return;
+      const reordered = arrayMove(sortedLists, oldIndex, newIndex);
+      const updatedLists = board.lists.map(l => {
+        const idx = reordered.findIndex(r => r.id === l.id);
+        return idx >= 0 ? { ...l, position: idx } : l;
+      });
+      persist({ ...board, lists: updatedLists });
+      return;
+    }
+
     const draggedCard = (active.data.current as any)?.card as BoardCard | undefined;
     if (!draggedCard) return;
 
@@ -1474,12 +1535,9 @@ export function PersonalBoard() {
               primaryActionIcon={Plus}
               onPrimaryAction={() => setShowNewList(true)}
               rightActions={
-                <div className="flex items-center gap-1">
-                  <button onClick={() => setShowAppearance(true)} className={DesignTokens.projectTab.iconBtn} title="Personalizar fundo">
-                    <Palette className="w-4 h-4" />
-                  </button>
-                  <span className="text-[11px] text-white/70 tabular-nums drop-shadow">{board.lists.length} lista(s) · {board.cards.length} card(s)</span>
-                </div>
+                <button onClick={() => setShowAppearance(true)} className={DesignTokens.projectTab.iconBtn} title="Personalizar fundo">
+                  <Palette className="w-4 h-4" />
+                </button>
               }
             />
           </div>
@@ -1553,44 +1611,65 @@ export function PersonalBoard() {
       {/* KANBAN */}
       {viewMode === 'kanban' && sortedLists.length > 0 && (
         <DndContext sensors={sensors} collisionDetection={multiContainerCollision} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-          <div className="overflow-x-auto -mx-1 px-1 pb-4" style={{ minHeight: wallpaper ? 'calc(100dvh - 120px)' : undefined }}>
-            <div className="flex gap-4 min-w-max">
-              {sortedLists.map(list => {
-                const colorCfg = getColorCfg(list.color);
-                const cards = getListCards(list.id);
-                return (
-                  <DroppableColumn key={list.id} id={list.id} className="w-[264px] shrink-0 flex flex-col rounded-2xl bg-white border border-zinc-200 shadow-xl overflow-hidden transition-all">
-                    <div className={clsx('px-4 py-3 flex items-center gap-2', colorCfg.header, colorCfg.text)}>
-                      {editingList === list.id ? (
-                        <input type="text" value={editListName} onChange={e => setEditListName(e.target.value)} onBlur={() => { if (editListName.trim()) renameList(list.id, editListName.trim()); else setEditingList(null); }} onKeyDown={e => { if (e.key === 'Enter' && editListName.trim()) renameList(list.id, editListName.trim()); if (e.key === 'Escape') setEditingList(null); }} className="flex-1 bg-white/40 rounded-lg px-2 py-1 text-[13px] font-bold text-zinc-800 outline-none placeholder:text-zinc-400" autoFocus />
-                      ) : (
-                        <h3 className="flex-1 text-[13px] font-bold tracking-wide truncate">{list.name}</h3>
+          <SortableContext items={sortedLists.map(l => `list-${l.id}`)} strategy={horizontalListSortingStrategy}>
+            <div className="overflow-x-auto -mx-1 px-1 pb-4" style={{ minHeight: wallpaper ? 'calc(100dvh - 120px)' : undefined }}>
+              <div className="flex gap-4 min-w-max">
+                {sortedLists.map(list => {
+                  const colorCfg = getColorCfg(list.color);
+                  const cards = getListCards(list.id);
+                  return (
+                    <SortableColumn key={list.id} id={list.id} className="w-[264px] shrink-0 flex flex-col rounded-2xl bg-white border border-zinc-200 shadow-xl overflow-hidden transition-all">
+                      {(handleProps) => (
+                        <>
+                          <div {...handleProps} className={clsx('px-4 py-3 flex items-center gap-2 cursor-grab active:cursor-grabbing touch-none', colorCfg.header, colorCfg.text)}>
+                            {editingList === list.id ? (
+                              <input type="text" value={editListName} onChange={e => setEditListName(e.target.value)} onBlur={() => { if (editListName.trim()) renameList(list.id, editListName.trim()); else setEditingList(null); }} onKeyDown={e => { if (e.key === 'Enter' && editListName.trim()) renameList(list.id, editListName.trim()); if (e.key === 'Escape') setEditingList(null); }} className="flex-1 bg-white/40 rounded-lg px-2 py-1 text-[13px] font-bold text-zinc-800 outline-none placeholder:text-zinc-400 cursor-text" autoFocus onClick={e => e.stopPropagation()} />
+                            ) : (
+                              <h3 className="flex-1 text-[13px] font-bold tracking-wide truncate">{list.name}</h3>
+                            )}
+                            <span className="rounded-lg bg-zinc-800/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-zinc-600">{cards.length}</span>
+                            <div onClick={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
+                              <ListContextMenu list={list} isOpen={listMenuOpen === list.id} onToggle={() => setListMenuOpen(listMenuOpen === list.id ? null : list.id)} onRename={() => { setEditingList(list.id); setEditListName(list.name); setListMenuOpen(null); }} onChangeColor={c => changeListColor(list.id, c)} onDelete={() => { deleteList(list.id); setListMenuOpen(null); }} onShare={() => { setShareListId(list.id); setListMenuOpen(null); }} />
+                            </div>
+                          </div>
+                          {list.linkedBoardName && (
+                            <div className="px-4 py-1.5 border-b border-zinc-100 flex items-center gap-1.5">
+                              <Share2 className="h-3 w-3 text-indigo-500" />
+                              <span className="text-[10px] font-semibold text-indigo-600 truncate">Vinculada ao quadro: {list.linkedBoardName}</span>
+                            </div>
+                          )}
+                          {list.description && <p className="px-4 py-2 text-[11px] text-zinc-500 border-b border-zinc-100">{list.description}</p>}
+                          <SortableContext items={cards.map(c => c.id)} strategy={verticalListSortingStrategy}>
+                            <div className="px-3 py-3 space-y-2.5 flex-1 max-h-[calc(100vh-320px)] overflow-y-auto">
+                              {cards.length === 0 && (
+                                <div className="rounded-xl border-2 border-dashed border-zinc-300 bg-white/80 p-6 text-center"><p className="text-[11px] text-zinc-400">Arraste cards aqui</p></div>
+                              )}
+                              {cards.map(card => <SortableCard key={card.id} card={card} listColor={list.color} onClick={() => openCard(card)} onDuplicate={duplicateCard} onToggleComplete={toggleCardComplete} />)}
+                              <InlineAddCard listId={list.id} isAdding={addingCardToList === list.id} onStartAdd={() => setAddingCardToList(list.id)} onAdd={title => addCard(list.id, title)} onCancel={() => setAddingCardToList(null)} />
+                            </div>
+                          </SortableContext>
+                        </>
                       )}
-                      <span className="rounded-lg bg-zinc-800/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-zinc-600">{cards.length}</span>
-                      <ListContextMenu list={list} isOpen={listMenuOpen === list.id} onToggle={() => setListMenuOpen(listMenuOpen === list.id ? null : list.id)} onRename={() => { setEditingList(list.id); setEditListName(list.name); setListMenuOpen(null); }} onChangeColor={c => changeListColor(list.id, c)} onDelete={() => { deleteList(list.id); setListMenuOpen(null); }} onShare={() => { setShareListId(list.id); setListMenuOpen(null); }} />
-                    </div>
-                    {list.linkedBoardName && (
-                      <div className="px-4 py-1.5 border-b border-zinc-100 flex items-center gap-1.5">
-                        <Share2 className="h-3 w-3 text-indigo-500" />
-                        <span className="text-[10px] font-semibold text-indigo-600 truncate">Vinculada ao quadro: {list.linkedBoardName}</span>
-                      </div>
-                    )}
-                    {list.description && <p className="px-4 py-2 text-[11px] text-zinc-500 border-b border-zinc-100">{list.description}</p>}
-                    <SortableContext items={cards.map(c => c.id)} strategy={verticalListSortingStrategy}>
-                      <div className="px-3 py-3 space-y-2.5 flex-1 max-h-[calc(100vh-320px)] overflow-y-auto">
-                        {cards.length === 0 && (
-                          <div className="rounded-xl border-2 border-dashed border-zinc-300 bg-white/80 p-6 text-center"><p className="text-[11px] text-zinc-400">Arraste cards aqui</p></div>
-                        )}
-                        {cards.map(card => <SortableCard key={card.id} card={card} listColor={list.color} onClick={() => openCard(card)} onDuplicate={duplicateCard} onToggleComplete={toggleCardComplete} />)}
-                        <InlineAddCard listId={list.id} isAdding={addingCardToList === list.id} onStartAdd={() => setAddingCardToList(list.id)} onAdd={title => addCard(list.id, title)} onCancel={() => setAddingCardToList(null)} />
-                      </div>
-                    </SortableContext>
-                  </DroppableColumn>
-                );
-              })}
+                    </SortableColumn>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-          <DragOverlay>{activeCard ? <CardOverlay card={activeCard} listColor={board.lists.find(l => l.id === activeCard.listId)?.color ?? 'blue'} /> : null}</DragOverlay>
+          </SortableContext>
+          <DragOverlay>
+            {activeCard ? <CardOverlay card={activeCard} listColor={board.lists.find(l => l.id === activeCard.listId)?.color ?? 'blue'} /> : null}
+            {activeList ? (
+              <div className="w-[264px] rounded-2xl bg-white border border-zinc-200 shadow-2xl opacity-90">
+                <div className={clsx('px-4 py-3 flex items-center gap-2 rounded-t-2xl', getColorCfg(activeList.color).header, getColorCfg(activeList.color).text)}>
+                  <h3 className="flex-1 text-[13px] font-bold tracking-wide truncate">{activeList.name}</h3>
+                  <span className="rounded-lg bg-zinc-800/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-zinc-600">{getListCards(activeList.id).length}</span>
+                </div>
+                <div className="px-3 py-3 text-center text-[11px] text-zinc-400">
+                  {getListCards(activeList.id).length} card(s)
+                </div>
+              </div>
+            ) : null}
+          </DragOverlay>
         </DndContext>
       )}
 
