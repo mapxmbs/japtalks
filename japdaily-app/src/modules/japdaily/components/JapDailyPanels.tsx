@@ -24,14 +24,11 @@ import {
   Edit3,
   FileText,
   Filter,
-  Flag,
-
   Hash,
   KanbanSquare,
   LayoutList,
   ListChecks,
   Mic,
-  MoreHorizontal,
   Paperclip,
   Pause,
   Play,
@@ -47,7 +44,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
-import { jappayMetricGrid3, jappayMetricGrid4, jappayMetricCardClass, jappayToolbarIconClass } from '../../jappay/jappayUi';
+import { jappayMetricGrid4, jappayMetricCardClass, jappayToolbarIconClass } from '../../jappay/jappayUi';
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { LoadingView } from '../../../components/ui/LoadingView';
 import {

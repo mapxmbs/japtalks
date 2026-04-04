@@ -176,12 +176,17 @@ export interface OrgChecklistItemAttachmentData {
   uploadedBy?: { id: string; name: string };
 }
 
+export type ItemComplexity = 'LOW' | 'MEDIUM' | 'HIGH';
+
 export interface OrgChecklistItemData {
   id: string;
   checklistId: string;
   text: string;
   checked: boolean;
+  complexity: ItemComplexity;
   dueDate: string | null;
+  createdAt: string;
+  completedAt: string | null;
   position: number;
   assignment?: OrgChecklistItemAssignmentData | null;
   comments?: OrgChecklistItemCommentData[];
@@ -603,8 +608,8 @@ export const japdailyApi = {
     await axios.delete(apiUrl.build(`/japdaily/organizer/checklists/${id}`), { headers: authHeaders(), timeout: TIMEOUT });
   },
 
-  async addChecklistItem(checklistId: string, text: string, dueDate?: string): Promise<OrgChecklistItemData> {
-    const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/checklists/${checklistId}/items`), { text, dueDate }, { headers: authHeaders(), timeout: TIMEOUT });
+  async addChecklistItem(checklistId: string, text: string, complexity: ItemComplexity = 'MEDIUM', dueDate?: string): Promise<OrgChecklistItemData> {
+    const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/checklists/${checklistId}/items`), { text, complexity, dueDate }, { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
   },
 
@@ -724,6 +729,14 @@ export const japdailyApi = {
     highUnit: string; highValue: number;
   }): Promise<any> {
     const { data } = await axios.put(apiUrl.build(`/japdaily/organizer/boards/${boardId}/productivity-config`), body, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async getProductivityMetrics(boardId: string): Promise<{
+    expectedMinutes: Record<string, number>;
+    metrics: { userId: string; name: string; total: number; onTime: number; late: number; productivityPct: number; avgRatio: number }[];
+  }> {
+    const { data } = await axios.get(apiUrl.build(`/japdaily/organizer/boards/${boardId}/productivity-metrics`), { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
   },
 

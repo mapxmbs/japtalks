@@ -1136,11 +1136,13 @@ router.post('/checklists/:id/items', async (req: AuthRequest, res: Response): Pr
       return;
     }
 
-    const { text, dueDate } = req.body;
+    const { text, dueDate, complexity } = req.body;
     if (!text) { res.status(400).json({ success: false, message: 'text required.' }); return; }
+    const validComplexities = ['LOW', 'MEDIUM', 'HIGH'];
+    const cplx = validComplexities.includes(complexity) ? complexity : 'MEDIUM';
     const maxPos = await prisma.organizerChecklistItem.aggregate({ where: { checklistId }, _max: { position: true } });
     const created = await prisma.organizerChecklistItem.create({
-      data: { checklistId, text, dueDate: dueDate ? new Date(dueDate) : null, position: (maxPos._max.position ?? -1) + 1 },
+      data: { checklistId, text, complexity: cplx, dueDate: dueDate ? new Date(dueDate) : null, position: (maxPos._max.position ?? -1) + 1 },
     });
     const item = await findChecklistItemForResponse(created.id);
     res.status(201).json({ success: true, data: item });
@@ -1179,14 +1181,16 @@ router.patch('/checklist-items/:id', async (req: AuthRequest, res: Response): Pr
       return;
     }
 
-    const { text, checked, dueDate, position, assigneeUserId } = req.body as {
+    const { text, checked, dueDate, position, assigneeUserId, complexity } = req.body as {
       text?: string;
       checked?: boolean;
       dueDate?: string | null;
       position?: number;
       assigneeUserId?: string | null;
+      complexity?: string;
     };
 
+    const validComplexities = ['LOW', 'MEDIUM', 'HIGH'];
     const prevChecked = item.checked;
     const nextChecked = typeof checked === 'boolean' ? checked : item.checked;
 
@@ -1238,6 +1242,12 @@ router.patch('/checklist-items/:id', async (req: AuthRequest, res: Response): Pr
       }
     }
 
+    const completedAtData: Record<string, unknown> = {};
+    if (typeof checked === 'boolean') {
+      if (checked && !prevChecked) completedAtData.completedAt = new Date();
+      else if (!checked && prevChecked) completedAtData.completedAt = null;
+    }
+
     const updated = await prisma.organizerChecklistItem.update({
       where: { id: itemId },
       data: {
@@ -1245,6 +1255,8 @@ router.patch('/checklist-items/:id', async (req: AuthRequest, res: Response): Pr
         ...(checked !== undefined && { checked }),
         ...(dueDate !== undefined && { dueDate: dueDate ? new Date(dueDate) : null }),
         ...(position !== undefined && { position }),
+        ...(complexity !== undefined && validComplexities.includes(complexity) && { complexity }),
+        ...completedAtData,
       },
     });
 
@@ -2170,6 +2182,68 @@ router.put('/boards/:boardId/productivity-config', async (req: AuthRequest, res:
     });
 
     res.json({ success: true, data: config });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+const UNIT_TO_MINUTES: Record<string, number> = {
+  minutes: 1, hours: 60, days: 60 * 24, weeks: 60 * 24 * 7, months: 60 * 24 * 30,
+};
+
+router.get('/boards/:boardId/productivity-metrics', async (req: AuthRequest, res: Response) => {
+  try {
+    const boardId = req.params['boardId']!;
+    const board = await prisma.organizerBoard.findUnique({
+      where: { id: boardId },
+      select: { areaId: true, area: { select: { managerId: true } } },
+    });
+    if (!board) { res.status(404).json({ success: false, message: 'Board not found.' }); return; }
+    if (!isAdmin(req) && board.area.managerId !== req.user!.id) {
+      res.status(403).json({ success: false, message: 'Apenas admin ou gestor do setor.' });
+      return;
+    }
+
+    const config = await prisma.organizerBoardProductivityConfig.findUnique({ where: { boardId } });
+    const expectedMinutes: Record<string, number> = {
+      LOW: (config?.lowValue ?? 1) * (UNIT_TO_MINUTES[config?.lowUnit ?? 'hours'] ?? 60),
+      MEDIUM: (config?.mediumValue ?? 4) * (UNIT_TO_MINUTES[config?.mediumUnit ?? 'hours'] ?? 60),
+      HIGH: (config?.highValue ?? 2) * (UNIT_TO_MINUTES[config?.highUnit ?? 'days'] ?? 1440),
+    };
+
+    const completedItems = await prisma.organizerChecklistItem.findMany({
+      where: {
+        checked: true,
+        completedAt: { not: null },
+        checklist: { card: { list: { boardId } } },
+      },
+      select: {
+        id: true, complexity: true, createdAt: true, completedAt: true,
+        assignment: { select: { assigneeUserId: true, assignee: { select: { id: true, name: true } } } },
+      },
+    });
+
+    const byUser = new Map<string, { name: string; items: { complexity: string; actualMin: number; expectedMin: number }[] }>();
+    for (const it of completedItems) {
+      const userId = it.assignment?.assigneeUserId ?? '__unassigned__';
+      const userName = it.assignment?.assignee?.name ?? 'Não atribuído';
+      if (!byUser.has(userId)) byUser.set(userId, { name: userName, items: [] });
+      const actualMin = (new Date(it.completedAt!).getTime() - new Date(it.createdAt).getTime()) / 60000;
+      byUser.get(userId)!.items.push({
+        complexity: it.complexity ?? 'MEDIUM',
+        actualMin: Math.max(0, actualMin),
+        expectedMin: expectedMinutes[it.complexity ?? 'MEDIUM'] ?? expectedMinutes.MEDIUM,
+      });
+    }
+
+    const metrics = Array.from(byUser.entries()).map(([userId, { name, items }]) => {
+      const total = items.length;
+      const onTime = items.filter(i => i.actualMin <= i.expectedMin).length;
+      const avgRatio = total > 0 ? items.reduce((s, i) => s + (i.expectedMin > 0 ? i.actualMin / i.expectedMin : 1), 0) / total : 0;
+      return { userId, name, total, onTime, late: total - onTime, productivityPct: total > 0 ? Math.round((onTime / total) * 100) : 0, avgRatio: Math.round(avgRatio * 100) / 100 };
+    });
+
+    res.json({ success: true, data: { expectedMinutes, metrics } });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }

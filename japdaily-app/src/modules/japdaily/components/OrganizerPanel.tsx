@@ -23,13 +23,11 @@ import {
 import {
   SortableContext,
   arrayMove,
-  horizontalListSortingStrategy,
   verticalListSortingStrategy,
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
-  Calendar,
   CalendarClock,
   CheckCircle2,
   ChevronDown,
@@ -42,7 +40,6 @@ import {
   Image as ImageIcon,
   ListChecks,
   Globe,
-  Grip,
   LayoutDashboard,
   Lock,
   MessageSquare,
@@ -57,8 +54,6 @@ import {
   UserPlus,
   Users,
   X,
-  Shield,
-  ShieldCheck,
   UserCheck,
   UserX,
   ArrowDownUp,
@@ -87,8 +82,8 @@ import {
   type OrgLabelData,
   type OrgAttachmentData,
   type OrgJoinRequestData,
-  type OrgCardDelegationData,
   type OrgChecklistItemData,
+  type ItemComplexity,
   type OrgDelegationHubRow,
 } from '../../../services/japdailyApi';
 import { useAreas } from '../../../hooks/useJapDailyData';
@@ -634,13 +629,14 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
 
 // ─── Card Detail Modal ───────────────────────────────────────────────────────
 
-function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoards, canDelegate, onDelegated, onClose, onUpdate, onDelete }: {
+function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoards, canDelegate, isManager, onDelegated, onClose, onUpdate, onDelete }: {
   card: OrgCardData;
   boardId: string;
   boardLabels: OrgLabelData[];
   boardMembers: { id: string; name: string }[];
   allBoards: OrgBoardData[];
   canDelegate: boolean;
+  isManager?: boolean;
   onDelegated?: () => void;
   onClose: () => void;
   onUpdate: (id: string, data: Record<string, unknown>) => Promise<void>;
@@ -908,10 +904,10 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
     }
   };
 
-  const handleAddItem = async (checklistIdx: number, text: string) => {
+  const handleAddItem = async (checklistIdx: number, text: string, complexity: import('../../../services/japdailyApi').ItemComplexity = 'MEDIUM') => {
     const cl = checklists[checklistIdx];
     try {
-      const item = await japdailyApi.addChecklistItem(cl.id, text);
+      const item = await japdailyApi.addChecklistItem(cl.id, text, complexity);
       setChecklists(prev => prev.map((c, ci) => ci !== checklistIdx ? c : { ...c, items: [...c.items, item] }));
     } catch { toast.error('Erro ao adicionar item.'); }
   };
@@ -1255,13 +1251,17 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
                   checklist={cl}
                   boardMembers={boardMembers}
                   onToggle={ii => handleToggleItem(clIdx, ii)}
-                  onAddItem={text => handleAddItem(clIdx, text)}
+                  onAddItem={(text, complexity) => handleAddItem(clIdx, text, complexity)}
+                  onUpdateItem={(itemId, body) => japdailyApi.updateChecklistItem(itemId, body).then(updated => {
+                    setChecklists(prev => prev.map(c => ({ ...c, items: c.items.map(it => it.id === updated.id ? updated : it) })));
+                  }).catch(() => toast.error('Erro ao atualizar item.'))}
                   onDelete={() => handleDeleteChecklist(cl.id)}
                   onAssignItem={handleAssignChecklistItem}
                   onAddItemComment={handleAddChecklistItemComment}
                   onDeleteItemComment={handleDeleteChecklistItemComment}
                   onAddItemAttachment={handleAddChecklistItemAttachment}
                   onDeleteItemAttachment={handleDeleteChecklistItemAttachment}
+                  isManager={isManager}
                 />
               ))}
               <div className="space-y-1">
@@ -1404,37 +1404,56 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
   return createPortal(modal, document.body);
 }
 
+const COMPLEXITY_CFG: Record<ItemComplexity, { label: string; color: string; bg: string; border: string }> = {
+  LOW: { label: 'Baixa', color: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-200' },
+  MEDIUM: { label: 'Média', color: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-200' },
+  HIGH: { label: 'Alta', color: 'text-red-700', bg: 'bg-red-50', border: 'border-red-200' },
+};
+
 function OrgChecklistSection({
   checklist,
   boardMembers,
   onToggle,
   onAddItem,
+  onUpdateItem,
   onDelete,
   onAssignItem,
   onAddItemComment,
   onDeleteItemComment,
   onAddItemAttachment,
   onDeleteItemAttachment,
+  isManager,
 }: {
   checklist: OrgChecklistData;
   boardMembers: { id: string; name: string }[];
   onToggle: (idx: number) => void;
-  onAddItem: (text: string) => void;
+  onAddItem: (text: string, complexity: ItemComplexity) => void;
+  onUpdateItem: (itemId: string, body: Record<string, unknown>) => Promise<void>;
   onDelete: () => void;
   onAssignItem: (itemId: string, assigneeUserId: string | null) => Promise<void>;
   onAddItemComment: (itemId: string, text: string) => Promise<void>;
   onDeleteItemComment: (commentId: string, itemId: string) => Promise<void>;
   onAddItemAttachment: (itemId: string, files: FileList | null) => Promise<void>;
   onDeleteItemAttachment: (attachmentId: string, itemId: string) => Promise<void>;
+  isManager?: boolean;
 }) {
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState('');
+  const [newComplexity, setNewComplexity] = useState<ItemComplexity>('MEDIUM');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [commentDraft, setCommentDraft] = useState<Record<string, string>>({});
   const me = getUser()?.id;
   const done = checklist.items.filter(i => i.checked).length;
   const total = checklist.items.length;
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+  const submitNewItem = () => {
+    const t = text.trim();
+    if (!t) return;
+    onAddItem(t, newComplexity);
+    setText('');
+    setNewComplexity('MEDIUM');
+  };
 
   return (
     <div className="mb-3 rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
@@ -1454,6 +1473,7 @@ function OrgChecklistSection({
           const comments = item.comments ?? [];
           const attachments = item.attachments ?? [];
           const expanded = expandedId === item.id;
+          const cplx = COMPLEXITY_CFG[item.complexity] ?? COMPLEXITY_CFG.MEDIUM;
           return (
             <div key={item.id} className={clsx('rounded-lg border border-transparent', overdue && 'bg-red-50/80', expanded && 'border-zinc-200 bg-zinc-50/80')}>
               <div className={clsx('flex items-start gap-2 group py-1.5 px-1 -mx-1 transition-colors', overdue && !expanded && 'bg-red-50')}>
@@ -1461,7 +1481,10 @@ function OrgChecklistSection({
                   {item.checked ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : <div className="h-4 w-4 rounded border-2 border-zinc-300 hover:border-zinc-400 transition-colors" />}
                 </button>
                 <div className="flex-1 min-w-0">
-                  <span className={clsx('text-[13px] block', item.checked ? 'line-through text-zinc-400' : 'text-zinc-700')}>{item.text}</span>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className={clsx('text-[13px]', item.checked ? 'line-through text-zinc-400' : 'text-zinc-700')}>{item.text}</span>
+                    <span className={clsx('text-[9px] font-bold px-1.5 py-0.5 rounded-full border', cplx.bg, cplx.color, cplx.border)}>{cplx.label}</span>
+                  </div>
                   {item.dueDate && (
                     <span className={clsx('text-[10px] font-semibold flex items-center gap-0.5 mt-0.5', overdue ? 'text-red-600' : item.checked ? 'text-emerald-600' : 'text-zinc-500')}>
                       <Clock className="h-2.5 w-2.5" />
@@ -1476,13 +1499,36 @@ function OrgChecklistSection({
                   type="button"
                   onClick={() => setExpandedId(expanded ? null : item.id)}
                   className="shrink-0 p-1 rounded-md text-zinc-400 hover:bg-zinc-200/60 hover:text-zinc-700"
-                  title="Atribuir, comentários e anexos do item"
+                  title="Configurações do item"
                 >
                   {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                 </button>
               </div>
               {expanded && (
                 <div className="pl-7 pr-1 pb-3 space-y-3 border-t border-zinc-100/80 mt-1 pt-2">
+                  {isManager && (
+                    <div>
+                      <h5 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wide mb-1 flex items-center gap-1">
+                        <Tag className="h-3 w-3" /> Prioridade
+                      </h5>
+                      <div className="flex gap-1.5">
+                        {(['LOW', 'MEDIUM', 'HIGH'] as ItemComplexity[]).map(c => {
+                          const cfg = COMPLEXITY_CFG[c];
+                          const active = item.complexity === c;
+                          return (
+                            <button
+                              key={c}
+                              type="button"
+                              onClick={() => { if (!active) void onUpdateItem(item.id, { complexity: c }); }}
+                              className={clsx('px-2 py-1 rounded-md text-[10px] font-bold border transition-colors', active ? `${cfg.bg} ${cfg.color} ${cfg.border}` : 'bg-white text-zinc-400 border-zinc-200 hover:border-zinc-300')}
+                            >
+                              {cfg.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                   <div>
                     <h5 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wide mb-1.5 flex items-center gap-1">
                       <UserCheck className="h-3 w-3" /> Atribuir (opcional)
@@ -1504,11 +1550,6 @@ function OrgChecklistSection({
                         ))}
                       </select>
                     </div>
-                    {boardMembers.length <= 1 && (
-                      <p className="text-[10px] text-amber-800 bg-amber-50 border border-amber-100 rounded-md px-2 py-1 mt-1.5">
-                        Adicione outros membros ao quadro (botão &quot;Membros&quot;) para poder atribuir itens a colegas.
-                      </p>
-                    )}
                   </div>
                   <div>
                     <h5 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wide mb-1 flex items-center gap-1">
@@ -1520,11 +1561,7 @@ function OrgChecklistSection({
                           <div className="flex justify-between gap-2">
                             <span className="font-semibold text-zinc-700">{c.user?.name ?? '—'}</span>
                             {c.userId === me && (
-                              <button
-                                type="button"
-                                onClick={() => void onDeleteItemComment(c.id, item.id)}
-                                className="text-zinc-400 hover:text-red-500"
-                              >
+                              <button type="button" onClick={() => void onDeleteItemComment(c.id, item.id)} className="text-zinc-400 hover:text-red-500">
                                 <Trash2 className="h-3 w-3" />
                               </button>
                             )}
@@ -1582,24 +1619,15 @@ function OrgChecklistSection({
           );
         })}
         {adding ? (
-          <div className="mt-1 space-y-1">
+          <div className="mt-1 space-y-1.5">
             <div className="flex items-center gap-2">
               <input
                 type="text"
                 value={text}
                 onChange={e => setText(e.target.value)}
                 onKeyDown={e => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    const t = e.currentTarget.value.trim();
-                    if (!t) return;
-                    onAddItem(t);
-                    setText('');
-                  }
-                  if (e.key === 'Escape') {
-                    setAdding(false);
-                    setText('');
-                  }
+                  if (e.key === 'Enter') { e.preventDefault(); submitNewItem(); }
+                  if (e.key === 'Escape') { setAdding(false); setText(''); }
                 }}
                 placeholder="Novo item..."
                 className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-[13px] outline-none focus:ring-2 focus:ring-zinc-300"
@@ -1608,6 +1636,23 @@ function OrgChecklistSection({
               <button type="button" onClick={() => { setAdding(false); setText(''); }} className="shrink-0 text-[11px] text-zinc-500 hover:text-zinc-700" title="Cancelar">
                 ✕
               </button>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] text-zinc-500 font-medium">Prioridade:</span>
+              {(['LOW', 'MEDIUM', 'HIGH'] as ItemComplexity[]).map(c => {
+                const cfg = COMPLEXITY_CFG[c];
+                const active = newComplexity === c;
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setNewComplexity(c)}
+                    className={clsx('px-2 py-0.5 rounded-md text-[10px] font-bold border transition-colors', active ? `${cfg.bg} ${cfg.color} ${cfg.border}` : 'bg-white text-zinc-400 border-zinc-200 hover:border-zinc-300')}
+                  >
+                    {cfg.label}
+                  </button>
+                );
+              })}
             </div>
             <p className="text-[10px] text-zinc-400">Enter para adicionar</p>
           </div>
@@ -1763,6 +1808,54 @@ function ProductivityConfigTab({ boardId }: { boardId: string }) {
   );
 }
 
+function ProductivityMetricsTab({ boardId }: { boardId: string }) {
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<{ expectedMinutes: Record<string, number>; metrics: { userId: string; name: string; total: number; onTime: number; late: number; productivityPct: number; avgRatio: number }[] } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    japdailyApi.getProductivityMetrics(boardId)
+      .then(d => { if (!cancelled) setData(d); })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [boardId]);
+
+  if (loading) return <div className={clsx(DesignTokens.modal.body, 'flex items-center justify-center py-10')}><Loader2 className="h-5 w-5 animate-spin text-zinc-400" /></div>;
+  if (!data || data.metrics.length === 0) return <div className={clsx(DesignTokens.modal.body, 'text-center py-10 text-sm text-zinc-500')}>Nenhuma tarefa concluída com rastreamento de tempo ainda.</div>;
+
+  const sorted = [...data.metrics].sort((a, b) => b.productivityPct - a.productivityPct);
+
+  return (
+    <div className={clsx(DesignTokens.modal.body, 'space-y-3')}>
+      <p className="text-xs text-zinc-500">Baseado nos tempos-alvo definidos e na conclusão real dos itens de checklist atribuídos.</p>
+      {sorted.map(m => {
+        const pct = m.productivityPct;
+        const color = pct >= 80 ? 'bg-emerald-500' : pct >= 50 ? 'bg-amber-500' : 'bg-red-500';
+        const textColor = pct >= 80 ? 'text-emerald-700' : pct >= 50 ? 'text-amber-700' : 'text-red-700';
+        return (
+          <div key={m.userId} className="rounded-xl border border-zinc-200 bg-white p-3">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-sm font-bold text-zinc-800 truncate">{m.name}</span>
+              <span className={clsx('text-sm font-bold tabular-nums', textColor)}>{pct}%</span>
+            </div>
+            <div className="h-2 rounded-full bg-zinc-100 overflow-hidden mb-2">
+              <div className={clsx('h-full rounded-full transition-all', color)} style={{ width: `${pct}%` }} />
+            </div>
+            <div className="flex gap-3 text-[10px] text-zinc-500">
+              <span>{m.total} concluída{m.total !== 1 ? 's' : ''}</span>
+              <span className="text-emerald-600">{m.onTime} no prazo</span>
+              {m.late > 0 && <span className="text-red-600">{m.late} atrasada{m.late !== 1 ? 's' : ''}</span>}
+              <span>Razão média: {m.avgRatio}x</span>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // ─── Board Detail (Kanban) ───────────────────────────────────────────────────
 
 function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void }) {
@@ -1780,7 +1873,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showJoinRequests, setShowJoinRequests] = useState(false);
   const [showBoardSettings, setShowBoardSettings] = useState(false);
-  const [boardSettingsTab, setBoardSettingsTab] = useState<'members' | 'appearance' | 'productivity'>('members');
+  const [boardSettingsTab, setBoardSettingsTab] = useState<'members' | 'appearance' | 'productivity' | 'metrics'>('members');
   const [wallpaper, setWallpaper] = useState<string | null>(null);
   const [boardSearch, setBoardSearch] = useState('');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -2482,6 +2575,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
           boardMembers={memberOptions}
           allBoards={allBoards ?? []}
           canDelegate={canManageBoard}
+          isManager={userIsAdmin || board.area?.managerId === currentUser?.id}
           onDelegated={softReload}
           onClose={() => setSelectedCard(null)}
           onUpdate={handleUpdateCard}
@@ -2579,16 +2673,28 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                   Aparência
                 </button>
                 {(userIsAdmin || board.area.managerId === currentUser?.id) && (
-                  <button
-                    type="button"
-                    onClick={() => setBoardSettingsTab('productivity')}
-                    className={clsx(
-                      'flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
-                      boardSettingsTab === 'productivity' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-800',
-                    )}
-                  >
-                    Produtividade
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setBoardSettingsTab('productivity')}
+                      className={clsx(
+                        'flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
+                        boardSettingsTab === 'productivity' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-800',
+                      )}
+                    >
+                      Tempos
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBoardSettingsTab('metrics')}
+                      className={clsx(
+                        'flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
+                        boardSettingsTab === 'metrics' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-800',
+                      )}
+                    >
+                      Métricas
+                    </button>
+                  </>
                 )}
               </div>
             </div>
@@ -2705,6 +2811,9 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
             )}
             {boardSettingsTab === 'productivity' && (
               <ProductivityConfigTab boardId={board.id} />
+            )}
+            {boardSettingsTab === 'metrics' && (
+              <ProductivityMetricsTab boardId={board.id} />
             )}
           </div>
         </div>

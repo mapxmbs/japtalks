@@ -3415,7 +3415,10 @@ model OrganizerChecklistItem {
   checklistId String    @map("checklist_id")
   text        String
   checked     Boolean   @default(false)
+  complexity  String    @default("MEDIUM") @map("complexity")
   dueDate     DateTime? @map("due_date")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  completedAt DateTime? @map("completed_at")
   position    Int       @default(0)
 
   checklist   OrganizerChecklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)

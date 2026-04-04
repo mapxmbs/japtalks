@@ -24,3 +24,11 @@ CREATE TABLE IF NOT EXISTS organizer_board_productivity_configs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_prod_config_board ON organizer_board_productivity_configs(board_id);
+
+-- Campos de complexidade e rastreamento de tempo nos itens de checklist
+ALTER TABLE organizer_checklist_items
+  ADD COLUMN IF NOT EXISTS complexity TEXT NOT NULL DEFAULT 'MEDIUM';
+ALTER TABLE organizer_checklist_items
+  ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE organizer_checklist_items
+  ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;
