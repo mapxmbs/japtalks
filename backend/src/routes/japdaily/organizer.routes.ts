@@ -1242,7 +1242,7 @@ router.patch('/checklist-items/:id', async (req: AuthRequest, res: Response): Pr
       }
     }
 
-    const completedAtData: Record<string, unknown> = {};
+    const completedAtData: { completedAt?: Date | null } = {};
     if (typeof checked === 'boolean') {
       if (checked && !prevChecked) completedAtData.completedAt = new Date();
       else if (!checked && prevChecked) completedAtData.completedAt = null;
@@ -2229,10 +2229,11 @@ router.get('/boards/:boardId/productivity-metrics', async (req: AuthRequest, res
       const userName = it.assignment?.assignee?.name ?? 'Não atribuído';
       if (!byUser.has(userId)) byUser.set(userId, { name: userName, items: [] });
       const actualMin = (new Date(it.completedAt!).getTime() - new Date(it.createdAt).getTime()) / 60000;
+      const cplxKey = it.complexity ?? 'MEDIUM';
       byUser.get(userId)!.items.push({
-        complexity: it.complexity ?? 'MEDIUM',
+        complexity: cplxKey,
         actualMin: Math.max(0, actualMin),
-        expectedMin: expectedMinutes[it.complexity ?? 'MEDIUM'] ?? expectedMinutes.MEDIUM,
+        expectedMin: (expectedMinutes[cplxKey] ?? expectedMinutes['MEDIUM']) || 240,
       });
     }
 
