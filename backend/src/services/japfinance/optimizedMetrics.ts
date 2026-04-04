@@ -71,7 +71,7 @@ function buildWhereClause(
   canViewAllCostCenters?: boolean,
   departmentIds?: string[]
 ): string {
-  const conditions: string[] = ['1=1']; // Sempre verdadeiro para simplificar
+  const conditions: string[] = ["pr.status != 'DRAFT'"];
 
   // Lógica de filtragem por permissões:
   // 1. Se canViewAllRequests = false → ver apenas próprias (requesterId)

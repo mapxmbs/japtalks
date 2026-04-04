@@ -288,17 +288,18 @@ export const DashboardPage = () => {
 
   const statusPieData = useMemo(() => {
     if (!totalsByStatus.length) return [];
-    const paidCount = totalsByStatus.filter(s => ['PAID', 'PARTIALLY_PAID'].includes(s.status)).reduce((a, c) => a + c.count, 0);
-    const pendingCount = totalsByStatus.filter(s => ['AWAITING_SCHEDULING', 'SCHEDULED', 'PAYMENT_PENDING'].includes(s.status)).reduce((a, c) => a + c.count, 0);
     const overdueCount = metrics?.overdueCount ?? 0;
-    const inApprovalCount = totalsByStatus.filter(s => ['COMPLIANCE_PENDING', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'SUBMITTED'].includes(s.status)).reduce((a, c) => a + c.count, 0);
+    const paidCount = totalsByStatus.filter(s => ['PAID', 'CLOSED'].includes(s.status)).reduce((a, c) => a + c.count, 0);
+    const pendingCount = totalsByStatus.filter(s => ['AWAITING_SCHEDULING', 'SCHEDULED'].includes(s.status)).reduce((a, c) => a + c.count, 0);
+    const inApprovalCount = totalsByStatus.filter(s => ['COMPLIANCE_PENDING', 'COMPLIANCE_APPROVED', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'SUBMITTED'].includes(s.status)).reduce((a, c) => a + c.count, 0);
     const rejectedCount = totalsByStatus.filter(s => ['BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'CANCELED'].includes(s.status)).reduce((a, c) => a + c.count, 0);
-    const otherCount = (metrics?.totalRequests ?? 0) - paidCount - pendingCount - overdueCount - inApprovalCount - rejectedCount;
+    const pendingNotOverdue = Math.max(0, pendingCount + inApprovalCount - overdueCount);
+    const categorized = paidCount + pendingNotOverdue + overdueCount + rejectedCount;
+    const otherCount = Math.max(0, (metrics?.totalRequests ?? 0) - categorized);
     return [
       { name: 'Pagas', value: paidCount, color: STATUS_PIE_PALETTE[0].color },
-      { name: 'Pendentes', value: pendingCount, color: STATUS_PIE_PALETTE[1].color },
+      { name: 'Pendentes', value: Math.max(0, pendingCount + inApprovalCount - overdueCount), color: STATUS_PIE_PALETTE[1].color },
       { name: 'Vencidas', value: overdueCount, color: STATUS_PIE_PALETTE[2].color },
-      { name: 'Em aprovação', value: inApprovalCount, color: STATUS_PIE_PALETTE[3].color },
       { name: 'Rejeitadas', value: rejectedCount, color: STATUS_PIE_PALETTE[4].color },
       ...(otherCount > 0 ? [{ name: 'Outras', value: otherCount, color: STATUS_PIE_PALETTE[5].color }] : []),
     ].filter(d => d.value > 0);
@@ -1650,15 +1651,15 @@ export const DashboardPage = () => {
                     <p className="text-sm font-medium text-warning-700">Em aprovação</p>
                     <p className="text-xl font-bold text-warning-700 tabular-nums">
                       {totalsByStatus
-                        .filter((s) => ['COMPLIANCE_PENDING', 'BUDGET_APPROVED', 'BUDGET_WARNING'].includes(s.status))
+                        .filter((s) => ['COMPLIANCE_PENDING', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'SUBMITTED'].includes(s.status))
                         .reduce((sum, s) => sum + s.count, 0)}
                     </p>
-                    <p className="text-sm tabular-nums mt-0.5 text-warning-600">{formatCurrencyBRL(inApprovalAmount)}</p>
+                    <p className="text-sm tabular-nums mt-0.5 text-warning-600">{formatCurrencyBRL(inApprovalAmount + submittedAmount)}</p>
                   </div>
                   <div className="rounded-xl border-l-4 border-l-error-500 border border-japhub-gray-medium/15 bg-white px-3 py-2.5">
                     <p className="text-sm font-medium text-error-700">Vencidas</p>
                     <p className="text-xl font-bold text-error-700 tabular-nums">{metrics.overdueCount}</p>
-                    <p className="text-sm tabular-nums mt-0.5 text-error-600">{formatCurrencyBRL(pendingAmount)}</p>
+                    <p className="text-sm tabular-nums mt-0.5 text-error-600">{formatCurrencyBRL(cashFlowProjection?.overdue ?? 0)}</p>
                   </div>
                 </div>
               )}
