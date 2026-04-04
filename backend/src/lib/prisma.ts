@@ -25,16 +25,14 @@ const logConfig: Array<'error' | 'warn' | 'info' | 'query'> =
     ? ['error', 'warn']
     : ['error'];
 
-// Pool reduzido para não saturar o pgbouncer do Supabase (pool_size limitado no free tier).
-// 5 conexões permitem requests HTTP + crons sem esgotar o pool do pgbouncer.
-const connectionLimit = parseInt(process.env['DATABASE_CONNECTION_LIMIT'] || '5', 10);
+const connectionLimit = parseInt(process.env['DATABASE_CONNECTION_LIMIT'] || '15', 10);
 
 // connection_limit + connect_timeout para não travar se o banco estiver indisponível
 let finalDatabaseUrl = databaseUrl;
 const urlParams = new URLSearchParams(databaseUrl.includes('?') ? databaseUrl.split('?')[1] : '');
 if (!urlParams.has('connection_limit')) urlParams.set('connection_limit', String(connectionLimit));
-if (!urlParams.has('connect_timeout')) urlParams.set('connect_timeout', '15');
-if (!urlParams.has('pool_timeout')) urlParams.set('pool_timeout', '15');
+if (!urlParams.has('connect_timeout')) urlParams.set('connect_timeout', '30');
+if (!urlParams.has('pool_timeout')) urlParams.set('pool_timeout', '30');
 if (!urlParams.has('pgbouncer') && databaseUrl.includes(':6543')) urlParams.set('pgbouncer', 'true');
 const baseUrl = databaseUrl.split('?')[0];
 finalDatabaseUrl = `${baseUrl}?${urlParams.toString()}`;

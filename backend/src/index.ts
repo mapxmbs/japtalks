@@ -525,12 +525,20 @@ async function startServer() {
       setTimeout(() => runVeloeSyncCron().catch(() => {}), 30_000);
       logger.info('⏰ Cron de sync Veloe iniciado (intervalo: 30min)');
 
-      // Régua de cobrança JAPReceive
-      setTimeout(() => runReguaJobDiario().catch(() => {}), 60_000);
-      setInterval(() => runReguaJobDiario().catch(() => {}), 24 * 60 * 60 * 1000);
-      setTimeout(() => runReguaJobContinuo().catch(() => {}), 2 * 60_000);
-      setInterval(() => runReguaJobContinuo().catch(() => {}), 10 * 60 * 1000);
-      startCarteiraSemanalScheduler();
+      // Régua de cobrança JAPReceive — só inicia se as tabelas existirem
+      void (async () => {
+        try {
+          await prisma.$queryRaw`SELECT 1 FROM jap_receive_titulos LIMIT 0`;
+          setTimeout(() => runReguaJobDiario().catch(() => {}), 60_000);
+          setInterval(() => runReguaJobDiario().catch(() => {}), 24 * 60 * 60 * 1000);
+          setTimeout(() => runReguaJobContinuo().catch(() => {}), 2 * 60_000);
+          setInterval(() => runReguaJobContinuo().catch(() => {}), 10 * 60 * 1000);
+          startCarteiraSemanalScheduler();
+          logger.info('⏰ Crons da Régua JAPReceive iniciados');
+        } catch {
+          logger.warn('⚠️ Tabelas JAPReceive não encontradas; crons da Régua desabilitados');
+        }
+      })();
 
       // JapDaily: score diário (24h) + alertas automáticos (1h)
       const DAILY_SCORE_INTERVAL = 24 * 60 * 60 * 1000;
