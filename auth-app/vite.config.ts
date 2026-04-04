@@ -14,6 +14,7 @@ function handleConnReset(): Plugin {
   };
 }
 
+// @vercel-force-build
 export default defineConfig({
   plugins: [react(), handleConnReset()],
   resolve: {
