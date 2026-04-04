@@ -532,9 +532,12 @@ router.get('/boards', async (req: AuthRequest, res: Response) => {
           JOIN daily_areas a ON a.id = b.area_id
           JOIN users u ON u.id = b.created_by_id
           WHERE b.is_active = true
-            AND (b.visibility = 'public' OR EXISTS (
-              SELECT 1 FROM organizer_board_members m WHERE m.board_id = b.id AND m.user_id = ${userId}
-            ))
+            AND (
+              a.manager_id = ${userId}
+              OR EXISTS (
+                SELECT 1 FROM organizer_board_members m WHERE m.board_id = b.id AND m.user_id = ${userId}
+              )
+            )
           ORDER BY b.updated_at DESC
         `;
 
@@ -622,7 +625,8 @@ router.get('/boards/:id', async (req: AuthRequest, res: Response): Promise<void>
 
     if (!isAdmin(req)) {
       const isMember = board.members.some(m => m.userId === req.user!.id);
-      if (board.visibility !== 'public' && !isMember) {
+      const isAreaManager = board.area?.managerId === req.user!.id;
+      if (!isMember && !isAreaManager) {
         res.status(403).json({ success: false, message: 'Access denied.' }); return;
       }
     }

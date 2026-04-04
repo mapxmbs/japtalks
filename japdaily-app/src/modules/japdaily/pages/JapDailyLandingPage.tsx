@@ -45,12 +45,12 @@ export function JapDailyLandingPage() {
     if (japdaily.canAccessJapDailyExecutive) { ids.push('executive'); ids.push('area-detail'); }
     if (japdaily.canAccessJapDailyTeam) ids.push('team');
     ids.push('my-day');
-    if (japdaily.canAccessJapDailyOrganizer) ids.push('organizer');
+    ids.push('organizer');
     ids.push('settings');
     if (japdaily.canAccessJapDailyTeam) ids.push('alerts');
     if (japdaily.canAccessJapDailyMeetings) ids.push('meetings');
     return ids;
-  }, [japdaily?.canAccess, japdaily?.canAccessJapDailyExecutive, japdaily?.canAccessJapDailyTeam, japdaily?.canAccessJapDailyOrganizer, japdaily?.canAccessJapDailyMeetings, isAdmin]);
+  }, [japdaily?.canAccess, japdaily?.canAccessJapDailyExecutive, japdaily?.canAccessJapDailyTeam, japdaily?.canAccessJapDailyMeetings, isAdmin]);
 
   const allowedRef = useRef(allowedSectionIds);
   allowedRef.current = allowedSectionIds;
