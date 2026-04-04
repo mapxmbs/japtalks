@@ -2074,7 +2074,7 @@ const VALID_UNITS = ['minutes', 'hours', 'days', 'weeks', 'months'] as const;
 
 router.get('/boards/:boardId/productivity-config', async (req: AuthRequest, res: Response) => {
   try {
-    const { boardId } = req.params;
+    const boardId = req.params['boardId']!;
     const config = await prisma.organizerBoardProductivityConfig.findUnique({ where: { boardId } });
 
     const defaults = {
@@ -2091,7 +2091,7 @@ router.get('/boards/:boardId/productivity-config', async (req: AuthRequest, res:
 
 router.put('/boards/:boardId/productivity-config', async (req: AuthRequest, res: Response) => {
   try {
-    const { boardId } = req.params;
+    const boardId = req.params['boardId']!;
     const userId = req.user!.id;
 
     const board = await prisma.organizerBoard.findUnique({
