@@ -466,6 +466,21 @@ async function startServer() {
     await prisma.$connect();
     logger.info('✅ Conectado ao Supabase via Prisma');
 
+    // Garantir colunas de perfil na tabela users (safe, idempotent)
+    const pendingUserColumns: { col: string; type: string }[] = [
+      { col: 'phone', type: 'TEXT' },
+    ];
+    try {
+      for (const { col, type } of pendingUserColumns) {
+        await prisma.$executeRawUnsafe(
+          `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "${col}" ${type}`
+        );
+      }
+      logger.info('✅ Colunas de perfil verificadas/criadas em users');
+    } catch (migrationError) {
+      logger.warn('⚠️ Não foi possível verificar colunas de perfil em users (não crítico):', migrationError);
+    }
+
     // Garantir colunas novas na tabela module_permissions (safe, idempotent)
     const pendingColumns = [
       'can_access_jap_receive',
