@@ -199,20 +199,7 @@ export function JapDailyExecutivePanel() {
           onSearchChange={setSearch}
           searchValue={search}
           searchPlaceholder="Buscar área..."
-          rightActions={
-            <div className="flex items-center gap-1">
-              <button onClick={() => nav('organizer')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Vencidas hoje">
-                <AlertCircle className={jappayToolbarIconClass} strokeWidth={2} />
-                <span className="hidden sm:inline">Vencidas</span>
-                {summary.totalOverdue > 0 && <span className="rounded bg-error-100 text-error-700 px-1 text-xs font-bold tabular-nums">{summary.totalOverdue}</span>}
-              </button>
-              <button onClick={() => nav('alerts')} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)} title="Alertas">
-                <Bell className={jappayToolbarIconClass} strokeWidth={2} />
-                <span className="hidden sm:inline">Alertas</span>
-                {summary.totalAlerts > 0 && <span className="rounded bg-error-100 text-error-700 px-1 text-xs font-bold tabular-nums">{summary.totalAlerts}</span>}
-              </button>
-            </div>
-          }
+          rightActions={undefined}
         />
       }
       metrics={
