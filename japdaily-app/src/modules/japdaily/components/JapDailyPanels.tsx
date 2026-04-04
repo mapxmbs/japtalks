@@ -212,10 +212,10 @@ export function JapDailyExecutivePanel() {
       }
       secondaryBar={
         <div className="flex items-center gap-2">
-          <SortAsc className="h-3.5 w-3.5 text-japhub-gray-medium" />
-          <span className={clsx(DesignTokens.typography.bodySmall, '!text-xs')}>Ordenar:</span>
+          <SortAsc className="h-3.5 w-3.5 text-zinc-400" />
+          <span className="text-xs text-zinc-500 font-medium">Ordenar:</span>
           {(['score', 'overdue', 'area'] as const).map(s => (
-            <button key={s} onClick={() => setSortBy(s)} className={clsx('h-7 rounded-lg px-2.5 text-xs font-medium transition-colors', sortBy === s ? 'bg-japhub-gray-dark text-white' : 'bg-white border border-japhub-gray-medium/20 text-japhub-gray-dark hover:bg-japhub-gray-light')}>
+            <button key={s} onClick={() => setSortBy(s)} className={clsx(DesignTokens.projectTab.pill, '!h-8 !text-xs !px-3', sortBy === s ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive)}>
               {s === 'score' ? 'Score' : s === 'overdue' ? 'Vencidas' : 'Área A–Z'}
             </button>
           ))}
@@ -1742,24 +1742,25 @@ export function JapDailyAlertsPanel() {
       }
     >
       {/* Tabs */}
-      <div className="flex items-center gap-1 mb-4 overflow-x-auto pb-1">
+      <div className="flex items-center gap-2 mb-4 overflow-x-auto pb-1">
         {tabs.map(tab => {
           const Icon = tab.icon;
-            return (
+          return (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={clsx(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap',
-                activeTab === tab.id ? 'bg-zinc-900 text-white shadow' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                DesignTokens.projectTab.pill,
+                '!h-8 !text-xs !px-3',
+                activeTab === tab.id ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive,
               )}
             >
               <Icon className="h-3.5 w-3.5" />
               {tab.label}
-                </button>
+            </button>
           );
         })}
-        </div>
+      </div>
 
       {/* Create Alert Form */}
       {showCreateForm && areas && (
@@ -2163,7 +2164,7 @@ export function JapDailyAreaDetailPanel() {
         <div className="space-y-3">
           <div className="flex items-center gap-2 flex-wrap">
             {['ALL', 'EM_ANDAMENTO', 'ABERTA', 'BLOQUEADA', 'AGUARDANDO_APROVACAO', 'CONCLUIDA'].map(st => (
-              <button key={st} onClick={() => setTaskFilter(st)} className={clsx('h-7 rounded-lg px-2.5 text-xs font-medium transition-colors', taskFilter === st ? 'bg-japhub-gray-dark text-white' : 'bg-white border border-japhub-gray-medium/20 text-japhub-gray-dark hover:bg-japhub-gray-light')}>
+              <button key={st} onClick={() => setTaskFilter(st)} className={clsx(DesignTokens.projectTab.pill, '!h-8 !text-xs !px-3', taskFilter === st ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive)}>
                 {st === 'ALL' ? `Todas (${tasks.length})` : `${(STATUS_CONFIG[st as TaskStatus] ?? { label: st }).label} (${tasks.filter(t => t.status === st).length})`}
               </button>
             ))}

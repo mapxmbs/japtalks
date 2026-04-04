@@ -106,10 +106,10 @@ export function SectorOverview({
       }
       secondaryBar={
         <div className="flex items-center gap-2 flex-wrap">
-          <BarChart3 className="h-3.5 w-3.5 text-japhub-gray-medium" />
-          <span className="text-xs text-japhub-gray-medium font-medium">Ordenar por:</span>
+          <BarChart3 className="h-3.5 w-3.5 text-zinc-400" />
+          <span className="text-xs text-zinc-500 font-medium">Ordenar por:</span>
           {sortOptions.map(opt => (
-            <button key={opt.key} onClick={() => setSortBy(opt.key)} className={clsx('h-7 rounded-lg px-2.5 text-xs font-medium transition-colors', sortBy === opt.key ? 'bg-japhub-gray-dark text-white' : 'bg-white border border-japhub-gray-medium/20 text-japhub-gray-dark hover:bg-japhub-gray-light')}>
+            <button key={opt.key} onClick={() => setSortBy(opt.key)} className={clsx(DesignTokens.projectTab.pill, '!h-8 !text-xs !px-3', sortBy === opt.key ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive)}>
               {opt.label}
             </button>
           ))}

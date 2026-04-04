@@ -2847,7 +2847,6 @@ export function OrganizerPanel() {
   }, [setUrlParams]);
 
   const [search, setSearch] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
   const [createModal, setCreateModal] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [areaFilter, setAreaFilter] = useState('all');
@@ -2895,68 +2894,39 @@ export function OrganizerPanel() {
   return (
     <JappayPageScaffold
       toolbar={
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Dropdown de setor */}
-          <div className="relative">
-            <select
-              value={areaFilter}
-              onChange={e => setAreaFilter(e.target.value)}
-              className="h-10 appearance-none rounded-xl border border-zinc-200 bg-white pl-3 pr-8 text-sm font-semibold text-zinc-800 shadow-sm outline-none focus:ring-2 focus:ring-zinc-300 cursor-pointer"
-            >
-              <option value="all">Todos os setores</option>
-              {areas?.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
-            </select>
-            <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 pointer-events-none" />
-          </div>
-
-          {/* Novo Quadro */}
-          <button onClick={() => setCreateModal(true)} className="h-10 inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 text-sm font-bold text-white shadow-sm hover:bg-zinc-800 transition-colors">
-            <Plus className="h-4 w-4" /> Novo Quadro
-          </button>
-
-          <div className="flex-1" />
-
-          {/* Ordenação */}
-          <button
-            onClick={() => setSortAsc(!sortAsc)}
-            className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-600 shadow-sm hover:bg-zinc-50 transition-colors"
-            title={sortAsc ? 'Ordem crescente (A→Z)' : 'Ordem decrescente (Z→A)'}
-          >
-            <ArrowDownUp className="h-4 w-4" strokeWidth={2} />
-          </button>
-
-          {/* Configurações */}
-          <button
-            onClick={() => setSettingsOpen(true)}
-            className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-600 shadow-sm hover:bg-zinc-50 transition-colors"
-            title="Configurações"
-          >
-            <Settings className="h-4 w-4" strokeWidth={2} />
-          </button>
-
-          {/* Busca */}
-          {searchOpen ? (
-            <div className="relative">
-              <input
-                autoFocus
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                onBlur={() => { if (!search) setSearchOpen(false); }}
-                placeholder="Buscar quadro..."
-                className="h-10 w-56 rounded-xl border border-zinc-200 bg-white pl-3 pr-9 text-sm text-zinc-800 outline-none focus:ring-2 focus:ring-zinc-300 shadow-sm placeholder:text-zinc-400"
-              />
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+        <PageToolbar
+          filters={[
+            { id: 'all', label: 'Todos os setores' },
+            ...(areas ?? []).map(a => ({ id: a.id, label: a.label })),
+          ]}
+          activeFilter={areaFilter}
+          onFilterChange={setAreaFilter}
+          onSearchChange={setSearch}
+          searchValue={search}
+          searchPlaceholder="Buscar quadro..."
+          showPrimaryAction
+          primaryActionLabel="Novo Quadro"
+          primaryActionIcon={Plus}
+          onPrimaryAction={() => setCreateModal(true)}
+          rightActions={
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setSortAsc(!sortAsc)}
+                className={DesignTokens.projectTab.iconBtn}
+                title={sortAsc ? 'A→Z' : 'Z→A'}
+              >
+                <ArrowDownUp className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setSettingsOpen(true)}
+                className={DesignTokens.projectTab.iconBtn}
+                title="Configurações"
+              >
+                <Settings className="w-4 h-4" />
+              </button>
             </div>
-          ) : (
-            <button
-              onClick={() => setSearchOpen(true)}
-              className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-600 shadow-sm hover:bg-zinc-50 transition-colors"
-              title="Buscar"
-            >
-              <Search className="h-4 w-4" strokeWidth={2} />
-            </button>
-          )}
-        </div>
+          }
+        />
       }
     >
       {/* Board grid */}
