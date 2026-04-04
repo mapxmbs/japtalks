@@ -1278,6 +1278,13 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, canDeleg
                   onUpdateItem={async (itemId, body) => { try { const updated = await japdailyApi.updateChecklistItem(itemId, body);
                     setChecklists(prev => prev.map(c => ({ ...c, items: c.items.map(it => it.id === updated.id ? updated : it) }))); } catch { toast.error('Erro ao atualizar item.'); } }}
                   onDelete={() => handleDeleteChecklist(cl.id)}
+                  onDeleteItem={async (itemId: string) => {
+                    try {
+                      await japdailyApi.deleteChecklistItem(itemId);
+                      setChecklists(prev => prev.map(c => ({ ...c, items: c.items.filter(it => it.id !== itemId) })));
+                      toast.success('Item excluído.');
+                    } catch { toast.error('Erro ao excluir item.'); }
+                  }}
                   onAssignItem={handleAssignChecklistItem}
                   onAddItemComment={handleAddChecklistItemComment}
                   onDeleteItemComment={handleDeleteChecklistItemComment}
@@ -1439,6 +1446,7 @@ function OrgChecklistSection({
   onAddItem,
   onUpdateItem,
   onDelete,
+  onDeleteItem,
   onAssignItem,
   onAddItemComment,
   onDeleteItemComment,
@@ -1452,6 +1460,7 @@ function OrgChecklistSection({
   onAddItem: (text: string, complexity: ItemComplexity) => void;
   onUpdateItem: (itemId: string, body: Record<string, unknown>) => Promise<void>;
   onDelete: () => void;
+  onDeleteItem: (itemId: string) => Promise<void>;
   onAssignItem: (itemId: string, assigneeUserId: string | null) => Promise<void>;
   onAddItemComment: (itemId: string, text: string) => Promise<void>;
   onDeleteItemComment: (commentId: string, itemId: string) => Promise<void>;
@@ -1634,6 +1643,15 @@ function OrgChecklistSection({
                       <Paperclip className="h-3 w-3" /> Anexar ao item
                       <input type="file" className="hidden" onChange={e => void onAddItemAttachment(item.id, e.target.files)} />
                     </label>
+                  </div>
+                  <div className="border-t border-zinc-100 pt-2 mt-1">
+                    <button
+                      type="button"
+                      onClick={() => { if (window.confirm('Excluir este item?')) void onDeleteItem(item.id); }}
+                      className="flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-bold text-red-600 hover:bg-red-50 transition-colors"
+                    >
+                      <Trash2 className="h-3 w-3" /> Excluir item
+                    </button>
                   </div>
                 </div>
               )}
@@ -3077,6 +3095,7 @@ function DeskSettingsModal({ areas, boards, onClose, onReload }: {
       await japdailyApi.createArea({ label: newSectorName.trim() });
       toast.success('Setor criado!');
       setNewSectorName('');
+      invalidateCache('areas');
       onReload();
     } catch { toast.error('Erro ao criar setor.'); }
     finally { setSaving(false); }
