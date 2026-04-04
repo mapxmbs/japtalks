@@ -205,3 +205,11 @@ export function useUsers() {
 
   return { users, loading };
 }
+
+export function useBoardDelegationsIncoming(boardId: string) {
+  return useApiData<OrgDelegationHubRow[]>(
+    () => japdailyApi.getBoardDelegationsIncoming(boardId),
+    [boardId],
+    { cacheKey: `board-del-in-${boardId}`, ttl: 60_000 },
+  );
+}

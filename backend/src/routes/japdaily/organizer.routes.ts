@@ -485,17 +485,13 @@ const CI_ASSIGNMENT_HUB_INCLUDE = {
   assignedBy: { select: { id: true, name: true, email: true } },
 } as const;
 
-/** Cards no detalhe do quadro sem JOIN em organizer_card_delegations (DB legado). */
+/** Cards no detalhe do quadro — leve, delegation só com id (detalhes carregados on-demand no card full). */
 const BOARD_CARD_SUMMARY_INCLUDE = {
   assignedTo: { select: { id: true, name: true } },
   labels: { include: { label: true } },
   _count: { select: { comments: true, attachments: true, checklists: true } },
-  delegationAsSource: {
-    select: { id: true, targetBoard: { select: { id: true, name: true } }, assignee: { select: { id: true, name: true } }, mirrorCard: { select: { completed: true } } },
-  },
-  delegationAsMirror: {
-    select: { id: true, assignedBy: { select: { id: true, name: true } }, sourceCard: { select: { list: { select: { board: { select: { id: true, name: true } } } } } } },
-  },
+  delegationAsSource: { select: { id: true } },
+  delegationAsMirror: { select: { id: true } },
 } as const;
 
 const BOARD_DETAIL_INCLUDE_LIGHT = {
@@ -666,19 +662,15 @@ router.post('/boards', async (req: AuthRequest, res: Response): Promise<void> =>
 router.get('/boards/:id', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const boardId = req.params['id']!;
+    const board = await findBoardDetailLightForResponse({ id: boardId });
+    if (!board) { res.status(404).json({ success: false, message: 'Board not found.' }); return; }
+
     if (!isAdmin(req)) {
-      const access = await prisma.organizerBoard.findUnique({
-        where: { id: boardId },
-        select: { visibility: true, members: { where: { userId: req.user!.id }, select: { userId: true } } },
-      });
-      if (!access) { res.status(404).json({ success: false, message: 'Board not found.' }); return; }
-      if (access.visibility !== 'public' && access.members.length === 0) {
+      const isMember = board.members.some(m => m.userId === req.user!.id);
+      if (board.visibility !== 'public' && !isMember) {
         res.status(403).json({ success: false, message: 'Access denied.' }); return;
       }
     }
-
-    const board = await findBoardDetailLightForResponse({ id: boardId });
-    if (!board) { res.status(404).json({ success: false, message: 'Board not found.' }); return; }
 
     res.json({ success: true, data: board });
   } catch (err: any) {
@@ -1924,7 +1916,7 @@ router.get('/boards/:boardId/delegations/incoming', async (req: AuthRequest, res
         where: { assigneeUserId: userId, status: { in: ['PENDING', 'DONE', 'CANCELLED'] }, checklistItem: { checklist: { card: { list: { boardId } } } } },
         orderBy: { updatedAt: 'desc' },
         take: DELEGATION_HUB_MAX_ROWS,
-        include: CI_ASSIGNMENT_HUB_INCLUDE,
+        include: CI_ASSIGNMENT_HUB_INCLUDE_LIGHT,
       }).catch(e => { if (!isMissingOrganizerOptionalTableError(e)) throw e; return [] as Awaited<ReturnType<typeof prisma.organizerChecklistItemAssignment.findMany>>; }),
     ]);
     const data = [

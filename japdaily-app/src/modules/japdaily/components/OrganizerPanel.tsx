@@ -70,7 +70,7 @@ import { jappayToolbarIconClass } from '../../jappay/jappayUi';
 import { useJapDailyHeader } from '../../../contexts/JapDailyHeaderContext';
 import { getBoardWallpaper, setBoardWallpaper } from '../boardWallpaperStorage';
 import { LoadingView } from '../../../components/ui/LoadingView';
-import { useOrganizerBoards, useOrganizerBoardDetail, invalidateCache, useUsers } from '../../../hooks/useJapDailyData';
+import { useOrganizerBoards, useOrganizerBoardDetail, useBoardDelegationsIncoming, invalidateCache, useUsers } from '../../../hooks/useJapDailyData';
 import {
   japdailyApi,
   type OrgBoardData,
@@ -434,12 +434,10 @@ const KanbanCard = memo(function KanbanCard({ card, listColor, onClick, onDuplic
               </div>
             )}
             {card.delegationAsSource && (
-              <span className="inline-block rounded-md bg-indigo-100 px-1.5 py-0.5 text-[9px] font-bold text-indigo-800 mb-1">↗ Delegado · {card.delegationAsSource.targetBoard.name}</span>
+              <span className="inline-block rounded-md bg-indigo-100 px-1.5 py-0.5 text-[9px] font-bold text-indigo-800 mb-1">↗ Delegado</span>
             )}
             {card.delegationAsMirror && (
-              <span className="inline-block max-w-full rounded-md bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-900 mb-1 leading-tight break-words">
-                ↙ Espelho · De {card.delegationAsMirror.sourceCard?.list?.board?.name ?? '—'} · Por {card.delegationAsMirror.assignedBy?.name ?? '—'}
-              </span>
+              <span className="inline-block rounded-md bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-900 mb-1">↙ Espelho</span>
             )}
             <p className={clsx('text-sm font-semibold text-zinc-800 leading-snug pr-10', card.completed && 'line-through opacity-60')}>{card.title}</p>
             {card.description && <p className="text-[11px] text-zinc-500 mt-1 line-clamp-2">{card.description}</p>}
@@ -635,12 +633,11 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
 
 // ─── Card Detail Modal ───────────────────────────────────────────────────────
 
-function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoards, canDelegate, isManager, onDelegated, onClose, onUpdate, onDelete }: {
+function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, canDelegate, isManager, onDelegated, onClose, onUpdate, onDelete }: {
   card: OrgCardData;
   boardId: string;
   boardLabels: OrgLabelData[];
   boardMembers: { id: string; name: string }[];
-  allBoards: OrgBoardData[];
   canDelegate: boolean;
   isManager?: boolean;
   onDelegated?: () => void;
@@ -648,6 +645,7 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
   onUpdate: (id: string, data: Record<string, unknown>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }) {
+  const { data: allBoards } = useOrganizerBoards();
   const [title, setTitle] = useState(card.title);
   const [description, setDescription] = useState(card.description ?? '');
   const [dueDate, setDueDate] = useState(card.dueDate ? card.dueDate.split('T')[0] : '');
@@ -1159,7 +1157,7 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, allBoard
                 className={clsx(inputBase, 'w-full')}
               >
                 <option value="">Quadro de destino…</option>
-                {allBoards.filter(b => b.id !== boardId).map(b => (
+                {(allBoards ?? []).filter(b => b.id !== boardId).map(b => (
                   <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
               </select>
@@ -1882,8 +1880,7 @@ function ProductivityMetricsTab({ boardId }: { boardId: string }) {
 function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void }) {
   const { setHeader, setHideFooter, setHideTopbar } = useJapDailyHeader();
   const { data: board, loading, error: boardLoadError, reload, setData: setBoard } = useOrganizerBoardDetail(boardId);
-  const { data: allBoards } = useOrganizerBoards();
-  const [boardIncomingDel, setBoardIncomingDel] = useState<OrgDelegationHubRow[]>([]);
+  const { data: boardIncomingDel, reload: reloadBoardDel } = useBoardDelegationsIncoming(boardId);
   const [selectedCard, setSelectedCard] = useState<OrgCardData | null>(null);
   const [addingCardToList, setAddingCardToList] = useState<string | null>(null);
   const [addingList, setAddingList] = useState(false);
@@ -2036,33 +2033,12 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
     }
   };
 
-  const refreshBoardDelegations = useCallback(() => {
-    void japdailyApi
-      .getBoardDelegationsIncoming(boardId)
-      .then(setBoardIncomingDel)
-      .catch(() => setBoardIncomingDel([]));
-  }, [boardId]);
-
   const softReload = useCallback(() => {
     invalidateCache('org-board');
+    invalidateCache(`board-del-in-${boardId}`);
     reload();
-    refreshBoardDelegations();
-  }, [reload, refreshBoardDelegations]);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const v = await japdailyApi.getBoardDelegationsIncoming(boardId);
-        if (!cancelled) setBoardIncomingDel(v);
-      } catch {
-        if (!cancelled) setBoardIncomingDel([]);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [boardId]);
+    reloadBoardDel();
+  }, [reload, reloadBoardDel, boardId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -2522,7 +2498,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
         </DragOverlay>
       </DndContext>
 
-      {boardIncomingDel.length > 0 && (
+      {boardIncomingDel && boardIncomingDel.length > 0 && (
         <section className="mt-5 rounded-2xl border border-amber-200/80 bg-amber-50/50 px-4 py-3">
           <h3 className="text-[12px] font-bold uppercase tracking-wide text-amber-900 mb-2">Tarefas atribuídas a mim neste quadro</h3>
           <ul className="space-y-2">
@@ -2545,7 +2521,6 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                           await japdailyApi.completeDelegation(row.id);
                           toast.success('Concluído.');
                           softReload();
-                          setBoardIncomingDel(prev => prev.filter(x => x.kind !== 'CARD' || x.id !== row.id));
                         } catch (e: any) {
                           toast.error(e?.response?.data?.message || 'Erro.');
                         }
@@ -2572,7 +2547,6 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                           await japdailyApi.updateChecklistItem(row.checklistItem.id, { checked: true });
                           toast.success('Concluído.');
                           softReload();
-                          setBoardIncomingDel(prev => prev.filter(x => x.kind !== 'CHECKLIST_ITEM' || x.id !== row.id));
                         } catch (e: any) {
                           toast.error(e?.response?.data?.message || 'Erro.');
                         }
@@ -2596,7 +2570,6 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
           boardId={board.id}
           boardLabels={board.labels ?? []}
           boardMembers={memberOptions}
-          allBoards={allBoards ?? []}
           canDelegate={canManageBoard}
           isManager={userIsAdmin || board.area?.managerId === currentUser?.id}
           onDelegated={softReload}
