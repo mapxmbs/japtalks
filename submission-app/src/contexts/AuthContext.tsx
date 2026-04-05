@@ -104,11 +104,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           }
         }
         
-        // Verificar acesso ao submission-app (usar token atualizado caso tenha sido renovado)
         const currentToken = getToken()!
         const response = await axios.get(
           apiUrl.permissions.userApps(userData.id),
-          { headers: { Authorization: `Bearer ${currentToken}` } }
+          {
+            headers: { Authorization: `Bearer ${currentToken}` },
+            timeout: 10_000,
+          }
         )
         
         if (!response.data.success || !response.data.data.submission) {

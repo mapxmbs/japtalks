@@ -117,6 +117,7 @@ async function runInitialize(): Promise<void> {
 
     const { data } = await axios.get(apiUrl.permissions.userApps(user.id), {
       headers: { Authorization: `Bearer ${token}` },
+      timeout: 10_000,
     });
 
     const hasPermission = Boolean(data?.data?.[PERMISSION_KEY]);
