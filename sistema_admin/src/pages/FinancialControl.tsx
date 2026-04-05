@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, lazy, Suspense } from 'react';
 import { Building2, DollarSign, Layers } from 'lucide-react';
 import clsx from 'clsx';
 import { DesignTokens } from '@japhub/shared';
-import { Departments } from './Departments';
-import { CostCenters } from './CostCenters';
-import { ExpenseUnits } from './ExpenseUnits';
+
+const Departments = lazy(() => import('./Departments').then(m => ({ default: m.Departments })));
+const CostCenters = lazy(() => import('./CostCenters').then(m => ({ default: m.CostCenters })));
+const ExpenseUnits = lazy(() => import('./ExpenseUnits').then(m => ({ default: m.ExpenseUnits })));
 
 type ActiveTab = 'departments' | 'cost-centers' | 'expense-units';
 
@@ -45,9 +46,11 @@ export const FinancialControl: React.FC = () => {
 
   return (
     <div className="w-full min-w-0">
-      {activeTab === 'departments' && <Departments leadingSlot={tabPills} />}
-      {activeTab === 'cost-centers' && <CostCenters leadingSlot={tabPills} />}
-      {activeTab === 'expense-units' && <ExpenseUnits leadingSlot={tabPills} />}
+      <Suspense fallback={<div className="flex items-center justify-center py-20"><div className="h-6 w-6 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-800" /></div>}>
+        {activeTab === 'departments' && <Departments leadingSlot={tabPills} />}
+        {activeTab === 'cost-centers' && <CostCenters leadingSlot={tabPills} />}
+        {activeTab === 'expense-units' && <ExpenseUnits leadingSlot={tabPills} />}
+      </Suspense>
     </div>
   );
 };
