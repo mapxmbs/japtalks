@@ -50,7 +50,7 @@ export const MaintenanceAnalytics: React.FC = () => {
           <PieChart className="w-10 h-10 mb-2 text-gray-300" />
           <p className="text-sm">{fleetSummaryText}</p>
           <Link
-            to="/japfleet/fleet"
+            to="/japlog/fleet"
             className="mt-4 text-green-600 text-sm font-medium hover:underline"
           >
             Ver relatório de frota
@@ -70,7 +70,7 @@ export const MaintenanceAnalytics: React.FC = () => {
           <BarChart3 className="w-10 h-10 mb-2 text-gray-300" />
           <p className="text-sm">{monthlyCostText}</p>
           <Link
-            to="/japfleet"
+            to="/japlog"
             className="mt-4 text-green-600 text-sm font-medium hover:underline"
           >
             Analisar gastos

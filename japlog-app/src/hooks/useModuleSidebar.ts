@@ -17,33 +17,33 @@ export interface Module {
 
 /** Map each JapFleet route to the permission flag that controls access */
 export const ROUTE_PERMISSION_MAP: Record<string, keyof VehiclePermissionData | null> = {
-  '/japfleet': 'canViewDashboard',
-  '/japfleet/fleet': 'canViewFleet',
-  '/japfleet/maintenance': 'canViewMaintenance',
-  '/japfleet/preventive': 'canViewAlerts',
-  '/japfleet/fuel': 'canViewFuel',
-  '/japfleet/map': 'canAccessMap',
-  '/japfleet/checklist': 'canAccessChecklist',
-  '/japfleet/reports': 'canViewReports',
-  '/japfleet/routes': 'canViewRoutes',
-  '/japfleet/tyres': 'canViewTyres',
-  '/japfleet/fuel-audit': 'canViewAudit',
-  '/japfleet/permissions': 'canManageSettings',
+  '/japlog': 'canViewDashboard',
+  '/japlog/fleet': 'canViewFleet',
+  '/japlog/maintenance': 'canViewMaintenance',
+  '/japlog/preventive': 'canViewAlerts',
+  '/japlog/fuel': 'canViewFuel',
+  '/japlog/map': 'canAccessMap',
+  '/japlog/checklist': 'canAccessChecklist',
+  '/japlog/reports': 'canViewReports',
+  '/japlog/routes': 'canViewRoutes',
+  '/japlog/tyres': 'canViewTyres',
+  '/japlog/fuel-audit': 'canViewAudit',
+  '/japlog/permissions': 'canManageSettings',
 };
 
 export const BASE_JAPFLEET_ROUTES: Module['routes'] = [
-  { to: '/japfleet', label: 'Resumo', description: 'Visão geral da frota e manutenções' },
-  { to: '/japfleet/fleet', label: 'Frota de Veículos', description: 'Gerenciar caminhões e status' },
-  { to: '/japfleet/maintenance', label: 'Manutenções', description: 'Controle e histórico de manutenção' },
-  { to: '/japfleet/preventive', label: 'Alertas', description: 'Alertas e planos preventivos' },
-  { to: '/japfleet/fuel', label: 'Combustível', description: 'Abastecimentos e Veloe Go' },
-  { to: '/japfleet/fuel-audit', label: 'Auditoria', description: 'Investigação de anomalias de combustível' },
-  { to: '/japfleet/map', label: 'Mapa', description: 'Localização dos veículos' },
-  { to: '/japfleet/checklist', label: 'Checklist', description: 'Inspeções e verificações' },
-  { to: '/japfleet/routes', label: 'Rotas', description: 'Gestão de rotas e entregas' },
-  { to: '/japfleet/tyres', label: 'Pneus', description: 'Controle do ciclo de vida dos pneus' },
-  { to: '/japfleet/reports', label: 'Relatórios', description: 'Financeiros e custos da frota' },
-  { to: '/japfleet/permissions', label: 'Permissões', description: 'Gerenciar acessos da equipe' },
+  { to: '/japlog', label: 'Resumo', description: 'Visão geral da frota e manutenções' },
+  { to: '/japlog/fleet', label: 'Frota de Veículos', description: 'Gerenciar caminhões e status' },
+  { to: '/japlog/maintenance', label: 'Manutenções', description: 'Controle e histórico de manutenção' },
+  { to: '/japlog/preventive', label: 'Alertas', description: 'Alertas e planos preventivos' },
+  { to: '/japlog/fuel', label: 'Combustível', description: 'Abastecimentos e Veloe Go' },
+  { to: '/japlog/fuel-audit', label: 'Auditoria', description: 'Investigação de anomalias de combustível' },
+  { to: '/japlog/map', label: 'Mapa', description: 'Localização dos veículos' },
+  { to: '/japlog/checklist', label: 'Checklist', description: 'Inspeções e verificações' },
+  { to: '/japlog/routes', label: 'Rotas', description: 'Gestão de rotas e entregas' },
+  { to: '/japlog/tyres', label: 'Pneus', description: 'Controle do ciclo de vida dos pneus' },
+  { to: '/japlog/reports', label: 'Relatórios', description: 'Financeiros e custos da frota' },
+  { to: '/japlog/permissions', label: 'Permissões', description: 'Gerenciar acessos da equipe' },
 ];
 
 function applyPermissions(
@@ -60,7 +60,7 @@ function applyPermissions(
 
 const MODULES: Module[] = [
   {
-    id: 'japfleet',
+    id: 'japlog',
     label: 'JapFleet',
     enabled: true,
     hasAccess: true,
@@ -99,7 +99,7 @@ export const useModuleSidebar = (opts: UseModuleSidebarOptions = {}) => {
   const { permissions, loading: permsLoading } = useVehiclePermissions(opts.userId, opts.userRole);
 
   const getActiveModule = (): string | null => {
-    if (location.pathname.startsWith('/japfleet')) return 'japfleet';
+    if (location.pathname.startsWith('/japlog')) return 'japlog';
     if (location.pathname.startsWith('/japdistribution')) return 'japdistribution';
     if (location.pathname.startsWith('/japdock')) return 'japdock';
     if (location.pathname.startsWith('/japload')) return 'japload';

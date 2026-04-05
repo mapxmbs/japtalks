@@ -84,7 +84,7 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
           return (
             <Link
               key={exec.id}
-              to={`/japfleet/checklist/${exec.id}`}
+              to={`/japlog/checklist/${exec.id}`}
               className="block px-4 py-4 sm:px-5 sm:py-5 hover:bg-gray-50/80 transition-colors active:bg-gray-100 min-w-0"
             >
               {/* 1. Veículo e contexto — quebra de linha para não sobrepor */}
@@ -243,7 +243,7 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
                   </td>
                   <td className="px-4 py-3 min-w-0 pr-4">
                     <Link
-                      to={`/japfleet/checklist/${exec.id}`}
+                      to={`/japlog/checklist/${exec.id}`}
                       className="inline-flex items-center gap-1 text-sm font-medium text-japhub-gray-dark hover:text-japhub-gray-medium whitespace-nowrap"
                     >
                       Ver detalhes <ChevronRight className="w-4 h-4 flex-shrink-0" />

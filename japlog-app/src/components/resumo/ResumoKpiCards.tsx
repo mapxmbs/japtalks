@@ -146,7 +146,7 @@ export const ResumoKpiCards: React.FC<ResumoKpiCardsProps> = ({ fuelStats: exter
         ghostIcon={Truck}
         ghostColor="text-gray-800"
         loading={loading}
-        to="/japfleet/fleet"
+        to="/japlog/fleet"
       />
       <KpiCard
         label="Em Manutenção"
@@ -157,7 +157,7 @@ export const ResumoKpiCards: React.FC<ResumoKpiCardsProps> = ({ fuelStats: exter
         ghostIcon={Wrench}
         ghostColor="text-yellow-500"
         loading={loading}
-        to="/japfleet/maintenance"
+        to="/japlog/maintenance"
       />
       <KpiCard
         label="Consumo Médio"
@@ -173,7 +173,7 @@ export const ResumoKpiCards: React.FC<ResumoKpiCardsProps> = ({ fuelStats: exter
         ghostIcon={Gauge}
         ghostColor="text-blue-500"
         loading={loading}
-        to="/japfleet/fuel"
+        to="/japlog/fuel"
       />
       <KpiCard
         label="Gastos Mensais"
@@ -195,7 +195,7 @@ export const ResumoKpiCards: React.FC<ResumoKpiCardsProps> = ({ fuelStats: exter
         ghostIcon={DollarSign}
         ghostColor="text-green-500"
         loading={loading}
-        to="/japfleet/maintenance"
+        to="/japlog/maintenance"
       />
       <KpiCard
         label="Multas Pendentes"
@@ -208,7 +208,7 @@ export const ResumoKpiCards: React.FC<ResumoKpiCardsProps> = ({ fuelStats: exter
         ghostIcon={FileWarning}
         ghostColor="text-red-500"
         loading={loading}
-        to="/japfleet/fleet"
+        to="/japlog/fleet"
       />
     </div>
   );

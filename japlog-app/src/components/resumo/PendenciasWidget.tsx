@@ -67,7 +67,7 @@ export const PendenciasWidget: React.FC<PendenciasWidgetProps> = ({ alertCount }
       description: 'Aguardando revisão',
       color: 'text-amber-600',
       bg: 'bg-amber-50',
-      to: '/japfleet/checklist',
+      to: '/japlog/checklist',
     },
     {
       icon: <Wrench className="w-5 h-5" />,
@@ -76,7 +76,7 @@ export const PendenciasWidget: React.FC<PendenciasWidgetProps> = ({ alertCount }
       description: 'Em aberto ou em progresso',
       color: 'text-blue-600',
       bg: 'bg-blue-50',
-      to: '/japfleet/maintenance',
+      to: '/japlog/maintenance',
     },
     {
       icon: <Bell className="w-5 h-5" />,
@@ -85,7 +85,7 @@ export const PendenciasWidget: React.FC<PendenciasWidgetProps> = ({ alertCount }
       description: 'Requerem atenção',
       color: 'text-red-600',
       bg: 'bg-red-50',
-      to: '/japfleet',
+      to: '/japlog',
     },
   ];
 

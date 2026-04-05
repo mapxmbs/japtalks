@@ -885,7 +885,7 @@ export const vehicleApi = {
   /** URL da página que exibe o documento (usada para abertura imediata da aba). */
   getDocumentViewerUrl(fileId: string): string {
     const base = typeof window !== 'undefined' ? window.location.origin : '';
-    return `${base}/japfleet/document/${fileId}`;
+    return `${base}/japlog/document/${fileId}`;
   },
 
   /**
