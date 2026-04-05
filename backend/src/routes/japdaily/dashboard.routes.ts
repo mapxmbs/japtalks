@@ -258,7 +258,7 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
           status: true,
           dueDate: true,
           areaId: true,
-          assignedTo: { select: { id: true, name: true, email: true, role: true, apelido: true, bio: true, phone: true, picture: true, statusMessage: true, coverImage: true, profileColor: true } },
+          assignedTo: { select: { id: true, name: true, email: true, role: true, apelido: true, bio: true, phone: true, picture: true, statusMessage: true, coverImage: true, profileColor: true, linkedinUrl: true } },
         },
       }),
       prisma.dailyArea.findMany({
@@ -275,7 +275,7 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
     const memberMap = new Map<string, {
       id: string; name: string; email: string; role: string; avatar: string; areaId: string; isManager: boolean;
       apelido: string | null; bio: string | null; phone: string | null; picture: string | null; statusMessage: string | null;
-      coverImage: string | null; profileColor: string | null;
+      coverImage: string | null; profileColor: string | null; linkedinUrl: string | null;
       totalTasks: number; completed: number; inProgress: number; overdue: number; blocked: number;
     }>();
 
@@ -301,6 +301,7 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
           statusMessage: u.statusMessage ?? null,
           coverImage: u.coverImage ?? null,
           profileColor: u.profileColor ?? null,
+          linkedinUrl: u.linkedinUrl ?? null,
           totalTasks: 0, completed: 0, inProgress: 0, overdue: 0, blocked: 0,
         });
       }

@@ -469,6 +469,7 @@ async function startServer() {
     // Garantir colunas de perfil na tabela users (safe, idempotent)
     const pendingUserColumns: { col: string; type: string }[] = [
       { col: 'phone', type: 'TEXT' },
+      { col: 'linkedin_url', type: 'TEXT' },
     ];
     try {
       for (const { col, type } of pendingUserColumns) {

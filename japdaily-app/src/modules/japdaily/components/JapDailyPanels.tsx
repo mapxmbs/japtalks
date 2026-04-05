@@ -45,7 +45,8 @@ import {
   TrendingDown,
   TrendingUp,
   Users,
-
+  Linkedin,
+  ExternalLink,
   X,
   XCircle,
 } from 'lucide-react';
@@ -286,7 +287,7 @@ export function JapDailyExecutivePanel() {
 // 2. MEU TIME (GESTOR)
 // ---------------------------------------------------------------------------
 
-interface TeamMemberProfile {
+export interface TeamMemberProfile {
   id: string;
   name: string;
   role: string;
@@ -309,6 +310,7 @@ interface TeamMemberProfile {
   statusMessage: string;
   coverImage: string;
   profileColor: string;
+  linkedinUrl: string;
 }
 
 function enrichMember(m: any, areaLabel: string, _idx: number): TeamMemberProfile {
@@ -335,11 +337,12 @@ function enrichMember(m: any, areaLabel: string, _idx: number): TeamMemberProfil
     statusMessage: m.statusMessage ?? '',
     coverImage: m.coverImage ?? '',
     profileColor: m.profileColor ?? '',
+    linkedinUrl: m.linkedinUrl ?? '',
   };
 }
 
 // ── Member Detail Modal (LinkedIn-style) ──
-function MemberDetailModal({ member, onClose, canViewPerformance }: { member: TeamMemberProfile; onClose: () => void; canViewPerformance: boolean }) {
+export function MemberDetailModal({ member, onClose, canViewPerformance }: { member: TeamMemberProfile; onClose: () => void; canViewPerformance: boolean }) {
   const cls = getScoreClassification(member.score);
   const displayName = member.apelido || member.name;
   const hasPhoto = !!member.picture;
@@ -410,6 +413,18 @@ function MemberDetailModal({ member, onClose, canViewPerformance }: { member: Te
             <ProfileInfoRow icon={<Mail className="h-3.5 w-3.5" />} label="E-mail" value={member.email || 'Não informado'} empty={!member.email} />
             <ProfileInfoRow icon={<Phone className="h-3.5 w-3.5" />} label="Telefone" value={member.phone || 'Não informado'} empty={!member.phone} />
             <ProfileInfoRow icon={<Smile className="h-3.5 w-3.5" />} label="Apelido" value={member.apelido || 'Não informado'} empty={!member.apelido} />
+            {member.linkedinUrl ? (
+              <a href={member.linkedinUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-4 py-2.5 hover:bg-zinc-100 transition-colors group/link">
+                <Linkedin className="h-3.5 w-3.5 text-[#0A66C2] shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-[10px] text-zinc-400 uppercase tracking-wide leading-none mb-0.5">LinkedIn</p>
+                  <p className="text-sm text-[#0A66C2] truncate group-hover/link:underline">Ver perfil</p>
+                </div>
+                <ExternalLink className="h-3 w-3 text-zinc-300 group-hover/link:text-[#0A66C2] transition-colors shrink-0" />
+              </a>
+            ) : (
+              <ProfileInfoRow icon={<Linkedin className="h-3.5 w-3.5" />} label="LinkedIn" value="Não informado" empty />
+            )}
           </div>
 
           {/* Divider de produtividade */}
@@ -2577,6 +2592,7 @@ interface UserProfile {
   workDays: string;
   workHours: string;
   phone: string;
+  linkedinUrl: string;
   notifyEmail: boolean;
   notifyPush: boolean;
   theme: 'light' | 'dark' | 'auto';
@@ -2587,9 +2603,9 @@ interface UserProfile {
 function loadProfile(): UserProfile {
   try {
     const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (raw) { const parsed = JSON.parse(raw); return { ...{ nickname: '', bio: '', workDays: 'Seg–Sex', workHours: '09:00–18:00', phone: '', notifyEmail: true, notifyPush: true, theme: 'light', profileColor: '#6366f1', coverImage: '' }, ...parsed }; }
+    if (raw) { const parsed = JSON.parse(raw); return { ...{ nickname: '', bio: '', workDays: 'Seg–Sex', workHours: '09:00–18:00', phone: '', linkedinUrl: '', notifyEmail: true, notifyPush: true, theme: 'light', profileColor: '#6366f1', coverImage: '' }, ...parsed }; }
   } catch { /* ignore */ }
-  return { nickname: '', bio: '', workDays: 'Seg–Sex', workHours: '09:00–18:00', phone: '', notifyEmail: true, notifyPush: true, theme: 'light', profileColor: '#6366f1', coverImage: '' };
+  return { nickname: '', bio: '', workDays: 'Seg–Sex', workHours: '09:00–18:00', phone: '', linkedinUrl: '', notifyEmail: true, notifyPush: true, theme: 'light', profileColor: '#6366f1', coverImage: '' };
 }
 
 function saveProfile(p: UserProfile) {
@@ -2623,6 +2639,7 @@ export function JapDailySettingsPanel() {
         apelido: profile.nickname || undefined,
         bio: profile.bio || undefined,
         phone: profile.phone || undefined,
+        linkedinUrl: profile.linkedinUrl || undefined,
         profileColor: profile.profileColor || undefined,
         coverImage: profile.coverImage || undefined,
       });
@@ -2715,6 +2732,14 @@ export function JapDailySettingsPanel() {
               <div className="sm:col-span-2">
                 <label className="text-xs font-medium text-japhub-gray-medium mb-1 block">Telefone / WhatsApp</label>
                 <input type="tel" value={profile.phone} onChange={e => update({ phone: e.target.value })} placeholder="(11) 99999-0000" className={DesignTokens.japhub.form.control} />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="text-xs font-medium text-japhub-gray-medium mb-1 block">LinkedIn</label>
+                <div className="relative">
+                  <Linkedin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#0A66C2]" />
+                  <input type="url" value={profile.linkedinUrl} onChange={e => update({ linkedinUrl: e.target.value })} placeholder="https://linkedin.com/in/seu-perfil" className={clsx(DesignTokens.japhub.form.control, 'pl-10')} />
+                </div>
+                <p className="text-[10px] text-japhub-gray-medium mt-0.5">Visível no seu perfil para todos os membros.</p>
               </div>
             </div>
           </section>

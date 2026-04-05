@@ -415,7 +415,12 @@ export const japdailyApi = {
     await axios.patch(apiUrl.build(`/japdaily/areas/${areaId}/members/${userId}/role`), { role }, { headers: authHeaders(), timeout: TIMEOUT });
   },
 
-  async updateMyProfile(body: { name?: string; apelido?: string; bio?: string; phone?: string; statusMessage?: string; coverImage?: string; profileColor?: string }): Promise<Record<string, unknown>> {
+  async getUserProfile(userId: string): Promise<Record<string, unknown>> {
+    const { data } = await axios.get(apiUrl.build(`/users/${userId}/profile`), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async updateMyProfile(body: { name?: string; apelido?: string; bio?: string; phone?: string; statusMessage?: string; coverImage?: string; profileColor?: string; linkedinUrl?: string }): Promise<Record<string, unknown>> {
     const { data } = await axios.patch(apiUrl.build('/users/me'), body, { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
   },

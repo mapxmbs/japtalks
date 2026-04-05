@@ -88,6 +88,7 @@ import {
   type OrgDelegationHubRow,
 } from '../../../services/japdailyApi';
 import { useAreas } from '../../../hooks/useJapDailyData';
+import { MemberDetailModal, type TeamMemberProfile } from './JapDailyPanels';
 
 function useDebounce<T>(value: T, delay = 300): T {
   const [debounced, setDebounced] = useState(value);
@@ -1929,6 +1930,8 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [showMembersView, setShowMembersView] = useState(false);
+  const [selectedMemberProfile, setSelectedMemberProfile] = useState<TeamMemberProfile | null>(null);
+  const [loadingProfile, setLoadingProfile] = useState<string | null>(null);
   const listEndRef = useRef<HTMLDivElement>(null);
 
   const currentUser = getUser();
@@ -1936,6 +1939,35 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   const userBoardRole = board?.members?.find(m => m.userId === currentUser?.id)?.role;
   const canManageBoard = userIsAdmin || userBoardRole === 'ADMIN';
   const isMember = !!userBoardRole;
+
+  const handleOpenMemberProfile = useCallback(async (userId: string) => {
+    setLoadingProfile(userId);
+    try {
+      const p = await japdailyApi.getUserProfile(userId);
+      const prof: TeamMemberProfile = {
+        id: (p['id'] as string) ?? userId,
+        name: (p['name'] as string) ?? '',
+        role: (p['role'] as string) ?? '',
+        avatar: ((p['name'] as string) ?? '?').charAt(0).toUpperCase(),
+        score: 0, weekTrend: 0, totalTasks: 0, completed: 0, inProgress: 0, overdue: 0, blocked: 0,
+        area: '', areaId: '', isManager: false,
+        email: (p['email'] as string) ?? '',
+        apelido: (p['apelido'] as string) ?? '',
+        bio: (p['bio'] as string) ?? '',
+        phone: (p['phone'] as string) ?? '',
+        picture: (p['picture'] as string) ?? '',
+        statusMessage: (p['statusMessage'] as string) ?? '',
+        coverImage: (p['coverImage'] as string) ?? '',
+        profileColor: (p['profileColor'] as string) ?? '',
+        linkedinUrl: (p['linkedinUrl'] as string) ?? '',
+      };
+      setSelectedMemberProfile(prof);
+    } catch {
+      toast.error('Erro ao carregar perfil.');
+    } finally {
+      setLoadingProfile(null);
+    }
+  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -2685,7 +2717,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
             </div>
             <div className={clsx(DesignTokens.modal.body, 'space-y-2 max-h-[60vh] overflow-y-auto')}>
               {board.members?.map(m => (
-                <div key={m.id} className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-zinc-50 transition-colors">
+                <button key={m.id} onClick={() => handleOpenMemberProfile(m.userId)} className="w-full flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-zinc-50 transition-colors text-left">
                   {m.user?.picture ? (
                     <img src={m.user.picture} alt={m.user.name ?? ''} referrerPolicy="no-referrer"
                       className="h-9 w-9 rounded-full object-cover border border-zinc-200 shrink-0" />
@@ -2698,10 +2730,14 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                     <p className="text-sm font-medium text-zinc-800 truncate">{m.user?.name ?? 'Usuário'}</p>
                     <p className="text-xs text-zinc-400 truncate">{m.user?.email ?? ''}</p>
                   </div>
-                  <span className={clsx('text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full', m.role === 'ADMIN' ? 'bg-amber-100 text-amber-700' : 'bg-zinc-100 text-zinc-500')}>
-                    {m.role === 'ADMIN' ? 'Admin' : 'Membro'}
-                  </span>
-                </div>
+                  {loadingProfile === m.userId ? (
+                    <Loader2 className="h-4 w-4 text-zinc-400 animate-spin shrink-0" />
+                  ) : (
+                    <span className={clsx('text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full', m.role === 'ADMIN' ? 'bg-amber-100 text-amber-700' : 'bg-zinc-100 text-zinc-500')}>
+                      {m.role === 'ADMIN' ? 'Admin' : 'Membro'}
+                    </span>
+                  )}
+                </button>
               ))}
               {(!board.members || board.members.length === 0) && (
                 <p className="text-sm text-zinc-400 text-center py-6">Nenhum participante.</p>
@@ -2709,6 +2745,14 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
             </div>
           </div>
         </div>
+      )}
+
+      {selectedMemberProfile && (
+        <MemberDetailModal
+          member={selectedMemberProfile}
+          onClose={() => setSelectedMemberProfile(null)}
+          canViewPerformance={false}
+        />
       )}
 
       {showJoinRequests && board.joinRequests && (
