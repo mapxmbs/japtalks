@@ -865,46 +865,50 @@ router.post('/boards/:boardId/share-personal-list', async (req: AuthRequest, res
     };
     if (!name) { res.status(400).json({ success: false, message: 'name required.' }); return; }
 
-    const maxPos = await prisma.organizerList.aggregate({ where: { boardId }, _max: { position: true } });
-    const list = await prisma.organizerList.create({
-      data: {
-        boardId,
-        name,
-        color: color || '#c7d2fe',
-        description: description || null,
-        position: (maxPos._max.position ?? -1) + 1,
-      },
-    });
+    const result = await prisma.$transaction(async (tx) => {
+      const maxPos = await tx.organizerList.aggregate({ where: { boardId }, _max: { position: true } });
+      const list = await tx.organizerList.create({
+        data: {
+          boardId,
+          name,
+          color: color || '#c7d2fe',
+          description: description || null,
+          position: (maxPos._max.position ?? -1) + 1,
+        },
+      });
 
-    const createdCardIds: string[] = [];
-    if (cards && cards.length > 0) {
-      for (let i = 0; i < cards.length; i++) {
-        const c = cards[i]!;
-        const created = await prisma.organizerCard.create({
-          data: {
-            listId: list.id,
-            title: c.title,
-            description: c.description || null,
-            dueDate: c.dueDate ? new Date(c.dueDate) : null,
-            startDate: c.startDate ? new Date(c.startDate) : null,
-            cardColor: c.cardColor || null,
-            createdById: userId,
-            position: i,
-          },
-        });
-        createdCardIds.push(created.id);
+      const createdCardIds: string[] = [];
+      if (cards && cards.length > 0) {
+        for (let i = 0; i < cards.length; i++) {
+          const c = cards[i]!;
+          const created = await tx.organizerCard.create({
+            data: {
+              listId: list.id,
+              title: c.title,
+              description: c.description || null,
+              dueDate: c.dueDate ? new Date(c.dueDate) : null,
+              startDate: c.startDate ? new Date(c.startDate) : null,
+              cardColor: c.cardColor || null,
+              createdById: userId,
+              position: i,
+            },
+          });
+          createdCardIds.push(created.id);
+        }
       }
-    }
+
+      return { list, createdCardIds };
+    });
 
     res.status(201).json({
       success: true,
       data: {
-        listId: list.id,
-        listName: list.name,
+        listId: result.list.id,
+        listName: result.list.name,
         boardId: board.id,
         boardName: board.name,
-        cardsCreated: createdCardIds.length,
-        cardIds: createdCardIds,
+        cardsCreated: result.createdCardIds.length,
+        cardIds: result.createdCardIds,
       },
     });
   } catch (err: any) {
@@ -1015,6 +1019,10 @@ router.delete('/lists/:id', async (req: AuthRequest, res: Response): Promise<voi
     await prisma.organizerList.delete({ where: { id: listId } });
     res.json({ success: true });
   } catch (err: any) {
+    if (err?.code === 'P2025') {
+      res.json({ success: true });
+      return;
+    }
     res.status(500).json({ success: false, message: err.message });
   }
 });
@@ -1153,6 +1161,10 @@ router.patch('/cards/:id', async (req: AuthRequest, res: Response): Promise<void
     });
     res.json({ success: true, data: card });
   } catch (err: any) {
+    if (err?.code === 'P2025') {
+      res.status(404).json({ success: false, message: 'Card não encontrado.' });
+      return;
+    }
     res.status(500).json({ success: false, message: err.message });
   }
 });
@@ -1200,6 +1212,10 @@ router.delete('/cards/:id', async (req: AuthRequest, res: Response): Promise<voi
     await prisma.organizerCard.delete({ where: { id: cardId } });
     res.json({ success: true });
   } catch (err: any) {
+    if (err?.code === 'P2025') {
+      res.json({ success: true });
+      return;
+    }
     res.status(500).json({ success: false, message: err.message });
   }
 });

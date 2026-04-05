@@ -1395,20 +1395,46 @@ export function PersonalBoard() {
           }
 
           // Cards removidos no organizer → remover localmente
-          const orgCardIds = new Set(orgCards.map(c => c.id));
-          const removed = localCards.filter(c => c.linkedOrgCardId && !orgCardIds.has(c.linkedOrgCardId));
-          if (removed.length > 0) {
-            changed = true;
-            const removedIds = new Set(removed.map(c => c.id));
-            nextCards = nextCards.filter(c => !removedIds.has(c.id));
+          // Proteção: só remove se a lista remota realmente veio com cards (evita wipe acidental por resposta vazia/bugada)
+          const linkedLocalCards = localCards.filter(c => c.linkedOrgCardId);
+          if (orgCards.length > 0 || linkedLocalCards.length === 0) {
+            const orgCardIds = new Set(orgCards.map(c => c.id));
+            const removed = linkedLocalCards.filter(c => !orgCardIds.has(c.linkedOrgCardId!));
+            if (removed.length > 0) {
+              changed = true;
+              const removedIds = new Set(removed.map(c => c.id));
+              nextCards = nextCards.filter(c => !removedIds.has(c.id));
+            }
           }
         } catch {
-          // skip list sync errors
+          // skip list sync errors — não apaga dados locais em falha de rede
         }
       }
 
       if (changed) {
-        const next = { lists: current.lists, cards: nextCards };
+        // Re-ler board atual para não sobrescrever mutações que o usuário fez durante o sync
+        const freshBoard = loadBoard();
+        const freshCardIds = new Set(freshBoard.cards.map(c => c.id));
+
+        // Merge: manter cards locais não afetados + aplicar atualizações do sync
+        const mergedCards = freshBoard.cards.map(fc => {
+          const synced = nextCards.find(nc => nc.id === fc.id);
+          return synced ?? fc;
+        });
+
+        // Adicionar cards novos que o sync trouxe do remoto (não existem no fresh)
+        for (const nc of nextCards) {
+          if (!freshCardIds.has(nc.id)) mergedCards.push(nc);
+        }
+
+        // Remover cards que o sync marcou como deletados (existiam no current mas não no nextCards)
+        const syncKeptIds = new Set(nextCards.map(c => c.id));
+        const currentLinkedIds = current.cards.filter(c => c.linkedOrgCardId).map(c => c.id);
+        const removedBySync = currentLinkedIds.filter(id => !syncKeptIds.has(id));
+        const removedSet = new Set(removedBySync);
+
+        const finalCards = mergedCards.filter(c => !removedSet.has(c.id));
+        const next = { lists: freshBoard.lists, cards: finalCards };
         setBoard(next);
         saveBoard(next);
       }
@@ -1470,15 +1496,17 @@ export function PersonalBoard() {
   async function deleteList(listId: string) {
     if (!window.confirm('Excluir esta lista e todos os seus cards?')) return;
     const list = board.lists.find(l => l.id === listId);
-    persist({ lists: board.lists.filter(l => l.id !== listId), cards: board.cards.filter(c => c.listId !== listId) });
 
     if (list?.linkedOrgListId) {
       try {
         await japdailyApi.deleteOrganizerList(list.linkedOrgListId);
       } catch (err: any) {
         console.error('[deleteList→organizer]', err);
+        toast.error('Erro ao excluir lista do quadro vinculado.');
       }
     }
+
+    persist({ lists: board.lists.filter(l => l.id !== listId), cards: board.cards.filter(c => c.listId !== listId) });
   }
 
   async function renameList(listId: string, name: string) {
@@ -1561,7 +1589,8 @@ export function PersonalBoard() {
             startDate: card.startDate || undefined,
             cardColor: card.cardColor || undefined,
           });
-          persist({ ...board, cards: board.cards.map(c => c.id === card.id ? { ...c, linkedOrgCardId: orgCard.id } : c) });
+          const fresh = loadBoard();
+          persist({ ...fresh, cards: fresh.cards.map(c => c.id === card.id ? { ...c, linkedOrgCardId: orgCard.id } : c) });
         } catch { /* skip */ }
       }
     }
@@ -1569,8 +1598,6 @@ export function PersonalBoard() {
 
   async function deleteCard(cardId: string) {
     const card = board.cards.find(c => c.id === cardId);
-    persist({ ...board, cards: board.cards.filter(c => c.id !== cardId) });
-    setSelectedCard(null);
 
     if (card?.linkedOrgCardId) {
       try {
@@ -1579,6 +1606,9 @@ export function PersonalBoard() {
         console.error('[deleteCard→organizer]', err);
       }
     }
+
+    persist({ ...board, cards: board.cards.filter(c => c.id !== cardId) });
+    setSelectedCard(null);
   }
 
   async function toggleCardComplete(cardId: string) {
