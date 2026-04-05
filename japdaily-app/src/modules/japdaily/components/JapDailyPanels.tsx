@@ -34,7 +34,8 @@ import {
   Quote,
   Smile,
   User,
-  Paperclip,
+    UserMinus,
+    Paperclip,
   Pause,
   Play,
   Plus,
@@ -580,6 +581,34 @@ export function JapDailyTeamPanel() {
 
   const manager = useMemo(() => filtered.find(m => m.isManager), [filtered]);
 
+  const canManageArea = isAppAdmin || (selectedArea ? managedAreaIds.has(selectedArea) : false);
+
+  const handleRemoveMember = async (e: React.MouseEvent, memberId: string, memberName: string) => {
+    e.stopPropagation();
+    if (!selectedArea) return;
+    if (!window.confirm(`Remover ${memberName} do time?`)) return;
+    try {
+      await japdailyApi.removeAreaMember(selectedArea, memberId);
+      toast.success(`${memberName} removido do time.`);
+      invalidateCache('team');
+      invalidateCache('executive');
+      refetchTeam();
+    } catch { toast.error('Erro ao remover membro.'); }
+  };
+
+  const handleToggleRole = async (e: React.MouseEvent, memberId: string, currentlyManager: boolean) => {
+    e.stopPropagation();
+    if (!selectedArea) return;
+    const newRole = currentlyManager ? 'member' : 'manager';
+    try {
+      await japdailyApi.updateAreaMemberRole(selectedArea, memberId, newRole);
+      toast.success(newRole === 'manager' ? 'Promovido a gerente.' : 'Alterado para membro.');
+      invalidateCache('team');
+      invalidateCache('executive');
+      refetchTeam();
+    } catch { toast.error('Erro ao alterar função.'); }
+  };
+
   if (loading) return <LoadingState />;
 
   if (!selectedArea) {
@@ -703,12 +732,30 @@ export function JapDailyTeamPanel() {
                       <p className="text-xs text-zinc-500 truncate">{member.role}</p>
                       <p className="text-[11px] text-zinc-400 truncate mt-0.5">{member.email}</p>
                     </div>
-                    {showPerf && (
-                      <div className="text-right shrink-0">
-                        <span className={clsx('text-lg font-bold tabular-nums', cls.tone)}>{member.score}</span>
-                        <div className="mt-0.5"><TrendBadge value={member.weekTrend} /></div>
-                      </div>
-                    )}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {showPerf && (
+                        <div className="text-right">
+                          <span className={clsx('text-lg font-bold tabular-nums', cls.tone)}>{member.score}</span>
+                          <div className="mt-0.5"><TrendBadge value={member.weekTrend} /></div>
+                        </div>
+                      )}
+                      {canManageArea && (
+                        <div className="flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity ml-1">
+                          {isAppAdmin && (
+                            <button onClick={(e) => handleToggleRole(e, member.id, member.isManager)}
+                              className={clsx('p-1 rounded-lg transition-colors', member.isManager ? 'bg-amber-100 text-amber-600 hover:bg-amber-200' : 'bg-zinc-100 text-zinc-400 hover:bg-zinc-200')}
+                              title={member.isManager ? 'Remover de gerente' : 'Promover a gerente'}>
+                              <Shield className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          <button onClick={(e) => handleRemoveMember(e, member.id, member.name)}
+                            className="p-1 rounded-lg bg-zinc-100 text-zinc-400 hover:bg-red-100 hover:text-red-500 transition-colors"
+                            title="Remover do time">
+                            <UserMinus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {showPerf && (
@@ -763,6 +810,22 @@ export function JapDailyTeamPanel() {
                       </div>
                     ) : (
                       <div className="shrink-0"><Lock className="h-4 w-4 text-zinc-300" /></div>
+                    )}
+                    {canManageArea && (
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 ml-2">
+                        {isAppAdmin && (
+                          <button onClick={(e) => handleToggleRole(e, member.id, member.isManager)}
+                            className={clsx('p-1.5 rounded-lg transition-colors', member.isManager ? 'bg-amber-100 text-amber-600 hover:bg-amber-200' : 'bg-zinc-100 text-zinc-400 hover:bg-zinc-200')}
+                            title={member.isManager ? 'Remover de gerente' : 'Promover a gerente'}>
+                            <Shield className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        <button onClick={(e) => handleRemoveMember(e, member.id, member.name)}
+                          className="p-1.5 rounded-lg bg-zinc-100 text-zinc-400 hover:bg-red-100 hover:text-red-500 transition-colors"
+                          title="Remover do time">
+                          <UserMinus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>

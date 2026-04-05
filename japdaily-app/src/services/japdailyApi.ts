@@ -406,6 +406,15 @@ export const japdailyApi = {
     return data.data;
   },
 
+  async removeAreaMember(areaId: string, userId: string): Promise<{ removed: number }> {
+    const { data } = await axios.delete(apiUrl.build(`/japdaily/areas/${areaId}/members/${userId}`), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async updateAreaMemberRole(areaId: string, userId: string, role: 'manager' | 'member'): Promise<void> {
+    await axios.patch(apiUrl.build(`/japdaily/areas/${areaId}/members/${userId}/role`), { role }, { headers: authHeaders(), timeout: TIMEOUT });
+  },
+
   async updateMyProfile(body: { name?: string; apelido?: string; bio?: string; phone?: string; statusMessage?: string; coverImage?: string; profileColor?: string }): Promise<Record<string, unknown>> {
     const { data } = await axios.patch(apiUrl.build('/users/me'), body, { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;

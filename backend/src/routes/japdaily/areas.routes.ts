@@ -160,4 +160,65 @@ router.post('/:id/members', async (req: AuthRequest, res: Response) => {
   }
 });
 
+router.delete('/:id/members/:userId', async (req: AuthRequest, res: Response) => {
+  try {
+    const areaId = req.params['id']!;
+    const targetUserId = req.params['userId']!;
+    const isAdmin = req.user!.role === 'admin';
+
+    if (!isAdmin) {
+      const area = await prisma.dailyArea.findUnique({ where: { id: areaId }, select: { managerId: true } });
+      if (!area || area.managerId !== req.user!.id) {
+        res.status(403).json({ success: false, message: 'Apenas gestores e administradores podem remover membros.' });
+        return;
+      }
+    }
+
+    const area = await prisma.dailyArea.findUnique({ where: { id: areaId }, select: { managerId: true } });
+    if (area?.managerId === targetUserId) {
+      await prisma.dailyArea.update({ where: { id: areaId }, data: { managerId: null } });
+    }
+
+    const deleted = await prisma.dailyTask.deleteMany({
+      where: { areaId, assignedToId: targetUserId },
+    });
+
+    res.json({ success: true, data: { removed: deleted.count } });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.patch('/:id/members/:userId/role', async (req: AuthRequest, res: Response) => {
+  try {
+    const areaId = req.params['id']!;
+    const targetUserId = req.params['userId']!;
+    const isAdmin = req.user!.role === 'admin';
+
+    if (!isAdmin) {
+      res.status(403).json({ success: false, message: 'Apenas administradores podem alterar funções.' });
+      return;
+    }
+
+    const { role } = req.body as { role: 'manager' | 'member' };
+    if (!role || !['manager', 'member'].includes(role)) {
+      res.status(400).json({ success: false, message: 'Role deve ser "manager" ou "member".' });
+      return;
+    }
+
+    const area = await prisma.dailyArea.findUnique({ where: { id: areaId }, select: { id: true, managerId: true } });
+    if (!area) { res.status(404).json({ success: false, message: 'Área não encontrada.' }); return; }
+
+    if (role === 'manager') {
+      await prisma.dailyArea.update({ where: { id: areaId }, data: { managerId: targetUserId } });
+    } else if (area.managerId === targetUserId) {
+      await prisma.dailyArea.update({ where: { id: areaId }, data: { managerId: null } });
+    }
+
+    res.json({ success: true, data: { userId: targetUserId, role } });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 export default router;
