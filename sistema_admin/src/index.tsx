@@ -9,7 +9,12 @@ const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement
 );
 
-const basename = (process.env.REACT_APP_BASE_PATH || process.env.PUBLIC_URL || '').replace(/\/$/, '');
+const basename = (() => {
+  const envBase = (process.env.REACT_APP_BASE_PATH || process.env.PUBLIC_URL || '').replace(/\/$/, '');
+  if (envBase) return envBase;
+  if (window.location.pathname.startsWith('/admin')) return '/admin';
+  return '';
+})();
 root.render(
   <React.StrictMode>
     <BrowserRouter basename={basename}>

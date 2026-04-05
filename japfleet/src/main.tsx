@@ -6,8 +6,10 @@ import App from './App';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import './index.css';
 
+const basename = window.location.pathname.startsWith('/japfleet') ? '/japfleet' : '';
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
-  <BrowserRouter>
+  <BrowserRouter basename={basename}>
     <App />
     <Toaster
       position="top-right"
