@@ -350,7 +350,7 @@ export function MemberDetailModal({ member, onClose, canViewPerformance }: { mem
   const hasCoverImage = !!member.coverImage;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[3vh] bg-black/50 backdrop-blur-sm animate-fade-in overflow-y-auto pb-10" onClick={onClose}>
+    <div className="fixed inset-0 z-[9999] flex items-start justify-center pt-[3vh] bg-black/50 backdrop-blur-sm animate-fade-in overflow-y-auto pb-10" onClick={onClose}>
       <div className="relative w-full max-w-[420px] mx-4 rounded-2xl bg-white shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
 
         {/* Cover / Banner (estilo LinkedIn) */}

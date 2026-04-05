@@ -1961,6 +1961,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
         profileColor: (p['profileColor'] as string) ?? '',
         linkedinUrl: (p['linkedinUrl'] as string) ?? '',
       };
+      setShowMembersView(false);
       setSelectedMemberProfile(prof);
     } catch {
       toast.error('Erro ao carregar perfil.');
@@ -2747,12 +2748,13 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
         </div>
       )}
 
-      {selectedMemberProfile && (
+      {selectedMemberProfile && createPortal(
         <MemberDetailModal
           member={selectedMemberProfile}
           onClose={() => setSelectedMemberProfile(null)}
           canViewPerformance={false}
-        />
+        />,
+        document.body,
       )}
 
       {showJoinRequests && board.joinRequests && (
