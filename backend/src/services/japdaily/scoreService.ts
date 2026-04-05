@@ -91,7 +91,7 @@ export async function calculateUserScore(userId: string, areaId: string): Promis
 
   const complexities = tasks.filter(t => !['CANCELADA'].includes(t.status)).map(t => t.complexity);
   const avgMultiplier = complexities.length > 0
-    ? complexities.reduce((sum, cx) => sum + (COMPLEXITY_MULTIPLIER[cx] ?? 1), 0) / complexities.length
+    ? complexities.reduce((sum, cx) => sum + (COMPLEXITY_MULTIPLIER[cx ?? ''] ?? 1), 0) / complexities.length
     : 1;
 
   return Math.min(100, Math.max(0, Math.round(rawScore * avgMultiplier)));
@@ -147,14 +147,14 @@ export async function recalculateAllScores(): Promise<void> {
       for (const ws of weekScores) {
         const d = new Date(ws.date);
         const weight = d.getDay() === 5 ? 1.5 : 1;
-        weightedSum += ws.score * weight;
+        weightedSum += Number(ws.score) * weight;
         weightTotal += weight;
       }
       const currentWeight = isFriday ? 1.5 : 1;
       weightedSum += score * currentWeight;
       weightTotal += currentWeight;
 
-      const weekTrend = weekScores.length > 0 ? score - weekScores[0]!.score : 0;
+      const weekTrend = weekScores.length > 0 ? score - Number(weekScores[0]!.score) : 0;
 
       await prisma.dailyScore.upsert({
         where: { userId_areaId_date: { userId: row.assignedToId, areaId: area.id, date: today } },

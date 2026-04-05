@@ -1,6 +1,6 @@
 import { prisma } from '../../lib/prisma';
 import { logger } from '../../utils/logger';
-import type { DailyTaskStatus } from '@prisma/client';
+type DailyTaskStatus = string;
 
 const VALID_TRANSITIONS: Record<DailyTaskStatus, DailyTaskStatus[]> = {
   ABERTA: ['EM_ANDAMENTO', 'CANCELADA'],

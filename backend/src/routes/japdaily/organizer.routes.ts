@@ -19,7 +19,7 @@ async function getBoardRole(boardId: string, userId: string): Promise<'ADMIN' | 
   const member = await prisma.organizerBoardMember.findUnique({
     where: { boardId_userId: { boardId, userId } },
   });
-  return member?.role ?? null;
+  return (member?.role ?? null) as 'ADMIN' | 'MEMBER' | null;
 }
 
 async function requireBoardWriteAccess(req: AuthRequest, res: Response, boardId: string): Promise<boolean> {
@@ -2269,7 +2269,7 @@ router.put('/boards/:boardId/productivity-config', async (req: AuthRequest, res:
       return;
     }
 
-    const isAreaManager = board.area.managerId === userId;
+    const isAreaManager = board.area?.managerId === userId;
     if (!isAdmin(req) && !isAreaManager) {
       res.status(403).json({ success: false, message: 'Apenas admin ou gestor do setor podem configurar tempos de produtividade.' });
       return;
@@ -2314,7 +2314,7 @@ router.get('/boards/:boardId/productivity-metrics', async (req: AuthRequest, res
       select: { areaId: true, area: { select: { managerId: true } } },
     });
     if (!board) { res.status(404).json({ success: false, message: 'Board not found.' }); return; }
-    if (!isAdmin(req) && board.area.managerId !== req.user!.id) {
+    if (!isAdmin(req) && board.area?.managerId !== req.user!.id) {
       res.status(403).json({ success: false, message: 'Apenas admin ou gestor do setor.' });
       return;
     }
