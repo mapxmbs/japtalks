@@ -53,6 +53,7 @@ model User {
   japActivityLogs                JapActivityLog[]
   japComments                    JapComment[]                @relation("JapCommentAuthor")
   japNotes                       JapNote[]                   @relation("JapNoteAuthor")
+  japFiles                       JapFile[]                   @relation("JapFileAuthor")
   japNotifications               JapNotification[]
   japProjectMembers              JapProjectMember[]
   japProjectUserPrefs            JapProjectUserPref[]
@@ -362,6 +363,7 @@ model AppAccess {
   userId    String   @map("user_id")
   appName   String   @map("app_name")
   hasAccess Boolean  @default(false) @map("has_access")
+  japRole   String?  @map("jap_role")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   user      User     @relation("UserAppAccess", fields: [userId], references: [id], onDelete: Cascade)
@@ -1777,6 +1779,8 @@ model JapProject {
   corCard              String?              @map("cor_card")
   pmId                 String               @map("pm_id")
   projetoPaiId         String?              @map("projeto_pai_id")
+  ehProjetoMacro       Boolean              @default(false) @map("eh_projeto_macro")
+  projetoMacroId       String?              @map("projeto_macro_id")
   repositoriosGithub   Json?                @map("repositorios_github")
   criadoEm             DateTime             @default(now()) @map("criado_em")
   atualizadoEm         DateTime             @updatedAt @map("atualizado_em")
@@ -1784,12 +1788,15 @@ model JapProject {
   comentarios          JapComment[]
   milestones           JapMilestone[]
   notas                JapNote[]
+  files                JapFile[]
   notificacoes         JapNotification[]
   membros              JapProjectMember[]
   userPrefs            JapProjectUserPref[]
   pm                   User                 @relation("JapProjectPM", fields: [pmId], references: [id])
   projetoPai           JapProject?          @relation("ProjectModules", fields: [projetoPaiId], references: [id])
   modulos              JapProject[]         @relation("ProjectModules")
+  projetoMacro         JapProject?          @relation("ProjectMacro", fields: [projetoMacroId], references: [id])
+  subProjetosMacro     JapProject[]         @relation("ProjectMacro")
   tarefas              JapTask[]
 
   @@map("jap_projects")
@@ -1831,6 +1838,7 @@ model JapTask {
   camposCustomizados     Json?                 @map("campos_customizados")
   tags                   String[]
   taskPaiId              String?               @map("task_pai_id")
+  dataConclusao          DateTime?             @map("data_conclusao")
   criadoEm               DateTime              @default(now()) @map("criado_em")
   atualizadoEm           DateTime              @updatedAt @map("atualizado_em")
   comentarios            JapComment[]
@@ -1911,16 +1919,48 @@ model JapComment {
 
 model JapNote {
   id           String              @id @default(uuid())
+  titulo       String?
   conteudo     String
   autorId      String              @map("autor_id")
   projetoId    String              @map("projeto_id")
   visibilidade JapNoteVisibilidade @default(TODOS)
+  categoria    String?
+  relevancia   String?             @default("MEDIA")
+  pinned       Boolean             @default(false)
   criadoEm     DateTime            @default(now()) @map("criado_em")
   atualizadoEm DateTime            @updatedAt @map("atualizado_em")
   autor        User                @relation("JapNoteAuthor", fields: [autorId], references: [id], onDelete: Cascade)
   projeto      JapProject          @relation(fields: [projetoId], references: [id], onDelete: Cascade)
 
   @@map("jap_notes")
+}
+
+model JapRolePermission {
+  id            String  @id @default(uuid())
+  role          String
+  permissionKey String  @map("permission_key")
+  enabled       Boolean @default(false)
+
+  @@unique([role, permissionKey], name: "role_permissionKey")
+  @@map("jap_role_permissions")
+}
+
+model JapFile {
+  id           String      @id @default(uuid())
+  nome         String
+  tipo         String
+  tamanho      String?
+  url          String?
+  projetoId    String      @map("projeto_id")
+  pastaId      String?     @map("pasta_id")
+  taskId       String?     @map("task_id")
+  autorId      String      @map("autor_id")
+  criadoEm     DateTime    @default(now()) @map("criado_em")
+  atualizadoEm DateTime    @updatedAt @map("atualizado_em")
+  autor        User        @relation("JapFileAuthor", fields: [autorId], references: [id], onDelete: Cascade)
+  projeto      JapProject  @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+
+  @@map("jap_files")
 }
 
 model JapTimeEntry {
@@ -2168,6 +2208,7 @@ enum JapProjectStatus {
   TESTES
   DEPLOY
   MONITORAMENTO_MELHORIAS
+  CONCLUIDO
   PAUSADO
   CANCELADO
 }
