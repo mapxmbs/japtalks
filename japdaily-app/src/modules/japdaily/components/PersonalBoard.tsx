@@ -1300,6 +1300,32 @@ export function PersonalBoard() {
   const syncLinkedLists = useCallback(async () => {
     if (syncingRef.current) return;
     const current = loadBoard();
+
+    // Listas com boardId mas sem orgListId → criar lista no organizer
+    const pendingLists = current.lists.filter(l => l.linkedBoardId && !l.linkedOrgListId);
+    if (pendingLists.length > 0) {
+      let listsChanged = false;
+      let updatedLists = [...current.lists];
+      for (const pl of pendingLists) {
+        try {
+          const colorCfg = getColorCfg(pl.color);
+          const orgList = await japdailyApi.createOrganizerList(pl.linkedBoardId!, {
+            name: pl.name,
+            color: colorCfg.hex,
+            description: pl.description || undefined,
+          });
+          listsChanged = true;
+          updatedLists = updatedLists.map(l => l.id === pl.id ? { ...l, linkedOrgListId: orgList.id } : l);
+        } catch { /* skip */ }
+      }
+      if (listsChanged) {
+        const next = { lists: updatedLists, cards: current.cards };
+        setBoard(next);
+        saveBoard(next);
+        current.lists = updatedLists;
+      }
+    }
+
     const linkedLists = current.lists.filter(l => l.linkedOrgListId);
     if (linkedLists.length === 0) return;
 
