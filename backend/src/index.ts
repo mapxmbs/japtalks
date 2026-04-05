@@ -14,7 +14,6 @@ import { formRoutes } from './routes/forms';
 import { submissionRoutes } from './routes/submissions';
 import { usersRoutes } from './routes/users';
 import sectorRoutes from './routes/sectors';
-// import { adminRoutes } from './routes/admin';
 import publicRoutes from './routes/public';
 import dashboardRoutes from './routes/dashboard';
 import googleAuthRoutes from './routes/googleAuth';
@@ -219,56 +218,17 @@ app.options('*', (req, res) => {
   res.sendStatus(200);
 });
 
-// Middleware para parsing (limit 100mb para batch de títulos JAPReceive / integrações)
-app.use(express.json({ 
-  limit: '100mb',
-  verify: (_req, res, buf) => {
-    // Verificar se o JSON é válido apenas se houver conteúdo
-    if (buf.length === 0) {
-      return; // Body vazio é permitido
-    }
-    try {
-      JSON.parse(buf.toString());
-    } catch (e) {
-      res.statusCode = 400;
-      res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({
-        success: false,
-        error: {
-          type: 'VALIDATION_ERROR',
-          message: 'JSON inválido',
-          userMessage: 'JSON inválido',
-          statusCode: 400
-        }
-      }));
-      return;
-    }
-  }
-}));
+app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '100mb' }));
 
-// Middleware de logging
 app.use((req, res, next) => {
   const start = Date.now();
-  
   res.on('finish', () => {
     const duration = Date.now() - start;
-    const logData = {
-      method: req.method,
-      path: req.path,
-      ip: req.ip,
-      userAgent: req.get('User-Agent'),
-      statusCode: res.statusCode,
-      duration: `${duration}ms`
-    };
-    
-    if (res.statusCode >= 400) {
-      logger.error('Request completed with error:', logData);
-    } else {
-      logger.info('Request completed:', logData);
+    if (res.statusCode >= 400 || duration > 3000) {
+      logger.warn('Slow/error request:', { method: req.method, path: req.path, statusCode: res.statusCode, duration: `${duration}ms` });
     }
   });
-  
   next();
 });
 
@@ -293,7 +253,6 @@ app.use('/api/permissions', permissionsRoutes);
 app.use('/api/module-permissions', modulePermissionsRoutes);
 
 // Novas rotas para as aplicações
-// app.use('/api/admin', adminRoutes);
 app.use('/api/public', publicRoutes); // App de Submissão
 app.use('/api/dashboard', dashboardRoutes); // Dashboard Administrativo
 app.use('/api/japfinance', japFinanceRoutes); // JAPFinance
@@ -368,39 +327,8 @@ app.get('/', (_req, res) => {
   });
 });
 
-// Rota de fallback para requisições não encontradas (antes do errorHandler)
-app.all('*', (req, res) => {
-  logger.warn('⚠️ [Backend] Rota não encontrada:', {
-    method: req.method,
-    path: req.path,
-    url: req.url,
-    originalUrl: req.originalUrl,
-    headers: {
-      authorization: req.headers.authorization ? 'Present' : 'Missing',
-      'content-type': req.headers['content-type'],
-      origin: req.headers.origin
-    }
-  });
-  
-  res.status(404).json({
-    success: false,
-    message: 'Rota não encontrada',
-    path: req.path,
-    method: req.method,
-    availableRoutes: [
-      '/api/health',
-      '/api/auth',
-      '/api/forms',
-      '/api/submissions',
-      '/api/dashboard',
-      '/api/public',
-      '/api/japfinance',
-      '/api/japstation',
-      '/api/japreceive',
-      '/api/cost-centers',
-      '/api/governance'
-    ]
-  });
+app.all('*', (_req, res) => {
+  res.status(404).json({ success: false, message: 'Rota não encontrada' });
 });
 
 // Middleware de tratamento de erros
