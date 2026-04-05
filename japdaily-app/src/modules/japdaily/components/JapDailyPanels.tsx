@@ -593,9 +593,7 @@ export function JapDailyTeamPanel() {
       invalidateCache('team');
       invalidateCache('executive');
       refetchTeam();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Erro ao remover membro.');
-    }
+    } catch { toast.error('Erro ao remover membro.'); }
   };
 
   const handleToggleRole = async (e: React.MouseEvent, memberId: string, currentlyManager: boolean) => {
@@ -608,9 +606,7 @@ export function JapDailyTeamPanel() {
       invalidateCache('team');
       invalidateCache('executive');
       refetchTeam();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Erro ao alterar função.');
-    }
+    } catch { toast.error('Erro ao alterar função.'); }
   };
 
   if (loading) return <LoadingState />;
