@@ -91,7 +91,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
     try {
       await vehicleApi.createMaintenanceFromChecklist(id);
       toast.success('Ordem de serviço criada com sucesso.');
-      navigate('/japfleet/maintenance');
+      navigate('/japlog/maintenance');
     } catch (e) {
       toast.error((e instanceof Error ? e.message : null) || 'Erro ao criar ordem de serviço');
     } finally {
@@ -397,7 +397,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
     return (
       <div className="space-y-4">
         <p className="text-zinc-600">Inspeção não encontrada.</p>
-        <Button variant="outline" icon={ArrowLeft} onClick={() => navigate('/japfleet/checklist')}>
+        <Button variant="outline" icon={ArrowLeft} onClick={() => navigate('/japlog/checklist')}>
           Voltar ao Checklist
         </Button>
       </div>
@@ -492,7 +492,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
       <div>
         <div className="flex items-center gap-2 text-xs text-zinc-500 mb-3">
           <button
-            onClick={() => navigate('/japfleet/checklist')}
+            onClick={() => navigate('/japlog/checklist')}
             className="hover:text-zinc-800 flex items-center gap-1 transition-colors"
           >
             <ArrowLeft className="w-3 h-3" />

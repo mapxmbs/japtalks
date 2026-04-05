@@ -8,14 +8,14 @@ import { DesignTokens } from '@japhub/shared';
 import { LoadingView } from '../components/ui/LoadingView';
 
 const MODULE_ICONS: Record<string, React.ComponentType<LucideProps>> = {
-  japfleet: Car,
+  japlog: Car,
   japdistribution: Package,
   japdock: Ship,
   japload: Truck,
 };
 
 const MODULE_COLORS: Record<string, { bg: string; border: string }> = {
-  japfleet: {
+  japlog: {
     bg: 'bg-zinc-900',
     border: 'border-zinc-900',
   },
@@ -34,7 +34,7 @@ const MODULE_COLORS: Record<string, { bg: string; border: string }> = {
 };
 
 const MODULE_DESCRIPTIONS: Record<string, string> = {
-  japfleet: 'Gestão de frotas, manutenção preventiva e controle de veículos.',
+  japlog: 'Gestão de frotas, manutenção preventiva e controle de veículos.',
   japdistribution: 'Módulo em desenvolvimento. Em breve.',
   japdock: 'Módulo em desenvolvimento. Em breve.',
   japload: 'Módulo em desenvolvimento. Em breve.',
@@ -81,7 +81,7 @@ export const ModuleSelectorPage: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {filteredModules.map((module) => {
           const Icon = MODULE_ICONS[module.id] || Car;
-          const colors = MODULE_COLORS[module.id] || MODULE_COLORS.japfleet;
+          const colors = MODULE_COLORS[module.id] || MODULE_COLORS.japlog;
           const description = MODULE_DESCRIPTIONS[module.id] || '';
           const enabled = module.enabled;
 

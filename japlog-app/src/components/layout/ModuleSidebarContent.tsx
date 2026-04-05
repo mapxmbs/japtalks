@@ -9,7 +9,7 @@ import { SingleModuleView } from './SingleModuleView';
 import { icons } from '../../config/icons';
 
 const MODULE_SIDEBAR_ICONS: Record<string, React.ComponentType<LucideProps>> = {
-  japfleet: Car,
+  japlog: Car,
   japdistribution: Package,
   japdock: Ship,
   japload: Truck,

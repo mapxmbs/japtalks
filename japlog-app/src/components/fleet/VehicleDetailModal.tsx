@@ -556,7 +556,7 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
 
         <div className="pt-2 border-t border-zinc-100">
           <Link
-            to="/japfleet/maintenance"
+            to="/japlog/maintenance"
             className="text-sm font-medium text-green-600 hover:text-green-700"
           >
             Ver todas as manutenções →

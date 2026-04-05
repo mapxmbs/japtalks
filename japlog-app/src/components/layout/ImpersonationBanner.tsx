@@ -82,7 +82,7 @@ export function startImpersonation(
 
   clearPermissionCache();
   // Redirecionar para página inicial (como se o usuário tivesse acabado de entrar)
-  window.location.href = '/japfleet';
+  window.location.href = '/japlog';
 }
 
 /** Encerra impersonation: restaura token original */

@@ -13,22 +13,22 @@ interface JapLogLayoutProps {
 }
 
 const isMapPage = (pathname: string) =>
-  pathname === '/japfleet/map' || pathname.startsWith('/japfleet/map/');
+  pathname === '/japlog/map' || pathname.startsWith('/japlog/map/');
 
 const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
   '/modules': { title: 'Logística', subtitle: 'Escolha o módulo que deseja acessar' },
-  '/japfleet': { title: 'Resumo', subtitle: 'Visão geral da frota e manutenções' },
-  '/japfleet/fleet': { title: 'Frota', subtitle: 'Gestão de Veículos' },
-  '/japfleet/maintenance': { title: 'Manutenções', subtitle: 'Gestão da Frota' },
-  '/japfleet/preventive': { title: 'Alertas', subtitle: 'Gestão de Alertas e Regras Preventivas' },
-  '/japfleet/fuel': { title: 'Abastecimentos', subtitle: 'Gestão da Frota' },
-  '/japfleet/fuel-audit': { title: 'Auditoria de Combustível', subtitle: 'Gestão da Frota' },
-  '/japfleet/map': { title: 'Mapa', subtitle: 'Localização em Tempo Real' },
-  '/japfleet/checklist': { title: 'Checklist', subtitle: 'Inspeções Veiculares' },
-  '/japfleet/reports': { title: 'Relatórios', subtitle: 'Gestão da Frota' },
-  '/japfleet/routes': { title: 'Rotas', subtitle: 'Gestão de Entregas' },
-  '/japfleet/tyres': { title: 'Pneus', subtitle: 'Controle de Pneus' },
-  '/japfleet/permissions': { title: 'Permissões', subtitle: 'Configurações' },
+  '/japlog': { title: 'Resumo', subtitle: 'Visão geral da frota e manutenções' },
+  '/japlog/fleet': { title: 'Frota', subtitle: 'Gestão de Veículos' },
+  '/japlog/maintenance': { title: 'Manutenções', subtitle: 'Gestão da Frota' },
+  '/japlog/preventive': { title: 'Alertas', subtitle: 'Gestão de Alertas e Regras Preventivas' },
+  '/japlog/fuel': { title: 'Abastecimentos', subtitle: 'Gestão da Frota' },
+  '/japlog/fuel-audit': { title: 'Auditoria de Combustível', subtitle: 'Gestão da Frota' },
+  '/japlog/map': { title: 'Mapa', subtitle: 'Localização em Tempo Real' },
+  '/japlog/checklist': { title: 'Checklist', subtitle: 'Inspeções Veiculares' },
+  '/japlog/reports': { title: 'Relatórios', subtitle: 'Gestão da Frota' },
+  '/japlog/routes': { title: 'Rotas', subtitle: 'Gestão de Entregas' },
+  '/japlog/tyres': { title: 'Pneus', subtitle: 'Controle de Pneus' },
+  '/japlog/permissions': { title: 'Permissões', subtitle: 'Configurações' },
 };
 
 const DEFAULT_META = { title: 'JAPLog', subtitle: 'Gestão de Frota' };

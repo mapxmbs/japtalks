@@ -45,7 +45,7 @@ const JapFleetEntryRedirect: React.FC<{ user: any }> = ({ user }) => {
 
   if (permissions) {
     for (const route of BASE_JAPFLEET_ROUTES) {
-      if (route.to === '/japfleet') continue;
+      if (route.to === '/japlog') continue;
       const flagKey = ROUTE_PERMISSION_MAP[route.to];
       if (flagKey && permissions[flagKey]) {
         return <Navigate to={route.to} replace />;
@@ -107,7 +107,7 @@ const App = () => {
     <>
       <ScrollToTop />
       <Routes>
-      <Route path="/japfleet/document/:fileId" element={<DocumentViewerPage />} />
+      <Route path="/japlog/document/:fileId" element={<DocumentViewerPage />} />
       <Route
         path="*"
         element={
@@ -115,21 +115,21 @@ const App = () => {
             <PermissionProvider userId={user?.id} userRole={(user as { role?: string })?.role}>
               <Suspense fallback={<LoadingView />}>
                 <Routes>
-                  <Route path="/" element={<Navigate to="/japfleet" replace />} />
+                  <Route path="/" element={<Navigate to="/japlog" replace />} />
                   <Route path="/modules" element={<ModuleSelectorPage />} />
-                  <Route path="/japfleet" element={<JapFleetEntryRedirect user={user} />} />
-                  <Route path="/japfleet/fleet" element={<ProtectedRoute permission="vehicle.fleet.view" fallbackTo="deny"><JapFleetFrotaPage user={user} /></ProtectedRoute>} />
-                  <Route path="/japfleet/maintenance" element={<ProtectedRoute permission="vehicle.maintenance.view" fallbackTo="deny"><VehicleMaintenance user={user} /></ProtectedRoute>} />
-                  <Route path="/japfleet/preventive" element={<ProtectedRoute permission="vehicle.alerts.view" fallbackTo="deny"><JapFleetPreventivePage /></ProtectedRoute>} />
-                  <Route path="/japfleet/fuel" element={<ProtectedRoute permission="vehicle.fuel.view" fallbackTo="deny"><JapFleetFuelPage /></ProtectedRoute>} />
-                  <Route path="/japfleet/map" element={<ProtectedRoute permission="vehicle.map.view" fallbackTo="deny"><JapFleetMapPage /></ProtectedRoute>} />
-                  <Route path="/japfleet/checklist" element={<ProtectedRoute permission="vehicle.checklist.view" fallbackTo="deny"><JapFleetChecklistPage /></ProtectedRoute>} />
-                  <Route path="/japfleet/checklist/:id" element={<ProtectedRoute permission="vehicle.checklist.view" fallbackTo="deny"><JapFleetChecklistDetailPage /></ProtectedRoute>} />
-                  <Route path="/japfleet/reports" element={<ProtectedRoute permission="vehicle.reports.view" fallbackTo="deny"><JapFleetReportsPage /></ProtectedRoute>} />
-                  <Route path="/japfleet/routes" element={<ProtectedRoute permission="vehicle.routes.view" fallbackTo="deny"><JapFleetRotasPage user={user} /></ProtectedRoute>} />
-                  <Route path="/japfleet/tyres" element={<ProtectedRoute permission="vehicle.tyres.view" fallbackTo="deny"><JapFleetPneusPage user={user} /></ProtectedRoute>} />
-                  <Route path="/japfleet/fuel-audit" element={<ProtectedRoute permission="vehicle.audit.view" fallbackTo="deny"><JapFleetFuelAuditPage /></ProtectedRoute>} />
-                  <Route path="/japfleet/permissions" element={<ProtectedRoute permission="vehicle.settings.manage" fallbackTo="deny"><VehiclePermissionsAdminPage /></ProtectedRoute>} />
+                  <Route path="/japlog" element={<JapFleetEntryRedirect user={user} />} />
+                  <Route path="/japlog/fleet" element={<ProtectedRoute permission="vehicle.fleet.view" fallbackTo="deny"><JapFleetFrotaPage user={user} /></ProtectedRoute>} />
+                  <Route path="/japlog/maintenance" element={<ProtectedRoute permission="vehicle.maintenance.view" fallbackTo="deny"><VehicleMaintenance user={user} /></ProtectedRoute>} />
+                  <Route path="/japlog/preventive" element={<ProtectedRoute permission="vehicle.alerts.view" fallbackTo="deny"><JapFleetPreventivePage /></ProtectedRoute>} />
+                  <Route path="/japlog/fuel" element={<ProtectedRoute permission="vehicle.fuel.view" fallbackTo="deny"><JapFleetFuelPage /></ProtectedRoute>} />
+                  <Route path="/japlog/map" element={<ProtectedRoute permission="vehicle.map.view" fallbackTo="deny"><JapFleetMapPage /></ProtectedRoute>} />
+                  <Route path="/japlog/checklist" element={<ProtectedRoute permission="vehicle.checklist.view" fallbackTo="deny"><JapFleetChecklistPage /></ProtectedRoute>} />
+                  <Route path="/japlog/checklist/:id" element={<ProtectedRoute permission="vehicle.checklist.view" fallbackTo="deny"><JapFleetChecklistDetailPage /></ProtectedRoute>} />
+                  <Route path="/japlog/reports" element={<ProtectedRoute permission="vehicle.reports.view" fallbackTo="deny"><JapFleetReportsPage /></ProtectedRoute>} />
+                  <Route path="/japlog/routes" element={<ProtectedRoute permission="vehicle.routes.view" fallbackTo="deny"><JapFleetRotasPage user={user} /></ProtectedRoute>} />
+                  <Route path="/japlog/tyres" element={<ProtectedRoute permission="vehicle.tyres.view" fallbackTo="deny"><JapFleetPneusPage user={user} /></ProtectedRoute>} />
+                  <Route path="/japlog/fuel-audit" element={<ProtectedRoute permission="vehicle.audit.view" fallbackTo="deny"><JapFleetFuelAuditPage /></ProtectedRoute>} />
+                  <Route path="/japlog/permissions" element={<ProtectedRoute permission="vehicle.settings.manage" fallbackTo="deny"><VehiclePermissionsAdminPage /></ProtectedRoute>} />
                   <Route path="/japdistribution" element={<ComingSoonPage />} />
                   <Route path="/japdock" element={<ComingSoonPage />} />
                   <Route path="/japload" element={<ComingSoonPage />} />

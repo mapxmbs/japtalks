@@ -7,18 +7,18 @@ import type { Module } from '../../hooks/useModuleSidebar';
 type IconComponent = React.ComponentType<{ className?: string; strokeWidth?: number }>;
 
 const ROUTE_ICONS: Record<string, IconComponent> = {
-  '/japfleet': Car as IconComponent,
-  '/japfleet/fleet': Truck as IconComponent,
-  '/japfleet/maintenance': Wrench as IconComponent,
-  '/japfleet/preventive': FileText as IconComponent,
-  '/japfleet/fuel': Fuel as IconComponent,
-  '/japfleet/fuel-audit': BarChart2 as IconComponent,
-  '/japfleet/map': MapPin as IconComponent,
-  '/japfleet/checklist': ClipboardList as IconComponent,
-  '/japfleet/reports': BarChart2 as IconComponent,
-  '/japfleet/routes': Route as IconComponent,
-  '/japfleet/tyres': Truck as IconComponent,
-  '/japfleet/permissions': ShieldCheck as IconComponent,
+  '/japlog': Car as IconComponent,
+  '/japlog/fleet': Truck as IconComponent,
+  '/japlog/maintenance': Wrench as IconComponent,
+  '/japlog/preventive': FileText as IconComponent,
+  '/japlog/fuel': Fuel as IconComponent,
+  '/japlog/fuel-audit': BarChart2 as IconComponent,
+  '/japlog/map': MapPin as IconComponent,
+  '/japlog/checklist': ClipboardList as IconComponent,
+  '/japlog/reports': BarChart2 as IconComponent,
+  '/japlog/routes': Route as IconComponent,
+  '/japlog/tyres': Truck as IconComponent,
+  '/japlog/permissions': ShieldCheck as IconComponent,
 };
 
 interface SingleModuleViewProps {
@@ -40,7 +40,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
         const RouteIcon = ROUTE_ICONS[route.to] ?? FileText;
         const isActive =
           location.pathname === route.to ||
-          (route.to === '/japfleet/checklist' && location.pathname.startsWith(route.to + '/'));
+          (route.to === '/japlog/checklist' && location.pathname.startsWith(route.to + '/'));
         const hasAccess = route.hasAccess !== false;
 
         if (isCollapsed) {
@@ -59,7 +59,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
             <NavLink
               key={route.to}
               to={route.to}
-              end={route.to !== '/japfleet/checklist'}
+              end={route.to !== '/japlog/checklist'}
               onClick={onNavigate}
               title={route.label}
               className={clsx(
@@ -92,7 +92,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
           <NavLink
             key={route.to}
             to={route.to}
-            end={route.to !== '/japfleet/checklist'}
+            end={route.to !== '/japlog/checklist'}
             onClick={onNavigate}
             className={clsx(
               'flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium transition-colors',

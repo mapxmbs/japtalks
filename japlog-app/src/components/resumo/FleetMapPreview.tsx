@@ -142,7 +142,7 @@ export const FleetMapPreview: React.FC = () => {
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
           <Link
-            to="/japfleet/map"
+            to="/japlog/map"
             className={clsx(
               DesignTokens.typography.label,
               'inline-flex items-center gap-1.5 text-zinc-700 hover:underline',

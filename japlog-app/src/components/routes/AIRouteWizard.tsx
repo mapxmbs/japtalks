@@ -189,7 +189,7 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
     setGeocodingIdx(idx);
     try {
       const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(stop.address)}&format=json&limit=1&countrycodes=br`;
-      const res = await fetch(url, { headers: { 'User-Agent': 'japfleet/1.0' } });
+      const res = await fetch(url, { headers: { 'User-Agent': 'japlog/1.0' } });
       if (res.ok) {
         const data = (await res.json()) as Array<{ lat: string; lon: string }>;
         const found = data.length > 0;
@@ -224,7 +224,7 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
     setGeocodingOrigin(true);
     try {
       const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(originAddress)}&format=json&limit=1&countrycodes=br`;
-      const res = await fetch(url, { headers: { 'User-Agent': 'japfleet/1.0' } });
+      const res = await fetch(url, { headers: { 'User-Agent': 'japlog/1.0' } });
       if (res.ok) {
         const data = (await res.json()) as Array<{ lat: string; lon: string }>;
         const found = data.length > 0;
