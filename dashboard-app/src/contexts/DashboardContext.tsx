@@ -2,9 +2,6 @@ import React, { createContext, useContext, useState, useEffect, useRef, ReactNod
 import { useLocation } from 'react-router-dom'
 import { DashboardStats, RecentActivity } from '../types/dashboard'
 import { dashboardApi } from '../services/dashboardApi'
-import { useDiagnostics } from '../hooks/useDiagnostics'
-
-const isDev = import.meta.env.DEV
 
 interface QuickAction {
   id: string
@@ -49,10 +46,6 @@ export const DashboardProvider: React.FC<DashboardProviderProps> = ({ children }
   const [error, setError] = useState<string | null>(null)
   const location = useLocation()
   
-  // Sistema de diagnóstico
-  const { logApiCall } = useDiagnostics('DashboardContext')
-  
-  // Flag para prevenir múltiplas chamadas simultâneas
   const isRefreshingRef = useRef(false)
   
   // Cache para dados do dashboard
@@ -75,9 +68,6 @@ export const DashboardProvider: React.FC<DashboardProviderProps> = ({ children }
       setIsLoading(true)
       setError(null)
 
-      logApiCall('/dashboard/stats');
-      logApiCall('/dashboard/activity');
-      
       // Carregar cada um independentemente para não bloquear se um falhar (ex: 403)
       const [statsResult, activityResult] = await Promise.allSettled([
         dashboardApi.getStats(),
@@ -135,7 +125,7 @@ export const DashboardProvider: React.FC<DashboardProviderProps> = ({ children }
         }
       ])
     } catch (error) {
-      if (isDev) console.error('[DashboardContext] Erro ao atualizar dados:', error)
+      console.error('[DashboardContext] Erro ao atualizar dados:', error)
       setError('Erro ao carregar dados do dashboard')
     } finally {
       setIsLoading(false)

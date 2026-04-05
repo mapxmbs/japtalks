@@ -4,7 +4,6 @@ import { googleAuthService } from '../services/googleAuth'
 import axios from 'axios'
 import toast from 'react-hot-toast'
 import { redirectTo, apiUrl } from '@japhub/shared'
-import { useDiagnostics } from '../hooks/useDiagnostics'
 import { isTokenExpired, getToken, getUser, clearAuth, saveUser, getTokenTimeRemaining } from '@japhub/shared'
 import { ensureValidToken, setupVisibilityRefresh } from '@japhub/shared'
 
@@ -18,8 +17,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  
-  const { logApiCall } = useDiagnostics('AuthContext')
   
   const permissionsCacheRef = useRef<{ data: any; timestamp: number } | null>(null)
   const CACHE_DURATION = 10 * 60 * 1000
@@ -121,10 +118,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
             response = { data: cached.data }
           } else {
-            logApiCall(`/permissions/user/${userData.id}/apps`);
             response = await axios.get(
               apiUrl.permissions.userApps(userData.id),
-              { headers: { Authorization: `Bearer ${currentToken}` } }
+              {
+                headers: { Authorization: `Bearer ${currentToken}` },
+                timeout: 10_000,
+              }
             )
             
             permissionsCacheRef.current = {

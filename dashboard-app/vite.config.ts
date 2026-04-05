@@ -37,7 +37,7 @@ export default defineConfig(({ command }) => ({
       'react/jsx-runtime': path.resolve(__dirname, 'node_modules/react/jsx-runtime'),
     },
     preserveSymlinks: true,
-    dedupe: ['react', 'react-dom', 'jspdf', 'jspdf-autotable', 'exceljs'],
+    dedupe: ['react', 'react-dom', 'jspdf'],
   },
   optimizeDeps: {
     // Excluir o pacote shared da otimização automática
@@ -45,11 +45,7 @@ export default defineConfig(({ command }) => ({
     exclude: ['@japhub/shared'],
     // Incluir explicitamente as dependências que o shared precisa
     // Essas dependências estão instaladas no dashboard-app, não no shared
-    include: [
-      'jspdf',
-      'jspdf-autotable',
-      'exceljs',
-    ],
+    include: ['jspdf'],
   },
   server: {
     port: 5173,
@@ -69,7 +65,7 @@ export default defineConfig(({ command }) => ({
         manualChunks(id) {
           if (id.includes('node_modules')) {
             if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts'
-            if (id.includes('jspdf') || id.includes('exceljs')) return 'vendor-export'
+            if (id.includes('jspdf')) return 'vendor-export'
             if (id.includes('framer-motion')) return 'vendor-animation'
             if (id.includes('date-fns') || id.includes('lucide-react') || id.includes('clsx')) return 'vendor-ui'
             return 'vendor'

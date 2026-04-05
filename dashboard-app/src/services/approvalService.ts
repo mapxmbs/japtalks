@@ -33,9 +33,6 @@ const API_BASE_URL = getApiBaseURL();
  */
 export const getApprovers = async (): Promise<Approver[]> => {
   try {
-    console.log('🔄 [approvalService] Buscando aprovadores...');
-    
-    // Obter token de autenticação
     const token = localStorage.getItem('japhub_token');
     if (!token) {
       throw new Error('Token de autenticação não encontrado');
@@ -48,19 +45,12 @@ export const getApprovers = async (): Promise<Approver[]> => {
       }
     });
     
-    console.log('📡 [approvalService] Resposta recebida:', {
-      status: response.status,
-      ok: response.ok
-    });
-    
     const data = await response.json();
-    console.log('📊 [approvalService] Dados recebidos:', data);
     
     if (!data.success) {
       throw new Error(data.message || 'Erro ao buscar aprovadores');
     }
     
-    console.log('✅ [approvalService] Aprovadores carregados:', data.data);
     return data.data;
   } catch (error) {
     console.error('❌ [approvalService] Erro ao buscar aprovadores:', error);
