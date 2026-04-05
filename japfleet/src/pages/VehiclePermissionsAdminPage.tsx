@@ -265,15 +265,15 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
 
       {loading ? (
         <div className="flex items-center justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-japhub-gray-medium" />
+          <Loader2 className="h-6 w-6 animate-spin text-zinc-400" />
         </div>
       ) : (
-        <div className="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-card border-0 overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-neutral-50 border-b border-neutral-200">
               <tr>
-                <th className="text-left px-4 py-3 font-medium text-japhub-gray-medium">Usuário</th>
-                <th className="text-left px-4 py-3 font-medium text-japhub-gray-medium">Perfil</th>
+                <th className="text-left px-4 py-3 font-medium text-zinc-500">Usuário</th>
+                <th className="text-left px-4 py-3 font-medium text-zinc-500">Perfil</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
@@ -285,17 +285,17 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
                   <tr key={u.id} className="hover:bg-neutral-50">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <div className="h-7 w-7 rounded-full bg-japhub-gray-dark text-white flex items-center justify-center text-xs font-medium">
+                        <div className="h-7 w-7 rounded-full bg-zinc-900 text-white flex items-center justify-center text-xs font-medium">
                           <User className="h-3.5 w-3.5" />
                         </div>
                         <div>
-                          <div className="font-medium text-japhub-black">{u.name}</div>
-                          <div className="text-xs text-japhub-gray-medium">{u.email}</div>
+                          <div className="font-medium text-zinc-900">{u.name}</div>
+                          <div className="text-xs text-zinc-500">{u.email}</div>
                         </div>
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-neutral-100 text-japhub-gray-dark">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-neutral-100 text-zinc-900">
                         {profileInfo?.label ?? profile}
                       </span>
                     </td>
@@ -311,7 +311,7 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
                         </button>
                         <button
                           onClick={() => openEdit(u)}
-                          className="text-xs font-medium text-japhub-gray-dark hover:underline"
+                          className="text-xs font-medium text-zinc-900 hover:underline"
                         >
                           Editar
                         </button>
@@ -331,17 +331,17 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
             <div className="w-full flex-shrink-0 h-1 min-h-[4px] bg-neutral-200" aria-hidden="true" />
             <div className="flex items-center justify-between p-5 border-b border-neutral-200 flex-shrink-0">
               <div>
-                <h2 className="font-semibold text-japhub-black">{editUser.name}</h2>
-                <p className="text-xs text-japhub-gray-medium">{editUser.email}</p>
+                <h2 className="font-semibold text-zinc-900">{editUser.name}</h2>
+                <p className="text-xs text-zinc-500">{editUser.email}</p>
               </div>
               <button onClick={() => setEditUser(null)} className="p-1.5 rounded-lg hover:bg-neutral-100">
-                <X className="h-4 w-4 text-japhub-gray-medium" />
+                <X className="h-4 w-4 text-zinc-500" />
               </button>
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-5">
               <div>
-                <p className="text-sm font-medium text-japhub-black mb-2">Perfil base</p>
+                <p className="text-sm font-medium text-zinc-900 mb-2">Perfil base</p>
                 <div className="grid grid-cols-2 gap-2">
                   {PROFILES.map((p) => (
                     <button
@@ -363,31 +363,31 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
                       }}
                       className={`text-left p-3 rounded-xl border-2 transition-colors ${
                         selectedProfile === p.value
-                          ? 'border-japhub-gray-dark bg-neutral-50'
+                          ? 'border-zinc-900 bg-neutral-50'
                           : 'border-neutral-200 hover:border-neutral-300'
                       }`}
                     >
-                      <div className="font-medium text-sm text-japhub-black">{p.label}</div>
-                      <div className="text-xs text-japhub-gray-medium mt-0.5">{p.description}</div>
+                      <div className="font-medium text-sm text-zinc-900">{p.label}</div>
+                      <div className="text-xs text-zinc-500 mt-0.5">{p.description}</div>
                     </button>
                   ))}
                 </div>
               </div>
 
               <div>
-                <p className="text-sm font-medium text-japhub-black mb-2">
+                <p className="text-sm font-medium text-zinc-900 mb-2">
                   Permissões por seção e ação
                   {selectedProfile !== 'personalizado' && (
-                    <span className="text-xs font-normal text-japhub-gray-medium ml-2">(clique para sobrescrever o perfil)</span>
+                    <span className="text-xs font-normal text-zinc-500 ml-2">(clique para sobrescrever o perfil)</span>
                   )}
                   {selectedProfile === 'personalizado' && (
-                    <span className="text-xs font-normal text-japhub-gray-medium ml-2">(cada permissão é independente)</span>
+                    <span className="text-xs font-normal text-zinc-500 ml-2">(cada permissão é independente)</span>
                   )}
                 </p>
                 <div className="space-y-4">
                   {Array.from(sectionsMap.entries()).map(([section, defs]) => (
                     <div key={section} className="border border-neutral-200 rounded-lg p-3">
-                      <div className="text-xs font-medium text-japhub-gray-dark mb-2">
+                      <div className="text-xs font-medium text-zinc-900 mb-2">
                         {sectionLabels[section] ?? section}
                       </div>
                       <div className="flex flex-wrap gap-2">
@@ -410,7 +410,7 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
                                 }`}
                                 title={def.description}
                               >
-                                <span className={effective ? 'text-japhub-black' : 'text-neutral-400'}>
+                                <span className={effective ? 'text-zinc-900' : 'text-neutral-400'}>
                                   {def.description ?? def.action}
                                 </span>
                                 {effective ? <Check className="h-3 w-3 text-green-600 shrink-0" /> : <X className="h-3 w-3 text-neutral-400 shrink-0" />}
@@ -434,7 +434,7 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
                               }`}
                               title={def.description}
                             >
-                              <span className={effective ? 'text-japhub-black' : 'text-neutral-400'}>
+                              <span className={effective ? 'text-zinc-900' : 'text-neutral-400'}>
                                 {def.description ?? def.action}
                               </span>
                               {effective ? <Check className="h-3 w-3 text-green-600 shrink-0" /> : <X className="h-3 w-3 text-neutral-400 shrink-0" />}
@@ -458,7 +458,7 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
               <button
                 onClick={applyProfile}
                 disabled={saving}
-                className="px-4 py-2 text-sm rounded-xl bg-japhub-gray-dark text-white hover:bg-japhub-black disabled:opacity-50 flex items-center gap-2"
+                className="px-4 py-2 text-sm rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 disabled:opacity-50 flex items-center gap-2"
               >
                 {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Salvar

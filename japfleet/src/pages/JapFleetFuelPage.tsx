@@ -208,7 +208,7 @@ export const JapFleetFuelPage: React.FC = () => {
   };
 
   const selectClass =
-    'border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/30 cursor-pointer';
+    'border border-zinc-300 rounded-lg bg-white text-zinc-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-1 focus:ring-zinc-900/30 cursor-pointer';
 
   const hasDateFilter = !!(filterFrom || filterTo);
 
@@ -232,18 +232,18 @@ export const JapFleetFuelPage: React.FC = () => {
               )}
             </Button>
             {exportMenuOpen && (
-              <div className="absolute left-0 top-full mt-1 min-w-[200px] py-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
+              <div className="absolute left-0 top-full mt-1 min-w-[200px] py-1 bg-white border border-zinc-200 rounded-lg shadow-lg z-10">
                 <button
                   type="button"
                   onClick={handleExportPdf}
-                  className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition"
+                  className="w-full text-left px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-100 transition"
                 >
                   Exportar em PDF
                 </button>
                 <button
                   type="button"
                   onClick={handleExportCsv}
-                  className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition"
+                  className="w-full text-left px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-100 transition"
                 >
                   Exportar em Planilha (CSV)
                 </button>

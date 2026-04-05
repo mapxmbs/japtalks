@@ -388,7 +388,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24">
-        <div className="animate-spin rounded-full h-10 w-10 border-2 border-gray-300 border-t-gray-900" />
+        <div className="animate-spin rounded-full h-10 w-10 border-2 border-zinc-300 border-t-zinc-900" />
       </div>
     );
   }
@@ -396,7 +396,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
   if (!execution) {
     return (
       <div className="space-y-4">
-        <p className="text-gray-600">Inspeção não encontrada.</p>
+        <p className="text-zinc-600">Inspeção não encontrada.</p>
         <Button variant="outline" icon={ArrowLeft} onClick={() => navigate('/japfleet/checklist')}>
           Voltar ao Checklist
         </Button>
@@ -409,9 +409,9 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
   const timeFormatted = inspectionDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
   const score = execution.score;
-  const scoreColor = isPendingReview ? 'text-gray-400' : score >= 90 ? 'text-green-600' : score >= 70 ? 'text-orange-500' : 'text-red-600';
-  const scoreIconBg = isPendingReview ? 'bg-gray-100' : score >= 90 ? 'bg-green-100' : score >= 70 ? 'bg-orange-100' : 'bg-red-100';
-  const scoreIconColor = isPendingReview ? 'text-gray-400' : score >= 90 ? 'text-green-600' : score >= 70 ? 'text-orange-500' : 'text-red-600';
+  const scoreColor = isPendingReview ? 'text-zinc-400' : score >= 90 ? 'text-green-600' : score >= 70 ? 'text-orange-500' : 'text-red-600';
+  const scoreIconBg = isPendingReview ? 'bg-zinc-100' : score >= 90 ? 'bg-green-100' : score >= 70 ? 'bg-orange-100' : 'bg-red-100';
+  const scoreIconColor = isPendingReview ? 'text-zinc-400' : score >= 90 ? 'text-green-600' : score >= 70 ? 'text-orange-500' : 'text-red-600';
 
   const durationSecs = execution.durationSeconds ?? 0;
   const durationMin = Math.floor(durationSecs / 60);
@@ -490,10 +490,10 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
 
       {/* Header */}
       <div>
-        <div className="flex items-center gap-2 text-xs text-gray-500 mb-3">
+        <div className="flex items-center gap-2 text-xs text-zinc-500 mb-3">
           <button
             onClick={() => navigate('/japfleet/checklist')}
-            className="hover:text-gray-800 flex items-center gap-1 transition-colors"
+            className="hover:text-zinc-800 flex items-center gap-1 transition-colors"
           >
             <ArrowLeft className="w-3 h-3" />
             Voltar
@@ -501,7 +501,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
           <span>/</span>
           <span>Checklist</span>
           <span>/</span>
-          <span className="text-gray-800 font-medium">Detalhes</span>
+          <span className="text-zinc-800 font-medium">Detalhes</span>
         </div>
         {execution.reviewStatus && (
           <span
@@ -522,10 +522,10 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
           <div className="mt-4 mb-6 p-4 rounded-lg border border-neutral-200 bg-neutral-50 space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="font-medium text-neutral-900">Revisar inspeção</h4>
-              <span className="text-xs text-gray-500">
+              <span className="text-xs text-zinc-500">
                 {reviewEvaluatedCount}/{total} avaliados
                 {reviewEvaluatedCount > 0 && (
-                  <span className="ml-2 font-semibold text-gray-700">{reviewScore}%</span>
+                  <span className="ml-2 font-semibold text-zinc-700">{reviewScore}%</span>
                 )}
               </span>
             </div>
@@ -563,7 +563,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-bold text-gray-900">Detalhe da Inspeção</h1>
+              <h1 className="text-2xl font-bold text-zinc-900">Detalhe da Inspeção</h1>
               {!isPendingReview && (
               <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${
                 failures.length === 0
@@ -574,7 +574,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
               </span>
             )}
             </div>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-zinc-500 mt-1">
               {execution.vehicle?.plate} — {execution.vehicle?.brand} {execution.vehicle?.model}
               {execution.driverName && ` • ${execution.driverName}`}
             </p>
@@ -589,28 +589,28 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-gray-200 flex items-center justify-between">
+        <div className="bg-white p-5 rounded-xl border-0 shadow-card flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Pontuação</p>
+            <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wide">Pontuação</p>
             <p className={`text-2xl font-bold mt-1 ${scoreColor}`}>{isPendingReview ? '—' : `${score}%`}</p>
-            {isPendingReview && <p className="text-xs text-gray-400 mt-0.5">Aguardando revisão</p>}
+            {isPendingReview && <p className="text-xs text-zinc-400 mt-0.5">Aguardando revisão</p>}
           </div>
           <div className={`w-10 h-10 rounded-full ${scoreIconBg} flex items-center justify-center`}>
             <BarChart2 className={`w-5 h-5 ${scoreIconColor}`} />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-gray-200 flex items-center justify-between">
+        <div className="bg-white p-5 rounded-xl border-0 shadow-card flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Itens Aprovados</p>
+            <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wide">Itens Aprovados</p>
             {isPendingReview ? (
               <>
-                <p className="text-2xl font-bold text-gray-400 mt-1">—</p>
-                <p className="text-xs text-gray-400 mt-0.5">Aguardando revisão</p>
+                <p className="text-2xl font-bold text-zinc-400 mt-1">—</p>
+                <p className="text-xs text-zinc-400 mt-0.5">Aguardando revisão</p>
               </>
             ) : (
-              <p className="text-2xl font-bold text-gray-900 mt-1">
-                {passedCount} <span className="text-base font-normal text-gray-400">/ {total}</span>
+              <p className="text-2xl font-bold text-zinc-900 mt-1">
+                {passedCount} <span className="text-base font-normal text-zinc-400">/ {total}</span>
               </p>
             )}
           </div>
@@ -619,10 +619,10 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-gray-200 flex items-center justify-between">
+        <div className="bg-white p-5 rounded-xl border-0 shadow-card flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Duração</p>
-            <p className="text-2xl font-bold text-gray-900 mt-1">
+            <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wide">Duração</p>
+            <p className="text-2xl font-bold text-zinc-900 mt-1">
               {durationSecs > 0 ? `${durationMin}m ${durationSec}s` : '—'}
             </p>
           </div>
@@ -631,14 +631,14 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-gray-200 flex items-center justify-between">
+        <div className="bg-white p-5 rounded-xl border-0 shadow-card flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Data da Inspeção</p>
-            <p className="text-lg font-bold text-gray-900 mt-1">{dateShort}</p>
-            <p className="text-xs text-gray-400">{timeFormatted}</p>
+            <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wide">Data da Inspeção</p>
+            <p className="text-lg font-bold text-zinc-900 mt-1">{dateShort}</p>
+            <p className="text-xs text-zinc-400">{timeFormatted}</p>
           </div>
-          <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
-            <Calendar className="w-5 h-5 text-gray-600" />
+          <div className="w-10 h-10 rounded-full bg-zinc-100 flex items-center justify-center">
+            <Calendar className="w-5 h-5 text-zinc-600" />
           </div>
         </div>
       </div>
@@ -651,17 +651,17 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
           {sections.map(({ sectionId, label, items: sectionItems }) => {
             const SectionIcon = SECTION_ICONS[sectionId] ?? ClipboardList;
             return (
-              <div key={sectionId} className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                <div className="px-6 py-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
-                  <h3 className="font-semibold text-gray-800 flex items-center gap-2">
-                    <SectionIcon className="w-4 h-4 text-gray-400" />
+              <div key={sectionId} className="bg-white rounded-xl border-0 shadow-card overflow-hidden">
+                <div className="px-6 py-4 border-b border-zinc-100 bg-zinc-50 flex justify-between items-center">
+                  <h3 className="font-semibold text-zinc-800 flex items-center gap-2">
+                    <SectionIcon className="w-4 h-4 text-zinc-400" />
                     {label}
                   </h3>
-                  <span className="text-xs font-medium px-2 py-1 bg-gray-200 rounded text-gray-600">
+                  <span className="text-xs font-medium px-2 py-1 bg-zinc-200 rounded text-zinc-600">
                     {sectionItems.length} {sectionItems.length === 1 ? 'item' : 'itens'}
                   </span>
                 </div>
-                <div className="divide-y divide-gray-100">
+                <div className="divide-y divide-zinc-100">
                   {sectionItems.map((item) => {
                     const reviewedPassed = reviewItemMap[item.id];
                     const effectivePassed = isPendingReview ? reviewedPassed : item.passed;
@@ -674,15 +674,15 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
                         }`}>
                           <div className="flex flex-col sm:flex-row sm:items-start gap-2">
                             <div className="flex-1 min-w-0">
-                              <span className="text-sm font-medium text-gray-800">{item.name}</span>
+                              <span className="text-sm font-medium text-zinc-800">{item.name}</span>
                               {item.description?.trim() && (
-                                <p className="text-xs text-gray-500 mt-0.5 italic">{item.description.trim()}</p>
+                                <p className="text-xs text-zinc-500 mt-0.5 italic">{item.description.trim()}</p>
                               )}
                               {itemPhotoUrl && (
                                 <img
                                   src={itemPhotoUrl}
                                   alt={`Foto: ${item.name}`}
-                                  className="mt-2 w-20 h-20 object-cover rounded-lg border border-gray-200 cursor-pointer"
+                                  className="mt-2 w-20 h-20 object-cover rounded-lg border border-zinc-200 cursor-pointer"
                                   onClick={() => openLightbox(itemPhotoUrl)}
                                 />
                               )}
@@ -694,7 +694,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
                                 className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
                                   reviewedPassed === true
                                     ? 'bg-green-500 text-white'
-                                    : 'bg-white border border-gray-300 text-gray-600 hover:bg-green-50 hover:border-green-300'
+                                    : 'bg-white border border-zinc-300 text-zinc-600 hover:bg-green-50 hover:border-green-300'
                                 }`}
                               >
                                 <CheckCircle className="w-3.5 h-3.5" />
@@ -706,7 +706,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
                                 className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
                                   reviewedPassed === false
                                     ? 'bg-red-500 text-white'
-                                    : 'bg-white border border-gray-300 text-gray-600 hover:bg-red-50 hover:border-red-300'
+                                    : 'bg-white border border-zinc-300 text-zinc-600 hover:bg-red-50 hover:border-red-300'
                                 }`}
                               >
                                 <XCircle className="w-3.5 h-3.5" />
@@ -723,27 +723,27 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-3">
                             <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
-                            <span className="text-sm font-bold text-gray-800">{item.name}</span>
+                            <span className="text-sm font-bold text-zinc-800">{item.name}</span>
                           </div>
                           <span className="text-xs font-semibold text-red-600 bg-red-100 px-2 py-0.5 rounded flex-shrink-0">
                             Falha
                           </span>
                         </div>
                         {item.description?.trim() && (
-                          <div className="ml-8 p-3 bg-white rounded border border-gray-200 text-sm text-gray-600">
+                          <div className="ml-8 p-3 bg-white rounded border border-zinc-200 text-sm text-zinc-600">
                             {item.description.trim()}
                           </div>
                         )}
                       </div>
                     ) : (
-                      <div key={item.id} className="px-6 py-4 flex items-center gap-3 hover:bg-gray-50 transition-colors">
+                      <div key={item.id} className="px-6 py-4 flex items-center gap-3 hover:bg-zinc-50 transition-colors">
                         {effectivePassed === true
                           ? <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
-                          : <span className="w-5 h-5 rounded-full border-2 border-gray-300 flex-shrink-0" />
+                          : <span className="w-5 h-5 rounded-full border-2 border-zinc-300 flex-shrink-0" />
                         }
-                        <span className="text-sm font-medium text-gray-700">{item.name}</span>
+                        <span className="text-sm font-medium text-zinc-700">{item.name}</span>
                         {item.description?.trim() && (
-                          <span className="text-xs text-gray-400 italic truncate">{item.description.trim()}</span>
+                          <span className="text-xs text-zinc-400 italic truncate">{item.description.trim()}</span>
                         )}
                       </div>
                     );
@@ -755,9 +755,9 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
 
           {/* Observações */}
           {execution.notes && (
-            <div className="bg-white rounded-xl border border-gray-200 p-6">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Observações</p>
-              <p className="text-sm text-gray-700 whitespace-pre-wrap">{execution.notes}</p>
+            <div className="bg-white rounded-xl border-0 shadow-card p-6">
+              <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">Observações</p>
+              <p className="text-sm text-zinc-700 whitespace-pre-wrap">{execution.notes}</p>
             </div>
           )}
         </div>
@@ -767,15 +767,15 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
 
           {/* Localização */}
           {(execution.startLocation || execution.endLocation) && (
-            <div className="bg-white rounded-xl border border-gray-200 p-6">
-              <h3 className="font-bold text-gray-900 flex items-center gap-2 mb-4">
+            <div className="bg-white rounded-xl border-0 shadow-card p-6">
+              <h3 className="font-bold text-zinc-900 flex items-center gap-2 mb-4">
                 <MapPin className="w-5 h-5 text-blue-500" />
                 Localização
               </h3>
               <div className="space-y-3">
                 {execution.startLocation && (
                   <div>
-                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Início</p>
+                    <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-1">Início</p>
                     <a
                       href={`https://www.google.com/maps?q=${execution.startLocation.lat},${execution.startLocation.lng}`}
                       target="_blank"
@@ -789,7 +789,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
                 )}
                 {execution.endLocation && (
                   <div>
-                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Fim</p>
+                    <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-1">Fim</p>
                     <a
                       href={`https://www.google.com/maps?q=${execution.endLocation.lat},${execution.endLocation.lng}`}
                       target="_blank"
@@ -807,26 +807,26 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
 
           {/* Falhas encontradas */}
           {failures.length > 0 && (
-            <div className="bg-white rounded-xl border border-gray-200 border-l-4 border-l-red-500 p-6">
-              <h3 className="font-bold text-gray-900 flex items-center gap-2 mb-4">
+            <div className="bg-white rounded-xl border-0 border-l-4 border-l-red-500 shadow-card p-6">
+              <h3 className="font-bold text-zinc-900 flex items-center gap-2 mb-4">
                 <AlertTriangle className="w-5 h-5 text-red-500" />
                 {isPendingReview ? 'Falhas em avaliação' : 'Falhas Encontradas'}
               </h3>
               <ul className="space-y-3 mb-6">
                 {failures.map((f) => (
-                  <li key={f.id} className="flex items-start gap-2 text-sm text-gray-700">
+                  <li key={f.id} className="flex items-start gap-2 text-sm text-zinc-700">
                     <span className="w-1.5 h-1.5 bg-red-500 rounded-full mt-1.5 flex-shrink-0" />
                     <div>
                       <span className="font-medium block">{f.name}</span>
                       {f.description?.trim() && (
-                        <span className="text-gray-500 text-xs">Observação: {f.description.trim()}</span>
+                        <span className="text-zinc-500 text-xs">Observação: {f.description.trim()}</span>
                       )}
                     </div>
                   </li>
                 ))}
               </ul>
               {isPendingReview ? (
-                <p className="text-xs text-gray-400">Aprove ou reprove a inspeção para criar uma OS.</p>
+                <p className="text-xs text-zinc-400">Aprove ou reprove a inspeção para criar uma OS.</p>
               ) : (
                 <Button
                   variant="primary"
@@ -843,8 +843,8 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
 
           {/* Fotos dos defeitos */}
           {defectPhotos.length > 0 && (
-            <div className="bg-white rounded-xl border border-gray-200 p-6">
-              <h3 className="font-bold text-gray-900 flex items-center gap-2 mb-4">
+            <div className="bg-white rounded-xl border-0 shadow-card p-6">
+              <h3 className="font-bold text-zinc-900 flex items-center gap-2 mb-4">
                 <Camera className="w-5 h-5 text-red-500" />
                 Fotos dos Defeitos
               </h3>
@@ -854,7 +854,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
                   return (
                     <div key={fileId} className="relative group">
                       <div
-                        className={`aspect-square rounded-lg overflow-hidden bg-gray-100 border-2 border-red-200 ${url ? 'cursor-pointer' : ''}`}
+                        className={`aspect-square rounded-lg overflow-hidden bg-zinc-100 border-2 border-red-200 ${url ? 'cursor-pointer' : ''}`}
                         onClick={() => url && openLightbox(url)}
                       >
                         {url ? (
@@ -864,7 +864,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-gray-400 text-xs">
+                          <div className="w-full h-full flex items-center justify-center text-zinc-400 text-xs">
                             Carregando...
                           </div>
                         )}
@@ -883,9 +883,9 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
 
           {/* Galeria da inspeção */}
           {generalAttachments.length > 0 && (
-            <div className="bg-white rounded-xl border border-gray-200 p-6">
-              <h3 className="font-bold text-gray-900 flex items-center gap-2 mb-4">
-                <FileImage className="w-5 h-5 text-gray-400" />
+            <div className="bg-white rounded-xl border-0 shadow-card p-6">
+              <h3 className="font-bold text-zinc-900 flex items-center gap-2 mb-4">
+                <FileImage className="w-5 h-5 text-zinc-400" />
                 Galeria da Inspeção
               </h3>
               <div className="grid grid-cols-3 gap-2">
@@ -897,7 +897,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
                   return (
                     <div
                       key={a.id}
-                      className={`relative aspect-square rounded bg-gray-100 overflow-hidden ${isImage && url ? 'cursor-pointer' : ''}`}
+                      className={`relative aspect-square rounded bg-zinc-100 overflow-hidden ${isImage && url ? 'cursor-pointer' : ''}`}
                       onClick={() => { if (isImage && url) openLightbox(url); }}
                     >
                       {isImage && url ? (
@@ -907,12 +907,12 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
                           className="w-full h-full object-cover hover:scale-110 transition duration-300"
                         />
                       ) : isImage ? (
-                        <div className="w-full h-full flex items-center justify-center text-gray-400 text-xs">
+                        <div className="w-full h-full flex items-center justify-center text-zinc-400 text-xs">
                           Carregando...
                         </div>
                       ) : (
                         <div className="w-full h-full flex flex-col items-center justify-center p-1 text-center">
-                          <span className="text-[10px] text-gray-600 truncate w-full text-center" title={a.originalName}>
+                          <span className="text-[10px] text-zinc-600 truncate w-full text-center" title={a.originalName}>
                             {a.label || a.originalName}
                           </span>
                           <button
@@ -922,7 +922,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
                             className="mt-1 inline-flex items-center gap-1 text-[10px] text-blue-600 hover:underline"
                           >
                             {loadingViewId === a.id
-                              ? <span className="inline-block w-3 h-3 animate-spin rounded-full border-2 border-gray-300 border-t-blue-600" />
+                              ? <span className="inline-block w-3 h-3 animate-spin rounded-full border-2 border-zinc-300 border-t-blue-600" />
                               : <Eye className="w-3 h-3" />
                             }
                             Abrir

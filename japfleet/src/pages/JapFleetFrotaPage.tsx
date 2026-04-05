@@ -241,7 +241,7 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-white border border-gray-200 text-japhub-text py-1.5 pl-2.5 pr-7 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark/50 cursor-pointer"
+            className="bg-white border border-zinc-200 text-zinc-900 py-1.5 pl-2.5 pr-7 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-zinc-900/30 focus:border-zinc-900/50 cursor-pointer"
           >
             <option value="all">Todos os status</option>
             <option value="active">Ativos</option>
