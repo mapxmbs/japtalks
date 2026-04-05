@@ -58,7 +58,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useMyAlerts, useMyDay, useDelegationsIncoming, useOrganizerBoards, useUsers } from '../../../hooks/useJapDailyData';
-import { japdailyApi, type AlertData } from '../../../services/japdailyApi';
+import { japdailyApi, type AlertData, type OrgCardData } from '../../../services/japdailyApi';
 import { OrgDelegationsHub } from './OrgDelegationsHub';
 import { useJapDailyHeader } from '../../../contexts/JapDailyHeaderContext';
 import toast from 'react-hot-toast';
@@ -112,6 +112,7 @@ interface BoardCard {
   completed: boolean;
   position: number;
   assignedTo?: BoardCardAssignee | null;
+  linkedOrgCardId?: string;
 }
 
 interface BoardList {
@@ -1294,6 +1295,85 @@ export function PersonalBoard() {
     }
   }, []);
 
+  // Sync linked lists on mount
+  useEffect(() => {
+    let cancelled = false;
+    const linkedLists = board.lists.filter(l => l.linkedOrgListId);
+    if (linkedLists.length === 0) return;
+
+    (async () => {
+      let changed = false;
+      let nextLists = [...board.lists];
+      let nextCards = [...board.cards];
+
+      for (const list of linkedLists) {
+        try {
+          const orgList = await japdailyApi.getOrganizerList(list.linkedOrgListId!);
+          if (cancelled) return;
+          const orgCards: OrgCardData[] = orgList.cards ?? [];
+
+          const localCards = nextCards.filter(c => c.listId === list.id);
+          const localOrgIds = new Set(localCards.map(c => c.linkedOrgCardId).filter(Boolean));
+
+          for (const oc of orgCards) {
+            if (localOrgIds.has(oc.id)) {
+              nextCards = nextCards.map(c => {
+                if (c.linkedOrgCardId !== oc.id) return c;
+                const patch: Partial<BoardCard> = {};
+                if (oc.title !== c.title) patch.title = oc.title;
+                if ((oc.description ?? '') !== c.description) patch.description = oc.description ?? '';
+                if ((oc.dueDate ?? '') !== c.dueDate) patch.dueDate = oc.dueDate ?? '';
+                if ((oc.startDate ?? '') !== c.startDate) patch.startDate = oc.startDate ?? '';
+                if ((oc.cardColor ?? '') !== c.cardColor) patch.cardColor = oc.cardColor ?? '';
+                if (oc.completed !== c.completed) patch.completed = oc.completed;
+                if (Object.keys(patch).length > 0) { changed = true; return { ...c, ...patch }; }
+                return c;
+              });
+            } else {
+              changed = true;
+              nextCards.push({
+                id: uid(),
+                title: oc.title,
+                description: oc.description ?? '',
+                listId: list.id,
+                startDate: oc.startDate ?? '',
+                dueDate: oc.dueDate ?? '',
+                labels: [],
+                attachments: [],
+                comments: [],
+                checklists: [],
+                coverImage: oc.coverImage ?? '',
+                cardColor: oc.cardColor ?? '',
+                completed: oc.completed,
+                position: oc.position,
+                linkedOrgCardId: oc.id,
+              });
+            }
+          }
+
+          const orgCardIds = new Set(orgCards.map(c => c.id));
+          const removed = localCards.filter(c => c.linkedOrgCardId && !orgCardIds.has(c.linkedOrgCardId));
+          if (removed.length > 0) {
+            changed = true;
+            const removedIds = new Set(removed.map(c => c.id));
+            nextCards = nextCards.filter(c => !removedIds.has(c.id));
+          }
+        } catch {
+          // silently skip sync errors
+        }
+      }
+
+      if (changed && !cancelled) {
+        const next = { lists: nextLists, cards: nextCards };
+        setBoard(next);
+        saveBoard(next);
+      }
+    })();
+
+    return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const sortedLists = useMemo(() => [...board.lists].sort((a, b) => a.position - b.position), [board.lists]);
 
   const searchLower = search.toLowerCase();
@@ -1348,35 +1428,73 @@ export function PersonalBoard() {
       labels: [], attachments: [], comments: [], checklists: [], coverImage: '', cardColor: '',
       completed: false, position: listCards.length,
     };
-    persist({ ...board, cards: [...board.cards, newCard] });
-    setAddingCardToList(null);
 
     const list = board.lists.find(l => l.id === listId);
     if (list?.linkedOrgListId) {
       try {
-        await japdailyApi.createOrganizerCard(list.linkedOrgListId, { title });
+        const orgCard = await japdailyApi.createOrganizerCard(list.linkedOrgListId, { title });
+        newCard.linkedOrgCardId = orgCard.id;
       } catch (err: any) {
         console.error('[addCard→organizer]', err);
         toast.error('Card criado localmente, mas erro ao sincronizar com o quadro.');
       }
     }
+
+    persist({ ...board, cards: [...board.cards, newCard] });
+    setAddingCardToList(null);
   }
 
-  function updateCard(card: BoardCard) {
+  async function updateCard(card: BoardCard) {
     persist({ ...board, cards: board.cards.map(c => c.id === card.id ? card : c) });
     setSelectedCard(null);
+
+    if (card.linkedOrgCardId) {
+      try {
+        await japdailyApi.updateOrganizerCard(card.linkedOrgCardId, {
+          title: card.title,
+          description: card.description || null,
+          dueDate: card.dueDate || null,
+          startDate: card.startDate || null,
+          cardColor: card.cardColor || null,
+          completed: card.completed,
+          assignedToId: card.assignedTo?.id || null,
+        });
+      } catch (err: any) {
+        console.error('[updateCard→organizer]', err);
+      }
+    }
   }
 
-  function deleteCard(cardId: string) {
+  async function deleteCard(cardId: string) {
+    const card = board.cards.find(c => c.id === cardId);
     persist({ ...board, cards: board.cards.filter(c => c.id !== cardId) });
     setSelectedCard(null);
+
+    if (card?.linkedOrgCardId) {
+      try {
+        await japdailyApi.deleteOrganizerCard(card.linkedOrgCardId);
+      } catch (err: any) {
+        console.error('[deleteCard→organizer]', err);
+      }
+    }
   }
 
-  function toggleCardComplete(cardId: string) {
-    persist({ ...board, cards: board.cards.map(c => c.id === cardId ? { ...c, completed: !c.completed } : c) });
+  async function toggleCardComplete(cardId: string) {
+    const card = board.cards.find(c => c.id === cardId);
+    if (!card) return;
+    const newCompleted = !card.completed;
+    persist({ ...board, cards: board.cards.map(c => c.id === cardId ? { ...c, completed: newCompleted } : c) });
+
+    if (card.linkedOrgCardId) {
+      try {
+        await japdailyApi.updateOrganizerCard(card.linkedOrgCardId, { completed: newCompleted });
+      } catch (err: any) {
+        console.error('[toggleComplete→organizer]', err);
+      }
+    }
   }
 
-  function duplicateCard(card: BoardCard) {
+  async function duplicateCard(card: BoardCard) {
     const listCards = getListCards(card.listId);
     const newCard: BoardCard = {
       ...card,
@@ -1384,7 +1502,25 @@ export function PersonalBoard() {
       title: `${card.title} (cópia)`,
       position: listCards.length,
       comments: [],
+      linkedOrgCardId: undefined,
     };
+
+    const list = board.lists.find(l => l.id === card.listId);
+    if (list?.linkedOrgListId) {
+      try {
+        const orgCard = await japdailyApi.createOrganizerCard(list.linkedOrgListId, {
+          title: newCard.title,
+          description: newCard.description || undefined,
+          dueDate: newCard.dueDate || undefined,
+          startDate: newCard.startDate || undefined,
+          cardColor: newCard.cardColor || undefined,
+        });
+        newCard.linkedOrgCardId = orgCard.id;
+      } catch (err: any) {
+        console.error('[duplicateCard→organizer]', err);
+      }
+    }
+
     persist({ ...board, cards: [...board.cards, newCard] });
   }
 
@@ -1413,11 +1549,22 @@ export function PersonalBoard() {
           cardColor: c.cardColor || undefined,
         })),
       });
+
       const updatedLists = board.lists.map(l =>
-        l.id === listId ? { ...l, linkedBoardId: result.boardId, linkedBoardName: result.boardName } : l,
+        l.id === listId ? { ...l, linkedBoardId: result.boardId, linkedBoardName: result.boardName, linkedOrgListId: result.listId } : l,
       );
-      persist({ ...board, lists: updatedLists });
-      toast.success(`Lista "${list.name}" e ${result.cardsCreated} card(s) enviados para "${result.boardName}"!`);
+      let updatedCards = board.cards;
+      if (result.cardIds && result.cardIds.length === cards.length) {
+        updatedCards = board.cards.map(c => {
+          const idx = cards.findIndex(lc => lc.id === c.id);
+          if (idx >= 0 && result.cardIds![idx]) {
+            return { ...c, linkedOrgCardId: result.cardIds![idx] };
+          }
+          return c;
+        });
+      }
+      persist({ ...board, lists: updatedLists, cards: updatedCards });
+      toast.success(`Lista "${list.name}" e ${result.cardsCreated} card(s) sincronizados com "${result.boardName}"!`);
       setShareListId(null);
     } catch (err: any) {
       console.error('[shareListWithBoard]', err);

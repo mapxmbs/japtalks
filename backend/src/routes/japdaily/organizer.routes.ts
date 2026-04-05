@@ -876,20 +876,24 @@ router.post('/boards/:boardId/share-personal-list', async (req: AuthRequest, res
       },
     });
 
-    let createdCards = 0;
+    const createdCardIds: string[] = [];
     if (cards && cards.length > 0) {
-      const cardData = cards.map((c, i) => ({
-        listId: list.id,
-        title: c.title,
-        description: c.description || null,
-        dueDate: c.dueDate ? new Date(c.dueDate) : null,
-        startDate: c.startDate ? new Date(c.startDate) : null,
-        cardColor: c.cardColor || null,
-        createdById: userId,
-        position: i,
-      }));
-      const result = await prisma.organizerCard.createMany({ data: cardData });
-      createdCards = result.count;
+      for (let i = 0; i < cards.length; i++) {
+        const c = cards[i]!;
+        const created = await prisma.organizerCard.create({
+          data: {
+            listId: list.id,
+            title: c.title,
+            description: c.description || null,
+            dueDate: c.dueDate ? new Date(c.dueDate) : null,
+            startDate: c.startDate ? new Date(c.startDate) : null,
+            cardColor: c.cardColor || null,
+            createdById: userId,
+            position: i,
+          },
+        });
+        createdCardIds.push(created.id);
+      }
     }
 
     res.status(201).json({
@@ -899,7 +903,8 @@ router.post('/boards/:boardId/share-personal-list', async (req: AuthRequest, res
         listName: list.name,
         boardId: board.id,
         boardName: board.name,
-        cardsCreated: createdCards,
+        cardsCreated: createdCardIds.length,
+        cardIds: createdCardIds,
       },
     });
   } catch (err: any) {
@@ -923,6 +928,30 @@ router.post('/boards/:boardId/lists', async (req: AuthRequest, res: Response): P
       include: { cards: true },
     });
     res.status(201).json({ success: true, data: list });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.get('/lists/:id', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const listId = req.params['id']!;
+    const list = await prisma.organizerList.findUnique({
+      where: { id: listId },
+      include: {
+        cards: {
+          orderBy: { position: 'asc' },
+          include: {
+            assignedTo: { select: { id: true, name: true, email: true } },
+            createdBy: { select: { id: true, name: true } },
+            labels: { include: { label: true } },
+            checklists: { include: { items: { orderBy: { position: 'asc' } } } },
+          },
+        },
+      },
+    });
+    if (!list) { res.status(404).json({ success: false, message: 'List not found.' }); return; }
+    res.json({ success: true, data: list });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
