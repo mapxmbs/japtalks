@@ -24,8 +24,8 @@ function Section({ icon: Icon, title, children }: { icon: React.ElementType; tit
   return (
     <div className="py-3">
       <div className="flex items-center gap-2 mb-2">
-        <Icon className="w-4 h-4 text-gray-400" />
-        <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{title}</h4>
+        <Icon className="w-4 h-4 text-zinc-400" />
+        <h4 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">{title}</h4>
       </div>
       <div className="space-y-1.5 pl-6">{children}</div>
     </div>
@@ -36,8 +36,8 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   if (value == null || value === '' || value === '-') return null;
   return (
     <div className="flex items-baseline justify-between gap-4">
-      <span className="text-sm text-gray-500 shrink-0">{label}</span>
-      <span className="text-sm font-medium text-gray-900 text-right">{value}</span>
+      <span className="text-sm text-zinc-500 shrink-0">{label}</span>
+      <span className="text-sm font-medium text-zinc-900 text-right">{value}</span>
     </div>
   );
 }
@@ -54,19 +54,19 @@ export const FuelEntryDetailModal: React.FC<Props> = ({ entry, onClose }) => {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="sticky top-0 bg-white border-b border-gray-100 px-5 py-4 flex items-center justify-between rounded-t-xl">
+        <div className="sticky top-0 bg-white border-b border-zinc-100 px-5 py-4 flex items-center justify-between rounded-t-xl">
           <div>
-            <h3 className="text-base font-semibold text-gray-900">Detalhes do Abastecimento</h3>
-            <p className="text-sm text-gray-500">
+            <h3 className="text-base font-semibold text-zinc-900">Detalhes do Abastecimento</h3>
+            <p className="text-sm text-zinc-500">
               {format(new Date(entry.refuelDate), 'dd/MM/yyyy HH:mm')}
             </p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100 transition">
-            <X className="w-5 h-5 text-gray-400" />
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-zinc-100 transition">
+            <X className="w-5 h-5 text-zinc-400" />
           </button>
         </div>
 
-        <div className="px-5 divide-y divide-gray-100">
+        <div className="px-5 divide-y divide-zinc-100">
           {/* Veículo */}
           <Section icon={Truck} title="Veículo">
             <Row
@@ -159,10 +159,10 @@ export const FuelEntryDetailModal: React.FC<Props> = ({ entry, onClose }) => {
           </Section>
         </div>
 
-        <div className="px-5 py-4 border-t border-gray-100">
+        <div className="px-5 py-4 border-t border-zinc-100">
           <button
             onClick={onClose}
-            className="w-full py-2 text-sm font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition"
+            className="w-full py-2 text-sm font-medium text-zinc-600 bg-zinc-100 rounded-lg hover:bg-zinc-200 transition"
           >
             Fechar
           </button>

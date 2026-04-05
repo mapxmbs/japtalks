@@ -48,8 +48,8 @@ export const FuelKpiCards: React.FC<FuelKpiCardsProps> = ({ stats, loading, hasD
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="bg-white rounded-xl p-5 shadow-card animate-pulse">
-            <div className="h-4 bg-gray-200 rounded w-24 mb-3" />
-            <div className="h-8 bg-gray-200 rounded w-32" />
+            <div className="h-4 bg-zinc-200 rounded w-24 mb-3" />
+            <div className="h-8 bg-zinc-200 rounded w-32" />
           </div>
         ))}
       </div>
@@ -99,7 +99,7 @@ export const FuelKpiCards: React.FC<FuelKpiCardsProps> = ({ stats, loading, hasD
         change={`R$ ${(stats?.totalAmount ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })} total geral`}
       />
 
-      <div className="bg-gradient-to-br from-indigo-50 to-white rounded-xl p-5 shadow-card border border-indigo-100 relative overflow-hidden group">
+      <div className="bg-white rounded-xl p-5 shadow-card border-0 relative overflow-hidden group">
         <div className="absolute right-0 top-0 p-3 opacity-10 group-hover:opacity-20 transition">
           <Zap className="w-16 h-16 text-indigo-500" />
         </div>
@@ -118,10 +118,10 @@ export const FuelKpiCards: React.FC<FuelKpiCardsProps> = ({ stats, loading, hasD
               {cardsSummary && cardsSummary.totalCards > 0 && (
                 <div className="flex items-center gap-2 mb-2">
                   <CreditCard className="w-3.5 h-3.5 text-indigo-400" />
-                  <span className="text-sm font-bold text-gray-900">
+                  <span className="text-sm font-bold text-zinc-900">
                     R$ {cardsSummary.totalBalance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </span>
-                  <span className="text-[10px] text-gray-400">
+                  <span className="text-[10px] text-zinc-400">
                     {cardsSummary.activeCards}/{cardsSummary.totalCards} ativos
                   </span>
                 </div>
@@ -137,15 +137,15 @@ export const FuelKpiCards: React.FC<FuelKpiCardsProps> = ({ stats, loading, hasD
             </>
           ) : (
             <>
-              <p className="text-lg font-bold text-gray-900 mt-1">Não configurada</p>
-              <p className="text-xs text-gray-500 mt-1 mb-3">
+              <p className="text-lg font-bold text-zinc-900 mt-1">Não configurada</p>
+              <p className="text-xs text-zinc-500 mt-1 mb-3">
                 Configure as variáveis VELOE_* no servidor.
               </p>
               <div className="flex items-center gap-2">
                 <span className="relative flex h-2.5 w-2.5">
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-gray-400" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-zinc-400" />
                 </span>
-                <span className="text-xs font-medium text-gray-500">Aguardando credenciais</span>
+                <span className="text-xs font-medium text-zinc-500">Aguardando credenciais</span>
               </div>
             </>
           )}

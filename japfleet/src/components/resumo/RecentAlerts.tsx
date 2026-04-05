@@ -105,7 +105,7 @@ export const RecentAlerts: React.FC<RecentAlertsProps> = ({ initialAlerts, onAle
     return (
       <div
         key={alert.id}
-        className="px-6 py-3 flex items-center justify-between hover:bg-gray-50 transition group"
+        className="px-6 py-3 flex items-center justify-between hover:bg-zinc-50 transition group"
       >
         <div className="flex items-center gap-3 flex-1 min-w-0">
           <div
@@ -114,12 +114,12 @@ export const RecentAlerts: React.FC<RecentAlertsProps> = ({ initialAlerts, onAle
             <Icon className="w-4 h-4" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className={`text-sm font-medium text-gray-900 ${truncate ? 'truncate' : ''}`}>{alert.title}</p>
-            <p className={`text-xs text-gray-500 ${truncate ? 'truncate' : ''}`}>{alert.description}</p>
+            <p className={`text-sm font-medium text-zinc-900 ${truncate ? 'truncate' : ''}`}>{alert.title}</p>
+            <p className={`text-xs text-zinc-500 ${truncate ? 'truncate' : ''}`}>{alert.description}</p>
           </div>
         </div>
         <div className="flex items-center gap-2 ml-4 shrink-0">
-          <span className="text-xs text-gray-400 whitespace-nowrap">
+          <span className="text-xs text-zinc-400 whitespace-nowrap">
             {new Date(alert.time).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
           </span>
           <button
@@ -141,9 +141,9 @@ export const RecentAlerts: React.FC<RecentAlertsProps> = ({ initialAlerts, onAle
 
   return (
     <>
-      <div className="bg-white rounded-2xl shadow-md border border-gray-200">
-        <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-          <h3 className="font-semibold text-japhub-text">Alertas Recentes</h3>
+      <div className="bg-white rounded-xl shadow-card border-0">
+        <div className="px-6 py-4 border-b border-zinc-200 flex items-center justify-between">
+          <h3 className="font-semibold text-zinc-900">Alertas Recentes</h3>
           {alerts.length > 0 && !loading && (
             <button
               onClick={handleResolveAll}
@@ -154,7 +154,7 @@ export const RecentAlerts: React.FC<RecentAlertsProps> = ({ initialAlerts, onAle
             </button>
           )}
         </div>
-        <div className="divide-y divide-gray-100">
+        <div className="divide-y divide-zinc-100">
           {loading ? (
             Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="px-6 py-3 flex items-center gap-3 animate-pulse">
@@ -167,7 +167,7 @@ export const RecentAlerts: React.FC<RecentAlertsProps> = ({ initialAlerts, onAle
               </div>
             ))
           ) : alerts.length === 0 ? (
-            <div className="px-6 py-8 text-center text-japhub-gray-medium text-sm">
+            <div className="px-6 py-8 text-center text-zinc-500 text-sm">
               Nenhum alerta recente
             </div>
           ) : (
@@ -177,7 +177,7 @@ export const RecentAlerts: React.FC<RecentAlertsProps> = ({ initialAlerts, onAle
         {hasMore && !loading && (
           <button
             onClick={() => setShowAllModal(true)}
-            className="w-full px-6 py-3 flex items-center justify-center gap-1 text-sm text-blue-600 hover:text-blue-700 hover:bg-blue-50 font-medium transition border-t border-gray-100"
+            className="w-full px-6 py-3 flex items-center justify-center gap-1 text-sm text-blue-600 hover:text-blue-700 hover:bg-blue-50 font-medium transition border-t border-zinc-100"
           >
             Mostrar todos os alertas ({alerts.length})
             <ChevronRight className="w-4 h-4" />
@@ -201,9 +201,9 @@ export const RecentAlerts: React.FC<RecentAlertsProps> = ({ initialAlerts, onAle
             </button>
           )}
         </div>
-        <div className="divide-y divide-gray-100 max-h-[60vh] overflow-y-auto -mx-6">
+        <div className="divide-y divide-zinc-100 max-h-[60vh] overflow-y-auto -mx-6">
           {alerts.length === 0 ? (
-            <div className="px-6 py-8 text-center text-gray-400 text-sm">
+            <div className="px-6 py-8 text-center text-zinc-400 text-sm">
               Nenhum alerta pendente
             </div>
           ) : (

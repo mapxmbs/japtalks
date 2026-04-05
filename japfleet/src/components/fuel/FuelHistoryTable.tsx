@@ -54,11 +54,11 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
 
   if (loading) {
     return (
-      <div className="bg-white rounded-xl shadow-card border border-gray-200 p-12">
+      <div className="bg-white rounded-xl shadow-card border-0 p-12">
         <div className="flex items-center justify-center">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-gray-700 mx-auto" />
-            <p className="mt-3 text-sm text-gray-500">Carregando abastecimentos...</p>
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-zinc-700 mx-auto" />
+            <p className="mt-3 text-sm text-zinc-500">Carregando abastecimentos...</p>
           </div>
         </div>
       </div>
@@ -66,15 +66,15 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-card border border-gray-200 overflow-hidden">
+    <div className="bg-white rounded-xl shadow-card border-0 overflow-hidden">
       {/* Header */}
-      <div className="p-5 border-b border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-5 border-b border-zinc-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h3 className="text-lg font-bold text-gray-900">Histórico de Abastecimentos</h3>
-          <p className="text-sm text-gray-500">Registros recentes com comprovantes</p>
+          <h3 className="text-lg font-bold text-zinc-900">Histórico de Abastecimentos</h3>
+          <p className="text-sm text-zinc-500">Registros recentes com comprovantes</p>
         </div>
         <div className="relative w-full md:w-64">
-          <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+          <Search className="absolute left-3 top-2.5 w-4 h-4 text-zinc-400" />
           <input
             type="text"
             value={searchTerm}
@@ -84,7 +84,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
               onSearchChange?.(e.target.value);
             }}
             placeholder="Buscar por placa, posto..."
-            className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
+            className="w-full pl-10 pr-4 py-2 bg-zinc-50 border border-zinc-200 rounded-lg text-sm text-zinc-900 placeholder-zinc-400 focus:ring-1 focus:ring-zinc-900/30 focus:border-zinc-900"
           />
         </div>
       </div>
@@ -92,17 +92,17 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
       {/* Table */}
       {filtered.length === 0 ? (
         <div className="p-12 text-center">
-          <Fuel className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500">Nenhum abastecimento encontrado.</p>
+          <Fuel className="w-12 h-12 text-zinc-300 mx-auto mb-3" />
+          <p className="text-zinc-500">Nenhum abastecimento encontrado.</p>
           {searchTerm && (
-            <p className="text-sm text-gray-400 mt-1">Tente ajustar o termo de busca.</p>
+            <p className="text-sm text-zinc-400 mt-1">Tente ajustar o termo de busca.</p>
           )}
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <tr className="bg-zinc-50 text-xs font-semibold text-zinc-500 uppercase tracking-wider">
                 <th className="px-3 py-3 whitespace-nowrap">Data</th>
                 <th className="px-3 py-3">Veículo</th>
                 <th className="px-3 py-3 text-center whitespace-nowrap">Litros</th>
@@ -114,14 +114,14 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                 <th className="px-3 py-3 text-center whitespace-nowrap">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-zinc-100">
               {paginated.map((entry) => (
-                <tr key={entry.id} className="hover:bg-gray-50 transition cursor-pointer" onClick={() => setDetailEntry(entry)}>
+                <tr key={entry.id} className="hover:bg-zinc-50 transition cursor-pointer" onClick={() => setDetailEntry(entry)}>
                   {/* Data */}
                   <td className="px-3 py-3 whitespace-nowrap">
-                    <div className="text-sm font-medium text-gray-900">
+                    <div className="text-sm font-medium text-zinc-900">
                       {format(new Date(entry.refuelDate), 'dd/MM/yy')}
-                      <span className="text-xs text-gray-400 ml-1">
+                      <span className="text-xs text-zinc-400 ml-1">
                         {format(new Date(entry.refuelDate), 'HH:mm')}
                       </span>
                     </div>
@@ -135,14 +135,14 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                   {/* Veículo */}
                   <td className="px-3 py-3 whitespace-nowrap">
                     <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded bg-gray-100 flex items-center justify-center shrink-0">
-                        <Truck className="w-3.5 h-3.5 text-gray-400" />
+                      <div className="w-7 h-7 rounded bg-zinc-100 flex items-center justify-center shrink-0">
+                        <Truck className="w-3.5 h-3.5 text-zinc-400" />
                       </div>
                       <div>
-                        <div className="text-sm font-medium text-gray-900 leading-tight">
+                        <div className="text-sm font-medium text-zinc-900 leading-tight">
                           {entry.vehicle ? `${entry.vehicle.brand} ${entry.vehicle.model}` : '-'}
                         </div>
-                        <div className="text-xs text-gray-500">
+                        <div className="text-xs text-zinc-500">
                           {entry.vehicle?.plate ?? '-'}
                         </div>
                       </div>
@@ -155,29 +155,29 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                       {Number(entry.liters).toLocaleString('pt-BR')} L
                     </Badge>
                     {entry.pricePerLiter != null && (
-                      <div className="text-[10px] text-gray-400 mt-0.5">
+                      <div className="text-[10px] text-zinc-400 mt-0.5">
                         R$ {Number(entry.pricePerLiter).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}/L
                       </div>
                     )}
                   </td>
 
                   {/* Valor */}
-                  <td className="px-3 py-3 whitespace-nowrap text-center text-sm font-medium text-gray-900">
+                  <td className="px-3 py-3 whitespace-nowrap text-center text-sm font-medium text-zinc-900">
                     {formatCurrency(Number(entry.amount))}
                     {entry.costPerKm != null && (
-                      <div className="text-[10px] text-gray-400 mt-0.5 font-normal">
+                      <div className="text-[10px] text-zinc-400 mt-0.5 font-normal">
                         R$ {Number(entry.costPerKm).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}/km
                       </div>
                     )}
                   </td>
 
                   {/* KM */}
-                  <td className="px-3 py-3 whitespace-nowrap text-center text-sm text-gray-500">
+                  <td className="px-3 py-3 whitespace-nowrap text-center text-sm text-zinc-500">
                     {entry.odometerKm
                       ? `${Number(entry.odometerKm).toLocaleString('pt-BR')} km`
                       : '-'}
                     {entry.kmTraveled != null && Number(entry.kmTraveled) > 0 && (
-                      <div className="text-[10px] text-gray-400 mt-0.5">
+                      <div className="text-[10px] text-zinc-400 mt-0.5">
                         +{Number(entry.kmTraveled).toLocaleString('pt-BR')} km
                       </div>
                     )}
@@ -185,7 +185,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
 
                   {/* Posto */}
                   <td className="px-3 py-3 whitespace-nowrap">
-                    <div className="text-sm text-gray-700">{stationLabel(entry)}</div>
+                    <div className="text-sm text-zinc-700">{stationLabel(entry)}</div>
                     <div className="flex items-center gap-1 mt-0.5 flex-wrap">
                       {entry.fuelType && (
                         <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-700">
@@ -193,7 +193,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                         </span>
                       )}
                       {entry.driverName && !entry.driverName.toLowerCase().includes('sem motorista') && (
-                        <span className="text-[10px] text-gray-400 truncate max-w-[120px]" title={entry.driverName}>
+                        <span className="text-[10px] text-zinc-400 truncate max-w-[120px]" title={entry.driverName}>
                           {entry.driverName}
                         </span>
                       )}
@@ -203,26 +203,26 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                   {/* Cadastrado por */}
                   <td className="px-3 py-3 whitespace-nowrap text-center">
                     {entry.createdByUser?.name ? (
-                      <span className="inline-flex items-center justify-center gap-1 text-sm text-gray-700">
-                        <User className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                      <span className="inline-flex items-center justify-center gap-1 text-sm text-zinc-700">
+                        <User className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                         {entry.createdByUser.name}
                       </span>
                     ) : entry.source === 'veloe' ? (
                       <div className="text-center">
                         <span className="text-sm text-indigo-600 font-medium">Veloe</span>
                         {entry.driverName && !entry.driverName.toLowerCase().includes('sem motorista') && (
-                          <div className="text-[11px] text-gray-600 mt-0.5 font-medium" title={entry.driverDocument ? `CPF: ${entry.driverDocument}` : undefined}>
+                          <div className="text-[11px] text-zinc-600 mt-0.5 font-medium" title={entry.driverDocument ? `CPF: ${entry.driverDocument}` : undefined}>
                             {entry.driverName}
                           </div>
                         )}
                         {entry.driverDocument && (
-                          <div className="text-[10px] text-gray-400 mt-0.5">
+                          <div className="text-[10px] text-zinc-400 mt-0.5">
                             CPF: {entry.driverDocument}
                           </div>
                         )}
                       </div>
                     ) : (
-                      <span className="text-sm text-gray-400">Manual</span>
+                      <span className="text-sm text-zinc-400">Manual</span>
                     )}
                   </td>
 
@@ -231,7 +231,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); setAttachmentsEntry(entry); }}
-                      className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-gray-600 hover:text-green-600 hover:bg-green-50 rounded-lg transition"
+                      className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-zinc-600 hover:text-green-600 hover:bg-green-50 rounded-lg transition"
                       title="Ver e anexar documentos"
                     >
                       <Paperclip className="w-3.5 h-3.5" />
@@ -245,7 +245,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); onEditEntry?.(entry); }}
-                        className="inline-flex items-center justify-center p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition"
+                        className="inline-flex items-center justify-center p-1.5 text-zinc-400 hover:text-blue-600 hover:bg-blue-50 rounded transition"
                         title="Editar abastecimento"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -266,11 +266,11 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                             .catch((e: Error) => toast.error(e?.message || 'Erro ao excluir'))
                             .finally(() => setDeletingId(null));
                         }}
-                        className="inline-flex items-center justify-center p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition disabled:opacity-50"
+                        className="inline-flex items-center justify-center p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded transition disabled:opacity-50"
                         title="Excluir abastecimento"
                       >
                         {deletingId === entry.id ? (
-                          <span className="inline-block w-3.5 h-3.5 animate-spin rounded-full border-2 border-gray-300 border-t-red-500" />
+                          <span className="inline-block w-3.5 h-3.5 animate-spin rounded-full border-2 border-zinc-300 border-t-red-500" />
                         ) : (
                           <Trash2 className="w-3.5 h-3.5" />
                         )}
@@ -286,8 +286,8 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
 
       {/* Pagination Footer */}
       {filtered.length > 0 && (
-        <div className="bg-gray-50 px-5 py-3 border-t border-gray-100 flex items-center justify-between">
-          <span className="text-sm text-gray-500">
+        <div className="bg-zinc-50 px-5 py-3 border-t border-zinc-100 flex items-center justify-between">
+          <span className="text-sm text-zinc-500">
             Mostrando {Math.min((currentPage - 1) * ITEMS_PER_PAGE + 1, filtered.length)}–
             {Math.min(currentPage * ITEMS_PER_PAGE, filtered.length)} de {filtered.length} registros
           </span>
@@ -295,14 +295,14 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-300 text-gray-500 hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition"
+              className="w-8 h-8 flex items-center justify-center rounded-lg border border-zinc-300 text-zinc-500 hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-300 text-gray-500 hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition"
+              className="w-8 h-8 flex items-center justify-center rounded-lg border border-zinc-300 text-zinc-500 hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition"
             >
               <ChevronRight className="w-4 h-4" />
             </button>

@@ -59,13 +59,13 @@ export const FuelEfficiencyChart: React.FC<FuelEfficiencyChartProps> = ({ fuelSt
   }));
 
   return (
-    <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
+    <div className="bg-white p-6 rounded-xl shadow-card border-0">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="font-semibold text-japhub-text flex items-center gap-2">
+        <h3 className="font-semibold text-zinc-900 flex items-center gap-2">
           <span className="w-2 h-6 bg-green-500 rounded-full" />
           Eficiência de Combustível da Frota
         </h3>
-        <button className="text-xs font-medium text-gray-700 hover:underline">
+        <button className="text-xs font-medium text-zinc-700 hover:underline">
           Ver relatório completo
         </button>
       </div>
@@ -74,13 +74,13 @@ export const FuelEfficiencyChart: React.FC<FuelEfficiencyChartProps> = ({ fuelSt
         {loading ? (
           <div className="h-full w-full flex items-center justify-center">
             <div className="animate-pulse space-y-3 w-full">
-              <div className="h-4 bg-gray-200 rounded w-3/4 mx-auto" />
-              <div className="h-40 bg-gray-100 rounded w-full" />
-              <div className="h-4 bg-gray-200 rounded w-1/2 mx-auto" />
+              <div className="h-4 bg-zinc-200 rounded w-3/4 mx-auto" />
+              <div className="h-40 bg-zinc-100 rounded w-full" />
+              <div className="h-4 bg-zinc-200 rounded w-1/2 mx-auto" />
             </div>
           </div>
         ) : chartData.length === 0 ? (
-          <div className="h-full w-full flex flex-col items-center justify-center text-gray-500 text-sm gap-1">
+          <div className="h-full w-full flex flex-col items-center justify-center text-zinc-500 text-sm gap-1">
             {error ? (
               <>
                 <span className="text-amber-600 font-medium">Erro ao carregar.</span>
