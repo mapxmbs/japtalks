@@ -1,5 +1,5 @@
 {
-  "name": "japfleet",
+  "name": "japlog-app",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "build:check": "tsc --noEmit && vite build",
-    "build:with-shared": "cd ../shared && npm install && npm run build && cd ../japfleet && npm install && npm run build",
+    "build:with-shared": "cd ../shared && npm install && npm run build && cd ../japlog-app && npm install && npm run build",
     "preview": "vite preview",
     "start": "vite preview --port $PORT --host",
     "test": "vitest",

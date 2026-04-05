@@ -16,7 +16,7 @@ function handleConnReset(): Plugin {
 
 export default defineConfig({
   plugins: [react(), handleConnReset()],
-  base: process.env.VERCEL ? '/' : '/japfleet/',
+  base: process.env.VERCEL ? '/' : '/japlog/',
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

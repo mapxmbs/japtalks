@@ -259,7 +259,7 @@ export const APP_CONFIG = {
     'REACT_APP_JAPFINANCE_URL',
     'http://127.0.0.1:5175/japfinance/',
   ),
-  VEHICLE_URL: getEnvVar('VITE_VEHICLE_URL', 'REACT_APP_VEHICLE_URL', 'http://127.0.0.1:5175/japfleet/'),
+  VEHICLE_URL: getEnvVar('VITE_VEHICLE_URL', 'REACT_APP_VEHICLE_URL', 'http://127.0.0.1:5175/japlog/'),
   JAPSTATION_URL: getServiceUrl(
     'VITE_JAPSTATION_URL',
     'REACT_APP_JAPSTATION_URL',

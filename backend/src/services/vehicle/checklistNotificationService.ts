@@ -17,7 +17,7 @@ function buildAttachment(color: string, title: string, fields: string[], url?: s
 }
 
 function buildAssignedAttachment(templateName: string, assignmentId: string, createdByName?: string, dueDate?: Date): object[] {
-  const url = FRONTEND_URL ? `${FRONTEND_URL}/japfleet/checklist/${assignmentId}` : null;
+  const url = FRONTEND_URL ? `${FRONTEND_URL}/japlog/checklist/${assignmentId}` : null;
   const fields: string[] = [`*Checklist:* ${templateName}`];
   if (createdByName) fields.push(`*Atribuído por:* ${createdByName}`);
   if (dueDate) fields.push(`*Vencimento:* ${dueDate.toLocaleDateString('pt-BR')}`);
@@ -25,7 +25,7 @@ function buildAssignedAttachment(templateName: string, assignmentId: string, cre
 }
 
 function buildPendingReviewAttachment(inspectionId: string, vehiclePlate?: string, performedByName?: string): object[] {
-  const url = FRONTEND_URL ? `${FRONTEND_URL}/japfleet/checklist/${inspectionId}` : null;
+  const url = FRONTEND_URL ? `${FRONTEND_URL}/japlog/checklist/${inspectionId}` : null;
   const fields: string[] = [];
   if (performedByName) fields.push(`*Realizado por:* ${performedByName}`);
   if (vehiclePlate) fields.push(`*Veículo:* ${vehiclePlate}`);
@@ -33,7 +33,7 @@ function buildPendingReviewAttachment(inspectionId: string, vehiclePlate?: strin
 }
 
 function buildReviewedAttachment(inspectionId: string, approved: boolean, reviewNotes?: string | null): object[] {
-  const url = FRONTEND_URL ? `${FRONTEND_URL}/japfleet/checklist/${inspectionId}` : null;
+  const url = FRONTEND_URL ? `${FRONTEND_URL}/japlog/checklist/${inspectionId}` : null;
   if (approved) {
     return [buildAttachment('#2EB67D', '✅ *INSPEÇÃO APROVADA*', ['Sua inspeção foi aprovada. Parabéns pelo bom trabalho! 👏'], url)];
   }
@@ -43,7 +43,7 @@ function buildReviewedAttachment(inspectionId: string, approved: boolean, review
 }
 
 function buildDueSoonAttachment(assignmentId: string, templateName: string, dueDate: Date, assignedToName?: string): object[] {
-  const url = FRONTEND_URL ? `${FRONTEND_URL}/japfleet/checklist/${assignmentId}` : null;
+  const url = FRONTEND_URL ? `${FRONTEND_URL}/japlog/checklist/${assignmentId}` : null;
   const fields: string[] = [
     `*Checklist:* ${templateName}`,
     `*Vencimento:* ${dueDate.toLocaleDateString('pt-BR')}`,
@@ -53,7 +53,7 @@ function buildDueSoonAttachment(assignmentId: string, templateName: string, dueD
 }
 
 function buildOverdueAttachment(assignmentId: string, templateName: string, dueDate?: Date | null, assignedToName?: string): object[] {
-  const url = FRONTEND_URL ? `${FRONTEND_URL}/japfleet/checklist/${assignmentId}` : null;
+  const url = FRONTEND_URL ? `${FRONTEND_URL}/japlog/checklist/${assignmentId}` : null;
   const fields: string[] = [`*Checklist:* ${templateName}`];
   if (dueDate) fields.push(`*Venceu em:* ${dueDate.toLocaleDateString('pt-BR')}`);
   if (assignedToName) fields.push(`*Motorista:* ${assignedToName}`);
@@ -77,7 +77,7 @@ export class ChecklistNotificationService {
       data: {
         resourceType: 'checklist_assignment',
         resourceId: params.assignmentId,
-        actionUrl: `/japfleet/checklist`,
+        actionUrl: `/japlog/checklist`,
       },
       slackAttachments: buildAssignedAttachment(params.templateName, params.assignmentId, params.createdByName),
     });
@@ -99,7 +99,7 @@ export class ChecklistNotificationService {
       data: {
         resourceType: 'vehicle_inspection',
         resourceId: params.inspectionId,
-        actionUrl: `/japfleet/checklist/${params.inspectionId}`,
+        actionUrl: `/japlog/checklist/${params.inspectionId}`,
       },
       slackAttachments: buildPendingReviewAttachment(params.inspectionId, params.vehiclePlate, params.performedByName),
     });
@@ -122,7 +122,7 @@ export class ChecklistNotificationService {
       data: {
         resourceType: 'vehicle_inspection',
         resourceId: params.inspectionId,
-        actionUrl: `/japfleet/checklist/${params.inspectionId}`,
+        actionUrl: `/japlog/checklist/${params.inspectionId}`,
       },
       slackAttachments: buildReviewedAttachment(params.inspectionId, params.approved, params.reviewNotes),
     });
@@ -147,7 +147,7 @@ export class ChecklistNotificationService {
       data: {
         resourceType: 'checklist_assignment',
         resourceId: params.assignmentId,
-        actionUrl: `/japfleet/checklist`,
+        actionUrl: `/japlog/checklist`,
       },
       slackAttachments: buildDueSoonAttachment(params.assignmentId, params.templateName, params.dueDate, params.assignedToName),
     });
@@ -168,7 +168,7 @@ export class ChecklistNotificationService {
       data: {
         resourceType: 'checklist_assignment',
         resourceId: params.assignmentId,
-        actionUrl: `/japfleet/checklist`,
+        actionUrl: `/japlog/checklist`,
       },
       slackAttachments: buildOverdueAttachment(params.assignmentId, params.templateName, params.dueDate, params.assignedToName),
     });

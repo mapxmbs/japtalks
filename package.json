@@ -17,7 +17,7 @@
     "dev:proxy": "node proxy-server.js",
     "dev:gateway": "node scripts/kill-dev-ports.js && concurrently -n backend,auth,japfinance,proxy -c blue,magenta,green,yellow \"npm run dev:backend\" \"npm run dev:auth\" \"cd japfinance-app && npm run dev\" \"node scripts/wait-for-backend.js && node proxy-server.js\"",
     "dev:hub": "node scripts/kill-dev-ports.js && concurrently -n backend,admin,auth,japfinance,proxy -c blue,cyan,magenta,green,yellow \"npm run dev:backend\" \"npm run dev:sistema_admin\" \"npm run dev:auth\" \"cd japfinance-app && npm run dev\" \"node scripts/wait-for-backend.js && node proxy-server.js\"",
-    "dev:japhub": "node scripts/kill-dev-ports.js && concurrently -n backend,admin,auth,dashboard,submission,japfinance,japfleet,japstation,japdaily,proxy -c blue,cyan,magenta,green,white,yellow,red,gray,bgBlue,bgMagenta \"npm run dev:backend\" \"npm run dev:sistema_admin\" \"npm run dev:auth\" \"cd dashboard-app && npm run dev\" \"cd submission-app && npm run dev\" \"cd japfinance-app && npm run dev\" \"cd japfleet && npm run dev\" \"cd japstation-app && npm run dev\" \"cd japdaily-app && npm run dev\" \"node scripts/wait-for-backend.js && node proxy-server.js\"",
+    "dev:japhub": "node scripts/kill-dev-ports.js && concurrently -n backend,admin,auth,dashboard,submission,japfinance,japlog,japstation,japdaily,proxy -c blue,cyan,magenta,green,white,yellow,red,gray,bgBlue,bgMagenta \"npm run dev:backend\" \"npm run dev:sistema_admin\" \"npm run dev:auth\" \"cd dashboard-app && npm run dev\" \"cd submission-app && npm run dev\" \"cd japfinance-app && npm run dev\" \"cd japlog-app && npm run dev\" \"cd japstation-app && npm run dev\" \"cd japdaily-app && npm run dev\" \"node scripts/wait-for-backend.js && node proxy-server.js\"",
     "dev:japstation": "node scripts/kill-dev-ports.js && concurrently -n backend,auth,japstation,proxy -c blue,magenta,white,yellow \"npm run dev:backend\" \"npm run dev:auth\" \"cd japstation-app && npm run dev\" \"node scripts/wait-for-backend.js && node proxy-server.js\"",
     "dev:japdaily": "node scripts/kill-dev-ports.js && concurrently -n backend,auth,japdaily,proxy -c blue,magenta,cyan,yellow \"npm run dev:backend\" \"npm run dev:auth\" \"cd japdaily-app && npm run dev\" \"node scripts/wait-for-backend.js && node proxy-server.js\"",
     "build": "npm run build:sistema_admin && npm run build:backend",
@@ -37,9 +37,9 @@
     "test": "npm run test:sistema_admin && npm run test:backend",
     "test:sistema_admin": "cd sistema_admin && npm test",
     "test:backend": "cd backend && npm test",
-    "test:japfleet": "npm run test:japfleet:backend && npm run test:japfleet:frontend",
-    "test:japfleet:backend": "cd backend && npm run test:japfleet",
-    "test:japfleet:frontend": "cd japfleet && npx vitest run"
+    "test:japlog": "npm run test:japlog:backend && npm run test:japlog:frontend",
+    "test:japlog:backend": "cd backend && npm run test:japfleet",
+    "test:japlog:frontend": "cd japlog-app && npx vitest run"
   },
   "keywords": [
     "japhub",

@@ -237,7 +237,7 @@ export const AppSelector: React.FC = () => {
           dashboard: '/dashboard/',
           submission: '/submission/',
           japfinance: '/japfinance/',
-          vehicle: '/japfleet/',
+          vehicle: '/japlog/',
           japstation: '/japstation/',
           japdaily: '/japdaily/',
         }
