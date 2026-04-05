@@ -26,7 +26,7 @@ import {
   type OrgDelegationHubRow,
 } from '../../../services/japdailyApi';
 import { getUser } from '@japhub/shared';
-import { useDelegationsIncoming, useDelegationsOutgoing } from '../../../hooks/useJapDailyData';
+import { useDelegationsIncoming, useDelegationsOutgoing, useOrganizerBoards } from '../../../hooks/useJapDailyData';
 
 /** Mesmas opções do Kanban pessoal — cores persistidas em localStorage */
 const DELEGATION_LIST_COLORS = [
@@ -636,21 +636,8 @@ function OutgoingDelegateModal({
   onClose: () => void;
   onDone: () => void;
 }) {
-  const [allBoards, setAllBoards] = useState<OrgBoardData[]>([]);
-  useEffect(() => {
-    let cancelled = false;
-    void japdailyApi
-      .getOrganizerBoards()
-      .then(b => {
-        if (!cancelled) setAllBoards(b);
-      })
-      .catch(() => {
-        if (!cancelled) setAllBoards([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { data: allBoards_ } = useOrganizerBoards();
+  const allBoards = allBoards_ ?? [];
 
   const targetBoardCandidates = useMemo(
     () => allBoards.filter(b => b.members?.some(m => m.userId === assignee.id)),

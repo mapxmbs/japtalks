@@ -82,7 +82,7 @@ import {
   useUsers,
   invalidateCache,
 } from '../../../hooks/useJapDailyData';
-import type { TeamMemberProfile } from './MemberDetailModal';
+import { MemberDetailModal, type TeamMemberProfile } from './MemberDetailModal';
 
 // ---------------------------------------------------------------------------
 // Atoms

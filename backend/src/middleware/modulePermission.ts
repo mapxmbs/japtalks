@@ -140,23 +140,6 @@ export const requireModulePermission = (
       const permission = await ModulePermissionService.getUserModulePermissions(authReq.user.id, moduleName);
       const isAdmin = authReq.user.role === 'admin';
 
-      // LOG DETALHADO PARA DEBUG
-      logger.info('🔍 DEBUG requireModulePermission', {
-        userId: authReq.user.id,
-        moduleName,
-        permissionKey,
-        isAdmin,
-        permissionExists: !!permission,
-        permissionData: permission ? {
-          canAccess: permission.canAccess,
-          canCreateRequests: permission.canCreateRequests,
-          canViewAllCostCenters: permission.canViewAllCostCenters,
-          canViewAllRequests: permission.canViewAllRequests,
-          canApprove: permission.canApprove,
-          canExecutePayments: permission.canExecutePayments,
-        } : null,
-      });
-
       // Verificar acesso ao módulo
       // CORREÇÃO: Se o usuário tem qualquer permissão específica, considerar que tem acesso
       const hasAnySpecificPermission = permission && (
