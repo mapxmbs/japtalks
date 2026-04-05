@@ -395,6 +395,40 @@ async function runVeloeSyncCron() {
   }
 }
 
+// ── Cron: sync posições Rastron/eTrac (roda a cada 1min) ─────────────────────
+const RASTRON_POSITION_INTERVAL_MS = 1 * 60 * 1000;
+async function runRastronPositionCron() {
+  try {
+    const { RastronAuthManager } = await import('./services/vehicle/rastronAuthManager');
+    if (!RastronAuthManager.isConfigured()) return;
+
+    const { RastronIntegration } = await import('./services/vehicle/rastronIntegration');
+    const result = await RastronIntegration.syncLatestPositions();
+    if (result.synced > 0) {
+      logger.info(`rastronPositionCron: ${result.synced} posições sincronizadas`);
+    }
+  } catch (err) {
+    logger.warn('rastronPositionCron: erro ao sincronizar posições:', err);
+  }
+}
+
+// ── Cron: sync viagens Rastron/eTrac (roda a cada 30min) ─────────────────────
+const RASTRON_TRIPS_INTERVAL_MS = 30 * 60 * 1000;
+async function runRastronTripsCron() {
+  try {
+    const { RastronAuthManager } = await import('./services/vehicle/rastronAuthManager');
+    if (!RastronAuthManager.isConfigured()) return;
+
+    const { RastronIntegration } = await import('./services/vehicle/rastronIntegration');
+    const result = await RastronIntegration.syncTripSummaries();
+    if (result.synced > 0) {
+      logger.info(`rastronTripsCron: ${result.synced} viagens sincronizadas`);
+    }
+  } catch (err) {
+    logger.warn('rastronTripsCron: erro ao sincronizar viagens:', err);
+  }
+}
+
 // Inicializar servidor
 async function startServer() {
   try {
@@ -476,6 +510,16 @@ async function startServer() {
       setInterval(runVeloeSyncCron, VELOE_SYNC_INTERVAL_MS);
       setTimeout(() => runVeloeSyncCron().catch(() => {}), 30_000);
       logger.info('⏰ Cron de sync Veloe iniciado (intervalo: 30min)');
+
+      // Cron: Rastron/eTrac position sync (1min)
+      setInterval(runRastronPositionCron, RASTRON_POSITION_INTERVAL_MS);
+      setTimeout(() => runRastronPositionCron().catch(() => {}), 45_000);
+      logger.info('⏰ Cron de posições Rastron iniciado (intervalo: 1min)');
+
+      // Cron: Rastron/eTrac trip sync (30min)
+      setInterval(runRastronTripsCron, RASTRON_TRIPS_INTERVAL_MS);
+      setTimeout(() => runRastronTripsCron().catch(() => {}), 60_000);
+      logger.info('⏰ Cron de viagens Rastron iniciado (intervalo: 30min)');
 
       // Régua de cobrança JAPReceive — só inicia se as tabelas existirem
       void (async () => {

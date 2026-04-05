@@ -53,9 +53,6 @@ const iconSizes = {
   lg: 'w-5 h-5',
 };
 
-const focusAndDisabled =
-  'focus:outline-none focus:ring-2 focus:ring-zinc-400/40 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed';
-
 export const Button: React.FC<ButtonProps> = ({
   variant = 'primary',
   size = 'md',
@@ -73,7 +70,12 @@ export const Button: React.FC<ButtonProps> = ({
 
   return (
     <motion.button
-      className={cn(variantClasses(variant), focusAndDisabled, sizeClasses[size], className)}
+      className={cn(
+        variantClasses(variant),
+        'focus:outline-none focus:ring-2 focus:ring-zinc-400/40 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed',
+        sizeClasses[size],
+        className
+      )}
       disabled={isDisabled}
       whileHover={!isDisabled ? { scale: 1.02 } : undefined}
       whileTap={!isDisabled ? { scale: 0.98 } : undefined}

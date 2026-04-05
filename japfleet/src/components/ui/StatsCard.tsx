@@ -14,7 +14,6 @@ interface StatsCardProps {
   index?: number;
 }
 
-/** Card de métrica no padrão Japurá: neutro, compacto, bordas arredondadas e sombra padrão. */
 export const StatsCard: React.FC<StatsCardProps> = ({
   label,
   value,
@@ -42,12 +41,7 @@ export const StatsCard: React.FC<StatsCardProps> = ({
             <div className="flex items-center gap-1 mt-1">
               {trend === 'up' && <TrendingUp className="w-3 h-3 text-zinc-500 shrink-0" />}
               {trend === 'down' && <TrendingDown className="w-3 h-3 text-zinc-500 shrink-0" />}
-              <p
-                className={clsx(
-                  'text-xs font-medium truncate',
-                  trend === 'up' || trend === 'down' ? 'text-zinc-700' : 'text-zinc-500'
-                )}
-              >
+              <p className={clsx('text-xs font-medium truncate', trend ? 'text-zinc-700' : 'text-zinc-500')}>
                 {displayChange}
               </p>
             </div>

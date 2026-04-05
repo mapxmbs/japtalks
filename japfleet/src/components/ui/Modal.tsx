@@ -84,9 +84,7 @@ export const Modal: React.FC<ModalProps> = ({
             aria-labelledby={title ? 'modal-title' : undefined}
           >
             {(title || showCloseButton) && (
-              <div
-                className={clsx(DesignTokens.modal.header, 'flex items-center justify-between shrink-0 gap-3')}
-              >
+              <div className={clsx(DesignTokens.modal.header, 'flex items-center justify-between shrink-0 gap-3')}>
                 {title && (
                   <h2 id="modal-title" className={DesignTokens.typography.modalTitle}>
                     {title}
@@ -104,7 +102,6 @@ export const Modal: React.FC<ModalProps> = ({
                 )}
               </div>
             )}
-
             <div className={DesignTokens.modal.body}>{children}</div>
           </motion.div>
         </motion.div>
