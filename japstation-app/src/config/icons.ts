@@ -1,4 +1,4 @@
-/** Ícones da marca — design system JAPHub (igual japfleet/japfinance). */
+/** Ícones da marca — design system JAPHub (igual japlog-app/japfinance). */
 const BASE = typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL ? import.meta.env.BASE_URL + 'icons/' : '/icons/';
 
 function p(name: string): string {

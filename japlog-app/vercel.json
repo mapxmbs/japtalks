@@ -1,6 +1,6 @@
 {
-  "installCommand": "cd ../shared && npm install && cd ../japfleet && npm install",
-  "buildCommand": "cd ../shared && npm run build && cd ../japfleet && npm run build",
+  "installCommand": "cd ../shared && npm install && cd ../japlog-app && npm install",
+  "buildCommand": "cd ../shared && npm run build && cd ../japlog-app && npm run build",
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }

@@ -82,7 +82,7 @@ export default defineConfig({
         changeOrigin: true,
         ws: true
       },
-      '/japfleet': {
+      '/japlog': {
         target: 'http://localhost:5178',
         changeOrigin: true,
         ws: true

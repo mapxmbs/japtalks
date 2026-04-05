@@ -25,7 +25,7 @@ export async function forwardGeocode(address: string): Promise<{ lat: number; ln
     // Fallback: Nominatim
     const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(address)}&format=json&limit=1&countrycodes=br`;
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'japfleet/1.0 (fleet management system)' },
+      headers: { 'User-Agent': 'japlog/1.0 (fleet management system)' },
     });
     if (!res.ok) return null;
     const data = await res.json() as Array<{ lat: string; lon: string }>;
@@ -72,7 +72,7 @@ export async function structuredGeocode(address: string): Promise<{ lat: number;
     });
     const url = `https://nominatim.openstreetmap.org/search?${params.toString()}`;
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'japfleet/1.0 (fleet management system)' },
+      headers: { 'User-Agent': 'japlog/1.0 (fleet management system)' },
     });
     if (!res.ok) return null;
     const data = await res.json() as Array<{ lat: string; lon: string }>;
@@ -94,7 +94,7 @@ async function nominatimQuery(
     const qs = typeof query === 'string'
       ? `q=${encodeURIComponent(query)}&format=json&limit=1&countrycodes=br`
       : query.toString();
-    const init: RequestInit = { headers: { 'User-Agent': 'japfleet/1.0 (fleet management system)' } };
+    const init: RequestInit = { headers: { 'User-Agent': 'japlog/1.0 (fleet management system)' } };
     if (signal) init.signal = signal;
     const res = await fetch(`https://nominatim.openstreetmap.org/search?${qs}`, init);
     if (!res.ok) return null;
@@ -182,7 +182,7 @@ export async function cepGeocode(address: string): Promise<{ lat: number; lng: n
   try {
     const url = `https://nominatim.openstreetmap.org/search?postalcode=${encodeURIComponent(cep)}&countrycodes=BR&format=json&limit=1`;
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'japfleet/1.0 (fleet management system)' },
+      headers: { 'User-Agent': 'japlog/1.0 (fleet management system)' },
     });
     if (!res.ok) return null;
     const data = await res.json() as Array<{ lat: string; lon: string }>;
@@ -203,7 +203,7 @@ export async function reverseGeocode(lat: number, lng: number): Promise<string |
   try {
     const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`;
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'japfleet/1.0 (fleet management system)' },
+      headers: { 'User-Agent': 'japlog/1.0 (fleet management system)' },
     });
     if (!res.ok) return null;
     const data = await res.json() as {

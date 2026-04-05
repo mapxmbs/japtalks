@@ -63,12 +63,12 @@ Start-Process powershell -ArgumentList @(
 )
 Start-Sleep -Seconds 2
 
-# 7) JAPLog / japfleet (5178, base /japfleet)
-Write-Host "[7/9] JAPLog / japfleet (5178)..." -ForegroundColor Yellow
+# 7) JAPLog (5178, base /japlog)
+Write-Host "[7/9] JAPLog (5178)..." -ForegroundColor Yellow
 Start-Process powershell -ArgumentList @(
     "-NoExit",
     "-Command",
-    "cd '$scriptPath\japfleet'; Write-Host 'JAPLog em http://localhost:5178/japfleet' -ForegroundColor DarkYellow; npm run dev"
+    "cd '$scriptPath\japlog-app'; Write-Host 'JAPLog em http://localhost:5178/japlog' -ForegroundColor DarkYellow; npm run dev"
 )
 Start-Sleep -Seconds 2
 

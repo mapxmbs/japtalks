@@ -110,12 +110,12 @@ app.use('/japfinance', createProxyMiddleware({
   onError: proxyErrorHandler('JAPFinance (japfinance-app)', 5176, 'Certifique-se de que o japfinance-app está rodando na porta 5176.'),
 }));
 
-// JAPLog / japfleet - base /japfleet/ em 5178 (igual japfinance)
-app.use('/japfleet', createProxyMiddleware({
+// JAPLog (japlog-app) - base /japlog/ em 5178
+app.use('/japlog', createProxyMiddleware({
   target: `http://${HOST}:5178`,
   changeOrigin: true,
   ws: true,
-  onError: proxyErrorHandler('JAPFleet (japfleet)', 5178, 'Rode: cd japfleet && npm run dev'),
+  onError: proxyErrorHandler('JAPLog (japlog-app)', 5178, 'Rode: cd japlog-app && npm run dev'),
 }));
 
 // JapDaily — tarefas e produtividade (5180, base /japdaily/)
@@ -146,5 +146,5 @@ const server = http.createServer({ maxHeaderSize: MAX_HTTP_HEADER_SIZE }, app);
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`\n✅ Proxy JAPHub na porta ${PORT} (entrada única)`);
   console.log(`   → http://127.0.0.1:${PORT}  ou  http://localhost:${PORT}`);
-  console.log('   Login na raiz; JAPFinance em /japfinance/; JapDaily em /japdaily/; API em /api\n');
+  console.log('   Login na raiz; JAPFinance em /japfinance/; JAPLog em /japlog/; JapDaily em /japdaily/; API em /api\n');
 });
