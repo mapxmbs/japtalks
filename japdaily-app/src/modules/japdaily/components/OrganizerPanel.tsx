@@ -88,7 +88,7 @@ import {
   type OrgDelegationHubRow,
 } from '../../../services/japdailyApi';
 import { useAreas } from '../../../hooks/useJapDailyData';
-import { MemberDetailModal, type TeamMemberProfile } from './JapDailyPanels';
+import { MemberDetailModal, type TeamMemberProfile } from './MemberDetailModal';
 
 function useDebounce<T>(value: T, delay = 300): T {
   const [debounced, setDebounced] = useState(value);

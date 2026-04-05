@@ -1,11 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { JapDailyHeaderProvider } from './contexts/JapDailyHeaderContext';
 import { JapDailyLayout } from './components/layout/JapDailyLayout';
 import { useAuthGuard } from './hooks/useAuthGuard';
 import { LoadingView } from './components/ui/LoadingView';
 import { AccessDenied } from './components/ui/AccessDenied';
-import { JapDailyLandingPage } from './modules/japdaily/pages/JapDailyLandingPage';
+
+const JapDailyLandingPage = lazy(() =>
+  import('./modules/japdaily/pages/JapDailyLandingPage').then(m => ({ default: m.JapDailyLandingPage }))
+);
 
 function useHighContrastSync() {
   useEffect(() => {
@@ -33,10 +36,12 @@ const App = () => {
   return (
     <JapDailyHeaderProvider>
       <JapDailyLayout user={user}>
-        <Routes>
-          <Route path="/" element={<JapDailyLandingPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <Suspense fallback={<LoadingView />}>
+          <Routes>
+            <Route path="/" element={<JapDailyLandingPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </JapDailyLayout>
     </JapDailyHeaderProvider>
   );

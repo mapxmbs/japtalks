@@ -1417,11 +1417,22 @@ export function PersonalBoard() {
     }
   }, []);
 
-  // Sync on mount + periodic polling
+  // Sync on mount + periodic polling (pauses when tab is hidden)
   useEffect(() => {
     syncLinkedLists();
-    const interval = setInterval(syncLinkedLists, 10_000);
-    return () => clearInterval(interval);
+    let interval = setInterval(syncLinkedLists, 30_000);
+    const onVisibility = () => {
+      clearInterval(interval);
+      if (document.visibilityState === 'visible') {
+        syncLinkedLists();
+        interval = setInterval(syncLinkedLists, 30_000);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [syncLinkedLists]);
 
   const sortedLists = useMemo(() => [...board.lists].sort((a, b) => a.position - b.position), [board.lists]);
