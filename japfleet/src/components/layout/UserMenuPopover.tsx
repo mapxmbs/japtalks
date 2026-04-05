@@ -104,7 +104,7 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
         <div className="flex items-center gap-3 border-b border-neutral-100 bg-neutral-50 px-4 py-3">
           <div
             className={clsx(
-              'flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-japhub-gray-dark text-white',
+              'flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-900 text-white',
               DesignTokens.typography.label,
             )}
           >
@@ -120,10 +120,10 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className={clsx(DesignTokens.typography.label, 'truncate text-japhub-black')}>
+            <p className={clsx(DesignTokens.typography.label, 'truncate text-zinc-900')}>
               {user?.name ?? 'Usuário'}
             </p>
-            <p className={clsx(DesignTokens.typography.bodySmall, 'truncate text-japhub-gray-medium')}>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'truncate text-zinc-500')}>
               {user?.email ?? ''}
             </p>
           </div>

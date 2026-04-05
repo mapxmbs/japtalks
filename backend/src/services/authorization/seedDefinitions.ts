@@ -37,6 +37,7 @@ export const VEHICLE_PERMISSION_DEFINITIONS = [
   { key: 'vehicle.alerts.view', module: 'vehicle', section: 'alerts', action: 'view', description: 'Ver alertas' },
   { key: 'vehicle.alerts.manage', module: 'vehicle', section: 'alerts', action: 'manage', description: 'Confirmar/resolver alertas' },
   { key: 'vehicle.audit.view', module: 'vehicle', section: 'audit', action: 'view', description: 'Ver auditoria de combustível' },
+  { key: 'vehicle.veloe.import', module: 'vehicle', section: 'veloe', action: 'import', description: 'Importar veículos da Veloe' },
 ];
 
 export async function seedVehiclePermissionDefinitions(): Promise<void> {

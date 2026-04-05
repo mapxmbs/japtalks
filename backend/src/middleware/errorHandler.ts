@@ -76,6 +76,6 @@ export const errorHandler = (
 
   res.status(error.statusCode || 500).json({
     success: false,
-    error: error.message || 'Erro interno do servidor'
+    message: error.message || 'Erro interno do servidor'
   });
 };

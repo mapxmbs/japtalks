@@ -25,7 +25,7 @@ function badgeClass(mainProblem: string): string {
   for (const [key, cls] of Object.entries(MAIN_PROBLEM_COLORS)) {
     if (mainProblem.includes(key)) return cls;
   }
-  return 'bg-gray-100 text-gray-700 border border-gray-200';
+  return 'bg-zinc-100 text-zinc-700 border border-zinc-200';
 }
 
 function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; sortDir: SortDir }) {
@@ -62,7 +62,7 @@ export const ReportsVehicleTable: React.FC<Props> = ({ rows, loading, onViewVehi
     align?: 'left' | 'right';
   }) => (
     <th
-      className={`px-4 py-3 cursor-pointer select-none hover:bg-gray-100 transition-colors ${
+      className={`px-4 py-3 cursor-pointer select-none hover:bg-zinc-100 transition-colors ${
         align === 'right' ? 'text-right' : 'text-left'
       }`}
       onClick={() => handleSort(col)}
@@ -81,7 +81,7 @@ export const ReportsVehicleTable: React.FC<Props> = ({ rows, loading, onViewVehi
       <Card title="Veículos Mais Caros (Período)">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500 font-semibold border-b border-gray-100">
+            <thead className="bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 font-semibold border-b border-zinc-100">
               <tr>
                 <th className="px-4 py-3 text-left">Veículo</th>
                 <th className="px-4 py-3 text-right">Custo Total</th>
@@ -92,12 +92,12 @@ export const ReportsVehicleTable: React.FC<Props> = ({ rows, loading, onViewVehi
                 <th className="px-4 py-3 text-left">Problema Principal</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50">
+            <tbody className="divide-y divide-zinc-50">
               {Array.from({ length: 5 }).map((_, i) => (
                 <tr key={i}>
                   {Array.from({ length: 7 }).map((_, j) => (
                     <td key={j} className="px-4 py-4">
-                      <div className="h-4 bg-gray-100 animate-pulse rounded" />
+                      <div className="h-4 bg-zinc-100 animate-pulse rounded" />
                     </td>
                   ))}
                 </tr>
@@ -112,13 +112,13 @@ export const ReportsVehicleTable: React.FC<Props> = ({ rows, loading, onViewVehi
   return (
     <Card title="Veículos Mais Caros (Período)">
       {sorted.length === 0 ? (
-        <div className="py-12 text-center text-sm text-gray-400">
+        <div className="py-12 text-center text-sm text-zinc-400">
           Nenhum dado de custo disponível para o período selecionado.
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500 font-semibold border-b border-gray-100">
+            <thead className="bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 font-semibold border-b border-zinc-100">
               <tr>
                 <th className="px-4 py-3 text-left">Veículo</th>
                 <th className="px-4 py-3 text-center">Manutenções</th>
@@ -131,40 +131,40 @@ export const ReportsVehicleTable: React.FC<Props> = ({ rows, loading, onViewVehi
                 {onViewVehicle && <th className="px-4 py-3 text-right">Ação</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-zinc-100">
               {sorted.map((row, idx) => (
-                <tr key={row.vehicleId} className="hover:bg-gray-50 transition-colors">
+                <tr key={row.vehicleId} className="hover:bg-zinc-50 transition-colors">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded bg-blue-50 flex items-center justify-center flex-shrink-0">
                         <Truck className="w-4 h-4 text-blue-500" />
                       </div>
                       <div>
-                        <div className="font-semibold text-gray-900">{row.plate}</div>
-                        <div className="text-xs text-gray-500">
+                        <div className="font-semibold text-zinc-900">{row.plate}</div>
+                        <div className="text-xs text-zinc-500">
                           {row.brand} {row.model} · {row.year}
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-center text-gray-600 tabular-nums">
+                  <td className="px-4 py-3 text-center text-zinc-600 tabular-nums">
                     {row.maintenanceCount}
                   </td>
-                  <td className="px-4 py-3 text-right font-bold text-gray-900 tabular-nums">
+                  <td className="px-4 py-3 text-right font-bold text-zinc-900 tabular-nums">
                     {fmtBRL(row.totalCost)}
                   </td>
-                  <td className="px-4 py-3 text-right text-gray-600 tabular-nums">
+                  <td className="px-4 py-3 text-right text-zinc-600 tabular-nums">
                     {fmtBRL(row.fuelCost)}
                   </td>
-                  <td className="px-4 py-3 text-right text-gray-600 tabular-nums">
+                  <td className="px-4 py-3 text-right text-zinc-600 tabular-nums">
                     {fmtBRL(row.maintenanceCost)}
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums">
-                    <span className={row.finesCost > 0 ? 'text-orange-600 font-medium' : 'text-gray-400'}>
+                    <span className={row.finesCost > 0 ? 'text-orange-600 font-medium' : 'text-zinc-400'}>
                       {row.finesCost > 0 ? fmtBRL(row.finesCost) : '—'}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right text-gray-600 tabular-nums">
+                  <td className="px-4 py-3 text-right text-zinc-600 tabular-nums">
                     {row.avgCostPerKm !== null
                       ? `R$ ${row.avgCostPerKm.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}`
                       : '—'}
@@ -182,7 +182,7 @@ export const ReportsVehicleTable: React.FC<Props> = ({ rows, loading, onViewVehi
                     <td className="px-4 py-3 text-right">
                       <button
                         onClick={() => onViewVehicle(row.vehicleId)}
-                        className="text-gray-400 hover:text-blue-600 transition-colors"
+                        className="text-zinc-400 hover:text-blue-600 transition-colors"
                         title="Ver detalhes"
                       >
                         <Eye className="w-4 h-4" />

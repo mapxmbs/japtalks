@@ -308,18 +308,18 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
         <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center mb-6">
           <MapPin className="w-8 h-8 text-blue-600" />
         </div>
-        <h2 className="text-xl font-bold text-gray-900 text-center mb-3">Localização necessária</h2>
-        <p className="text-sm text-gray-500 text-center mb-8 max-w-xs">
+        <h2 className="text-xl font-bold text-zinc-900 text-center mb-3">Localização necessária</h2>
+        <p className="text-sm text-zinc-500 text-center mb-8 max-w-xs">
           Precisamos registrar a localização onde o checklist foi realizado. A permissão é obrigatória para continuar.
         </p>
         <button
           type="button"
           onClick={requestLocation}
-          className="w-full max-w-xs py-3 px-6 bg-gray-900 text-white font-semibold rounded-xl hover:bg-black transition-colors"
+          className="w-full max-w-xs py-3 px-6 bg-zinc-900 text-white font-semibold rounded-xl hover:bg-black transition-colors"
         >
           Permitir localização
         </button>
-        <button type="button" onClick={onClose} className="mt-4 text-sm text-gray-400 hover:text-gray-600 transition-colors">
+        <button type="button" onClick={onClose} className="mt-4 text-sm text-zinc-400 hover:text-zinc-600 transition-colors">
           Cancelar
         </button>
       </div>,
@@ -335,7 +335,7 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
         <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center mb-6 animate-pulse">
           <MapPin className="w-8 h-8 text-blue-600" />
         </div>
-        <p className="text-sm text-gray-500 text-center">Obtendo localização...</p>
+        <p className="text-sm text-zinc-500 text-center">Obtendo localização...</p>
       </div>,
       document.body
     );
@@ -349,18 +349,18 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
         <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mb-6">
           <AlertTriangle className="w-8 h-8 text-red-500" />
         </div>
-        <h2 className="text-xl font-bold text-gray-900 text-center mb-3">Permissão negada</h2>
-        <p className="text-sm text-gray-500 text-center mb-8 max-w-xs">
+        <h2 className="text-xl font-bold text-zinc-900 text-center mb-3">Permissão negada</h2>
+        <p className="text-sm text-zinc-500 text-center mb-8 max-w-xs">
           A localização é obrigatória para realizar o checklist. Habilite nas configurações do seu navegador e tente novamente.
         </p>
         <button
           type="button"
           onClick={requestLocation}
-          className="w-full max-w-xs py-3 px-6 bg-gray-900 text-white font-semibold rounded-xl hover:bg-black transition-colors"
+          className="w-full max-w-xs py-3 px-6 bg-zinc-900 text-white font-semibold rounded-xl hover:bg-black transition-colors"
         >
           Tentar novamente
         </button>
-        <button type="button" onClick={onClose} className="mt-4 text-sm text-gray-400 hover:text-gray-600 transition-colors">
+        <button type="button" onClick={onClose} className="mt-4 text-sm text-zinc-400 hover:text-zinc-600 transition-colors">
           Cancelar
         </button>
       </div>,
@@ -374,10 +374,10 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
       style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
     >
       {/* Header - padding extra no topo para não cortar; safe-area já aplicada no container */}
-      <div className="flex flex-wrap items-center gap-3 sm:gap-4 px-4 sm:px-6 pt-5 pb-4 sm:py-5 border-b border-gray-200 bg-white flex-shrink-0">
+      <div className="flex flex-wrap items-center gap-3 sm:gap-4 px-4 sm:px-6 pt-5 pb-4 sm:py-5 border-b border-zinc-200 bg-white flex-shrink-0">
         <div className="flex-1 min-w-0">
-          <h2 className="font-bold text-gray-900 text-lg sm:text-xl">Inspeção do veículo</h2>
-          <p className="text-sm text-gray-500 truncate mt-0.5">
+          <h2 className="font-bold text-zinc-900 text-lg sm:text-xl">Inspeção do veículo</h2>
+          <p className="text-sm text-zinc-500 truncate mt-0.5">
             {vehicle.plate} — {vehicle.brand} {vehicle.model}
           </p>
         </div>
@@ -391,16 +391,16 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
                 onClick={() => setCurrentStep(idx)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                   idx === currentStep
-                    ? 'bg-gray-900 text-white'
+                    ? 'bg-zinc-900 text-white'
                     : idx < currentStep
                     ? 'bg-green-500 text-white'
-                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                    : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'
                 }`}
               >
                 {label}
               </button>
               {idx < stepLabels.length - 1 && (
-                <ChevronRight className="w-3 h-3 text-gray-300 flex-shrink-0 hidden sm:block" />
+                <ChevronRight className="w-3 h-3 text-zinc-300 flex-shrink-0 hidden sm:block" />
               )}
             </React.Fragment>
           ))}
@@ -409,7 +409,7 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="p-2 rounded-lg hover:bg-gray-100 text-gray-500 transition-colors flex-shrink-0"
+          className="p-2 rounded-lg hover:bg-zinc-100 text-zinc-500 transition-colors flex-shrink-0"
           title="Fechar"
         >
           <X className="w-5 h-5" />
@@ -417,8 +417,8 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
       </div>
 
       {/* Mobile step indicator */}
-      <div className="sm:hidden px-4 py-2 bg-gray-50 border-b border-gray-100">
-        <p className="text-sm font-semibold text-gray-700">
+      <div className="sm:hidden px-4 py-2 bg-zinc-50 border-b border-zinc-100">
+        <p className="text-sm font-semibold text-zinc-700">
           Passo {currentStep + 1} de {totalSteps}: {stepLabels[currentStep]}
         </p>
         <div className="flex gap-1 mt-1.5">
@@ -426,7 +426,7 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
             <div
               key={idx}
               className={`h-1 flex-1 rounded-full transition-colors ${
-                idx <= currentStep ? 'bg-gray-900' : 'bg-gray-200'
+                idx <= currentStep ? 'bg-zinc-900' : 'bg-zinc-200'
               }`}
             />
           ))}
@@ -459,7 +459,7 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
 
                 {/* Items */}
                 <div>
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                  <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">
                     Itens de verificação
                   </p>
                   <div className="space-y-2">
@@ -475,7 +475,7 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
                   </div>
 
                   {/* Add inline item */}
-                  <div className="flex items-center gap-2 mt-3 pt-3 border-t border-gray-100">
+                  <div className="flex items-center gap-2 mt-3 pt-3 border-t border-zinc-100">
                     <input
                       type="text"
                       placeholder="+ Adicionar item personalizado..."
@@ -489,13 +489,13 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') addInlineItem(currentSection.id);
                       }}
-                      className="flex-1 text-sm px-3 py-2 border border-dashed border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark bg-transparent"
+                      className="flex-1 text-sm px-3 py-2 border border-dashed border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 bg-transparent"
                     />
                     {(inlineInputs[currentSection.id] ?? '').trim() && (
                       <button
                         type="button"
                         onClick={() => addInlineItem(currentSection.id)}
-                        className="flex-shrink-0 p-2 rounded-lg bg-gray-900 text-white hover:bg-black transition-colors"
+                        className="flex-shrink-0 p-2 rounded-lg bg-zinc-900 text-white hover:bg-black transition-colors"
                       >
                         <Plus className="w-4 h-4" />
                       </button>
@@ -514,7 +514,7 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
       </div>
 
       {/* Footer navigation */}
-      <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 bg-white flex-shrink-0">
+      <div className="flex items-center justify-between px-6 py-4 border-t border-zinc-200 bg-white flex-shrink-0">
         <Button
           type="button"
           variant="outline"

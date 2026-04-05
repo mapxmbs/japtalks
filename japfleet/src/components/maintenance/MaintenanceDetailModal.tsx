@@ -115,8 +115,8 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} title="Detalhes da Manutenção" size="xl">
       <div className="max-h-[70vh] overflow-y-auto">
         {loading && (
-          <div className="py-12 text-center text-gray-500">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-gray-400 mx-auto" />
+          <div className="py-12 text-center text-zinc-500">
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-zinc-400 mx-auto" />
             <p className="mt-2 text-sm">Carregando...</p>
           </div>
         )}
@@ -126,7 +126,7 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="mt-4 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium"
+              className="mt-4 px-4 py-2 bg-zinc-100 hover:bg-zinc-200 rounded-lg text-sm font-medium"
             >
               Fechar
             </button>
@@ -136,62 +136,62 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
           <div className="space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Veículo</p>
+                <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Veículo</p>
                 <div className="flex items-center gap-2 mt-1">
-                  <Truck className="w-4 h-4 text-gray-400" />
-                  <span className="font-medium text-gray-900">
+                  <Truck className="w-4 h-4 text-zinc-400" />
+                  <span className="font-medium text-zinc-900">
                     {maintenance.vehicle?.plate ?? '—'} · {maintenance.vehicle ? `${maintenance.vehicle.brand} ${maintenance.vehicle.model}` : '—'}
                   </span>
                 </div>
               </div>
               <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Data</p>
-                <p className="mt-1 text-gray-900">
+                <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Data</p>
+                <p className="mt-1 text-zinc-900">
                   {maintenance.date ? format(new Date(maintenance.date.slice(0, 10) + 'T12:00:00'), "dd 'de' MMMM 'de' yyyy", { locale: ptBR }) : '—'}
                 </p>
               </div>
               <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Quilometragem</p>
-                <p className="mt-1 text-gray-900">
+                <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Quilometragem</p>
+                <p className="mt-1 text-zinc-900">
                   {maintenance.mileage != null && maintenance.mileage > 0
                     ? `${maintenance.mileage.toLocaleString('pt-BR')} km`
                     : '—'}
                 </p>
               </div>
               <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tipo</p>
-                <p className="mt-1 text-gray-900">{getTypeLabel(maintenance.type)}</p>
+                <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Tipo</p>
+                <p className="mt-1 text-zinc-900">{getTypeLabel(maintenance.type)}</p>
               </div>
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Fornecedor / Serviço</p>
-              <p className="mt-1 text-gray-900">{maintenance.serviceProvider || '—'}</p>
+              <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Fornecedor / Serviço</p>
+              <p className="mt-1 text-zinc-900">{maintenance.serviceProvider || '—'}</p>
             </div>
 
             {maintenance.performedByUser?.name && (
               <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Cadastrado por</p>
-                <p className="mt-1 text-gray-900">{maintenance.performedByUser.name}</p>
+                <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Cadastrado por</p>
+                <p className="mt-1 text-zinc-900">{maintenance.performedByUser.name}</p>
               </div>
             )}
 
             {maintenance.description && (
               <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Descrição</p>
-                <p className="mt-1 text-gray-700">{maintenance.description}</p>
+                <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Descrição</p>
+                <p className="mt-1 text-zinc-700">{maintenance.description}</p>
               </div>
             )}
 
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Valor</p>
-              <p className="mt-1 text-lg font-bold text-gray-900">{formatCurrency(maintenance.totalCost)}</p>
+              <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Valor</p>
+              <p className="mt-1 text-lg font-bold text-zinc-900">{formatCurrency(maintenance.totalCost)}</p>
             </div>
 
             {(maintenance.warrantyMonths != null || maintenance.warrantyExpiry) && (
               <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Garantia</p>
-                <p className="mt-1 text-gray-700">
+                <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Garantia</p>
+                <p className="mt-1 text-zinc-700">
                   {maintenance.warrantyMonths != null && `${maintenance.warrantyMonths} meses`}
                   {maintenance.warrantyMonths != null && maintenance.warrantyExpiry && ' · '}
                   {maintenance.warrantyExpiry &&
@@ -202,22 +202,22 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
 
             {maintenance.parts && maintenance.parts.length > 0 && (
               <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Peças substituídas</p>
-                <div className="border border-gray-200 rounded-lg overflow-hidden">
+                <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">Peças substituídas</p>
+                <div className="border-0 shadow-card rounded-lg overflow-hidden">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="bg-gray-50 border-b border-gray-200">
-                        <th className="py-2 px-3 text-left font-semibold text-gray-600">Nome</th>
-                        <th className="py-2 px-3 text-right font-semibold text-gray-600">Qtd</th>
-                        <th className="py-2 px-3 text-right font-semibold text-gray-600">Preço</th>
+                      <tr className="bg-zinc-50 border-b border-zinc-200">
+                        <th className="py-2 px-3 text-left font-semibold text-zinc-600">Nome</th>
+                        <th className="py-2 px-3 text-right font-semibold text-zinc-600">Qtd</th>
+                        <th className="py-2 px-3 text-right font-semibold text-zinc-600">Preço</th>
                       </tr>
                     </thead>
                     <tbody>
                       {maintenance.parts.map((part) => (
-                        <tr key={part.id} className="border-b border-gray-100 last:border-0">
-                          <td className="py-2 px-3 text-gray-900">{part.name}</td>
-                          <td className="py-2 px-3 text-right text-gray-600">{part.quantity}</td>
-                          <td className="py-2 px-3 text-right font-medium text-gray-900">
+                        <tr key={part.id} className="border-b border-zinc-100 last:border-0">
+                          <td className="py-2 px-3 text-zinc-900">{part.name}</td>
+                          <td className="py-2 px-3 text-right text-zinc-600">{part.quantity}</td>
+                          <td className="py-2 px-3 text-right font-medium text-zinc-900">
                             {formatCurrency(part.unitPrice)} {part.quantity > 1 && ` (${formatCurrency(part.totalPrice)} total)`}
                           </td>
                         </tr>
@@ -230,27 +230,27 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
 
             {/* Documentos anexados (nota fiscal, garantia, etc.) */}
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                 <Paperclip className="w-3.5 h-3.5" />
                 Documentos anexados
               </p>
               {attachmentsLoading ? (
-                <p className="text-sm text-gray-500">Carregando...</p>
+                <p className="text-sm text-zinc-500">Carregando...</p>
               ) : (
                 <>
                   <div className="space-y-2">
                     {attachments.length === 0 ? (
-                      <p className="text-sm text-gray-500">Nenhum documento anexado.</p>
+                      <p className="text-sm text-zinc-500">Nenhum documento anexado.</p>
                     ) : (
                       attachments.map((f) => (
                         <div
                           key={f.id}
-                          className="flex items-center justify-between gap-2 py-2 px-3 bg-gray-50 rounded-lg border border-gray-100"
+                          className="flex items-center justify-between gap-2 py-2 px-3 bg-zinc-50 rounded-lg border border-zinc-100"
                         >
-                          <span className="text-sm text-gray-900 truncate flex-1" title={f.originalName}>
+                          <span className="text-sm text-zinc-900 truncate flex-1" title={f.originalName}>
                             {f.originalName}
                           </span>
-                          <span className="text-xs text-gray-500 flex-shrink-0">
+                          <span className="text-xs text-zinc-500 flex-shrink-0">
                             {(f.size / 1024).toFixed(1)} KB
                           </span>
                           <div className="flex items-center gap-1 flex-shrink-0">
@@ -265,11 +265,11 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
                                   .catch((err: Error) => toast.error(err?.message || 'Erro ao abrir arquivo'))
                                   .finally(() => setLoadingViewId(null));
                               }}
-                              className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded transition disabled:opacity-50"
+                              className="p-1.5 text-zinc-500 hover:text-blue-600 hover:bg-blue-50 rounded transition disabled:opacity-50"
                               title="Visualizar"
                             >
                               {loadingViewId === f.id ? (
-                                <span className="inline-block w-4 h-4 animate-spin rounded-full border-2 border-gray-300 border-t-blue-600" />
+                                <span className="inline-block w-4 h-4 animate-spin rounded-full border-2 border-zinc-300 border-t-blue-600" />
                               ) : (
                                 <Eye className="w-4 h-4" />
                               )}
@@ -285,11 +285,11 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
                                   .catch((err: Error) => toast.error(err?.message || 'Erro ao baixar arquivo'))
                                   .finally(() => setLoadingDownloadId(null));
                               }}
-                              className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-200 rounded transition disabled:opacity-50"
+                              className="p-1.5 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200 rounded transition disabled:opacity-50"
                               title="Baixar"
                             >
                               {loadingDownloadId === f.id ? (
-                                <span className="inline-block w-4 h-4 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600" />
+                                <span className="inline-block w-4 h-4 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-600" />
                               ) : (
                                 <Download className="w-4 h-4" />
                               )}
@@ -306,7 +306,7 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
                                   })
                                   .catch(() => toast.error('Erro ao excluir'));
                               }}
-                              className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition"
+                              className="p-1.5 text-zinc-500 hover:text-red-600 hover:bg-red-50 rounded transition"
                               title="Excluir"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -342,7 +342,7 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={uploading}
-                      className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition disabled:opacity-50"
+                      className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-zinc-700 bg-white border border-zinc-300 rounded-lg hover:bg-zinc-50 transition disabled:opacity-50"
                     >
                       <Upload className="w-4 h-4" />
                       {uploading ? 'Enviando...' : 'Anexar nota fiscal ou documento'}
@@ -412,7 +412,7 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
               </div>
             )}
 
-            <div className="pt-4 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3">
+            <div className="pt-4 border-t border-zinc-200 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 {allowEdit && onEdit && (
                   <button
@@ -453,7 +453,7 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-gray-900 text-white rounded-lg text-sm font-medium hover:bg-gray-800 transition"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-zinc-900 text-white rounded-lg text-sm font-medium hover:bg-zinc-800 transition"
               >
                 <X className="w-4 h-4" />
                 Fechar

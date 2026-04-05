@@ -11,10 +11,10 @@ export const ChecklistSidebar: React.FC<ChecklistSidebarProps> = ({ lastExecutio
   const failures = lastExecution?.items.filter((i) => i.passed === false) ?? [];
   const score = lastExecution?.score ?? null;
   const scoreColor =
-    score === null ? 'text-gray-400' : score >= 90 ? 'text-green-600' : score >= 70 ? 'text-yellow-600' : 'text-red-600';
+    score === null ? 'text-zinc-400' : score >= 90 ? 'text-green-600' : score >= 70 ? 'text-yellow-600' : 'text-red-600';
   const scoreBorder =
     score === null
-      ? 'border-gray-200 bg-gray-50'
+      ? 'border-zinc-200 bg-zinc-50'
       : score >= 90
       ? 'border-green-200 bg-green-50'
       : score >= 70
@@ -28,19 +28,19 @@ export const ChecklistSidebar: React.FC<ChecklistSidebarProps> = ({ lastExecutio
     <div className="space-y-4">
       {/* Last score */}
       <div className={`rounded-xl border p-4 ${scoreBorder}`}>
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Última inspeção</p>
+        <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">Última inspeção</p>
         {loading ? (
-          <div className="animate-pulse h-8 bg-gray-200 rounded w-16" />
+          <div className="animate-pulse h-8 bg-zinc-200 rounded w-16" />
         ) : lastExecution ? (
           <>
             <div className={`text-3xl font-bold ${scoreColor}`}>{lastExecution.score}%</div>
-            <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+            <p className="text-xs text-zinc-500 mt-1 flex items-center gap-1">
               <Clock className="w-3 h-3" />
               {formatDate(lastExecution.startedAt)}
             </p>
           </>
         ) : (
-          <p className="text-sm text-gray-400">Sem inspeções anteriores</p>
+          <p className="text-sm text-zinc-400">Sem inspeções anteriores</p>
         )}
       </div>
 
@@ -75,9 +75,9 @@ export const ChecklistSidebar: React.FC<ChecklistSidebarProps> = ({ lastExecutio
       )}
 
       {/* Safety reminder */}
-      <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Lembrete</p>
-        <p className="text-xs text-gray-600 leading-relaxed">
+      <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+        <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">Lembrete</p>
+        <p className="text-xs text-zinc-600 leading-relaxed">
           Em caso de dúvidas, entre em contato com a equipe de manutenção antes de iniciar a operação.
         </p>
       </div>

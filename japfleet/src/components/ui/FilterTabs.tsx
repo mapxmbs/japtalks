@@ -23,7 +23,7 @@ export const FilterTabs: React.FC<FilterTabsProps> = ({
   className = '',
 }) => {
   return (
-    <div className={clsx('flex gap-1.5 p-1.5 rounded-2xl bg-white border border-gray-200 shadow-sm', className)}>
+    <div className={clsx('flex gap-1.5 p-1.5 rounded-2xl bg-white border border-zinc-200 shadow-sm', className)}>
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;
 

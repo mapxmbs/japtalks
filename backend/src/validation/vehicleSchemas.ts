@@ -241,7 +241,11 @@ export const ListVehiclesSchema = z.object({
   search: z.string().max(100).optional(),
   departmentId: z.string().uuid().optional(),
   groupId: z.string().uuid().optional(),
-  isActive: z.coerce.boolean().optional(),
+  isActive: z.preprocess((val) => {
+    if (val === 'true' || val === true) return true;
+    if (val === 'false' || val === false) return false;
+    return undefined;
+  }, z.boolean().optional()),
   sortBy: z.enum(['plate', 'brand', 'model', 'year', 'currentMileage', 'createdAt']).default('plate'),
   sortOrder: z.enum(['asc', 'desc']).default('asc'),
 });

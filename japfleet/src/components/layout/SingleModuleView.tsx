@@ -48,7 +48,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
             return (
               <div
                 key={route.to}
-                className="p-2 rounded-lg text-gray-500 opacity-40 cursor-not-allowed"
+                className="p-2 rounded-lg text-zinc-500 opacity-40 cursor-not-allowed"
                 title={route.label}
               >
                 <RouteIcon className="h-5 w-5" strokeWidth={1.5} />

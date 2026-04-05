@@ -130,14 +130,14 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-card overflow-hidden">
+    <div className="bg-white rounded-xl border-0 shadow-card overflow-hidden">
       {/* Header */}
-      <div className="p-5 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-5 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <div className="bg-gray-100 p-2 rounded-lg">
-            <History className="w-5 h-5 text-gray-500" />
+          <div className="bg-zinc-100 p-2 rounded-lg">
+            <History className="w-5 h-5 text-zinc-500" />
           </div>
-          <h3 className="font-bold text-gray-900">Histórico de Manutenções</h3>
+          <h3 className="font-bold text-zinc-900">Histórico de Manutenções</h3>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <button
@@ -162,7 +162,7 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
               a.click();
               URL.revokeObjectURL(url);
             }}
-            className="flex items-center gap-1 text-gray-600 hover:bg-gray-100 px-3 py-2 rounded-lg text-sm font-medium transition"
+            className="flex items-center gap-1 text-zinc-600 hover:bg-zinc-100 px-3 py-2 rounded-lg text-sm font-medium transition"
           >
             <Download className="w-4 h-4" />
             Exportar
@@ -174,49 +174,49 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-gray-50 border-b border-gray-200">
-              <th className="py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <tr className="bg-zinc-50 border-b border-zinc-200">
+              <th className="py-4 px-6 text-xs font-semibold text-zinc-500 uppercase tracking-wider">
                 Data
               </th>
-              <th className="py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <th className="py-4 px-6 text-xs font-semibold text-zinc-500 uppercase tracking-wider">
                 Veículo
               </th>
               {showRequestedActions && (
-                <th className="py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                <th className="py-4 px-6 text-xs font-semibold text-zinc-500 uppercase tracking-wider">
                   Aprovação
                 </th>
               )}
-              <th className="py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <th className="py-4 px-6 text-xs font-semibold text-zinc-500 uppercase tracking-wider">
                 Serviço
               </th>
-              <th className="py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <th className="py-4 px-6 text-xs font-semibold text-zinc-500 uppercase tracking-wider">
                 Oficina
               </th>
-              <th className="py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <th className="py-4 px-6 text-xs font-semibold text-zinc-500 uppercase tracking-wider">
                 Cadastrado por
               </th>
-              <th className="py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <th className="py-4 px-6 text-xs font-semibold text-zinc-500 uppercase tracking-wider">
                 Custo
               </th>
-              <th className="py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider text-center">
+              <th className="py-4 px-6 text-xs font-semibold text-zinc-500 uppercase tracking-wider text-center">
                 Garantia
               </th>
-              <th className="py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider text-right">
+              <th className="py-4 px-6 text-xs font-semibold text-zinc-500 uppercase tracking-wider text-right">
                 Ações
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-zinc-100">
             {loading ? (
               <tr>
-                <td colSpan={showRequestedActions ? 9 : 8} className="py-12 text-center text-gray-500">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto" />
+                <td colSpan={showRequestedActions ? 9 : 8} className="py-12 text-center text-zinc-500">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900 mx-auto" />
                   <p className="mt-3 text-sm">Carregando manutenções...</p>
                 </td>
               </tr>
             ) : paginatedItems.length === 0 ? (
               <tr>
-                <td colSpan={showRequestedActions ? 9 : 8} className="py-12 text-center text-gray-500">
+                <td colSpan={showRequestedActions ? 9 : 8} className="py-12 text-center text-zinc-500">
                   <History className="w-10 h-10 mx-auto mb-2 opacity-30" />
                   <p className="text-sm">Nenhuma manutenção encontrada.</p>
                 </td>
@@ -230,10 +230,10 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                 return (
                   <tr
                     key={maintenance.id}
-                    className="hover:bg-gray-50 transition group"
+                    className="hover:bg-zinc-50 transition group"
                   >
                     {/* Data */}
-                    <td className="py-4 px-6 text-sm text-gray-900">
+                    <td className="py-4 px-6 text-sm text-zinc-900">
                       <span className="font-medium">
                         {format(new Date(maintenance.date.slice(0, 10) + 'T12:00:00'), 'dd MMM yyyy')}
                       </span>
@@ -248,10 +248,10 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                           <Truck className="w-4 h-4" />
                         </div>
                         <div>
-                          <div className="text-sm font-medium text-gray-900">
+                          <div className="text-sm font-medium text-zinc-900">
                             {vehicle?.plate ?? 'N/A'}
                           </div>
-                          <div className="text-xs text-gray-500">
+                          <div className="text-xs text-zinc-500">
                             {vehicle ? `${vehicle.brand} ${vehicle.model}` : ''}
                           </div>
                         </div>
@@ -272,7 +272,7 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                     {/* Serviço */}
                     <td className="py-4 px-6 min-w-0">
                       <div
-                        className="text-sm text-gray-900 leading-snug line-clamp-2"
+                        className="text-sm text-zinc-900 leading-snug line-clamp-2"
                         title={maintenance.description}
                       >
                         {maintenance.description}
@@ -283,24 +283,24 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                     </td>
 
                     {/* Oficina */}
-                    <td className="py-4 px-6 text-sm text-gray-600">
+                    <td className="py-4 px-6 text-sm text-zinc-600">
                       {maintenance.serviceProvider}
                     </td>
 
                     {/* Cadastrado por */}
-                    <td className="py-4 px-6 text-sm text-gray-700">
+                    <td className="py-4 px-6 text-sm text-zinc-700">
                       {maintenance.performedByUser?.name ? (
                         <span className="inline-flex items-center gap-1.5">
-                          <User className="w-4 h-4 text-gray-400" />
+                          <User className="w-4 h-4 text-zinc-400" />
                           {maintenance.performedByUser.name}
                         </span>
                       ) : (
-                        <span className="text-gray-400">—</span>
+                        <span className="text-zinc-400">—</span>
                       )}
                     </td>
 
                     {/* Custo */}
-                    <td className="py-4 px-6 text-sm font-bold text-gray-900">
+                    <td className="py-4 px-6 text-sm font-bold text-zinc-900">
                       {maintenance.totalCost.toLocaleString('pt-BR', {
                         style: 'currency',
                         currency: 'BRL',
@@ -312,7 +312,7 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                       {isWarrantyValid(maintenance.warrantyExpiry) ? (
                         <CheckCircle className="w-5 h-5 text-green-500 mx-auto" />
                       ) : (
-                        <XCircle className="w-5 h-5 text-gray-300 mx-auto" />
+                        <XCircle className="w-5 h-5 text-zinc-300 mx-auto" />
                       )}
                     </td>
 
@@ -323,7 +323,7 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                           setSelectedMaintenanceId(maintenance.id);
                           setDetailModalOpen(true);
                         }}
-                        className="text-gray-400 hover:text-green-600 transition"
+                        className="text-zinc-400 hover:text-green-600 transition"
                         title="Ver Detalhes"
                       >
                         <Eye className="w-5 h-5" />
@@ -334,7 +334,7 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                           setSelectedMaintenanceId(maintenance.id);
                           setDetailModalOpen(true);
                         }}
-                        className="ml-2 text-gray-400 hover:text-blue-600 transition"
+                        className="ml-2 text-zinc-400 hover:text-blue-600 transition"
                         title="Anexos / Nota fiscal"
                         aria-label="Anexos"
                       >
@@ -355,15 +355,15 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
 
       {/* Pagination */}
       {filteredMaintenances.length > 0 && (
-        <div className="p-4 border-t border-gray-200 flex items-center justify-between">
-          <div className="text-xs text-gray-500">
+        <div className="p-4 border-t border-zinc-200 flex items-center justify-between">
+          <div className="text-xs text-zinc-500">
             Mostrando{' '}
-            <span className="font-medium text-gray-900">{startIdx + 1}</span> a{' '}
-            <span className="font-medium text-gray-900">
+            <span className="font-medium text-zinc-900">{startIdx + 1}</span> a{' '}
+            <span className="font-medium text-zinc-900">
               {Math.min(startIdx + ITEMS_PER_PAGE, filteredMaintenances.length)}
             </span>{' '}
             de{' '}
-            <span className="font-medium text-gray-900">
+            <span className="font-medium text-zinc-900">
               {filteredMaintenances.length}
             </span>{' '}
             resultados
@@ -372,7 +372,7 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={safeCurrentPage === 1}
-              className="p-1 rounded hover:bg-gray-100 text-gray-400 disabled:opacity-50"
+              className="p-1 rounded hover:bg-zinc-100 text-zinc-400 disabled:opacity-50"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -382,8 +382,8 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                 onClick={() => setCurrentPage(page)}
                 className={`px-3 py-1 rounded text-sm font-medium ${
                   page === safeCurrentPage
-                    ? 'bg-gray-100 text-gray-900'
-                    : 'text-gray-600 hover:bg-gray-100'
+                    ? 'bg-zinc-100 text-zinc-900'
+                    : 'text-zinc-600 hover:bg-zinc-100'
                 }`}
               >
                 {page}
@@ -392,7 +392,7 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={safeCurrentPage === totalPages}
-              className="p-1 rounded hover:bg-gray-100 text-gray-400 disabled:opacity-50"
+              className="p-1 rounded hover:bg-zinc-100 text-zinc-400 disabled:opacity-50"
             >
               <ChevronRight className="w-5 h-5" />
             </button>

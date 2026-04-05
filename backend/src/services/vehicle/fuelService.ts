@@ -175,6 +175,8 @@ export class FuelService {
   }
 
   static async getVehicleConsumptionRanking(vehicleId?: string, from?: Date, to?: Date) {
+    const cacheKey = `fuel:ranking:${vehicleId ?? 'all'}:${from?.toISOString() ?? ''}:${to?.toISOString() ?? ''}`;
+    return withCache(metricsCache, cacheKey, async () => {
     try {
       const baseWhere: { vehicleId?: string; refuelDate?: { gte?: Date; lte?: Date } } = vehicleId ? { vehicleId } : {};
       if (from || to) {
@@ -295,6 +297,7 @@ export class FuelService {
       logger.error('Erro ao calcular ranking de consumo:', error);
       return [];
     }
+    }, { ttl: 60 });
   }
 
   /**

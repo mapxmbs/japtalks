@@ -49,7 +49,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         onChange={(e) => onChange(e.target.value)}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
-        className="block w-full pl-11 pr-11 py-3 border-2 rounded-xl text-sm font-medium bg-white text-japhub-black focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark hover:border-gray-400 hover:shadow-md transition-all duration-300 shadow-sm focus:shadow-lg placeholder:text-gray-400"
+        className="block w-full pl-11 pr-11 py-3 border-2 rounded-xl text-sm font-medium bg-white text-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 hover:border-zinc-400 hover:shadow-md transition-all duration-300 shadow-sm focus:shadow-lg placeholder:text-zinc-400"
         style={{
           borderColor: isFocused ? '#3E3F40' : '#D1D5DB',
           boxShadow: isFocused
