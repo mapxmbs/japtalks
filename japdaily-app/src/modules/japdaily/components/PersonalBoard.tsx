@@ -28,6 +28,8 @@ import {
   Copy,
   Share2,
   Trash2,
+  User,
+  Users,
   X,
   Settings2,
 } from 'lucide-react';
@@ -55,7 +57,7 @@ import {
   arrayMove,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useMyAlerts, useMyDay, useDelegationsIncoming, useOrganizerBoards } from '../../../hooks/useJapDailyData';
+import { useMyAlerts, useMyDay, useDelegationsIncoming, useOrganizerBoards, useUsers } from '../../../hooks/useJapDailyData';
 import { japdailyApi, type AlertData } from '../../../services/japdailyApi';
 import { OrgDelegationsHub } from './OrgDelegationsHub';
 import { useJapDailyHeader } from '../../../contexts/JapDailyHeaderContext';
@@ -89,6 +91,11 @@ interface CardChecklist {
   items: ChecklistItem[];
 }
 
+interface BoardCardAssignee {
+  id: string;
+  name: string;
+}
+
 interface BoardCard {
   id: string;
   title: string;
@@ -104,6 +111,7 @@ interface BoardCard {
   cardColor: string;
   completed: boolean;
   position: number;
+  assignedTo?: BoardCardAssignee | null;
 }
 
 interface BoardList {
@@ -329,13 +337,14 @@ function InlineAddCard({ listId, isAdding, onStartAdd, onAdd, onCancel }: {
 
 // ── Card Detail Modal ──
 
-function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrganizer }: {
+function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrganizer, availableUsers }: {
   card: BoardCard;
   lists: BoardList[];
   onClose: () => void;
   onUpdate: (card: BoardCard) => void;
   onDelete: (id: string) => void;
   onOpenOrganizer?: () => void;
+  availableUsers?: { id: string; name: string }[];
 }) {
   const [title, setTitle] = useState(card.title);
   const [description, setDescription] = useState(card.description);
@@ -355,12 +364,13 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrgan
   const [newChecklistTitle, setNewChecklistTitle] = useState('');
   const [addingItemTo, setAddingItemTo] = useState<string | null>(null);
   const [newItemText, setNewItemText] = useState('');
+  const [assignedTo, setAssignedTo] = useState<BoardCardAssignee | null>(card.assignedTo ?? null);
 
   const listCfg = getColorCfg(lists.find(l => l.id === card.listId)?.color ?? 'blue');
   const isOverdue = dueDate && new Date(dueDate) < new Date() && !card.completed;
 
   function handleSave() {
-    const updated = { ...card, title: title.trim() || card.title, description, startDate, dueDate, labels, comments, checklists, coverImage, cardColor, attachments };
+    const updated = { ...card, title: title.trim() || card.title, description, startDate, dueDate, labels, comments, checklists, coverImage, cardColor, attachments, assignedTo };
     onUpdate(updated);
     toast.success('Card salvo!');
   }
@@ -527,6 +537,36 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrgan
             </div>
           </div>
 
+          {/* Responsável */}
+          {availableUsers && availableUsers.length > 0 && (
+            <div>
+              <h4 className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5"><User className="h-3.5 w-3.5" /> Responsável</h4>
+              <div className="flex items-center gap-3">
+                <select
+                  value={assignedTo?.id ?? ''}
+                  onChange={e => {
+                    const userId = e.target.value;
+                    if (!userId) { setAssignedTo(null); return; }
+                    const u = availableUsers.find(u => u.id === userId);
+                    if (u) setAssignedTo({ id: u.id, name: u.name });
+                  }}
+                  className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300"
+                >
+                  <option value="">— Ninguém —</option>
+                  {availableUsers.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+                </select>
+                {assignedTo && (
+                  <div className="flex items-center gap-2 rounded-lg bg-zinc-100 px-3 py-1.5 shrink-0">
+                    <div className="h-6 w-6 rounded-full bg-zinc-800 text-white text-[10px] font-bold flex items-center justify-center">
+                      {assignedTo.name.charAt(0).toUpperCase()}
+                    </div>
+                    <span className="text-[12px] font-medium text-zinc-700 max-w-[120px] truncate">{assignedTo.name}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Description */}
           <div>
             <h4 className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Edit3 className="h-3.5 w-3.5" /> Descrição</h4>
@@ -540,21 +580,10 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrgan
               {totalCheckItems > 0 && <span className="text-[10px] text-zinc-500 font-normal ml-1">({checkedItems}/{totalCheckItems})</span>}
             </h4>
             {onOpenOrganizer && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 mb-3 text-[12px] text-amber-950">
-                <p className="font-semibold mb-1">Este card é do Kanban pessoal (local)</p>
-                <p className="text-amber-900/95 mb-2 leading-snug">
-                  Para atribuir itens a membros do time, comentários e anexos por item e ver nas delegações, abra um quadro em <strong>Quadros</strong>.
+              <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 mb-3 text-[12px] text-zinc-600">
+                <p className="leading-snug">
+                  Para delegações, anexos por item e colaboração avançada, use os <button type="button" onClick={() => { onOpenOrganizer(); onClose(); }} className="font-bold text-zinc-900 underline underline-offset-2 hover:text-zinc-700">Quadros</button>.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onOpenOrganizer();
-                    onClose();
-                  }}
-                  className="rounded-lg bg-amber-800 px-3 py-1.5 text-[13px] font-bold text-white hover:bg-amber-900"
-                >
-                  Ir para Quadros
-                </button>
               </div>
             )}
 
@@ -778,6 +807,13 @@ function SortableCard({ card, listColor, onClick, onDuplicate, onToggleComplete 
               {overdueItems > 0 && <span className="flex items-center gap-0.5 text-red-600"><Clock className="h-3 w-3" />{overdueItems} atrasada{overdueItems > 1 ? 's' : ''}</span>}
               {card.comments.length > 0 && <span className="flex items-center gap-0.5 text-zinc-400"><MessageSquare className="h-3 w-3" />{card.comments.length}</span>}
               {card.attachments.length > 0 && <span className="flex items-center gap-0.5 text-zinc-400"><Paperclip className="h-3 w-3" />{card.attachments.length}</span>}
+              {card.assignedTo && (
+                <span className="flex items-center gap-1 ml-auto" title={card.assignedTo.name}>
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-zinc-800 text-[9px] font-bold text-white shrink-0">
+                    {card.assignedTo.name.charAt(0).toUpperCase()}
+                  </span>
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -1183,6 +1219,7 @@ export function PersonalBoard() {
   }, [setSearchParams]);
   const { data: pendingAlerts } = useMyAlerts();
   const { data: orgBoards } = useOrganizerBoards();
+  const { users: teamUsers } = useUsers();
   const [board, setBoard] = useState<BoardData>(loadBoard);
   const [viewMode, setViewMode] = useState<'workspace' | 'list' | 'kanban'>('workspace');
   const [showNewList, setShowNewList] = useState(false);
@@ -1781,6 +1818,7 @@ export function PersonalBoard() {
           onUpdate={updateCard}
           onDelete={deleteCard}
           onOpenOrganizer={goToOrganizer}
+          availableUsers={teamUsers}
         />
       )}
 
