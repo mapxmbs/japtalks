@@ -52,6 +52,46 @@ export default defineConfig({
         target: 'http://localhost:3001',
         changeOrigin: true
       },
+      '/sockjs-node': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+        ws: true
+      },
+      '/admin': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+        rewrite: (path: string) => path.replace(/^\/admin/, ''),
+        ws: true
+      },
+      '/static': {
+        target: 'http://localhost:3000',
+        changeOrigin: true
+      },
+      '/dashboard': {
+        target: 'http://localhost:5173',
+        changeOrigin: true,
+        ws: true
+      },
+      '/submission': {
+        target: 'http://localhost:5174',
+        changeOrigin: true,
+        ws: true
+      },
+      '/japfinance': {
+        target: 'http://localhost:5176',
+        changeOrigin: true,
+        ws: true
+      },
+      '/japfleet': {
+        target: 'http://localhost:5178',
+        changeOrigin: true,
+        ws: true
+      },
+      '/japstation': {
+        target: 'http://localhost:5179',
+        changeOrigin: true,
+        ws: true
+      },
       '/japdaily': {
         target: 'http://localhost:5180',
         changeOrigin: true,
