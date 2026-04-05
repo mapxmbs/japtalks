@@ -4,6 +4,8 @@ import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
+import { existsSync } from 'fs';
+import { resolve } from 'path';
 import { logger } from './utils/logger';
 import { errorHandler } from './middleware/errorHandler';
 import { getAllowedOrigins, isOriginAllowed, securityConfig } from './config/security';
@@ -65,7 +67,13 @@ import { prisma } from './lib/prisma';
 import { runReguaJobDiario, runReguaJobContinuo, runReguaCarteiraSemanal } from './services/japreceive/reguaJobs';
 
 // Carregar variáveis de ambiente
-dotenv.config();
+// .env local tem prioridade; se não existir, usa .env.production (banco real)
+const envLocal = resolve(process.cwd(), '.env');
+if (existsSync(envLocal)) {
+  dotenv.config();
+} else {
+  dotenv.config({ path: resolve(process.cwd(), '.env.production') });
+}
 
 const app = express();
 const PORT = Number(process.env['PORT']) || 3001;
