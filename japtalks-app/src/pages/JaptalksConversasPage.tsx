@@ -101,7 +101,7 @@ export function JaptalksConversasPage() {
           'flex min-h-[min(720px,calc(100dvh-12rem))] flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-japhub-gray-light shadow-card lg:flex-row',
         )}
       >
-        {/* Painel de contatos — lista sem repetir o nome (título no header global) */}
+        {/* Painel de contatos — nomes + prévia (título detalhado no header global) */}
         <aside
           className={clsx(
             DesignTokens.card.base,
@@ -109,10 +109,9 @@ export function JaptalksConversasPage() {
           )}
         >
           <div className="sidebar-nav-scroll min-h-0 flex-1 overflow-y-auto pt-3">
+            {/* Nível 2 — título de secção */}
             <div className={clsx(DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
-              <p className={clsx(DesignTokens.typography.bodySmall, 'font-semibold uppercase tracking-wider text-japhub-gray-medium')}>
-                Grupos
-              </p>
+              <p className={clsx(DesignTokens.typography.sectionTitle, 'text-japhub-gray-dark')}>Grupos</p>
             </div>
             <ul className="space-y-0.5 px-2 pb-4">
               {MOCK_GROUPS.map((g) => {
@@ -122,18 +121,27 @@ export function JaptalksConversasPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedId(g.id)}
-                      aria-label={g.name}
+                      aria-label={`${g.name}. Última mensagem: ${g.lastPreview}`}
                       aria-current={active ? 'true' : undefined}
                       className={clsx(
-                        'flex w-full flex-col gap-0.5 rounded-xl px-3 py-2.5 text-left transition-colors',
+                        'flex w-full flex-col gap-1 rounded-xl px-3 py-2.5 text-left transition-colors',
                         DesignTokens.animation.transition,
                         active ? 'bg-japhub-gray-light' : 'hover:bg-zinc-50',
                       )}
                     >
-                      <span className={clsx(DesignTokens.typography.bodySmall, 'line-clamp-2 text-japhub-gray-medium')}>
+                      <div className="flex items-start justify-between gap-2">
+                        {/* Nível 4 — nome (label) */}
+                        <span className={clsx(DesignTokens.typography.label, 'line-clamp-1 text-japhub-gray-dark')}>
+                          {g.name}
+                        </span>
+                        <time className={clsx(DesignTokens.typography.bodySmall, 'shrink-0 text-japhub-gray-medium')}>
+                          {g.time}
+                        </time>
+                      </div>
+                      {/* Nível 4 — prévia da última mensagem */}
+                      <p className={clsx(DesignTokens.typography.bodySmall, 'line-clamp-2 text-left text-japhub-gray-medium')}>
                         {g.lastPreview}
-                      </span>
-                      <span className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium/80')}>{g.time}</span>
+                      </p>
                     </button>
                   </li>
                 );
@@ -141,9 +149,7 @@ export function JaptalksConversasPage() {
             </ul>
 
             <div className={clsx('border-t border-zinc-200/60', DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
-              <p className={clsx(DesignTokens.typography.bodySmall, 'font-semibold uppercase tracking-wider text-japhub-gray-medium')}>
-                Contatos
-              </p>
+              <p className={clsx(DesignTokens.typography.sectionTitle, 'text-japhub-gray-dark')}>Contatos</p>
             </div>
             <ul className="space-y-0.5 px-2 pb-4">
               {MOCK_CONTACTS.map((c) => {
@@ -153,7 +159,7 @@ export function JaptalksConversasPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedId(c.id)}
-                      aria-label={c.name}
+                      aria-label={`${c.name}. Última mensagem: ${c.lastPreview}`}
                       aria-current={active ? 'true' : undefined}
                       className={clsx(
                         'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
@@ -163,7 +169,8 @@ export function JaptalksConversasPage() {
                     >
                       <span
                         className={clsx(
-                          'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white',
+                          'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+                          DesignTokens.typography.onDarkSurface,
                           c.online ? 'bg-japhub-gray-dark' : 'bg-japhub-gray-medium',
                         )}
                         aria-hidden
@@ -171,10 +178,17 @@ export function JaptalksConversasPage() {
                         {initials(c.name)}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className={clsx(DesignTokens.typography.bodySmall, 'line-clamp-2 text-japhub-gray-medium')}>
+                        <div className="flex items-start justify-between gap-2">
+                          <span className={clsx(DesignTokens.typography.label, 'line-clamp-1 text-japhub-gray-dark')}>
+                            {c.name}
+                          </span>
+                          <time className={clsx(DesignTokens.typography.bodySmall, 'shrink-0 text-japhub-gray-medium')}>
+                            {c.time}
+                          </time>
+                        </div>
+                        <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 line-clamp-2 text-left text-japhub-gray-medium')}>
                           {c.lastPreview}
-                        </span>
-                        <span className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium/80')}>{c.time}</span>
+                        </p>
                       </span>
                     </button>
                   </li>
@@ -184,7 +198,6 @@ export function JaptalksConversasPage() {
           </div>
         </aside>
 
-        {/* Chat — título no header global; sem barra duplicada */}
         <section className="flex min-h-[420px] min-w-0 flex-1 flex-col bg-white lg:rounded-r-2xl">
           <div className="main-scroll-clean min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
             {messages.map((m, i) => (
@@ -193,7 +206,13 @@ export function JaptalksConversasPage() {
                 className={clsx('flex gap-3', m.self && 'flex-row-reverse')}
               >
                 {!m.self ? (
-                  <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-japhub-gray-light text-xs font-semibold text-japhub-gray-dark">
+                  <span
+                    className={clsx(
+                      'flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-japhub-gray-light',
+                      DesignTokens.typography.label,
+                      'text-japhub-gray-dark',
+                    )}
+                  >
                     {initials(m.author)}
                   </span>
                 ) : (
@@ -208,14 +227,19 @@ export function JaptalksConversasPage() {
                       ) : null}
                     </div>
                   ) : (
-                    <time className={clsx(DesignTokens.typography.bodySmall, 'mb-1 block text-japhub-gray-medium')}>{m.time}</time>
+                    <time className={clsx(DesignTokens.typography.bodySmall, 'mb-1 block text-japhub-gray-medium')}>
+                      {m.time}
+                    </time>
                   )}
                   <div
                     className={clsx(
-                      'inline-block rounded-2xl px-4 py-2.5 text-left font-sans text-base leading-relaxed',
+                      'inline-block rounded-2xl px-4 py-2.5 text-left',
                       m.self
-                        ? 'bg-japhub-gray-dark !text-white'
-                        : 'border border-zinc-200/80 bg-white text-japhub-gray-dark',
+                        ? clsx('bg-japhub-gray-dark', DesignTokens.typography.body, '!text-white')
+                        : clsx(
+                            'border border-zinc-200/80 bg-white !text-japhub-gray-dark',
+                            DesignTokens.typography.body,
+                          ),
                     )}
                   >
                     {m.text}
@@ -239,7 +263,7 @@ export function JaptalksConversasPage() {
                 className={clsx(
                   'min-h-[2.75rem] w-full flex-1 resize-none rounded-xl border border-zinc-200/80 bg-white px-3 py-2',
                   DesignTokens.typography.body,
-                  'text-japhub-gray-dark placeholder:text-japhub-gray-medium',
+                  '!text-japhub-gray-dark placeholder:text-japhub-gray-medium',
                   'focus:border-japhub-gray-dark/30 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/10',
                 )}
               />
