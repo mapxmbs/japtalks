@@ -188,3 +188,47 @@ DO $$ BEGIN
   ALTER TABLE "organizer_board_join_requests" ADD CONSTRAINT "organizer_board_join_requests_reviewed_by_id_fkey" FOREIGN KEY ("reviewed_by_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
+
+-- ── Corrigir colunas TEXT → enum (tabelas criadas antes dos enums) ──────────
+-- CREATE TABLE IF NOT EXISTS não altera colunas existentes. Se a tabela foi
+-- criada com TEXT antes do enum existir, a conversão abaixo corrige.
+
+DO $$ BEGIN
+  ALTER TABLE "organizer_board_join_requests"
+    ALTER COLUMN "status" TYPE "OrgJoinRequestStatus"
+    USING "status"::"OrgJoinRequestStatus";
+EXCEPTION WHEN undefined_table THEN NULL; WHEN others THEN
+  IF SQLERRM LIKE '%already%' THEN NULL; ELSE RAISE; END IF;
+END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "organizer_card_delegations"
+    ALTER COLUMN "status" TYPE "OrgDelegationStatus"
+    USING "status"::"OrgDelegationStatus";
+EXCEPTION WHEN undefined_table THEN NULL; WHEN others THEN
+  IF SQLERRM LIKE '%already%' THEN NULL; ELSE RAISE; END IF;
+END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "organizer_card_delegations"
+    ALTER COLUMN "extension_status" TYPE "OrgExtensionRequestStatus"
+    USING "extension_status"::"OrgExtensionRequestStatus";
+EXCEPTION WHEN undefined_table THEN NULL; WHEN others THEN
+  IF SQLERRM LIKE '%already%' THEN NULL; ELSE RAISE; END IF;
+END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "organizer_checklist_item_assignments"
+    ALTER COLUMN "status" TYPE "OrgDelegationStatus"
+    USING "status"::"OrgDelegationStatus";
+EXCEPTION WHEN undefined_table THEN NULL; WHEN others THEN
+  IF SQLERRM LIKE '%already%' THEN NULL; ELSE RAISE; END IF;
+END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "organizer_board_members"
+    ALTER COLUMN "role" TYPE "OrgBoardMemberRole"
+    USING "role"::"OrgBoardMemberRole";
+EXCEPTION WHEN undefined_table THEN NULL; WHEN others THEN
+  IF SQLERRM LIKE '%already%' THEN NULL; ELSE RAISE; END IF;
+END $$;

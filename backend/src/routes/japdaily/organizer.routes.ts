@@ -363,19 +363,24 @@ function isMissingOrganizerOptionalTableError(err: unknown): boolean {
       const msg = err instanceof Error ? err.message : String(err);
       if (
         msg.includes('organizer_checklist_item_') ||
-        msg.includes('organizer_card_delegations')
+        msg.includes('organizer_card_delegations') ||
+        msg.includes('organizer_board_join_requests')
       ) {
         return true;
       }
     }
   }
   const msg = err instanceof Error ? err.message : String(err);
+  if (/operator does not exist.*Org\w+Status|operator does not exist.*OrgBoardMemberRole/i.test(msg)) {
+    return true;
+  }
   if (!/does not exist|relation .* does not exist/i.test(msg)) return false;
   return (
     msg.includes('organizer_checklist_item_assignments') ||
     msg.includes('organizer_checklist_item_comments') ||
     msg.includes('organizer_checklist_item_attachments') ||
-    msg.includes('organizer_card_delegations')
+    msg.includes('organizer_card_delegations') ||
+    msg.includes('organizer_board_join_requests')
   );
 }
 
