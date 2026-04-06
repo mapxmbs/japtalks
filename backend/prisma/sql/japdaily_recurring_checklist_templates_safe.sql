@@ -1,5 +1,6 @@
--- Idempotente: pode rodar no SQL Editor do Supabase se migrate deploy / db execute falhar (pool cheio).
--- Cria a tabela só se ainda não existir.
+-- Idempotente: rode no Supabase → SQL Editor se `cd backend && npx prisma migrate deploy` falhar (ex.: pool MaxClientsInSessionMode).
+-- Ou: npm run db:japdaily-recurring-templates-safe (a partir da pasta backend).
+-- Depois: reinicie o backend e teste a aba Tarefas recorrentes no JapDaily.
 
 CREATE TABLE IF NOT EXISTS "organizer_recurring_checklist_templates" (
     "id" TEXT NOT NULL,

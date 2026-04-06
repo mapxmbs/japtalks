@@ -18,17 +18,48 @@ import {
 
 const WEEKDAY_LABELS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
+type RecurringApiErrorBody = {
+  message?: string;
+  hint?: string;
+  code?: string;
+  details?: unknown;
+  error?: string;
+};
+
 function apiErrorMessage(e: unknown): string {
   if (axios.isAxiosError(e)) {
-    const data = e.response?.data as { message?: string; hint?: string } | undefined;
-    const parts = [data?.message, data?.hint].filter(Boolean);
-    if (parts.length) return parts.join('\n');
+    const data = e.response?.data as RecurringApiErrorBody | undefined;
+    const lines: string[] = [];
+    if (data?.code) lines.push(`Código: ${data.code}`);
+    if (data?.message) lines.push(data.message);
+    if (data?.hint) lines.push(data.hint);
+    if (data?.error && data.error !== data.message) lines.push(String(data.error));
+    if (data?.details != null) {
+      try {
+        const d =
+          typeof data.details === 'string'
+            ? data.details
+            : JSON.stringify(data.details, null, 2);
+        if (d && d !== '{}' && d !== 'null') lines.push(d);
+      } catch {
+        lines.push(String(data.details));
+      }
+    }
+    if (lines.length) return lines.join('\n\n');
     if (e.response?.status === 503) {
-      return 'Serviço indisponível: migração do banco pode estar pendente.';
+      return (
+        'Serviço indisponível (503). Provável tabela de tarefas recorrentes não criada neste banco.\n\n' +
+        'Aplique a migração (cd backend && npx prisma migrate deploy) ou cole prisma/sql/japdaily_recurring_checklist_templates_safe.sql no SQL Editor do Supabase.'
+      );
     }
     return e.message;
   }
   return e instanceof Error ? e.message : String(e);
+}
+
+function toastApiError(e: unknown) {
+  const msg = apiErrorMessage(e);
+  toast.error(msg, { duration: msg.length > 200 ? 14_000 : 7000 });
 }
 
 function scheduleSummary(s: RecurringSchedulePayload): string {
@@ -72,7 +103,7 @@ export function RecurringTasksPanel() {
       setRows(list);
       setBoards(b);
     } catch (e: unknown) {
-      toast.error(apiErrorMessage(e));
+      toastApiError(e);
     } finally {
       setLoading(false);
     }
@@ -98,7 +129,7 @@ export function RecurringTasksPanel() {
       toast.success(r.isActive ? 'Regra desativada.' : 'Regra ativada.');
       void load();
     } catch (e: unknown) {
-      toast.error(apiErrorMessage(e));
+      toastApiError(e);
     }
   };
 
@@ -109,7 +140,7 @@ export function RecurringTasksPanel() {
       toast.success('Excluída.');
       void load();
     } catch (e: unknown) {
-      toast.error(apiErrorMessage(e));
+      toastApiError(e);
     }
   };
 
@@ -367,7 +398,7 @@ function RecurringRuleModal({
       }
       onSaved();
     } catch (e: unknown) {
-      toast.error(apiErrorMessage(e));
+      toastApiError(e);
     } finally {
       setSaving(false);
     }

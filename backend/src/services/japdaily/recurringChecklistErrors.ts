@@ -15,4 +15,7 @@ export function isMissingRecurringChecklistTableError(err: unknown): boolean {
 }
 
 export const RECURRING_CHECKLIST_MIGRATION_HINT =
-  'Execute: npx prisma migrate deploy. Se o pool Supabase estiver cheio, rode o SQL idempotente em prisma/sql/japdaily_recurring_checklist_templates_safe.sql no SQL Editor do Supabase (ou npm run db:japdaily-recurring-templates quando o pool liberar).';
+  '1) No projeto: cd backend && npx prisma migrate deploy (quando o pool do Supabase liberar). ' +
+  '2) Se falhar por pool: Supabase Dashboard → SQL Editor → colar e executar o arquivo backend/prisma/sql/japdaily_recurring_checklist_templates_safe.sql (idempotente). ' +
+  '3) Alternativa CLI: npm run db:japdaily-recurring-templates-safe (mesmo SQL). ' +
+  'Depois reinicie o backend e abra de novo Tarefas recorrentes.';

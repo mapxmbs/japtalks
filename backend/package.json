@@ -19,6 +19,7 @@
     "type-check": "tsc --noEmit",
     "lint": "eslint src --ext .ts --max-warnings 0",
     "db:migrate": "npx prisma migrate dev",
+    "db:migrate:deploy": "npx prisma migrate deploy",
     "db:generate": "npx prisma generate",
     "db:seed": "ts-node prisma/seed.ts",
     "db:seed:japfleet": "ts-node prisma/seed-japfleet.ts",
