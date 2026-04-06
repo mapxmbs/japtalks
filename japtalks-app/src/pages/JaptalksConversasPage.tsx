@@ -95,7 +95,7 @@ export function JaptalksConversasPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[min(100%,880px)] pl-3 sm:pl-6 md:pl-10">
+    <div className="mx-auto w-full max-w-[min(100%,1020px)] pl-3 sm:pl-6 md:pl-10">
       <div
         className={clsx(
           'flex min-h-[min(720px,calc(100dvh-12rem))] flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-japhub-gray-light shadow-card lg:flex-row',
@@ -105,7 +105,7 @@ export function JaptalksConversasPage() {
         <aside
           className={clsx(
             DesignTokens.card.base,
-            'flex w-full flex-shrink-0 flex-col border-r border-zinc-200/80 lg:max-w-[260px] lg:rounded-l-2xl lg:rounded-r-none',
+            'flex w-full flex-shrink-0 flex-col border-r border-zinc-200/80 lg:max-w-[300px] lg:rounded-l-2xl lg:rounded-r-none',
           )}
         >
           <div className={clsx('border-b border-zinc-200/70', DesignTokens.spacing.pMedium)}>
