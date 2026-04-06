@@ -44,12 +44,13 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
   },
   server: {
-    port: 5180,
+    // Dev: 5175 (direto) OU 5180 se usar proxy-server em 5175 (evitar duas coisas na mesma porta).
+    port: Number(process.env.PORT) || 5175,
     host: true,
     hmr: {
       protocol: 'ws',
       host: 'localhost',
-      port: 5180,
+      port: Number(process.env.PORT) || 5175,
     },
     proxy: {
       '/api': {

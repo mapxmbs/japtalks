@@ -130,7 +130,8 @@ app.use('/japlog', createProxyMiddleware({
   onError: proxyErrorHandler('JAPLog (japlog-app)', 5178, 'Rode: cd japlog-app && npm run dev'),
 }));
 
-// JapDaily — tarefas e produtividade (5180, base /japdaily/)
+// JapDaily — Vite dev (porta 5180) encaminhado pelo gateway 5175 → http://localhost:5175/japdaily/
+// Se subir o Vite do JapDaily direto na 5175, não rode o proxy na mesma porta.
 app.use('/japdaily', createProxyMiddleware({
   target: `http://${HOST}:5180`,
   changeOrigin: true,
