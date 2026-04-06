@@ -155,6 +155,15 @@ export const DesignTokens = {
         'inline-flex items-center justify-center gap-2 min-h-[2.5rem] px-4 py-2 rounded-lg bg-japhub-gray-dark text-white text-sm font-medium hover:bg-japhub-gray-dark/90 transition-colors',
       secondary:
         'inline-flex items-center justify-center gap-2 min-h-[2.5rem] px-4 py-2 rounded-lg border border-japhub-gray-medium/20 bg-white text-japhub-gray-dark text-sm font-medium hover:bg-japhub-gray-light/50 transition-colors',
+      /** Cancelar / secundário sem borda — modais e toolbars */
+      ghost:
+        'inline-flex items-center justify-center gap-2 min-h-[2.5rem] px-4 py-2 rounded-lg text-sm font-medium text-zinc-600 hover:bg-zinc-100 transition-colors',
+      /** Primário compacto (linhas de ação, chips) */
+      primarySm:
+        'inline-flex items-center justify-center gap-1.5 min-h-[2rem] px-3 py-1.5 rounded-lg bg-japhub-gray-dark text-white text-xs font-semibold hover:bg-japhub-gray-dark/90 transition-colors disabled:opacity-40',
+      /** Ghost compacto (Cancelar em formulários inline) */
+      ghostSm:
+        'inline-flex items-center justify-center gap-1.5 min-h-[2rem] px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 transition-colors',
     },
     card: {
       base: 'bg-white rounded-xl border-0 shadow-card transition-all duration-200',

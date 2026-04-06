@@ -223,7 +223,7 @@ export function JapDailyExecutivePanel() {
       <div className="flex flex-col items-center justify-center py-20 gap-4">
         <AlertCircle className="h-10 w-10 text-red-400" />
         <p className="text-sm text-zinc-600 text-center max-w-md">Erro ao carregar o dashboard: {execError}</p>
-        <button onClick={reloadExec} className="px-4 py-2 rounded-lg bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors">Tentar novamente</button>
+        <button type="button" onClick={reloadExec} className={DesignTokens.japhub.button.primary}>Tentar novamente</button>
       </div>
     );
   }
@@ -808,22 +808,22 @@ export function JapDailyTeamPanel() {
                   const selected = addMemberSelected.has(user.id);
                   const role = addMemberRoles.get(user.id) ?? 'member';
                   return (
-                    <div key={user.id} className={clsx('rounded-xl px-3 py-2.5 transition-colors', selected ? 'bg-indigo-50 ring-1 ring-indigo-300' : 'hover:bg-zinc-50')}>
+                    <div key={user.id} className={clsx('rounded-xl px-3 py-2.5 transition-colors', selected ? 'bg-zinc-50 ring-1 ring-zinc-300' : 'hover:bg-zinc-50')}>
                       <button type="button" onClick={() => toggleUser(user.id)} className="w-full flex items-center gap-3 text-left">
                         <div className={clsx('flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold shrink-0',
-                          selected ? 'bg-indigo-600 text-white' : 'bg-zinc-200 text-zinc-600')}>
+                          selected ? 'bg-japhub-gray-dark text-white' : 'bg-zinc-200 text-zinc-600')}>
                           {(user.name ?? '?').charAt(0).toUpperCase()}
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-zinc-800 truncate">{user.name}</p>
                           <p className="text-[11px] text-zinc-400 truncate">{user.email}</p>
                         </div>
-                        {selected && <CheckCircle2 className="h-4 w-4 text-indigo-600 shrink-0" />}
+                        {selected && <CheckCircle2 className="h-4 w-4 text-japhub-gray-dark shrink-0" />}
                       </button>
                       {selected && isAppAdmin && (
                         <div className="flex items-center gap-2 mt-2 ml-12">
                           <button type="button" onClick={() => setAddMemberRoles(prev => { const n = new Map(prev); n.set(user.id, 'member'); return n; })}
-                            className={clsx('text-[10px] font-semibold px-2.5 py-1 rounded-full transition-colors', role === 'member' ? 'bg-indigo-600 text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200')}>
+                            className={clsx('text-[10px] font-semibold px-2.5 py-1 rounded-full transition-colors', role === 'member' ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200')}>
                             Membro
                           </button>
                           <button type="button" onClick={() => setAddMemberRoles(prev => { const n = new Map(prev); n.set(user.id, 'manager'); return n; })}
@@ -841,8 +841,8 @@ export function JapDailyTeamPanel() {
                 <span className="text-xs text-zinc-400">{addMemberSelected.size} selecionado(s)</span>
                 <div className="flex gap-2">
                   <button onClick={() => setShowAddMemberModal(false)} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive, 'text-xs')}>Cancelar</button>
-                  <button onClick={handleConfirm} disabled={addMemberSelected.size === 0 || addingMembers}
-                    className={clsx(DesignTokens.projectTab.pill, 'text-xs bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed')}>
+                  <button type="button" onClick={handleConfirm} disabled={addMemberSelected.size === 0 || addingMembers}
+                    className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillActive, 'text-xs hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed')}>
                     {addingMembers ? 'Adicionando...' : 'Adicionar'}
                   </button>
                 </div>
@@ -2783,8 +2783,8 @@ export function JapDailySettingsPanel() {
                 <label className="text-xs font-medium text-japhub-gray-medium mb-1 block">Nome completo</label>
                 <div className="flex gap-2">
                   <input type="text" value={editableName} onChange={e => setEditableName(e.target.value)} placeholder="Seu nome..." className={clsx(DesignTokens.japhub.form.control, 'flex-1')} />
-                  <button onClick={handleSaveName} disabled={savingName || !editableName.trim() || editableName.trim() === (authUser?.name ?? '')}
-                    className={clsx(DesignTokens.projectTab.pill, 'text-xs px-3 bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed shrink-0')}>
+                  <button type="button" onClick={handleSaveName} disabled={savingName || !editableName.trim() || editableName.trim() === (authUser?.name ?? '')}
+                    className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillActive, 'text-xs px-3 hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed shrink-0')}>
                     {savingName ? '...' : 'Salvar'}
                   </button>
                 </div>

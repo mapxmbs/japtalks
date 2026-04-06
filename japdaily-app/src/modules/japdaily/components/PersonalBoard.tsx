@@ -368,8 +368,8 @@ function InlineAddCard({ listId, isAdding, onStartAdd, onAdd, onCancel }: {
         className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400"
       />
       <div className="flex items-center gap-2">
-        <button onClick={() => { if (title.trim()) { onAdd(title.trim()); setTitle(''); } }} disabled={!title.trim()} className="rounded-lg bg-zinc-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors">Adicionar</button>
-        <button onClick={onCancel} className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 hover:bg-zinc-100 transition-colors">Cancelar</button>
+        <button type="button" onClick={() => { if (title.trim()) { onAdd(title.trim()); setTitle(''); } }} disabled={!title.trim()} className={DesignTokens.japhub.button.primarySm}>Adicionar</button>
+        <button type="button" onClick={onCancel} className={DesignTokens.japhub.button.ghostSm}>Cancelar</button>
       </div>
     </div>
   );
@@ -515,7 +515,7 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrgan
                 <div className="flex gap-1.5">{LABEL_COLORS.map(lc => (
                   <button key={lc.color} onClick={() => setNewLabelColor(lc.color)} className={clsx('h-6 w-6 rounded-full transition-transform', lc.color, newLabelColor === lc.color ? 'ring-2 ring-offset-2 ring-zinc-500 scale-110' : 'hover:scale-110')} />
                 ))}</div>
-                <button onClick={handleAddLabel} disabled={!newLabelName.trim()} className="rounded-lg bg-zinc-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors">Adicionar</button>
+                <button type="button" onClick={handleAddLabel} disabled={!newLabelName.trim()} className={DesignTokens.japhub.button.primarySm}>Adicionar</button>
               </div>
             )}
           </div>
@@ -784,8 +784,10 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrgan
 
         {/* Footer */}
         <div className="flex items-center justify-between border-t border-zinc-200 px-6 py-4">
-          <button onClick={() => { onDelete(card.id); onClose(); }} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold text-red-600 hover:bg-red-50 transition-colors"><Trash2 className="h-3.5 w-3.5" /> Excluir card</button>
-          <button onClick={handleSave} className="rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 transition-all">Salvar alterações</button>
+          <button type="button" onClick={() => { onDelete(card.id); onClose(); }} className={clsx(DesignTokens.button.danger, 'text-xs min-h-0 px-3 py-2 gap-1.5')}>
+            <Trash2 className="h-3.5 w-3.5" /> Excluir card
+          </button>
+          <button type="button" onClick={handleSave} className={clsx(DesignTokens.button.primary, 'px-5')}>Salvar alterações</button>
         </div>
       </div>
     </div>
@@ -963,8 +965,8 @@ function NewListDialog({ onClose, onCreate, boards }: {
           )}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-zinc-200 px-6 py-4">
-          <button onClick={onClose} className="rounded-xl px-4 py-2.5 text-[13px] font-medium text-zinc-600 hover:bg-zinc-100 transition-colors">Cancelar</button>
-          <button onClick={() => { if (name.trim()) { onCreate(name.trim(), color, description, boardId || undefined); onClose(); } }} disabled={!name.trim()} className="rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 transition-all disabled:opacity-40">Criar lista</button>
+          <button type="button" onClick={onClose} className={DesignTokens.japhub.button.ghost}>Cancelar</button>
+          <button type="button" onClick={() => { if (name.trim()) { onCreate(name.trim(), color, description, boardId || undefined); onClose(); } }} disabled={!name.trim()} className={clsx(DesignTokens.button.primary, 'px-5 disabled:opacity-40')}>Criar lista</button>
         </div>
       </div>
     </div>
@@ -2022,7 +2024,7 @@ export function PersonalBoard() {
           <div className="w-16 h-16 rounded-2xl bg-zinc-100 flex items-center justify-center mb-4"><KanbanSquare className="h-8 w-8 text-zinc-300" strokeWidth={1.5} /></div>
           <h3 className="text-base font-bold text-zinc-700 mb-1">Nenhuma lista criada</h3>
           <p className="text-[13px] text-zinc-500 mb-4 max-w-sm">Crie listas como "Backlog", "Semana 30", "Sprint 1" e organize seus cards dentro delas.</p>
-          <button onClick={() => setShowNewList(true)} className="flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/15 transition-all"><Plus className="h-4 w-4" /> Criar primeira lista</button>
+          <button type="button" onClick={() => setShowNewList(true)} className={clsx(DesignTokens.button.primary, 'gap-2 px-5')}><Plus className="h-4 w-4" /> Criar primeira lista</button>
         </div>
       )}
 

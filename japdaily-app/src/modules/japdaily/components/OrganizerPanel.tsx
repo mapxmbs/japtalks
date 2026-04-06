@@ -365,8 +365,8 @@ function CreateBoardModal({ areas, onClose, onCreate }: {
         </div>
 
         <div className="flex items-center justify-end gap-2 border-t border-zinc-200 px-6 py-4">
-          <button onClick={onClose} className="rounded-xl px-4 py-2.5 text-[13px] font-medium text-zinc-600 hover:bg-zinc-100 transition-colors">Cancelar</button>
-          <button onClick={handleSubmit} disabled={saving || !name.trim()} className="rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 transition-all disabled:opacity-40">
+          <button type="button" onClick={onClose} className={DesignTokens.japhub.button.ghost}>Cancelar</button>
+          <button type="button" onClick={handleSubmit} disabled={saving || !name.trim()} className={clsx(DesignTokens.button.primary, 'px-5 disabled:opacity-40')}>
             {saving ? 'Criando...' : 'Criar Quadro'}
           </button>
         </div>
@@ -574,8 +574,8 @@ function OrgInlineAddCard({ isAdding, onStartAdd, onAdd, onCancel }: {
         onKeyDown={e => { if (e.key === 'Enter' && title.trim()) { onAdd(title.trim()); setTitle(''); } if (e.key === 'Escape') onCancel(); }}
         placeholder="Título do card..." className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400" />
       <div className="flex items-center gap-2">
-        <button onClick={() => { if (title.trim()) { onAdd(title.trim()); setTitle(''); } }} disabled={!title.trim()} className="rounded-lg bg-zinc-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors">Adicionar</button>
-        <button onClick={onCancel} className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 hover:bg-zinc-100 transition-colors">Cancelar</button>
+        <button type="button" onClick={() => { if (title.trim()) { onAdd(title.trim()); setTitle(''); } }} disabled={!title.trim()} className={DesignTokens.japhub.button.primarySm}>Adicionar</button>
+        <button type="button" onClick={onCancel} className={DesignTokens.japhub.button.ghostSm}>Cancelar</button>
       </div>
     </div>
   );
@@ -1118,7 +1118,7 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, canDeleg
                   type="button"
                   disabled={mirrorActionLoading || completed}
                   onClick={() => void handleMirrorComplete()}
-                  className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+                  className={clsx(DesignTokens.japhub.button.primarySm, 'gap-1')}
                 >
                   {mirrorActionLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
                   Concluir delegação
@@ -1161,7 +1161,7 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, canDeleg
           )}
 
           {canDelegate && !cardDelegationAsSource && !isMirror && (
-            <div className="rounded-xl border border-dashed border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
+            <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/80 p-4 space-y-3">
               <h4 className={sectionTitle}><GitBranch className="h-3.5 w-3.5" /> Delegar a outro quadro</h4>
               <p className="text-xs text-zinc-600">
                 Cria um card espelho no quadro escolhido (ex.: Financeiro) com prazo e responsável. Quem recebe conclui por lá; este card também é marcado como feito.
@@ -1209,7 +1209,7 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, canDeleg
                         type="button"
                         disabled={delLoading || !delListId || !delAssigneeId}
                         onClick={() => void handleCreateDelegation()}
-                        className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                        className={clsx(DesignTokens.button.primary, 'w-full disabled:opacity-50')}
                       >
                         {delLoading ? 'Criando…' : 'Criar delegação'}
                       </button>
@@ -1432,14 +1432,16 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, canDeleg
         {/* Footer */}
         <div className={clsx('flex items-center border-t border-zinc-200 px-6 py-4', isMirror ? 'justify-end' : 'justify-between')}>
           {!isMirror && (
-            <button onClick={async () => { await onDelete(card.id); onClose(); }} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold text-red-600 hover:bg-red-50 transition-colors"><Trash2 className="h-3.5 w-3.5" /> Excluir card</button>
+            <button type="button" onClick={async () => { await onDelete(card.id); onClose(); }} className={clsx(DesignTokens.button.danger, 'text-xs min-h-0 px-3 py-2 gap-1.5')}>
+              <Trash2 className="h-3.5 w-3.5" /> Excluir card
+            </button>
           )}
           {!isMirror ? (
-            <button onClick={handleSave} disabled={saving} className="rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 disabled:opacity-50 transition-all">
+            <button type="button" onClick={handleSave} disabled={saving} className={clsx(DesignTokens.button.primary, 'px-5 disabled:opacity-50')}>
               {saving ? 'Salvando...' : 'Salvar alterações'}
             </button>
           ) : (
-            <button type="button" onClick={onClose} className="rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 transition-all">
+            <button type="button" onClick={onClose} className={DesignTokens.button.primary}>
               Fechar
             </button>
           )}
@@ -1768,8 +1770,8 @@ function AddMemberModal({ currentMemberIds, onClose, onAdd }: {
           {filtered.length === 0 && <p className="text-xs text-zinc-400 text-center py-4">Nenhum usuário encontrado.</p>}
         </div>
         <div className="flex justify-end gap-2 mt-4">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-600 hover:bg-zinc-100 rounded-lg">Cancelar</button>
-          <button onClick={handleAdd} disabled={saving || !selected.length} className="px-4 py-2 text-sm font-bold text-white bg-zinc-900 hover:bg-zinc-800 rounded-lg disabled:opacity-50">
+          <button type="button" onClick={onClose} className={DesignTokens.japhub.button.ghost}>Cancelar</button>
+          <button type="button" onClick={handleAdd} disabled={saving || !selected.length} className={clsx(DesignTokens.japhub.button.primary, 'disabled:opacity-50')}>
             {saving ? 'Adicionando...' : `Adicionar (${selected.length})`}
           </button>
         </div>
@@ -1858,7 +1860,7 @@ function ProductivityConfigTab({ boardId }: { boardId: string }) {
         type="button"
         onClick={handleSave}
         disabled={saving}
-        className={clsx('w-full rounded-xl py-3 text-sm font-bold transition', saving ? 'bg-zinc-300 text-zinc-500 cursor-not-allowed' : 'bg-zinc-900 text-white hover:bg-zinc-800 shadow-sm')}
+        className={clsx(DesignTokens.button.primary, 'w-full disabled:opacity-50')}
       >
         {saving ? 'Salvando...' : 'Salvar tempos'}
       </button>
@@ -2395,18 +2397,10 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
           {boardLoadError ?? 'Não foi possível carregar este quadro.'}
         </p>
         <div className="flex flex-wrap justify-center gap-2">
-          <button
-            type="button"
-            onClick={onBack}
-            className="rounded-xl border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 shadow-sm transition hover:bg-zinc-50"
-          >
+          <button type="button" onClick={onBack} className={DesignTokens.japhub.button.secondary}>
             Voltar
           </button>
-          <button
-            type="button"
-            onClick={() => void reload()}
-            className="rounded-xl bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-zinc-800"
-          >
+          <button type="button" onClick={() => void reload()} className={DesignTokens.japhub.button.primary}>
             Tentar novamente
           </button>
         </div>
@@ -2483,14 +2477,14 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
 
       {/* Join requests badge */}
       {canManageBoard && (board.joinRequests?.length ?? 0) > 0 && (
-        <button onClick={() => setShowJoinRequests(true)} className="relative flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-zinc-900 rounded-lg hover:bg-zinc-800">
+        <button type="button" onClick={() => setShowJoinRequests(true)} className={clsx(DesignTokens.japhub.button.primarySm, 'relative gap-1')}>
           <Bell className="h-3.5 w-3.5" />
           <span className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">{board.joinRequests?.length}</span>
         </button>
       )}
 
       {!isMember && !userIsAdmin && (
-        <button onClick={handleRequestJoin} className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-zinc-900 rounded-lg hover:bg-zinc-800">
+        <button type="button" onClick={handleRequestJoin} className={clsx(DesignTokens.japhub.button.primarySm, 'gap-1')}>
           <LogIn className="h-3.5 w-3.5" /> Acesso
         </button>
       )}
@@ -2599,8 +2593,8 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                 </div>
               </div>
               <div className="flex gap-2 pt-1">
-                <button onClick={handleAddList} className="px-4 py-2 text-[13px] font-bold text-white bg-zinc-900 rounded-xl hover:bg-zinc-800 shadow-lg shadow-zinc-900/20">Criar</button>
-                <button onClick={() => { setAddingList(false); setNewListName(''); }} className="px-3 py-2 text-[13px] text-zinc-500 hover:text-zinc-700"><X className="h-4 w-4" /></button>
+                <button type="button" onClick={handleAddList} className={clsx(DesignTokens.japhub.button.primary, 'min-h-0 py-2 text-[13px]')}>Criar</button>
+                <button type="button" onClick={() => { setAddingList(false); setNewListName(''); }} className={clsx(DesignTokens.japhub.button.ghostSm, 'px-2')} aria-label="Cancelar"><X className="h-4 w-4" /></button>
               </div>
             </div>
           ) : (
@@ -2656,7 +2650,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                           toast.error(e?.response?.data?.message || 'Erro.');
                         }
                       }}
-                      className="shrink-0 rounded-lg bg-zinc-900 px-3 py-1 text-[11px] font-semibold text-white hover:bg-zinc-800"
+                      className={clsx(DesignTokens.japhub.button.primarySm, 'shrink-0')}
                     >
                       Concluir
                     </button>
@@ -2664,7 +2658,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                 ) : (
                   <>
                     <span className="text-zinc-800 font-medium truncate min-w-0">
-                      <span className="text-[10px] font-semibold text-indigo-600 uppercase">Checklist</span>
+                      <span className="text-[10px] font-semibold text-japhub-gray-dark uppercase">Checklist</span>
                       <span className="block">{row.checklistItem.text}</span>
                       <span className="block text-[11px] font-normal text-zinc-500">
                         Card: {row.checklistItem.checklist.card.title}
@@ -2682,7 +2676,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                           toast.error(e?.response?.data?.message || 'Erro.');
                         }
                       }}
-                      className="shrink-0 rounded-lg bg-zinc-900 px-3 py-1 text-[11px] font-semibold text-white hover:bg-zinc-800"
+                      className={clsx(DesignTokens.japhub.button.primarySm, 'shrink-0')}
                     >
                       Concluir
                     </button>
@@ -3297,11 +3291,11 @@ function DeskSettingsModal({ areas, boards, onClose, onReload }: {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 px-6 mb-4">
-          <button onClick={() => setTab('sectors')} className={clsx('px-4 py-2 rounded-lg text-sm font-semibold transition-colors', tab === 'sectors' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-100')}>
+        <div className={clsx(DesignTokens.projectTab.viewSegment, 'mx-6 mb-4')}>
+          <button type="button" onClick={() => setTab('sectors')} className={clsx(DesignTokens.projectTab.viewSegmentBtn, tab === 'sectors' ? DesignTokens.projectTab.viewSegmentBtnActive : DesignTokens.projectTab.viewSegmentBtnIdle, 'text-sm font-semibold')}>
             Setores
           </button>
-          <button onClick={() => setTab('users')} className={clsx('px-4 py-2 rounded-lg text-sm font-semibold transition-colors', tab === 'users' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-100')}>
+          <button type="button" onClick={() => setTab('users')} className={clsx(DesignTokens.projectTab.viewSegmentBtn, tab === 'users' ? DesignTokens.projectTab.viewSegmentBtnActive : DesignTokens.projectTab.viewSegmentBtnIdle, 'text-sm font-semibold')}>
             Convidar Usuários
           </button>
         </div>
@@ -3315,7 +3309,7 @@ function DeskSettingsModal({ areas, boards, onClose, onReload }: {
                   <input value={newSectorName} onChange={e => setNewSectorName(e.target.value)} placeholder="Nome do setor..."
                     className="flex-1 h-10 rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400"
                     onKeyDown={e => e.key === 'Enter' && handleCreateSector()} />
-                  <button onClick={handleCreateSector} disabled={saving} className="h-10 px-4 rounded-xl bg-zinc-900 text-sm font-bold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors">
+                  <button type="button" onClick={handleCreateSector} disabled={saving} className={clsx(DesignTokens.japhub.button.primary, 'h-10 min-h-0 shrink-0 px-4 disabled:opacity-40')}>
                     {saving ? '...' : 'Criar'}
                   </button>
                 </div>
@@ -3390,8 +3384,8 @@ function DeskSettingsModal({ areas, boards, onClose, onReload }: {
                       </label>
                     ))}
                   </div>
-                  <button onClick={handleInviteUsers} disabled={saving}
-                    className="mt-3 w-full h-10 rounded-xl bg-zinc-900 text-sm font-bold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors">
+                  <button type="button" onClick={handleInviteUsers} disabled={saving}
+                    className={clsx(DesignTokens.button.primary, 'mt-3 w-full h-10 min-h-0 disabled:opacity-40')}>
                     {saving ? 'Adicionando...' : 'Adicionar aos quadros selecionados'}
                   </button>
                 </div>

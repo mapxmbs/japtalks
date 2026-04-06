@@ -162,7 +162,7 @@ export function RecurringTasksPanel() {
         <PageToolbar
           leadingSlot={
             <div className="flex items-center gap-2 min-w-0 pr-2">
-              <Repeat className="h-5 w-5 text-indigo-600 shrink-0" strokeWidth={2} />
+              <Repeat className="h-5 w-5 text-japhub-gray-dark shrink-0" strokeWidth={2} />
               <span className="font-sans text-sm font-semibold text-japhub-gray-dark truncate">Tarefas recorrentes</span>
             </div>
           }
@@ -179,7 +179,7 @@ export function RecurringTasksPanel() {
               <button
                 type="button"
                 onClick={openCreate}
-                className={clsx(DesignTokens.projectTab.pill, 'bg-indigo-600 text-white hover:bg-indigo-700')}
+                className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillActive, 'hover:bg-zinc-800')}
               >
                 <Plus className={jappayToolbarIconClass} strokeWidth={2} />
                 <span className="hidden sm:inline">Nova regra</span>
@@ -221,7 +221,7 @@ export function RecurringTasksPanel() {
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Repeat className="h-4 w-4 text-indigo-500 shrink-0" />
+                  <Repeat className="h-4 w-4 text-japhub-gray-medium shrink-0" />
                   <span className="font-semibold text-japhub-gray-dark truncate">{r.title}</span>
                   {!r.isActive && (
                     <span className="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-600">
@@ -595,7 +595,7 @@ function RecurringRuleModal({
                   className={clsx(
                     'text-xs px-2 py-1.5 rounded-lg border transition-colors',
                     weekdays.includes(d)
-                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      ? 'bg-zinc-900 text-white border-zinc-900'
                       : 'bg-white text-japhub-gray-medium border-zinc-200 hover:border-zinc-300',
                   )}
                 >
@@ -673,7 +673,7 @@ function RecurringRuleModal({
               ))}
               <button
                 type="button"
-                className="text-xs text-indigo-600 font-medium"
+                className="text-xs text-japhub-gray-dark font-medium"
                 onClick={() => setYearlyDates((prev) => [...prev, { month: 1, day: 1 }])}
               >
                 + Adicionar data
@@ -694,7 +694,7 @@ function RecurringRuleModal({
             type="button"
             onClick={() => void submit()}
             disabled={saving}
-            className={clsx(DesignTokens.projectTab.pill, 'bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50')}
+            className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillActive, 'hover:bg-zinc-800 disabled:opacity-50')}
           >
             {saving ? (
               <>
