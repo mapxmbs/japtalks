@@ -1,5 +1,7 @@
 # JapDaily — aplicar migrações no banco de **produção** (branch `japdaily`)
 
+**Erros tipo coluna/tabela inexistente?** Veja o mapa sintoma → migração e o checklist em **`PENDENTE_MIGRACOES_JAPDAILY.md`** (executar quando a conexão ao banco estiver ok).
+
 Objetivo: com `DATABASE_URL` apontando para o Postgres **do projeto Supabase de produção**, deixar o schema alinhado com esta branch **antes** do deploy da API, para Tarefas recorrentes, reuniões (link/anexos/calendário), etc.
 
 ## 1. Conferir qual banco você está alterando
