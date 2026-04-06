@@ -63,7 +63,7 @@ export const MapVehicleCard: React.FC<MapVehicleCardProps> = ({
     <div
       onClick={onClick}
       className={`p-3 bg-white border rounded-lg shadow-sm cursor-pointer hover:border-green-500 transition-colors ${
-        isSelected ? 'border-green-500 shadow-md' : 'border-zinc-200'
+        isSelected ? 'border-green-500 shadow-card' : 'border-zinc-200'
       } ${vehicle.status === 'inactive' ? 'opacity-75' : ''}`}
     >
       <div className="flex justify-between items-start mb-2">

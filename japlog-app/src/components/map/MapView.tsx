@@ -136,11 +136,11 @@ export const MapView: React.FC<MapViewProps> = ({
     <div ref={containerRef} className="flex-1 relative overflow-hidden">
       {vehiclesWithLocation.length === 0 ? (
         /* Empty state */
-        <div className="absolute inset-0 flex items-center justify-center bg-gray-200">
+        <div className="absolute inset-0 flex items-center justify-center bg-zinc-200">
           <div className="text-center bg-white/80 p-8 rounded-xl">
-            <Truck className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-            <p className="text-gray-600 font-medium">Nenhuma localização registrada</p>
-            <p className="text-sm text-gray-400 mt-1">
+            <Truck className="w-12 h-12 text-zinc-400 mx-auto mb-3" />
+            <p className="text-zinc-600 font-medium">Nenhuma localização registrada</p>
+            <p className="text-sm text-zinc-400 mt-1">
               As posições dos veículos serão exibidas após a integração com a Rastron.
             </p>
           </div>
@@ -225,7 +225,7 @@ export const MapView: React.FC<MapViewProps> = ({
             >
               <div className="min-w-[200px]">
                 <div className="flex justify-between items-start mb-2">
-                  <h3 className="font-bold text-sm text-gray-900">{popupVehicle.plate}</h3>
+                  <h3 className="font-bold text-sm text-zinc-900">{popupVehicle.plate}</h3>
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
                       popupVehicle.status === 'active'
@@ -244,21 +244,21 @@ export const MapView: React.FC<MapViewProps> = ({
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>
-                    <div className="text-gray-500">Veículo</div>
-                    <div className="font-semibold text-gray-900">
+                    <div className="text-zinc-500">Veículo</div>
+                    <div className="font-semibold text-zinc-900">
                       {popupVehicle.brand} {popupVehicle.model}
                     </div>
                   </div>
                   <div>
-                    <div className="text-gray-500">Quilometragem</div>
-                    <div className="font-semibold text-gray-900">
+                    <div className="text-zinc-500">Quilometragem</div>
+                    <div className="font-semibold text-zinc-900">
                       {popupVehicle.currentMileage.toLocaleString('pt-BR')} km
                     </div>
                   </div>
                 </div>
-                <div className="text-xs border-t border-gray-100 pt-2 mt-2">
-                  <div className="text-gray-500 mb-0.5">Coordenadas:</div>
-                  <div className="font-medium text-gray-900">
+                <div className="text-xs border-t border-zinc-100 pt-2 mt-2">
+                  <div className="text-zinc-500 mb-0.5">Coordenadas:</div>
+                  <div className="font-medium text-zinc-900">
                     {Number(popupLoc.lat).toFixed(5)}, {Number(popupLoc.lng).toFixed(5)}
                   </div>
                 </div>
@@ -273,7 +273,7 @@ export const MapView: React.FC<MapViewProps> = ({
         <button
           type="button"
           onClick={toggleFullscreen}
-          className="flex items-center justify-center w-11 h-11 min-w-[2.75rem] min-h-[2.75rem] p-2.5 rounded-lg bg-white shadow-lg border border-gray-200 text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors overflow-visible"
+          className="flex items-center justify-center w-11 h-11 min-w-[2.75rem] min-h-[2.75rem] p-2.5 rounded-lg bg-white shadow-card border border-zinc-200 text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 transition-colors overflow-visible"
           title={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
           aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
         >
@@ -282,49 +282,49 @@ export const MapView: React.FC<MapViewProps> = ({
       </div>
 
       {/* Status Legend + Traffic toggle (top-right overlay) */}
-      <div className="absolute top-4 right-4 z-[1000] bg-white p-3 rounded-lg shadow-lg border border-gray-200 w-48 opacity-90 hover:opacity-100 transition-opacity">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">
+      <div className="absolute top-4 right-4 z-[1000] bg-white p-3 rounded-lg shadow-lg border border-zinc-200 w-48 opacity-90 hover:opacity-100 transition-opacity">
+        <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2">
           Status da Frota
         </h4>
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-green-500" />
-              <span className="text-gray-900">Em trânsito</span>
+              <span className="text-zinc-900">Em trânsito</span>
             </div>
             <span className="font-bold">{statusCounts.active}</span>
           </div>
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-yellow-500" />
-              <span className="text-gray-900">Parados</span>
+              <span className="text-zinc-900">Parados</span>
             </div>
             <span className="font-bold">{statusCounts.inactive}</span>
           </div>
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-red-500" />
-              <span className="text-gray-900">Manutenção</span>
+              <span className="text-zinc-900">Manutenção</span>
             </div>
             <span className="font-bold">{statusCounts.maintenance}</span>
           </div>
         </div>
 
         {/* Traffic toggle */}
-        <div className="mt-3 pt-2 border-t border-gray-100">
+        <div className="mt-3 pt-2 border-t border-zinc-100">
           <button
             type="button"
             onClick={() => setShowTraffic((v) => !v)}
             className={`flex items-center gap-2 w-full text-xs px-2 py-1.5 rounded-md transition-colors ${
               showTraffic
                 ? 'bg-blue-50 text-blue-700 font-medium'
-                : 'text-gray-600 hover:bg-gray-50'
+                : 'text-zinc-600 hover:bg-zinc-50'
             }`}
           >
             <Navigation className="w-3.5 h-3.5" />
             <span>Trânsito</span>
             <span className={`ml-auto text-[10px] px-1.5 py-0.5 rounded ${
-              showTraffic ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-500'
+              showTraffic ? 'bg-blue-100 text-blue-600' : 'bg-zinc-100 text-zinc-500'
             }`}>
               {showTraffic ? 'ON' : 'OFF'}
             </span>

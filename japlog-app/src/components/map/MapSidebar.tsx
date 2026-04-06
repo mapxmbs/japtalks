@@ -118,7 +118,7 @@ export const MapSidebar: React.FC<MapSidebarProps> = ({
   ];
 
   return (
-    <div className="w-80 bg-white border-r border-zinc-200 flex flex-col z-10 shadow-lg flex-shrink-0">
+    <div className="w-80 bg-white border-r border-zinc-200 flex flex-col z-10 shadow-card flex-shrink-0">
       {/* Title */}
       <div className="px-4 pt-4 pb-3 border-b border-zinc-200">
         <h1 className="text-lg font-semibold text-zinc-900">Mapa da Frota</h1>
@@ -134,7 +134,7 @@ export const MapSidebar: React.FC<MapSidebarProps> = ({
             placeholder="Buscar veículo por placa..."
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-zinc-50 border border-zinc-200 rounded-md text-sm text-zinc-900 focus:ring-2 focus:ring-zinc-900/30 focus:border-zinc-900 outline-none transition-all"
+            className="w-full pl-10 pr-4 py-2 bg-zinc-50 border border-zinc-200 rounded-xl text-sm text-zinc-900 focus:ring-2 focus:ring-zinc-900/30 focus:border-zinc-900 outline-none transition-all"
           />
         </div>
         <div className="flex gap-2 mt-3 overflow-x-auto pb-1">
@@ -166,7 +166,7 @@ export const MapSidebar: React.FC<MapSidebarProps> = ({
         <select
           value={testVehicleId}
           onChange={(e) => setTestVehicleId(e.target.value)}
-          className="w-full mb-2 px-3 py-2 border border-zinc-200 rounded-md text-sm bg-white text-zinc-900 focus:ring-2 focus:ring-zinc-900/30 focus:border-zinc-900"
+          className="w-full mb-2 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white text-zinc-900 focus:ring-2 focus:ring-zinc-900/30 focus:border-zinc-900"
         >
           <option value="">Selecione o veículo para teste</option>
           {vehiclesForTest.map((v) => (
@@ -180,7 +180,7 @@ export const MapSidebar: React.FC<MapSidebarProps> = ({
           type="button"
           onClick={handleSendMyLocation}
           disabled={isSendingLocation || !testVehicleId}
-          className="w-full py-2 px-3 rounded-md text-sm font-medium bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          className="w-full py-2 px-3 rounded-xl text-sm font-medium bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
           {isSendingLocation ? (
             'Obtendo localização...'
@@ -195,7 +195,7 @@ export const MapSidebar: React.FC<MapSidebarProps> = ({
           <button
             type="button"
             onClick={() => onRefreshLocations()}
-            className="w-full mt-2 py-1.5 px-3 rounded-md text-xs font-medium text-zinc-600 bg-white border border-zinc-200 hover:bg-zinc-50 flex items-center justify-center gap-1"
+            className="w-full mt-2 py-1.5 px-3 rounded-xl text-xs font-medium text-zinc-600 bg-white border border-zinc-200 hover:bg-zinc-50 flex items-center justify-center gap-1"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Atualizar localizações
