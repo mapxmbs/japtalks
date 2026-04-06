@@ -14,9 +14,16 @@ function handleConnReset(): Plugin {
   };
 }
 
+const MAPBOX_FALLBACK = 'pk.eyJ1IjoiZGFuaWVsZHBpIiwiYSI6ImNtbXFlZ3MxMTB6aDUycnBzdW81cWQ2YjgifQ.duXr7i9iHuKS9ipuUavtIg';
+
 export default defineConfig({
   plugins: [react(), handleConnReset()],
   base: process.env.VERCEL ? '/' : '/japlog/',
+  define: {
+    'import.meta.env.VITE_MAPBOX_ACCESS_TOKEN': JSON.stringify(
+      process.env.VITE_MAPBOX_ACCESS_TOKEN || MAPBOX_FALLBACK,
+    ),
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -31,6 +38,11 @@ export default defineConfig({
   server: {
     port: 5178,
     host: true,
+    hmr: {
+      protocol: 'ws',
+      host: 'localhost',
+      port: 5178,
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:3001',
