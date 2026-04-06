@@ -534,15 +534,14 @@ export function JaptalksConversasPage() {
     </footer>
   );
 
-  /** Largura fixa do painel de chat no desktop (lista à esquerda com largura própria). */
-  const chatPanelLg =
-    'w-full min-w-0 lg:w-[720px] lg:max-w-[720px] lg:flex-none lg:shrink-0 lg:grow-0';
+  /** Chat ocupa todo o espaço horizontal restante ao lado da lista (340px). */
+  const chatPanelFlex = 'w-full min-w-0 flex-1';
 
   const chatColumn = (
     <section
       className={clsx(
         'flex flex-col transition-colors duration-200',
-        chatPanelLg,
+        chatPanelFlex,
         presetClasses.chatArea,
         chatExpanded ? 'min-h-0 h-full' : 'min-h-[420px] lg:rounded-r-2xl',
       )}
@@ -715,7 +714,7 @@ export function JaptalksConversasPage() {
             aria-modal="true"
             aria-label="Conversas em tela cheia"
           >
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden border border-zinc-200/80 bg-zinc-100 shadow-card lg:flex-nowrap lg:flex-row lg:overflow-x-auto">
+            <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden border border-zinc-200/80 bg-zinc-100 shadow-card lg:flex-nowrap lg:flex-row">
               {conversasSidebar}
               {chatColumn}
             </div>
@@ -728,10 +727,10 @@ export function JaptalksConversasPage() {
     <>
       {expandedOverlay}
       {!chatExpanded ? (
-        <div className="mx-auto w-full max-w-[min(100%,1280px)]">
+        <div className="w-full min-w-0 max-w-full">
           <div
             className={clsx(
-              'flex min-h-[min(720px,calc(100dvh-12rem))] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-zinc-200/40 shadow-card lg:flex-nowrap lg:flex-row lg:overflow-x-auto',
+              'flex min-h-[min(720px,calc(100dvh-12rem))] w-full min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-zinc-200/40 shadow-card lg:flex-nowrap lg:flex-row',
             )}
           >
             {conversasSidebar}
