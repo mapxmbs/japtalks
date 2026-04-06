@@ -110,6 +110,18 @@ app.use('/japfinance', createProxyMiddleware({
   onError: proxyErrorHandler('JAPFinance (japfinance-app)', 5176, 'Certifique-se de que o japfinance-app está rodando na porta 5176.'),
 }));
 
+// Vite base exige trailing slash — redirecionar /modulo → /modulo/ para evitar 404
+app.use((req, res, next) => {
+  const noSlash = ['/japlog', '/japfinance', '/japdaily', '/japstation', '/dashboard', '/submission'];
+  const path = req.path;
+  if (noSlash.includes(path)) {
+    const q = req.originalUrl.indexOf('?');
+    const search = q >= 0 ? req.originalUrl.slice(q) : '';
+    return res.redirect(302, path + '/' + search);
+  }
+  next();
+});
+
 // JAPLog (japlog-app) - base /japlog/ em 5178
 app.use('/japlog', createProxyMiddleware({
   target: `http://${HOST}:5178`,
