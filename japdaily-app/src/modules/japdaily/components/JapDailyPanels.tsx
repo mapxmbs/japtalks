@@ -56,7 +56,6 @@ import { jappayMetricGrid4, jappayMetricCardClass, jappayToolbarIconClass } from
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { LoadingView } from '../../../components/ui/LoadingView';
 import {
-  JAPDAILY_AREAS,
   STATUS_CONFIG,
   PRIORITY_CONFIG,
   COMPLEXITY_CONFIG,
@@ -160,7 +159,6 @@ function useNav() {
   );
 }
 
-const AREA_OPTIONS = JAPDAILY_AREAS.map(a => a.label);
 const PRIORITY_OPTIONS: TaskPriority[] = ['BAIXA', 'NORMAL', 'ALTA', 'URGENTE'];
 const COMPLEXITY_OPTIONS: TaskComplexity[] = ['SIMPLES', 'MEDIA', 'ESTRATEGICA'];
 
