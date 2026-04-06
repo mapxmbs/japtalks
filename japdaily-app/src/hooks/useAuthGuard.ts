@@ -6,9 +6,7 @@ import {
   getToken,
   getUser,
   isTokenExpired,
-  redirectTo,
   ensureValidToken,
-  resolveAuthBaseUrl,
 } from '@japhub/shared';
 
 export interface AuthGuardState {
@@ -55,109 +53,105 @@ export const useAuthGuard = (): AuthGuardState => {
     let cancelled = false;
     const safeSet = (next: AuthGuardState) => { if (!cancelled) setState(next); };
 
-    const goLogin = (endSession?: boolean) => {
-      try {
-        redirectTo.login(endSession ? { endSession: true } : undefined);
-      } catch {
-        window.location.assign(`${resolveAuthBaseUrl()}/login`);
-      }
-    };
-
     const run = async () => {
-      const authParam = new URLSearchParams(window.location.search).get('auth');
-      if (authParam) {
-        try {
-          let urlToken: string | null = null;
-          let urlUser: string | null = null;
-          let urlRefreshToken: string | null = null;
-          const decoded = decodeURIComponent(authParam);
-          if (/^[A-Za-z0-9+/=]+$/.test(decoded) && decoded.length > 50) {
-            try {
-              const payload = JSON.parse(decodeURIComponent(escape(atob(decoded))));
-              urlToken = payload.token ?? null;
-              urlUser = typeof payload.user === 'string' ? payload.user : payload.user ? JSON.stringify(payload.user) : null;
-              urlRefreshToken = payload.refreshToken ?? null;
-            } catch { /* ignore */ }
-          }
-          if (!urlToken || !urlUser) {
-            const q = new URLSearchParams(decoded);
-            urlToken = q.get('token');
-            urlUser = q.get('user');
-            urlRefreshToken = q.get('refreshToken');
-          }
-          if (urlToken && urlUser) {
-            localStorage.setItem('japhub_token', urlToken);
-            localStorage.setItem('japhub_user', urlUser);
-            if (urlRefreshToken) localStorage.setItem('japhub_refresh_token', urlRefreshToken);
-            window.history.replaceState({}, document.title, window.location.pathname);
-          }
-        } catch { /* ignore */ }
-      }
+      try {
+        // Processar SSO da URL
+        const authParam = new URLSearchParams(window.location.search).get('auth');
+        if (authParam) {
+          try {
+            let urlToken: string | null = null;
+            let urlUser: string | null = null;
+            let urlRefreshToken: string | null = null;
+            const decoded = decodeURIComponent(authParam);
+            if (/^[A-Za-z0-9+/=]+$/.test(decoded) && decoded.length > 50) {
+              try {
+                const payload = JSON.parse(decodeURIComponent(escape(atob(decoded))));
+                urlToken = payload.token ?? null;
+                urlUser = typeof payload.user === 'string' ? payload.user : payload.user ? JSON.stringify(payload.user) : null;
+                urlRefreshToken = payload.refreshToken ?? null;
+              } catch { /* ignore */ }
+            }
+            if (!urlToken || !urlUser) {
+              const q = new URLSearchParams(decoded);
+              urlToken = q.get('token');
+              urlUser = q.get('user');
+              urlRefreshToken = q.get('refreshToken');
+            }
+            if (urlToken && urlUser) {
+              localStorage.setItem('japhub_token', urlToken);
+              localStorage.setItem('japhub_user', urlUser);
+              if (urlRefreshToken) localStorage.setItem('japhub_refresh_token', urlRefreshToken);
+              window.history.replaceState({}, document.title, window.location.pathname);
+            }
+          } catch { /* ignore */ }
+        }
 
-      let token = getToken();
-      const user = getUser();
+        let token = getToken();
+        const user = getUser();
 
-      if (!token || !user) {
-        safeSet({ isReady: true, user: null, error: 'Sessão não encontrada.' });
-        goLogin();
-        return;
-      }
-
-      if (isTokenExpired(token)) {
-        try {
-          const newToken = await withTimeout(ensureValidToken(), 6_000);
-          if (!newToken) { clearAuth(); safeSet({ isReady: true, user: null, error: 'Sessão expirada.' }); goLogin(true); return; }
-          token = newToken;
-        } catch {
-          clearAuth();
-          safeSet({ isReady: true, user: null, error: 'Sessão expirada.' });
-          goLogin(true);
+        if (!token || !user) {
+          safeSet({ isReady: true, user: null, error: 'Sessão não encontrada. Faça login para acessar o JapDaily.' });
           return;
         }
-      }
 
-      // Admin: acesso imediato sem chamada de rede
-      const isAdmin = String(user?.role || '').toLowerCase() === 'admin';
-      if (isAdmin) {
-        safeSet({ isReady: true, user, error: null });
-        return;
-      }
+        if (isTokenExpired(token)) {
+          try {
+            const newToken = await withTimeout(ensureValidToken(), 6_000);
+            if (!newToken) {
+              clearAuth();
+              safeSet({ isReady: true, user: null, error: 'Sessão expirada. Faça login novamente.' });
+              return;
+            }
+            token = newToken;
+          } catch {
+            clearAuth();
+            safeSet({ isReady: true, user: null, error: 'Sessão expirada. Faça login novamente.' });
+            return;
+          }
+        }
 
-      // Usuário comum: uma única chamada de permissão
-      const effectiveToken = getToken() || token;
-      const userId = resolveSessionUserId(user, effectiveToken);
-      try {
-        const res = userId
-          ? await withTimeout(
-              axios.get(apiUrl.permissions.userApps(userId), {
-                headers: { Authorization: `Bearer ${effectiveToken}` },
-                timeout: 6_000,
-              }).then(r => r.data),
-              8_000,
-            )
-          : null;
-
-        if (cancelled) return;
-        const hasAccess = res?.success === true && res?.data?.japdaily === true;
-        if (hasAccess) {
+        // Admin: acesso imediato sem rede
+        const isAdmin = String(user?.role || '').toLowerCase() === 'admin';
+        if (isAdmin) {
           safeSet({ isReady: true, user, error: null });
-        } else {
-          safeSet({ isReady: true, user: null, error: 'Você não possui acesso ao JapDaily.' });
-          setTimeout(() => redirectTo.apps('japdaily'), 1500);
+          return;
+        }
+
+        // Usuário comum: verificar permissão
+        const effectiveToken = getToken() || token;
+        const userId = resolveSessionUserId(user, effectiveToken);
+        try {
+          const res = userId
+            ? await withTimeout(
+                axios.get(apiUrl.permissions.userApps(userId), {
+                  headers: { Authorization: `Bearer ${effectiveToken}` },
+                  timeout: 6_000,
+                }).then(r => r.data),
+                8_000,
+              )
+            : null;
+
+          if (cancelled) return;
+          const hasAccess = res?.success === true && res?.data?.japdaily === true;
+          if (hasAccess) {
+            safeSet({ isReady: true, user, error: null });
+          } else {
+            safeSet({ isReady: true, user: null, error: 'Você não possui acesso ao JapDaily. Solicite permissão ao administrador.' });
+          }
+        } catch {
+          if (cancelled) return;
+          // Em caso de falha de rede, permitir acesso (fail-open para não bloquear)
+          safeSet({ isReady: true, user, error: null });
         }
       } catch {
-        if (cancelled) return;
-        safeSet({ isReady: true, user, error: null });
+        // Catch absoluto — nunca deixar o app sem estado
+        if (!cancelled) {
+          safeSet({ isReady: true, user: getUser(), error: getUser() ? null : 'Erro inesperado. Faça login novamente.' });
+        }
       }
     };
 
-    void run().catch((e: unknown) => {
-      if (cancelled) return;
-      const err = e as { response?: { status?: number } };
-      if (err?.response?.status === 401) { clearAuth(); goLogin(true); return; }
-      safeSet({ isReady: true, user: getUser(), error: null });
-    });
-
+    run();
     return () => { cancelled = true; };
   }, []);
 
