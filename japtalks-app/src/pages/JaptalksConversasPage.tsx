@@ -1,7 +1,30 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
-import { ChevronDown, Maximize2, PanelLeft, Send, Settings } from 'lucide-react';
+import {
+  AtSign,
+  Bold,
+  Braces,
+  ChevronDown,
+  Code,
+  Italic,
+  Link2,
+  List,
+  ListOrdered,
+  Maximize2,
+  Mic,
+  PanelLeft,
+  Plus,
+  Quote,
+  Send,
+  Settings,
+  Smile,
+  Strikethrough,
+  Type,
+  Underline,
+  Video,
+  FileText,
+} from 'lucide-react';
 import { DesignTokens } from '@japhub/shared';
 import { useJapTalksHeaderOverride } from '../contexts/JapTalksHeaderContext';
 
@@ -313,6 +336,14 @@ function initials(name: string): string {
 const iconBtn =
   'flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-zinc-600 transition-colors hover:border-zinc-200/90 hover:bg-zinc-200/80 hover:text-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/25';
 
+const composerFmtBtn =
+  'flex h-8 w-8 shrink-0 items-center justify-center rounded text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/30';
+
+const composerToolbarDivider = 'mx-0.5 h-4 w-px shrink-0 bg-zinc-200';
+
+const composerBottomBtn =
+  'flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/30';
+
 export function JaptalksConversasPage() {
   const setHeaderOverride = useJapTalksHeaderOverride();
   const [selectedId, setSelectedId] = useState<ThreadId>(() => MOCK_CONTACTS[0]?.id ?? MOCK_GROUPS[0]?.id ?? '');
@@ -507,32 +538,126 @@ export function JaptalksConversasPage() {
     </div>
   );
 
+  const canSend = draft.trim().length > 0;
+  const composerPlaceholder = `Enviar mensagem para ${selectedGroup ? '🔒 ' : ''}${headerTitle}`;
+
   const composerFooter = (
     <footer className={clsx('flex-shrink-0', presetClasses.composerBar, DesignTokens.spacing.pMedium)}>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-        <label htmlFor="conversas-composer" className="sr-only">
-          Mensagem
-        </label>
+      <label htmlFor="conversas-composer" className="sr-only">
+        Mensagem
+      </label>
+      <div
+        className={clsx(
+          'overflow-hidden rounded-xl border border-zinc-200/90 bg-white shadow-sm',
+          DesignTokens.typography.body,
+        )}
+      >
+        {/* Barra de formatação (estilo Slack) */}
+        <div
+          className="flex flex-wrap items-center gap-0.5 border-b border-zinc-200/80 bg-zinc-50/95 px-1.5 py-1"
+          role="toolbar"
+          aria-label="Formatação de texto"
+        >
+          <button type="button" className={composerFmtBtn} title="Negrito" aria-label="Negrito">
+            <Bold className="h-4 w-4" strokeWidth={2} />
+          </button>
+          <button type="button" className={composerFmtBtn} title="Itálico" aria-label="Itálico">
+            <Italic className="h-4 w-4" strokeWidth={2} />
+          </button>
+          <button type="button" className={composerFmtBtn} title="Sublinhado" aria-label="Sublinhado">
+            <Underline className="h-4 w-4" strokeWidth={2} />
+          </button>
+          <button type="button" className={composerFmtBtn} title="Tachado" aria-label="Tachado">
+            <Strikethrough className="h-4 w-4" strokeWidth={2} />
+          </button>
+          <span className={composerToolbarDivider} aria-hidden />
+          <button type="button" className={composerFmtBtn} title="Link" aria-label="Inserir link">
+            <Link2 className="h-4 w-4" strokeWidth={2} />
+          </button>
+          <span className={composerToolbarDivider} aria-hidden />
+          <button type="button" className={composerFmtBtn} title="Lista numerada" aria-label="Lista numerada">
+            <ListOrdered className="h-4 w-4" strokeWidth={2} />
+          </button>
+          <button type="button" className={composerFmtBtn} title="Lista com marcadores" aria-label="Lista com marcadores">
+            <List className="h-4 w-4" strokeWidth={2} />
+          </button>
+          <span className={composerToolbarDivider} aria-hidden />
+          <button type="button" className={composerFmtBtn} title="Citação" aria-label="Citação">
+            <Quote className="h-4 w-4" strokeWidth={2} />
+          </button>
+          <span className={composerToolbarDivider} aria-hidden />
+          <button type="button" className={composerFmtBtn} title="Código inline" aria-label="Código inline">
+            <Code className="h-4 w-4" strokeWidth={2} />
+          </button>
+          <button type="button" className={composerFmtBtn} title="Bloco de código" aria-label="Bloco de código">
+            <Braces className="h-4 w-4" strokeWidth={2} />
+          </button>
+        </div>
+
         <textarea
           id="conversas-composer"
-          rows={2}
+          rows={3}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Escreva uma mensagem…"
+          placeholder={composerPlaceholder}
           className={clsx(
-            'min-h-[2.75rem] w-full flex-1 resize-none rounded-xl border border-zinc-200/80 bg-white px-3 py-2',
+            'min-h-[5.5rem] w-full resize-none border-0 bg-white px-3 py-2.5',
             DesignTokens.typography.body,
             '!text-zinc-900 placeholder:text-zinc-500',
-            'focus:border-zinc-400/80 focus:outline-none focus:ring-2 focus:ring-zinc-300/40',
+            'focus:outline-none focus:ring-0',
           )}
         />
-        <button
-          type="button"
-          className={clsx(DesignTokens.button.primary, 'inline-flex shrink-0 items-center justify-center gap-2 sm:min-w-[7rem]')}
-        >
-          <Send className="h-4 w-4" strokeWidth={2} aria-hidden />
-          Enviar
-        </button>
+
+        <div className="flex items-center justify-between gap-2 border-t border-zinc-100 bg-white px-1 py-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-0.5" role="toolbar" aria-label="Anexos e ferramentas">
+            <button type="button" className={composerBottomBtn} title="Anexar" aria-label="Anexar">
+              <Plus className="h-5 w-5" strokeWidth={2} />
+            </button>
+            <button type="button" className={composerBottomBtn} title="Formatação" aria-label="Mostrar formatação">
+              <Type className="h-5 w-5" strokeWidth={2} />
+            </button>
+            <span className={composerToolbarDivider} aria-hidden />
+            <button type="button" className={composerBottomBtn} title="Emoji" aria-label="Emoji">
+              <Smile className="h-5 w-5" strokeWidth={2} />
+            </button>
+            <span className={composerToolbarDivider} aria-hidden />
+            <button type="button" className={composerBottomBtn} title="Mencionar" aria-label="Mencionar">
+              <AtSign className="h-5 w-5" strokeWidth={2} />
+            </button>
+            <button type="button" className={composerBottomBtn} title="Vídeo" aria-label="Vídeo">
+              <Video className="h-5 w-5" strokeWidth={2} />
+            </button>
+            <button type="button" className={composerBottomBtn} title="Áudio" aria-label="Áudio">
+              <Mic className="h-5 w-5" strokeWidth={2} />
+            </button>
+            <button type="button" className={composerBottomBtn} title="Documento" aria-label="Documento">
+              <FileText className="h-5 w-5" strokeWidth={2} />
+            </button>
+          </div>
+          <div className="flex shrink-0 items-center gap-0.5">
+            <button
+              type="button"
+              disabled={!canSend}
+              className={clsx(
+                composerBottomBtn,
+                'rounded-lg',
+                canSend ? 'text-zinc-900 hover:bg-zinc-200/80' : 'cursor-not-allowed text-zinc-300 hover:bg-transparent',
+              )}
+              title="Enviar"
+              aria-label="Enviar mensagem"
+            >
+              <Send className="h-5 w-5" strokeWidth={2} />
+            </button>
+            <button
+              type="button"
+              className={clsx(composerBottomBtn, 'rounded-lg')}
+              title="Opções de envio"
+              aria-label="Opções de envio"
+            >
+              <ChevronDown className="h-4 w-4" strokeWidth={2} />
+            </button>
+          </div>
+        </div>
       </div>
     </footer>
   );
