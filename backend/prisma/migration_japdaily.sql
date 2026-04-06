@@ -1,39 +1,19 @@
--- JapDaily: Enums
-DO $$ BEGIN
-  CREATE TYPE "DailyTaskStatus" AS ENUM ('ABERTA','EM_ANDAMENTO','BLOQUEADA','AGUARDANDO_APROVACAO','APROVADA','DEVOLVIDA','CONCLUIDA','CANCELADA');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-
-DO $$ BEGIN
-  CREATE TYPE "DailyTaskPriority" AS ENUM ('BAIXA','NORMAL','ALTA','URGENTE');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-
-DO $$ BEGIN
-  CREATE TYPE "DailyTaskComplexity" AS ENUM ('SIMPLES','MEDIA','ESTRATEGICA');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-
-DO $$ BEGIN
-  CREATE TYPE "DailyMeetingStatus" AS ENUM ('AGENDADA','EM_ANDAMENTO','CONCLUIDA','CANCELADA');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-
-DO $$ BEGIN
-  CREATE TYPE "DailyDeliberationStatus" AS ENUM ('PENDENTE','EM_VOTACAO','APROVADA','REJEITADA','EM_EXECUCAO','CONCLUIDA');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-
-DO $$ BEGIN
-  CREATE TYPE "DailyVoteChoice" AS ENUM ('FAVOR','CONTRA','ABSTENCAO');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-
-DO $$ BEGIN
-  CREATE TYPE "DailyAlertSeverity" AS ENUM ('CRITICAL','WARNING','INFO');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-
-DO $$ BEGIN
-  CREATE TYPE "DailyAlertType" AS ENUM ('OVERDUE','SCORE_LOW','BLOCKED','NO_DEADLINE','APPROVAL_PENDING','SCORE_CRITICAL');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-
-DO $$ BEGIN
-  CREATE TYPE "DailyAlertStatus" AS ENUM ('ATIVO','SILENCIADO','RESOLVIDO');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+-- JapDaily: Prisma schema usa String para todos os campos de status/tipo,
+-- portanto NÃO criamos enum types no PostgreSQL. Todas as colunas são TEXT
+-- com defaults em plain text. Isso evita o erro:
+--   "operator does not exist: text = DailyTaskStatus"
+--
+-- Se os enum types existirem de uma versão anterior, limpá-los:
+DROP TYPE IF EXISTS "DailyTaskStatus" CASCADE;
+DROP TYPE IF EXISTS "DailyTaskPriority" CASCADE;
+DROP TYPE IF EXISTS "DailyTaskComplexity" CASCADE;
+DROP TYPE IF EXISTS "DailyMeetingStatus" CASCADE;
+DROP TYPE IF EXISTS "DailyDeliberationStatus" CASCADE;
+DROP TYPE IF EXISTS "DailyVoteChoice" CASCADE;
+DROP TYPE IF EXISTS "DailyAlertSeverity" CASCADE;
+DROP TYPE IF EXISTS "DailyAlertType" CASCADE;
+DROP TYPE IF EXISTS "DailyAlertStatus" CASCADE;
+DROP TYPE IF EXISTS "DailyAlertTargetType" CASCADE;
 
 -- DailyArea
 CREATE TABLE IF NOT EXISTS "daily_areas" (
@@ -50,9 +30,9 @@ CREATE TABLE IF NOT EXISTS "daily_tasks" (
   "title"          TEXT NOT NULL,
   "description"    TEXT,
   "area_id"        TEXT NOT NULL REFERENCES "daily_areas"("id") ON DELETE CASCADE,
-  "status"         "DailyTaskStatus" NOT NULL DEFAULT 'ABERTA',
-  "priority"       "DailyTaskPriority" NOT NULL DEFAULT 'NORMAL',
-  "complexity"     "DailyTaskComplexity" NOT NULL DEFAULT 'SIMPLES',
+  "status"         TEXT NOT NULL DEFAULT 'ABERTA',
+  "priority"       TEXT NOT NULL DEFAULT 'NORMAL',
+  "complexity"     TEXT NOT NULL DEFAULT 'SIMPLES',
   "origin"         TEXT NOT NULL DEFAULT 'Auto-registro',
   "tags"           TEXT[] DEFAULT '{}',
   "due_date"       TIMESTAMPTZ,
@@ -71,8 +51,8 @@ CREATE INDEX IF NOT EXISTS "daily_tasks_due_date_idx" ON "daily_tasks"("due_date
 CREATE TABLE IF NOT EXISTS "daily_task_history" (
   "id"            TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
   "task_id"       TEXT NOT NULL REFERENCES "daily_tasks"("id") ON DELETE CASCADE,
-  "from_status"   "DailyTaskStatus" NOT NULL,
-  "to_status"     "DailyTaskStatus" NOT NULL,
+  "from_status"   TEXT NOT NULL,
+  "to_status"     TEXT NOT NULL,
   "changed_by_id" TEXT NOT NULL REFERENCES "users"("id"),
   "changed_at"    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -98,7 +78,7 @@ CREATE TABLE IF NOT EXISTS "daily_meetings" (
   "date"               DATE NOT NULL,
   "time"               TEXT NOT NULL,
   "duration"           TEXT NOT NULL,
-  "status"             "DailyMeetingStatus" NOT NULL DEFAULT 'AGENDADA',
+  "status"             TEXT NOT NULL DEFAULT 'AGENDADA',
   "recording_url"      TEXT,
   "transcription_text" TEXT,
   "ata_content"        TEXT,
@@ -131,7 +111,7 @@ CREATE TABLE IF NOT EXISTS "daily_deliberations" (
   "description"    TEXT,
   "area_id"        TEXT NOT NULL REFERENCES "daily_areas"("id") ON DELETE CASCADE,
   "date"           DATE NOT NULL,
-  "status"         "DailyDeliberationStatus" NOT NULL DEFAULT 'PENDENTE',
+  "status"         TEXT NOT NULL DEFAULT 'PENDENTE',
   "responsible_id" TEXT NOT NULL REFERENCES "users"("id"),
   "deadline"       TIMESTAMPTZ,
   "created_by_id"  TEXT NOT NULL REFERENCES "users"("id"),
@@ -145,21 +125,22 @@ CREATE TABLE IF NOT EXISTS "daily_votes" (
   "id"              TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
   "deliberation_id" TEXT NOT NULL REFERENCES "daily_deliberations"("id") ON DELETE CASCADE,
   "voter_id"        TEXT NOT NULL REFERENCES "users"("id"),
-  "vote"            "DailyVoteChoice" NOT NULL,
+  "vote"            TEXT NOT NULL,
   UNIQUE("deliberation_id", "voter_id")
 );
 
 -- DailyAlert
 CREATE TABLE IF NOT EXISTS "daily_alerts" (
   "id"             TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
-  "type"           "DailyAlertType" NOT NULL,
-  "severity"       "DailyAlertSeverity" NOT NULL,
+  "type"           TEXT NOT NULL,
+  "severity"       TEXT NOT NULL DEFAULT 'INFO',
   "title"          TEXT NOT NULL,
   "description"    TEXT,
   "person_id"      TEXT NOT NULL REFERENCES "users"("id"),
   "area_id"        TEXT NOT NULL REFERENCES "daily_areas"("id") ON DELETE CASCADE,
   "task_id"        TEXT,
-  "status"         "DailyAlertStatus" NOT NULL DEFAULT 'ATIVO',
+  "status"         TEXT NOT NULL DEFAULT 'ATIVO',
+  "target_type"    TEXT NOT NULL DEFAULT 'PERSON',
   "silenced_by_id" TEXT REFERENCES "users"("id"),
   "silenced_at"    TIMESTAMPTZ,
   "resolved_at"    TIMESTAMPTZ,

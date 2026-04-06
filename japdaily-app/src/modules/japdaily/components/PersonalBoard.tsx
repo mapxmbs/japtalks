@@ -262,6 +262,44 @@ function ensureCardFields(c: any): BoardCard {
   };
 }
 
+// ── Org → Local mapping helpers ──
+
+function hexToColorKey(hex: string | null | undefined): string {
+  if (!hex) return 'slate';
+  const h = hex.toLowerCase().replace(/^#/, '');
+  const match = LIST_COLORS.find(c => c.hex.replace('#', '').toLowerCase() === h);
+  if (match) return match.key;
+  const distMap: [string, number][] = LIST_COLORS.map(c => {
+    const r1 = parseInt(h.slice(0, 2) || '0', 16), g1 = parseInt(h.slice(2, 4) || '0', 16), b1 = parseInt(h.slice(4, 6) || '0', 16);
+    const ch = c.hex.replace('#', '');
+    const r2 = parseInt(ch.slice(0, 2), 16), g2 = parseInt(ch.slice(2, 4), 16), b2 = parseInt(ch.slice(4, 6), 16);
+    return [c.key, Math.abs(r1 - r2) + Math.abs(g1 - g2) + Math.abs(b1 - b2)] as [string, number];
+  });
+  distMap.sort((a, b) => a[1] - b[1]);
+  return distMap[0]?.[0] ?? 'slate';
+}
+
+function orgCardToLocal(oc: import('../../../services/japdailyApi').OrgCardData, localListId: string): BoardCard {
+  return {
+    id: uid(),
+    title: oc.title,
+    description: oc.description ?? '',
+    listId: localListId,
+    startDate: oc.startDate ?? '',
+    dueDate: oc.dueDate ?? '',
+    labels: (oc.labels ?? []).map(l => ({ id: l.label.id, name: l.label.name, color: l.label.color })),
+    attachments: [],
+    comments: [],
+    checklists: [],
+    coverImage: oc.coverImage ?? '',
+    cardColor: oc.cardColor ?? '',
+    completed: oc.completed,
+    position: oc.position,
+    assignedTo: oc.assignedTo ? { id: oc.assignedTo.id, name: oc.assignedTo.name } : null,
+    linkedOrgCardId: oc.id,
+  };
+}
+
 // ── LocalStorage ──
 
 const BOARD_STORAGE_KEY = 'japdaily-personal-board';
@@ -1461,6 +1499,52 @@ export function PersonalBoard() {
     };
   }, [syncLinkedLists]);
 
+  // Always load from organizer API as the source of truth (localStorage is just cache)
+  const orgSyncedRef = useRef(false);
+  useEffect(() => {
+    if (orgSyncedRef.current) return;
+    if (!orgBoards || orgBoards.length === 0) return;
+    orgSyncedRef.current = true;
+    (async () => {
+      try {
+        const cached = loadBoard();
+        const cachedOrgListIds = new Map(cached.lists.filter(l => l.linkedOrgListId).map(l => [l.linkedOrgListId!, l.id]));
+        const allLists: BoardList[] = [];
+        const allCards: BoardCard[] = [];
+        for (const ob of orgBoards) {
+          const detail = await japdailyApi.getOrganizerBoard(ob.id);
+          if (!detail.lists?.length) continue;
+          for (const orgList of detail.lists) {
+            const existingLocalId = cachedOrgListIds.get(orgList.id);
+            const localListId = existingLocalId ?? uid();
+            allLists.push({
+              id: localListId,
+              name: orgList.name,
+              color: hexToColorKey(orgList.color),
+              coverImage: orgList.coverImage ?? '',
+              description: orgList.description ?? '',
+              position: allLists.length,
+              linkedBoardId: ob.id,
+              linkedOrgListId: orgList.id,
+              linkedBoardName: ob.name,
+            });
+            for (const oc of orgList.cards ?? []) {
+              allCards.push(orgCardToLocal(oc, localListId));
+            }
+          }
+        }
+        if (allLists.length > 0) {
+          const next = { lists: allLists, cards: allCards };
+          setBoard(next);
+          saveBoard(next);
+          setExpandedLists(new Set(allLists.map(l => l.id)));
+        }
+      } catch {
+        // API failed — keep whatever localStorage has as fallback
+      }
+    })();
+  }, [orgBoards]);
+
   const sortedLists = useMemo(() => [...board.lists].sort((a, b) => a.position - b.position), [board.lists]);
 
   const searchLower = search.toLowerCase();
@@ -1471,21 +1555,22 @@ export function PersonalBoard() {
   }, [board.cards, searchLower]);
 
   async function createList(name: string, color: string, description: string, boardId?: string) {
-    const linkedBoard = boardId ? (orgBoards ?? []).find(b => b.id === boardId) : undefined;
+    const effectiveBoardId = boardId ?? orgBoards?.[0]?.id;
+    const linkedBoard = effectiveBoardId ? (orgBoards ?? []).find(b => b.id === effectiveBoardId) : undefined;
     const newList: BoardList = {
       id: uid(), name, color, coverImage: '', description, position: board.lists.length,
-      linkedBoardId: boardId, linkedBoardName: linkedBoard?.name,
+      linkedBoardId: effectiveBoardId, linkedBoardName: linkedBoard?.name,
     };
 
-    if (boardId) {
+    if (effectiveBoardId) {
       try {
         const colorCfg = getColorCfg(color);
-        const orgList = await japdailyApi.createOrganizerList(boardId, { name, color: colorCfg.hex, description: description || undefined });
+        const orgList = await japdailyApi.createOrganizerList(effectiveBoardId, { name, color: colorCfg.hex, description: description || undefined });
         newList.linkedOrgListId = orgList.id;
-        toast.success(`Lista vinculada ao quadro "${linkedBoard?.name ?? ''}"!`);
+        if (boardId) toast.success(`Lista vinculada ao quadro "${linkedBoard?.name ?? ''}"!`);
       } catch (err: any) {
         console.error('[createList→board]', err);
-        toast.error(err?.response?.data?.message || 'Lista criada localmente, mas erro ao sincronizar com o quadro.');
+        toast.error(err?.response?.data?.message || 'Erro ao salvar lista no servidor.');
       }
     }
 

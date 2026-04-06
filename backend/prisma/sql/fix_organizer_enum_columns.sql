@@ -38,80 +38,80 @@ END $$;
 
 -- organizer_board_join_requests.status → OrgJoinRequestStatus
 DO $$ BEGIN
+  ALTER TABLE "organizer_board_join_requests" ALTER COLUMN "status" DROP DEFAULT;
   ALTER TABLE "organizer_board_join_requests"
     ALTER COLUMN "status" TYPE "OrgJoinRequestStatus"
     USING "status"::"OrgJoinRequestStatus";
+  ALTER TABLE "organizer_board_join_requests" ALTER COLUMN "status" SET DEFAULT 'PENDING';
 EXCEPTION
   WHEN undefined_table THEN NULL;
   WHEN undefined_column THEN NULL;
-  WHEN invalid_text_representation THEN
-    RAISE WARNING 'organizer_board_join_requests.status contém valor inválido para OrgJoinRequestStatus';
   WHEN others THEN
-    IF SQLERRM LIKE '%already%' OR SQLERRM LIKE '%OrgJoinRequestStatus%type%' THEN NULL;
+    IF SQLERRM LIKE '%already%' OR SQLERRM LIKE '%OrgJoinRequestStatus%' THEN NULL;
     ELSE RAISE;
     END IF;
 END $$;
 
 -- organizer_card_delegations.status → OrgDelegationStatus
 DO $$ BEGIN
+  ALTER TABLE "organizer_card_delegations" ALTER COLUMN "status" DROP DEFAULT;
   ALTER TABLE "organizer_card_delegations"
     ALTER COLUMN "status" TYPE "OrgDelegationStatus"
     USING "status"::"OrgDelegationStatus";
+  ALTER TABLE "organizer_card_delegations" ALTER COLUMN "status" SET DEFAULT 'PENDING';
 EXCEPTION
   WHEN undefined_table THEN NULL;
   WHEN undefined_column THEN NULL;
-  WHEN invalid_text_representation THEN
-    RAISE WARNING 'organizer_card_delegations.status contém valor inválido para OrgDelegationStatus';
   WHEN others THEN
-    IF SQLERRM LIKE '%already%' OR SQLERRM LIKE '%OrgDelegationStatus%type%' THEN NULL;
+    IF SQLERRM LIKE '%already%' OR SQLERRM LIKE '%OrgDelegationStatus%' THEN NULL;
     ELSE RAISE;
     END IF;
 END $$;
 
 -- organizer_card_delegations.extension_status → OrgExtensionRequestStatus
 DO $$ BEGIN
+  ALTER TABLE "organizer_card_delegations" ALTER COLUMN "extension_status" DROP DEFAULT;
   ALTER TABLE "organizer_card_delegations"
     ALTER COLUMN "extension_status" TYPE "OrgExtensionRequestStatus"
     USING "extension_status"::"OrgExtensionRequestStatus";
+  ALTER TABLE "organizer_card_delegations" ALTER COLUMN "extension_status" SET DEFAULT 'NONE';
 EXCEPTION
   WHEN undefined_table THEN NULL;
   WHEN undefined_column THEN NULL;
-  WHEN invalid_text_representation THEN
-    RAISE WARNING 'organizer_card_delegations.extension_status contém valor inválido para OrgExtensionRequestStatus';
   WHEN others THEN
-    IF SQLERRM LIKE '%already%' OR SQLERRM LIKE '%OrgExtensionRequestStatus%type%' THEN NULL;
+    IF SQLERRM LIKE '%already%' OR SQLERRM LIKE '%OrgExtensionRequestStatus%' THEN NULL;
     ELSE RAISE;
     END IF;
 END $$;
 
 -- organizer_checklist_item_assignments.status → OrgDelegationStatus
 DO $$ BEGIN
+  ALTER TABLE "organizer_checklist_item_assignments" ALTER COLUMN "status" DROP DEFAULT;
   ALTER TABLE "organizer_checklist_item_assignments"
     ALTER COLUMN "status" TYPE "OrgDelegationStatus"
     USING "status"::"OrgDelegationStatus";
+  ALTER TABLE "organizer_checklist_item_assignments" ALTER COLUMN "status" SET DEFAULT 'PENDING';
 EXCEPTION
   WHEN undefined_table THEN NULL;
   WHEN undefined_column THEN NULL;
-  WHEN invalid_text_representation THEN
-    RAISE WARNING 'organizer_checklist_item_assignments.status contém valor inválido para OrgDelegationStatus';
   WHEN others THEN
-    IF SQLERRM LIKE '%already%' OR SQLERRM LIKE '%OrgDelegationStatus%type%' THEN NULL;
+    IF SQLERRM LIKE '%already%' OR SQLERRM LIKE '%OrgDelegationStatus%' THEN NULL;
     ELSE RAISE;
     END IF;
 END $$;
 
 -- organizer_board_members.role → OrgBoardMemberRole
 DO $$ BEGIN
+  ALTER TABLE "organizer_board_members" ALTER COLUMN "role" DROP DEFAULT;
   ALTER TABLE "organizer_board_members"
     ALTER COLUMN "role" TYPE "OrgBoardMemberRole"
     USING "role"::"OrgBoardMemberRole";
+  ALTER TABLE "organizer_board_members" ALTER COLUMN "role" SET DEFAULT 'MEMBER';
 EXCEPTION
   WHEN undefined_table THEN NULL;
   WHEN undefined_column THEN NULL;
-  WHEN invalid_text_representation THEN
-    RAISE WARNING 'organizer_board_members.role contém valor inválido para OrgBoardMemberRole';
   WHEN others THEN
-    IF SQLERRM LIKE '%already%' OR SQLERRM LIKE '%OrgBoardMemberRole%type%' THEN NULL;
+    IF SQLERRM LIKE '%already%' OR SQLERRM LIKE '%OrgBoardMemberRole%' THEN NULL;
     ELSE RAISE;
     END IF;
 END $$;
