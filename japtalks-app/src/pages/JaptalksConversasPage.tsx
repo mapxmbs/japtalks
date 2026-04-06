@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
-import { Maximize2, PanelLeft, Send, Settings } from 'lucide-react';
+import { ChevronDown, Maximize2, PanelLeft, Send, Settings } from 'lucide-react';
 import { DesignTokens } from '@japhub/shared';
 import { useJapTalksHeaderOverride } from '../contexts/JapTalksHeaderContext';
 
@@ -308,6 +308,8 @@ export function JaptalksConversasPage() {
   const [selectedId, setSelectedId] = useState<ThreadId>(() => MOCK_CONTACTS[0]?.id ?? MOCK_GROUPS[0]?.id ?? '');
   const [draft, setDraft] = useState('');
   const [chatExpanded, setChatExpanded] = useState(false);
+  const [groupsOpen, setGroupsOpen] = useState(true);
+  const [contactsOpen, setContactsOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [colorPreset, setColorPreset] = useState<ChatColorPresetId>(() => readStoredPreset());
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -532,10 +534,15 @@ export function JaptalksConversasPage() {
     </footer>
   );
 
+  /** Largura fixa do painel de chat no desktop (lista à esquerda com largura própria). */
+  const chatPanelLg =
+    'w-full min-w-0 lg:w-[720px] lg:max-w-[720px] lg:flex-none lg:shrink-0 lg:grow-0';
+
   const chatColumn = (
     <section
       className={clsx(
-        'flex min-w-0 flex-1 flex-col transition-colors duration-200',
+        'flex flex-col transition-colors duration-200',
+        chatPanelLg,
         presetClasses.chatArea,
         chatExpanded ? 'min-h-0 h-full' : 'min-h-[420px] lg:rounded-r-2xl',
       )}
@@ -549,96 +556,152 @@ export function JaptalksConversasPage() {
     <aside
       className={clsx(
         DesignTokens.card.base,
-        'flex h-full min-h-0 w-full flex-shrink-0 flex-col border-r border-zinc-200/80 !bg-zinc-100 lg:max-w-[340px]',
+        'flex h-full min-h-0 w-full flex-shrink-0 flex-col overflow-hidden border-r border-zinc-200/80 !bg-zinc-100 lg:w-[340px] lg:min-w-[340px] lg:max-w-[340px]',
         chatExpanded ? '' : 'lg:rounded-l-2xl lg:rounded-r-none',
       )}
     >
-      <div className="sidebar-nav-scroll flex min-h-0 flex-1 flex-col overflow-y-auto pt-3">
-        <ChatToolbar className={clsx('border-b border-zinc-200/70', DesignTokens.spacing.pxMedium, 'pb-2 pt-1')} />
+      <div className="flex min-h-0 flex-1 flex-col pt-3">
+        <ChatToolbar className={clsx('shrink-0 border-b border-zinc-200/70', DesignTokens.spacing.pxMedium, 'pb-2 pt-1')} />
 
-        <div className={clsx(DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
-          <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'font-semibold text-zinc-800')}>Grupos</p>
-        </div>
-        <ul className="space-y-0.5 px-2 pb-4">
-          {MOCK_GROUPS.map((g) => {
-            const active = selectedId === g.id;
-            return (
-              <li key={g.id}>
-                <button
-                  type="button"
-                  onClick={() => setSelectedId(g.id)}
-                  aria-label={`${g.name}. Última mensagem: ${g.lastPreview}`}
-                  aria-current={active ? 'true' : undefined}
-                  className={clsx(
-                    'flex w-full flex-col gap-1 rounded-xl px-3 py-2.5 text-left transition-colors',
-                    DesignTokens.animation.transition,
-                    active ? 'bg-zinc-200/90 shadow-inner' : 'hover:bg-zinc-200/60',
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className={clsx(DesignTokens.typography.label, 'line-clamp-1 font-bold text-zinc-900')}>
-                      {g.name}
-                    </span>
-                    <time className={clsx(DesignTokens.typography.bodySmall, 'shrink-0 text-zinc-600')}>
-                      {g.time}
-                    </time>
-                  </div>
-                  <p className={clsx(DesignTokens.typography.bodySmall, 'line-clamp-2 text-left text-zinc-700')}>
-                    {g.lastPreview}
-                  </p>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="flex min-h-0 flex-1 flex-col gap-0">
+          <div className={clsx('flex min-h-0 flex-col', groupsOpen ? 'min-h-0 flex-1' : 'shrink-0')}>
+            <button
+              type="button"
+              onClick={() => setGroupsOpen((o) => !o)}
+              className={clsx(
+                'flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left transition-colors hover:bg-zinc-200/50',
+                DesignTokens.spacing.pxMedium,
+              )}
+              aria-expanded={groupsOpen}
+              aria-controls="conversas-lista-grupos"
+              id="conversas-secao-grupos"
+            >
+              <span className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'font-semibold text-zinc-800')}>Grupos</span>
+              <ChevronDown
+                className={clsx('h-4 w-4 shrink-0 text-zinc-600 transition-transform duration-200', !groupsOpen && '-rotate-90')}
+                aria-hidden
+                strokeWidth={2}
+              />
+            </button>
+            {groupsOpen ? (
+              <div
+                id="conversas-lista-grupos"
+                role="region"
+                aria-labelledby="conversas-secao-grupos"
+                className="main-scroll-clean min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2"
+              >
+                <ul className="space-y-0.5 pb-1">
+                  {MOCK_GROUPS.map((g) => {
+                    const active = selectedId === g.id;
+                    return (
+                      <li key={g.id}>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedId(g.id)}
+                          aria-label={`${g.name}. Última mensagem: ${g.lastPreview}`}
+                          aria-current={active ? 'true' : undefined}
+                          className={clsx(
+                            'flex w-full flex-col gap-1 rounded-xl px-3 py-2.5 text-left transition-colors',
+                            DesignTokens.animation.transition,
+                            active ? 'bg-zinc-200/90 shadow-inner' : 'hover:bg-zinc-200/60',
+                          )}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className={clsx(DesignTokens.typography.label, 'line-clamp-1 font-bold text-zinc-900')}>
+                              {g.name}
+                            </span>
+                            <time className={clsx(DesignTokens.typography.bodySmall, 'shrink-0 text-zinc-600')}>
+                              {g.time}
+                            </time>
+                          </div>
+                          <p className={clsx(DesignTokens.typography.bodySmall, 'line-clamp-2 text-left text-zinc-700')}>
+                            {g.lastPreview}
+                          </p>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null}
+          </div>
 
-        <div className={clsx('border-t border-zinc-200/60', DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
-          <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'font-semibold text-zinc-800')}>Contatos</p>
+          <div className="shrink-0 border-t border-zinc-200/60" />
+
+          <div className={clsx('flex min-h-0 flex-col', contactsOpen ? 'min-h-0 flex-1' : 'shrink-0')}>
+            <button
+              type="button"
+              onClick={() => setContactsOpen((o) => !o)}
+              className={clsx(
+                'flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left transition-colors hover:bg-zinc-200/50',
+                DesignTokens.spacing.pxMedium,
+              )}
+              aria-expanded={contactsOpen}
+              aria-controls="conversas-lista-contatos"
+              id="conversas-secao-contatos"
+            >
+              <span className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'font-semibold text-zinc-800')}>Contatos</span>
+              <ChevronDown
+                className={clsx('h-4 w-4 shrink-0 text-zinc-600 transition-transform duration-200', !contactsOpen && '-rotate-90')}
+                aria-hidden
+                strokeWidth={2}
+              />
+            </button>
+            {contactsOpen ? (
+              <div
+                id="conversas-lista-contatos"
+                role="region"
+                aria-labelledby="conversas-secao-contatos"
+                className="main-scroll-clean min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3"
+              >
+                <ul className="space-y-0.5 pb-1">
+                  {MOCK_CONTACTS.map((c) => {
+                    const active = selectedId === c.id;
+                    return (
+                      <li key={c.id}>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedId(c.id)}
+                          aria-label={`${c.name}. Última mensagem: ${c.lastPreview}`}
+                          aria-current={active ? 'true' : undefined}
+                          className={clsx(
+                            'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
+                            DesignTokens.animation.transition,
+                            active ? 'bg-zinc-200/90 shadow-inner' : 'hover:bg-zinc-200/60',
+                          )}
+                        >
+                          <span
+                            className={clsx(
+                              'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+                              DesignTokens.typography.onDarkSurface,
+                              c.online ? 'bg-zinc-800' : 'bg-zinc-500',
+                            )}
+                            aria-hidden
+                          >
+                            {initials(c.name)}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <span className={clsx(DesignTokens.typography.label, 'line-clamp-1 font-bold text-zinc-900')}>
+                                {c.name}
+                              </span>
+                              <time className={clsx(DesignTokens.typography.bodySmall, 'shrink-0 text-zinc-600')}>
+                                {c.time}
+                              </time>
+                            </div>
+                            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 line-clamp-2 text-left text-zinc-700')}>
+                              {c.lastPreview}
+                            </p>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null}
+          </div>
         </div>
-        <ul className="space-y-0.5 px-2 pb-4">
-          {MOCK_CONTACTS.map((c) => {
-            const active = selectedId === c.id;
-            return (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  onClick={() => setSelectedId(c.id)}
-                  aria-label={`${c.name}. Última mensagem: ${c.lastPreview}`}
-                  aria-current={active ? 'true' : undefined}
-                  className={clsx(
-                    'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
-                    DesignTokens.animation.transition,
-                    active ? 'bg-zinc-200/90 shadow-inner' : 'hover:bg-zinc-200/60',
-                  )}
-                >
-                  <span
-                    className={clsx(
-                      'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-                      DesignTokens.typography.onDarkSurface,
-                      c.online ? 'bg-zinc-800' : 'bg-zinc-500',
-                    )}
-                    aria-hidden
-                  >
-                    {initials(c.name)}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className={clsx(DesignTokens.typography.label, 'line-clamp-1 font-bold text-zinc-900')}>
-                        {c.name}
-                      </span>
-                      <time className={clsx(DesignTokens.typography.bodySmall, 'shrink-0 text-zinc-600')}>
-                        {c.time}
-                      </time>
-                    </div>
-                    <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 line-clamp-2 text-left text-zinc-700')}>
-                      {c.lastPreview}
-                    </p>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
       </div>
     </aside>
   );
@@ -652,7 +715,7 @@ export function JaptalksConversasPage() {
             aria-modal="true"
             aria-label="Conversas em tela cheia"
           >
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden border border-zinc-200/80 bg-zinc-100 shadow-card lg:flex-row">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden border border-zinc-200/80 bg-zinc-100 shadow-card lg:flex-nowrap lg:flex-row lg:overflow-x-auto">
               {conversasSidebar}
               {chatColumn}
             </div>
@@ -668,7 +731,7 @@ export function JaptalksConversasPage() {
         <div className="mx-auto w-full max-w-[min(100%,1280px)]">
           <div
             className={clsx(
-              'flex min-h-[min(720px,calc(100dvh-12rem))] flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-zinc-200/40 shadow-card lg:flex-row',
+              'flex min-h-[min(720px,calc(100dvh-12rem))] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-zinc-200/40 shadow-card lg:flex-nowrap lg:flex-row lg:overflow-x-auto',
             )}
           >
             {conversasSidebar}
