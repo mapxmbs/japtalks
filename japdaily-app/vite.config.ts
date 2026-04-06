@@ -46,6 +46,11 @@ export default defineConfig({
   server: {
     port: 5180,
     host: true,
+    hmr: {
+      protocol: 'ws',
+      host: 'localhost',
+      port: 5180,
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:3001',
