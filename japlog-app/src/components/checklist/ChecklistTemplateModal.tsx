@@ -191,7 +191,7 @@ export function ChecklistTemplateModal({ isOpen, onClose, onCreated }: Checklist
         onClick={handleClose}
         aria-hidden
       />
-      <div className="absolute right-0 top-0 bottom-0 w-full max-w-lg bg-white shadow-xl flex flex-col">
+      <div className="absolute right-0 top-0 bottom-0 w-full max-w-lg bg-white shadow-card flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200">
           <h2 className="text-lg font-semibold text-zinc-900">Criar template</h2>
           <button

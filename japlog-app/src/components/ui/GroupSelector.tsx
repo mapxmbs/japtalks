@@ -21,11 +21,11 @@ export const GroupSelector: React.FC<Props> = ({ value, onChange }) => {
 
   return (
     <div className="flex items-center gap-2">
-      <Layers className="w-4 h-4 text-gray-400 shrink-0" />
+      <Layers className="w-4 h-4 text-zinc-400 shrink-0" />
       <select
         value={value}
         onChange={e => onChange(e.target.value)}
-        className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark transition min-w-[140px]"
+        className="text-xs border border-zinc-200 rounded-lg px-2.5 py-1.5 bg-white text-zinc-700 focus:outline-none focus:ring-2 focus:ring-zinc-300/70 focus:border-zinc-400 transition min-w-[140px]"
       >
         <option value="">Todos os Grupos</option>
         {groups.map(g => (

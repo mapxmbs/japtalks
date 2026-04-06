@@ -30,11 +30,11 @@ function variantClasses(variant: NonNullable<ButtonProps['variant']>): string {
     case 'error':
       return DesignTokens.button.danger;
     case 'outline':
-      return 'inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white text-zinc-800 text-sm font-medium hover:bg-zinc-50 transition-colors';
+      return 'inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white text-zinc-800 text-sm font-medium hover:bg-zinc-50 transition-colors';
     case 'success':
-      return 'inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 transition-colors shadow-sm';
+      return 'inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 transition-colors shadow-sm';
     case 'info':
-      return 'inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-800 text-white text-sm font-medium hover:bg-zinc-900 transition-colors shadow-sm';
+      return 'inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-800 text-white text-sm font-medium hover:bg-zinc-900 transition-colors shadow-sm';
     default:
       return DesignTokens.button.primary;
   }
@@ -49,7 +49,7 @@ const sizeClasses: Record<NonNullable<ButtonProps['size']>, string> = {
 const iconSizes = {
   sm: 'w-3.5 h-3.5',
   md: 'w-4 h-4',
-  lg: 'w-4.5 h-4.5',
+  lg: 'w-5 h-5',
 };
 
 export const Button: React.FC<ButtonProps> = ({

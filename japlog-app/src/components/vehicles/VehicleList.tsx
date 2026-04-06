@@ -32,7 +32,7 @@ export const VehicleList: React.FC<VehicleListProps> = ({
     <Card title="Frota de Veículos" icon={Truck}>
       <div className="space-y-3">
         {vehicles.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
+          <div className="text-center py-8 text-zinc-500">
             <Truck className="w-12 h-12 mx-auto mb-3 opacity-50" />
             <p>Nenhum veículo cadastrado</p>
           </div>
@@ -45,7 +45,7 @@ export const VehicleList: React.FC<VehicleListProps> = ({
                 p-4 rounded-lg border-2 cursor-pointer transition-all
                 ${selectedVehicleId === vehicle.id
                   ? 'border-blue-500 bg-blue-50'
-                  : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
+                  : 'border-zinc-200 hover:border-zinc-300 hover:shadow-card'
                 }
               `}
             >
@@ -67,10 +67,10 @@ export const VehicleList: React.FC<VehicleListProps> = ({
                       </span>
                     ) : null}
                   </div>
-                  <p className="text-sm text-gray-600 mb-1">
+                  <p className="text-sm text-zinc-600 mb-1">
                     {vehicle.brand} {vehicle.model} {vehicle.year}
                   </p>
-                  <div className="flex items-center gap-4 text-xs text-gray-500">
+                  <div className="flex items-center gap-4 text-xs text-zinc-500">
                     <span>KM: {vehicle.currentMileage.toLocaleString('pt-BR')}</span>
                     {vehicle.color && <span>Cor: {vehicle.color}</span>}
                   </div>

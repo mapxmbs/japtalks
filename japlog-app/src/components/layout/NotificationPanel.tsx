@@ -74,7 +74,7 @@ export function NotificationPanel({ onNavigate }: NotificationPanelProps) {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="relative p-2 rounded-full hover:bg-neutral-100 text-neutral-600"
+        className="relative p-2 rounded-full hover:bg-zinc-100 text-zinc-600"
         aria-label={unreadCount > 0 ? `${unreadCount} notificações não lidas` : 'Notificações'}
       >
         <Bell className="h-5 w-5" />
@@ -91,14 +91,14 @@ export function NotificationPanel({ onNavigate }: NotificationPanelProps) {
             aria-hidden
             onClick={() => setOpen(false)}
           />
-          <div className="absolute right-0 top-full z-50 mt-1 w-80 max-h-[24rem] overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-lg">
-            <div className="flex items-center justify-between border-b border-neutral-200 px-3 py-2">
-              <span className="font-medium text-sm text-neutral-800">Notificações</span>
+          <div className="absolute right-0 top-full z-50 mt-1 w-80 max-h-[24rem] overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-card">
+            <div className="flex items-center justify-between border-b border-zinc-200 px-3 py-2">
+              <span className="font-medium text-sm text-zinc-800">Notificações</span>
               {unreadCount > 0 && (
                 <button
                   type="button"
                   onClick={handleMarkAllRead}
-                  className="text-xs text-blue-600 hover:underline"
+                  className="text-xs text-zinc-900 hover:underline"
                 >
                   Marcar todas como lidas
                 </button>
@@ -106,21 +106,21 @@ export function NotificationPanel({ onNavigate }: NotificationPanelProps) {
             </div>
             <div className="max-h-80 overflow-y-auto">
               {loading ? (
-                <p className="p-4 text-sm text-neutral-500">Carregando...</p>
+                <p className="p-4 text-sm text-zinc-500">Carregando...</p>
               ) : notifications.length === 0 ? (
-                <p className="p-4 text-sm text-neutral-500">Nenhuma notificação.</p>
+                <p className="p-4 text-sm text-zinc-500">Nenhuma notificação.</p>
               ) : (
-                <ul className="divide-y divide-neutral-100">
+                <ul className="divide-y divide-zinc-100">
                   {notifications.map((n) => (
                     <li key={n.id}>
                       <button
                         type="button"
                         onClick={() => handleClick(n)}
-                        className={`w-full text-left px-3 py-2 hover:bg-neutral-50 ${!n.isRead ? 'bg-blue-50/50' : ''}`}
+                        className={`w-full text-left px-3 py-2 hover:bg-zinc-50 ${!n.isRead ? 'bg-zinc-100/50' : ''}`}
                       >
-                        <p className="text-sm font-medium text-neutral-900 truncate">{n.title}</p>
-                        <p className="text-xs text-neutral-600 line-clamp-2">{n.message}</p>
-                        <p className="text-xs text-neutral-400 mt-0.5">
+                        <p className="text-sm font-medium text-zinc-900 truncate">{n.title}</p>
+                        <p className="text-xs text-zinc-600 line-clamp-2">{n.message}</p>
+                        <p className="text-xs text-zinc-400 mt-0.5">
                           {new Date(n.createdAt).toLocaleDateString('pt-BR', {
                             day: '2-digit',
                             month: '2-digit',

@@ -59,7 +59,7 @@ export const FleetVehicleCard: React.FC<FleetVehicleCardProps> = memo(({
   }, [vehicle.profilePhotoId]);
 
   return (
-    <div className="bg-white rounded-xl border-0 shadow-card hover:shadow-lg transition-shadow flex flex-col">
+    <div className="bg-white rounded-xl border-0 shadow-card hover:shadow-card transition-shadow flex flex-col">
       <div className="p-5 flex-1">
         {/* Header */}
         <div className="flex justify-between items-start mb-4">

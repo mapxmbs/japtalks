@@ -58,7 +58,7 @@ export const EnviarLocalizacaoPage: React.FC = () => {
   if (!token.trim()) {
     return (
       <div className="min-h-screen bg-zinc-100 flex flex-col items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-card border border-zinc-200 p-8 max-w-md w-full text-center">
+        <div className="bg-white rounded-xl shadow-card border border-zinc-200 p-8 max-w-md w-full text-center">
           <AlertCircle className="w-14 h-14 text-amber-500 mx-auto mb-4" />
           <h1 className="text-xl font-semibold text-zinc-900 mb-2">Link inválido</h1>
           <p className="text-zinc-600">
@@ -71,7 +71,7 @@ export const EnviarLocalizacaoPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-zinc-100 flex flex-col items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-card border border-zinc-200 p-8 max-w-md w-full text-center">
+      <div className="bg-white rounded-xl shadow-card border border-zinc-200 p-8 max-w-md w-full text-center">
         <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center mx-auto mb-6">
           <MapPin className="w-8 h-8 text-blue-600" />
         </div>

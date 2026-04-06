@@ -83,7 +83,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
               className="flex items-center gap-3 px-3 py-2.5 rounded-lg opacity-40 cursor-not-allowed text-white/50"
             >
               <RouteIcon className="h-4 w-4 flex-shrink-0" strokeWidth={1.5} />
-              <span className="text-base font-medium">{route.label}</span>
+              <span className="text-sm font-medium">{route.label}</span>
             </div>
           );
         }
@@ -95,7 +95,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
             end={route.to !== '/japlog/checklist'}
             onClick={onNavigate}
             className={clsx(
-              'flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium transition-colors',
+              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
               isActive
                 ? 'bg-white/20 text-white'
                 : 'text-white/90 hover:bg-white/10 hover:text-white',

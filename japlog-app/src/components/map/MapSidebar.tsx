@@ -134,7 +134,7 @@ export const MapSidebar: React.FC<MapSidebarProps> = ({
             placeholder="Buscar veículo por placa..."
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-zinc-50 border border-zinc-200 rounded-xl text-sm text-zinc-900 placeholder:text-zinc-500 focus:ring-2 focus:ring-zinc-900/30 focus:border-zinc-900 outline-none transition-all"
+            className="w-full h-10 pl-10 pr-4 py-2 bg-zinc-100 border-0 rounded-lg text-sm text-zinc-900 placeholder:text-zinc-400 focus:ring-2 focus:ring-zinc-300/70 outline-none transition-all"
           />
         </div>
         <div className="flex gap-2 mt-3 overflow-x-auto pb-1">
@@ -144,7 +144,7 @@ export const MapSidebar: React.FC<MapSidebarProps> = ({
               onClick={() => onStatusFilterChange(f.key)}
               className={`text-xs px-3 py-1 rounded-full font-medium whitespace-nowrap transition-colors ${
                 statusFilter === f.key
-                  ? 'bg-green-500 text-white'
+                  ? 'bg-zinc-900 text-white'
                   : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'
               }`}
             >

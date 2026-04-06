@@ -61,11 +61,11 @@ export const ReportsExpenseDonut: React.FC<Props> = ({ distribution, loading }) 
     <Card fillHeight title="Distribuição de Despesas" icon={PieChartIcon}>
       {loading ? (
         <div className="flex-1 flex items-center justify-center min-h-[12rem]">
-          <div className="animate-pulse text-sm text-gray-400">Carregando...</div>
+          <div className="animate-pulse text-sm text-zinc-400">Carregando...</div>
         </div>
       ) : !hasData ? (
         <div className="flex-1 flex items-center justify-center min-h-[12rem]">
-          <p className="text-sm text-gray-400">Sem dados para o período.</p>
+          <p className="text-sm text-zinc-400">Sem dados para o período.</p>
         </div>
       ) : (
         <>
@@ -101,8 +101,8 @@ export const ReportsExpenseDonut: React.FC<Props> = ({ distribution, loading }) 
                   pointerEvents: 'none',
                 }}
               >
-                <p className="text-xs text-gray-400 uppercase tracking-wide font-semibold">Total</p>
-                <p className="text-base font-extrabold text-gray-900">
+                <p className="text-xs text-zinc-400 uppercase tracking-wide font-semibold">Total</p>
+                <p className="text-base font-semibold text-zinc-900">
                   {total >= 1000
                     ? `${(total / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}k`
                     : fmtBRL(total)}
@@ -121,11 +121,11 @@ export const ReportsExpenseDonut: React.FC<Props> = ({ distribution, loading }) 
                         className="w-2.5 h-2.5 rounded-full flex-shrink-0"
                         style={{ backgroundColor: cat.color }}
                       />
-                      <span className="text-gray-600 font-medium">{cat.label}</span>
+                      <span className="text-zinc-600 font-medium">{cat.label}</span>
                     </div>
                     <div className="text-right">
-                      <span className="font-bold text-gray-900">{pct}%</span>
-                      <span className="text-xs text-gray-400 ml-1.5">
+                      <span className="font-bold text-zinc-900">{pct}%</span>
+                      <span className="text-xs text-zinc-400 ml-1.5">
                         {fmtBRL(distribution[cat.key])}
                       </span>
                     </div>

@@ -268,7 +268,7 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
           <Loader2 className="h-6 w-6 animate-spin text-zinc-400" />
         </div>
       ) : (
-        <div className="bg-white rounded-2xl shadow-card border-0 overflow-hidden">
+        <div className="bg-white rounded-xl shadow-card border-0 overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-zinc-50 border-b border-zinc-200">
               <tr>
@@ -327,7 +327,7 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
 
       {editUser && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
             <div className="w-full flex-shrink-0 h-1 min-h-[4px] bg-zinc-200" aria-hidden="true" />
             <div className="flex items-center justify-between p-5 border-b border-zinc-200 flex-shrink-0">
               <div>

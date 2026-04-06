@@ -50,7 +50,7 @@ const KpiCard: React.FC<KpiCardProps> = ({
     tabIndex={to ? 0 : undefined}
     onClick={handleClick}
     onKeyDown={to ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(to); } } : undefined}
-    className={`bg-white p-4 rounded-xl shadow-card border-0 flex flex-col justify-between h-28 relative overflow-hidden ${to ? 'cursor-pointer hover:shadow-lg hover:border-zinc-900/20 transition-all focus:outline-none focus:ring-2 focus:ring-zinc-900/30 focus:ring-offset-1' : ''}`}
+    className={`bg-white p-4 rounded-xl shadow-card border-0 flex flex-col justify-between h-28 relative overflow-hidden ${to ? 'cursor-pointer hover:shadow-card hover:border-zinc-900/20 transition-all focus:outline-none focus:ring-2 focus:ring-zinc-900/30 focus:ring-offset-1' : ''}`}
   >
     <div className={`absolute right-1 top-1 opacity-10 pointer-events-none ${ghostColor}`} aria-hidden>
       <GhostIcon className="w-10 h-10" />
@@ -141,7 +141,7 @@ export const ResumoKpiCards: React.FC<ResumoKpiCardsProps> = ({ fuelStats: exter
         label="Total de Veículos"
         value={stats?.totalVehicles ?? 0}
         indicator={`${stats?.totalVehicles ?? 0} ativos`}
-        indicatorColor="text-green-600"
+        indicatorColor="text-emerald-600"
         indicatorIcon={TrendingUp}
         ghostIcon={Truck}
         ghostColor="text-zinc-800"
@@ -152,10 +152,10 @@ export const ResumoKpiCards: React.FC<ResumoKpiCardsProps> = ({ fuelStats: exter
         label="Em Manutenção"
         value={stats?.inMaintenance ?? 0}
         indicator={`${stats?.criticalMaintenance ?? 0} críticos`}
-        indicatorColor="text-yellow-600"
+        indicatorColor="text-amber-600"
         indicatorIcon={AlertTriangle}
         ghostIcon={Wrench}
-        ghostColor="text-yellow-500"
+        ghostColor="text-amber-500"
         loading={loading}
         to="/japlog/maintenance"
       />
@@ -190,10 +190,10 @@ export const ResumoKpiCards: React.FC<ResumoKpiCardsProps> = ({ fuelStats: exter
             `${expenseVar.toFixed(1)}% vs mês anterior`
           )
         }
-        indicatorColor={stats?.monthlyFuelExpense != null ? 'text-zinc-600' : expenseVar <= 0 ? 'text-green-600' : 'text-red-500'}
+        indicatorColor={stats?.monthlyFuelExpense != null ? 'text-zinc-600' : expenseVar <= 0 ? 'text-emerald-600' : 'text-red-500'}
         indicatorIcon={stats?.monthlyFuelExpense != null ? DollarSign : expenseVar <= 0 ? CheckCircle : TrendingDown}
         ghostIcon={DollarSign}
-        ghostColor="text-green-500"
+        ghostColor="text-emerald-500"
         loading={loading}
         to="/japlog/maintenance"
       />
@@ -203,7 +203,7 @@ export const ResumoKpiCards: React.FC<ResumoKpiCardsProps> = ({ fuelStats: exter
         indicator={finesSummary && finesSummary.pendingAmount > 0
           ? `${fmtBRL(finesSummary.pendingAmount)} em aberto`
           : 'Nenhuma multa pendente'}
-        indicatorColor={finesSummary && finesSummary.pendingCount > 0 ? 'text-red-500' : 'text-green-600'}
+        indicatorColor={finesSummary && finesSummary.pendingCount > 0 ? 'text-red-500' : 'text-emerald-600'}
         indicatorIcon={finesSummary && finesSummary.pendingCount > 0 ? AlertTriangle : CheckCircle}
         ghostIcon={FileWarning}
         ghostColor="text-red-500"

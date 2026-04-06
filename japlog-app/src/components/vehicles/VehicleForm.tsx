@@ -136,7 +136,7 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
         {/* Placa + Ano */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Placa *</label>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Placa *</label>
             <input
               {...register('plate', {
                 required: 'Placa é obrigatória',
@@ -146,13 +146,13 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
                 },
               })}
               placeholder="ABC1D23"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark uppercase"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark uppercase"
               maxLength={7}
             />
             {errors.plate && <p className="text-xs text-red-500 mt-1">{errors.plate.message}</p>}
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Ano *</label>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Ano *</label>
             <input
               type="number"
               {...register('year', {
@@ -161,7 +161,7 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
                 min: { value: 1990, message: 'Mínimo 1990' },
                 max: { value: new Date().getFullYear() + 1, message: 'Ano inválido' },
               })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
             />
             {errors.year && <p className="text-xs text-red-500 mt-1">{errors.year.message}</p>}
           </div>
@@ -170,20 +170,20 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
         {/* Marca + Modelo */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Marca *</label>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Marca *</label>
             <input
               {...register('brand', { required: 'Marca é obrigatória' })}
               placeholder="Volkswagen"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
             />
             {errors.brand && <p className="text-xs text-red-500 mt-1">{errors.brand.message}</p>}
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Modelo *</label>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Modelo *</label>
             <input
               {...register('model', { required: 'Modelo é obrigatório' })}
               placeholder="Constellation 24.280"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
             />
             {errors.model && <p className="text-xs text-red-500 mt-1">{errors.model.message}</p>}
           </div>
@@ -192,18 +192,18 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
         {/* Cor + Tipo Combustível */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Cor</label>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Cor</label>
             <input
               {...register('color')}
               placeholder="Branco"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Tipo de Combustível</label>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Tipo de Combustível</label>
             <select
               {...register('fuelType')}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark bg-white"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark bg-white"
             >
               <option value="diesel">Diesel</option>
               <option value="gasoline">Gasolina</option>
@@ -216,29 +216,29 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
         {/* Chassi + RENAVAM */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Chassi</label>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Chassi</label>
             <input
               {...register('chassisNumber')}
               placeholder="9BWZZZ377VT004251"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">RENAVAM</label>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">RENAVAM</label>
             <input
               {...register('renavam')}
               placeholder="00123456789"
               maxLength={11}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
             />
           </div>
         </div>
 
         {/* Foto de perfil (opcional) */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Foto do veículo (opcional)</label>
+          <label className="block text-sm font-medium text-zinc-700 mb-2">Foto do veículo (opcional)</label>
           <div className="flex items-center gap-4">
-            <div className="w-20 h-20 min-w-[5rem] min-h-[5rem] rounded-lg overflow-hidden shrink-0 relative bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-500">
+            <div className="w-20 h-20 min-w-[5rem] min-h-[5rem] rounded-lg overflow-hidden shrink-0 relative bg-zinc-100 border border-zinc-200 flex items-center justify-center text-zinc-500">
               {photoDisplayUrl ? (
                 <img src={photoDisplayUrl} alt="" className="absolute inset-0 w-full h-full object-cover object-center block" />
               ) : (
@@ -256,13 +256,13 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
               <button
                 type="button"
                 onClick={() => profilePhotoInputRef.current?.click()}
-                className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg border border-gray-300 transition"
+                className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-zinc-700 bg-zinc-100 hover:bg-zinc-200 rounded-lg border border-zinc-300 transition"
               >
                 <Upload className="w-4 h-4" />
                 {profilePhotoFile ? 'Trocar foto' : (photoDisplayUrl ? 'Trocar foto' : 'Escolher foto')}
               </button>
               {profilePhotoFile && (
-                <button type="button" onClick={removeProfilePhoto} className="text-xs text-gray-500 hover:text-red-600">
+                <button type="button" onClick={removeProfilePhoto} className="text-xs text-zinc-500 hover:text-red-600">
                   Remover foto selecionada
                 </button>
               )}
@@ -272,44 +272,44 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
 
         {/* Quilometragem */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Quilometragem Atual</label>
+          <label className="block text-sm font-medium text-zinc-700 mb-1">Quilometragem Atual</label>
           <input
             type="number"
             {...register('currentMileage', { valueAsNumber: true })}
             placeholder="0"
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+            className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
           />
         </div>
 
         {/* Status do veículo (apenas ao editar; novo veículo inicia Ativo) */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Status do veículo</label>
+          <label className="block text-sm font-medium text-zinc-700 mb-1">Status do veículo</label>
           <select
             {...register('status')}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark bg-white"
+            className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark bg-white"
           >
             <option value="active">Ativo</option>
             <option value="maintenance">Em manutenção</option>
             <option value="inactive">Inativo</option>
           </select>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-zinc-500 mt-1">
             Ativo = disponível; Em manutenção = indisponível temporariamente; Inativo = fora da frota.
           </p>
         </div>
 
         {/* Observações */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Observações</label>
+          <label className="block text-sm font-medium text-zinc-700 mb-1">Observações</label>
           <textarea
             {...register('notes')}
             rows={2}
             placeholder="Observações sobre o veículo..."
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark resize-none"
+            className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark resize-none"
           />
         </div>
 
         {/* Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-gray-100">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-zinc-100">
           <div className="flex gap-2">
             {isEditing && vehicle?.id && (
               <Button

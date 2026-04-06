@@ -259,12 +259,12 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
       <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-6">
         {/* Veículo */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-zinc-700 mb-2">
             Veículo *
           </label>
           <select
             {...register('vehicleId', { required: 'Selecione um veículo' })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
+            className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
           >
             <option value="">Selecione um veículo</option>
             {vehicles.map((vehicle) => (
@@ -281,14 +281,14 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Data */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-zinc-700 mb-2">
               <Calendar className="w-4 h-4 inline mr-1" />
               Data da Manutenção *
             </label>
             <input
               type="date"
               {...register('date', { required: 'Data é obrigatória' })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
             />
             {errors.date && (
               <p className="mt-1 text-sm text-red-600">{errors.date.message}</p>
@@ -297,7 +297,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
 
           {/* Quilometragem */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-zinc-700 mb-2">
               Quilometragem (km) *
             </label>
             <input
@@ -306,7 +306,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
                 required: 'Quilometragem é obrigatória',
                 min: { value: 0, message: 'Quilometragem deve ser positiva' },
               })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
               placeholder="0"
             />
             {errors.mileage && (
@@ -318,12 +318,12 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Tipo */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-zinc-700 mb-2">
               Tipo de Manutenção *
             </label>
             <select
               {...register('type', { required: 'Tipo é obrigatório' })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
             >
               <option value="preventive">Preventiva</option>
               <option value="corrective">Corretiva</option>
@@ -337,7 +337,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
 
           {/* Fornecedor/Serviço */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-zinc-700 mb-2">
               Fornecedor/Serviço *
             </label>
             <select
@@ -353,7 +353,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
                 }
               }}
               disabled={servicesLoading}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark disabled:opacity-60 disabled:bg-gray-50"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark disabled:opacity-60 disabled:bg-zinc-50"
             >
               <option value="">
                 {servicesLoading ? 'Carregando...' : 'Selecione um serviço ou fornecedor'}
@@ -369,7 +369,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
               <input
                 type="text"
                 {...register('serviceProvider', { required: isOtherSelected ? 'Informe o fornecedor ou serviço' : false })}
-                className="mt-2 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
+                className="mt-2 w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
                 placeholder="Nome do fornecedor ou oficina"
               />
             )}
@@ -380,20 +380,20 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
               <p className="mt-1 text-xs text-amber-600">Digite o nome para cadastrar e usar nas próximas vezes.</p>
             )}
             {!servicesLoading && services.length === 0 && (
-              <p className="mt-1 text-xs text-gray-500">Nenhum serviço cadastrado ainda. Use &quot;Outro (digitar novo)&quot; para adicionar e ele aparecerá nas próximas vezes.</p>
+              <p className="mt-1 text-xs text-zinc-500">Nenhum serviço cadastrado ainda. Use &quot;Outro (digitar novo)&quot; para adicionar e ele aparecerá nas próximas vezes.</p>
             )}
           </div>
         </div>
 
         {/* Descrição */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-zinc-700 mb-2">
             Descrição do Serviço *
           </label>
           <textarea
             {...register('description', { required: 'Descrição é obrigatória' })}
             rows={3}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
+            className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
             placeholder="Descreva o serviço realizado..."
           />
           {errors.description && (
@@ -404,7 +404,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
         {/* Valor Total e Garantia */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-zinc-700 mb-2">
               <DollarSign className="w-4 h-4 inline mr-1" />
               Valor do Serviço (R$)
             </label>
@@ -415,7 +415,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
                 min: { value: 0, message: 'Valor deve ser positivo' },
                 setValueAs: (v) => (v === '' || v == null ? 0 : Number(v)),
               })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
               placeholder="0.00"
             />
             {errors.totalCost && (
@@ -424,7 +424,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-zinc-700 mb-2">
               Garantia (meses)
             </label>
             <input
@@ -432,7 +432,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
               {...register('warrantyMonths', {
                 min: { value: 0, message: 'Deve ser positivo' },
               })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
               placeholder="0"
             />
             {errors.warrantyMonths && (
@@ -441,9 +441,9 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
           </div>
 
           <div className="flex items-end">
-            <div className="w-full p-3 bg-gray-50 rounded-lg">
-              <p className="text-xs text-gray-600 mb-1">Total Geral</p>
-              <p className="text-lg font-bold text-gray-900" data-testid="maintenance-total-geral">
+            <div className="w-full p-3 bg-zinc-50 rounded-lg">
+              <p className="text-xs text-zinc-600 mb-1">Total Geral</p>
+              <p className="text-lg font-bold text-zinc-900" data-testid="maintenance-total-geral">
                 {totalGeralDisplay}
               </p>
             </div>
@@ -452,11 +452,11 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
 
         {/* Anexar documentos (opcional) - nota fiscal, etc. */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-zinc-700 mb-2">
             <Paperclip className="w-4 h-4 inline mr-1" />
             Anexar documentos (opcional)
           </label>
-          <p className="text-xs text-gray-500 mb-2">
+          <p className="text-xs text-zinc-500 mb-2">
             Nota fiscal, comprovante de serviço ou documento de garantia. Podem ser adicionados também depois em Ver Detalhes.
           </p>
           <input
@@ -483,7 +483,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
           {pendingFiles.length > 0 && (
             <ul className="mt-2 space-y-1">
               {pendingFiles.map((file, idx) => (
-                <li key={idx} className="flex items-center justify-between text-sm text-gray-700 bg-gray-50 px-2 py-1.5 rounded">
+                <li key={idx} className="flex items-center justify-between text-sm text-zinc-700 bg-zinc-50 px-2 py-1.5 rounded">
                   <span className="truncate">{file.name}</span>
                   <button
                     type="button"
@@ -501,7 +501,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
         {/* Peças Substituídas */}
         <div>
           <div className="flex items-center justify-between mb-3">
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-zinc-700">
               <Package className="w-4 h-4 inline mr-1" />
               Peças Substituídas
             </label>
@@ -521,10 +521,10 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
               {parts.map((part, index) => (
                 <div
                   key={index}
-                  className="p-4 border border-gray-200 rounded-lg bg-gray-50"
+                  className="p-4 border border-zinc-200 rounded-lg bg-zinc-50"
                 >
                   <div className="flex items-start justify-between mb-3">
-                    <h4 className="font-medium text-gray-700">Peça {index + 1}</h4>
+                    <h4 className="font-medium text-zinc-700">Peça {index + 1}</h4>
                     <button
                       type="button"
                       onClick={() => removePart(index)}
@@ -536,26 +536,26 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                     <div>
-                      <label className="block text-xs text-gray-600 mb-1">
+                      <label className="block text-xs text-zinc-600 mb-1">
                         Nome da Peça *
                       </label>
                       <input
                         type="text"
                         value={part.name}
                         onChange={(e) => updatePart(index, 'name', e.target.value)}
-                        className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
+                        className="w-full px-2 py-1.5 text-sm border border-zinc-300 rounded focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
                         placeholder="Ex: Filtro de óleo"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-gray-600 mb-1">
+                      <label className="block text-xs text-zinc-600 mb-1">
                         Número da Peça
                       </label>
                       <input
                         type="text"
                         value={part.partNumber || ''}
                         onChange={(e) => updatePart(index, 'partNumber', e.target.value)}
-                        className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
+                        className="w-full px-2 py-1.5 text-sm border border-zinc-300 rounded focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
                         placeholder="Código/Referência"
                       />
                     </div>
@@ -563,19 +563,19 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
 
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div>
-                      <label className="block text-xs text-gray-600 mb-1">Quantidade</label>
+                      <label className="block text-xs text-zinc-600 mb-1">Quantidade</label>
                       <input
                         type="number"
                         value={part.quantity}
                         onChange={(e) =>
                           updatePart(index, 'quantity', parseInt(e.target.value) || 0)
                         }
-                        className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
+                        className="w-full px-2 py-1.5 text-sm border border-zinc-300 rounded focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
                         min="1"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-gray-600 mb-1">
+                      <label className="block text-xs text-zinc-600 mb-1">
                         Preço Unitário (R$)
                       </label>
                       <input
@@ -585,11 +585,11 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
                         onChange={(e) =>
                           updatePart(index, 'unitPrice', parseFloat(e.target.value) || 0)
                         }
-                        className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
+                        className="w-full px-2 py-1.5 text-sm border border-zinc-300 rounded focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-gray-600 mb-1">
+                      <label className="block text-xs text-zinc-600 mb-1">
                         Garantia (meses)
                       </label>
                       <input
@@ -602,13 +602,13 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
                             parseInt(e.target.value) || 0
                           )
                         }
-                        className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
+                        className="w-full px-2 py-1.5 text-sm border border-zinc-300 rounded focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
                         min="0"
                       />
                     </div>
                     <div className="flex items-end">
-                      <div className="w-full p-2 bg-white rounded border border-gray-300">
-                        <p className="text-xs text-gray-600 mb-0.5">Total</p>
+                      <div className="w-full p-2 bg-white rounded border border-zinc-300">
+                        <p className="text-xs text-zinc-600 mb-0.5">Total</p>
                         <p className="text-sm font-bold text-japhub-text">
                           {part.totalPrice.toLocaleString('pt-BR', {
                             style: 'currency',
@@ -625,7 +625,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
         </div>
 
         {/* Botões */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
+        <div className="flex justify-end gap-3 pt-4 border-t border-zinc-200">
           <Button type="button" variant="outline" onClick={handleClose}>
             Cancelar
           </Button>

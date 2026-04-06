@@ -7,10 +7,10 @@ import type { Notification } from '../../types/vehicle';
 
 const TYPE_DOT: Record<string, string> = {
   info: 'bg-blue-500',
-  success: 'bg-green-500',
+  success: 'bg-emerald-500',
   warning: 'bg-amber-500',
   error: 'bg-red-500',
-  action: 'bg-purple-500',
+  action: 'bg-zinc-500',
 };
 
 const getInitials = (name?: string) => {
@@ -93,7 +93,7 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
   const popoverContent = (
     <div
       ref={ref}
-      className="fixed z-[200] max-h-[min(80vh,520px)] overflow-y-auto rounded-xl border border-neutral-200 bg-white shadow-xl"
+      className="fixed z-[200] max-h-[min(80vh,520px)] overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-card"
       style={{
         width: POPOVER_WIDTH,
         bottom: position.bottom,
@@ -101,7 +101,7 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
       }}
     >
       {!notificationsOnly ? (
-        <div className="flex items-center gap-3 border-b border-neutral-100 bg-neutral-50 px-4 py-3">
+        <div className="flex items-center gap-3 border-b border-zinc-100 bg-zinc-50 px-4 py-3">
           <div
             className={clsx(
               'flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-900 text-white',
@@ -130,16 +130,16 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
         </div>
       ) : null}
 
-      <div className={notificationsOnly ? '' : 'border-b border-neutral-100'}>
+      <div className={notificationsOnly ? '' : 'border-b border-zinc-100'}>
         <div className="flex items-center justify-between px-4 py-2">
-          <span className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'text-neutral-400')}>
+          <span className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'text-zinc-400')}>
             Notificações
           </span>
           {unreadCount > 0 ? (
             <button
               type="button"
               onClick={onMarkAllRead}
-              className={clsx(DesignTokens.typography.label, '!text-blue-600 hover:underline')}
+              className={clsx(DesignTokens.typography.label, '!text-zinc-900 hover:underline')}
             >
               Marcar todas como lidas
             </button>
@@ -147,11 +147,11 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
         </div>
         <div className="max-h-52 overflow-y-auto">
           {loading ? (
-            <p className={clsx('px-4 py-3', DesignTokens.typography.bodySmall, 'text-neutral-400')}>Carregando...</p>
+            <p className={clsx('px-4 py-3', DesignTokens.typography.bodySmall, 'text-zinc-400')}>Carregando...</p>
           ) : recent.length === 0 ? (
             <div className="flex flex-col items-center gap-1.5 px-4 py-5">
-              <Bell className="h-6 w-6 text-neutral-300" />
-              <p className={clsx(DesignTokens.typography.bodySmall, 'text-neutral-400')}>Nenhuma notificação</p>
+              <Bell className="h-6 w-6 text-zinc-300" />
+              <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-400')}>Nenhuma notificação</p>
             </div>
           ) : (
             <ul>
@@ -161,23 +161,23 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
                     type="button"
                     onClick={() => handleNotificationClick(n)}
                     className={clsx(
-                      'w-full px-4 py-2.5 text-left transition-colors hover:bg-neutral-50',
-                      !n.isRead ? 'bg-blue-50/60' : '',
+                      'w-full px-4 py-2.5 text-left transition-colors hover:bg-zinc-50',
+                      !n.isRead ? 'bg-zinc-100/60' : '',
                     )}
                   >
                     <div className="flex items-start gap-2.5">
                       <span
                         className={clsx(
                           'mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full',
-                          !n.isRead ? TYPE_DOT[n.type] ?? TYPE_DOT.info : 'bg-neutral-300',
+                          !n.isRead ? TYPE_DOT[n.type] ?? TYPE_DOT.info : 'bg-zinc-300',
                         )}
                       />
                       <div className="min-w-0 flex-1">
-                        <p className={clsx(DesignTokens.typography.label, 'truncate text-neutral-900')}>{n.title}</p>
-                        <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 line-clamp-1 text-neutral-500')}>
+                        <p className={clsx(DesignTokens.typography.label, 'truncate text-zinc-900')}>{n.title}</p>
+                        <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 line-clamp-1 text-zinc-500')}>
                           {n.message}
                         </p>
-                        <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 text-neutral-400')}>
+                        <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 text-zinc-400')}>
                           {new Date(n.createdAt).toLocaleDateString('pt-BR', {
                             day: '2-digit',
                             month: '2-digit',

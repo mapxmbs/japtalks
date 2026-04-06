@@ -23,28 +23,28 @@ const statusConfig = {
   efficient: { color: 'text-green-500', label: 'Eficiente' },
   average:   { color: 'text-yellow-500', label: 'Na média' },
   below:     { color: 'text-red-500', label: 'Abaixo da meta' },
-  nodata:    { color: 'text-gray-400', label: 'Sem dados de km' },
+  nodata:    { color: 'text-zinc-400', label: 'Sem dados de km' },
 } as const;
 
 function VehicleRow({ vehicle }: { vehicle: VehicleRankingItem }) {
   const status = getStatus(vehicle.kmPerLiter);
   const config = statusConfig[status];
   return (
-    <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 hover:bg-gray-100 transition">
+    <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-50 hover:bg-zinc-100 transition">
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center shadow-sm">
-          <Truck className="w-4 h-4 text-gray-400" />
+          <Truck className="w-4 h-4 text-zinc-400" />
         </div>
         <div>
-          <p className="text-sm font-bold text-gray-900">{vehicle.model}</p>
-          <p className="text-xs text-gray-500">Placa: {vehicle.plate}</p>
+          <p className="text-sm font-bold text-zinc-900">{vehicle.model}</p>
+          <p className="text-xs text-zinc-500">Placa: {vehicle.plate}</p>
         </div>
       </div>
       <div className="text-right">
         <p className={`text-sm font-bold ${config.color}`}>
           {vehicle.kmPerLiter !== null ? `${vehicle.kmPerLiter.toFixed(1)} km/L` : '—'}
         </p>
-        <p className="text-[10px] text-gray-400">{config.label}</p>
+        <p className="text-[10px] text-zinc-400">{config.label}</p>
       </div>
     </div>
   );
@@ -66,19 +66,19 @@ export const FuelVehicleConsumption: React.FC<FuelVehicleConsumptionProps> = ({ 
         <div className="space-y-3 flex-1 min-h-0 overflow-y-auto">
           {loading ? (
             Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-gray-50 animate-pulse">
+              <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-zinc-50 animate-pulse">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-gray-200" />
+                  <div className="w-10 h-10 rounded-lg bg-zinc-200" />
                   <div>
-                    <div className="h-4 bg-gray-200 rounded w-28 mb-1" />
-                    <div className="h-3 bg-gray-200 rounded w-20" />
+                    <div className="h-4 bg-zinc-200 rounded w-28 mb-1" />
+                    <div className="h-3 bg-zinc-200 rounded w-20" />
                   </div>
                 </div>
-                <div className="h-4 bg-gray-200 rounded w-16" />
+                <div className="h-4 bg-zinc-200 rounded w-16" />
               </div>
             ))
           ) : ranking.length === 0 ? (
-            <p className="text-sm text-gray-400 text-center py-4">Nenhum dado de consumo disponível.</p>
+            <p className="text-sm text-zinc-400 text-center py-4">Nenhum dado de consumo disponível.</p>
           ) : (
             previewRanking.map((vehicle) => (
               <VehicleRow key={vehicle.vehicleId} vehicle={vehicle} />

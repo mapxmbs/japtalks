@@ -86,11 +86,11 @@ export const FuelEntryAttachmentsModal: React.FC<FuelEntryAttachmentsModalProps>
     <Modal isOpen={isOpen} onClose={onClose} title={`Anexos do abastecimento${entryLabel ? ` — ${entryLabel}` : ''}`}>
       <div className="space-y-4">
         {loading ? (
-          <div className="py-8 text-center text-gray-500">Carregando anexos...</div>
+          <div className="py-8 text-center text-zinc-500">Carregando anexos...</div>
         ) : (
           <>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm text-gray-500">
+              <span className="text-sm text-zinc-500">
                 {attachments.length} {attachments.length === 1 ? 'arquivo' : 'arquivos'}
               </span>
               <input
@@ -110,18 +110,18 @@ export const FuelEntryAttachmentsModal: React.FC<FuelEntryAttachmentsModalProps>
                 {uploading ? 'Enviando...' : 'Anexar documento'}
               </Button>
             </div>
-            <ul className="border border-gray-200 rounded-lg divide-y divide-gray-100 max-h-64 overflow-y-auto">
+            <ul className="border border-zinc-200 rounded-lg divide-y divide-zinc-100 max-h-64 overflow-y-auto">
               {attachments.length === 0 ? (
-                <li className="px-4 py-6 text-center text-gray-500 text-sm">
+                <li className="px-4 py-6 text-center text-zinc-500 text-sm">
                   Nenhum anexo. Clique em &quot;Anexar documento&quot; para adicionar nota fiscal, foto do painel, etc.
                 </li>
               ) : (
                 attachments.map((f) => (
-                  <li key={f.id} className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50">
-                    <FileText className="w-5 h-5 text-gray-400 shrink-0" />
+                  <li key={f.id} className="flex items-center gap-3 px-4 py-3 hover:bg-zinc-50">
+                    <FileText className="w-5 h-5 text-zinc-400 shrink-0" />
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-medium text-gray-900 truncate">{f.originalName}</div>
-                      {f.label && <div className="text-xs text-gray-500">{f.label}</div>}
+                      <div className="text-sm font-medium text-zinc-900 truncate">{f.originalName}</div>
+                      {f.label && <div className="text-xs text-zinc-500">{f.label}</div>}
                     </div>
                     <button
                       type="button"

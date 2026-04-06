@@ -1,7 +1,6 @@
 import React from 'react';
 import { LucideIcon } from 'lucide-react';
 import { clsx } from 'clsx';
-import { motion } from 'framer-motion';
 import { DesignTokens } from '@japhub/shared';
 
 interface CardProps {
@@ -30,18 +29,15 @@ export const Card: React.FC<CardProps> = ({
   const shouldBeClickable = clickable || !!onClick;
 
   return (
-    <motion.div
+    <div
       onClick={onClick}
       className={clsx(
         DesignTokens.card.base,
-        'relative overflow-hidden',
+        'relative overflow-hidden transition-all duration-200',
         fillHeight && 'h-full flex flex-col',
         shouldBeClickable && 'cursor-pointer hover:shadow-card-hover',
         className
       )}
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2 }}
     >
       {(title || headerAction) && (
         <div className="relative px-5 py-4 border-b border-zinc-200/50 flex items-center justify-between flex-shrink-0 bg-zinc-50/80">
@@ -59,6 +55,6 @@ export const Card: React.FC<CardProps> = ({
       <div className={clsx('p-5 relative', fillHeight && 'flex-1 min-h-0 flex flex-col')}>
         {children}
       </div>
-    </motion.div>
+    </div>
   );
 };

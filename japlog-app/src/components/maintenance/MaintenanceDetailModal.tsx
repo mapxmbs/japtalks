@@ -376,7 +376,7 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
                         setApproving(false);
                       }
                     }}
-                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium transition disabled:opacity-50"
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-medium transition disabled:opacity-50"
                   >
                     {approving ? (
                       <span className="inline-block w-4 h-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
@@ -421,7 +421,7 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
                       onEdit(maintenance);
                       onClose();
                     }}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-green-600 hover:text-green-700"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-600 hover:text-emerald-700"
                   >
                     <Pencil className="w-4 h-4" />
                     Editar (oficina, custo, dados reais)

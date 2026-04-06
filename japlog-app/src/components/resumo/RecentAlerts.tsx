@@ -10,7 +10,7 @@ const MAX_VISIBLE_ALERTS = 5;
 
 const alertConfig: Record<string, { bg: string; text: string; icon: LucideIcon }> = {
   danger: { bg: 'bg-red-100', text: 'text-red-600', icon: AlertTriangle },
-  warning: { bg: 'bg-yellow-100', text: 'text-yellow-600', icon: Fuel },
+  warning: { bg: 'bg-amber-100', text: 'text-amber-600', icon: Fuel },
   info: { bg: 'bg-blue-100', text: 'text-blue-600', icon: Info },
 };
 
@@ -125,11 +125,11 @@ export const RecentAlerts: React.FC<RecentAlertsProps> = ({ initialAlerts, onAle
           <button
             onClick={() => handleResolveAlert(alert.id)}
             disabled={isResolving}
-            className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-green-50 text-green-600 hover:text-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-emerald-50 text-emerald-600 hover:text-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
             title="Marcar como resolvido"
           >
             {isResolving ? (
-              <div className="w-4 h-4 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
+              <div className="w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
             ) : (
               <Check className="w-4 h-4" />
             )}
@@ -147,7 +147,7 @@ export const RecentAlerts: React.FC<RecentAlertsProps> = ({ initialAlerts, onAle
           {alerts.length > 0 && !loading && (
             <button
               onClick={handleResolveAll}
-              className="text-xs text-green-600 hover:text-green-700 font-medium transition"
+              className="text-xs text-emerald-600 hover:text-emerald-700 font-medium transition"
               title="Marcar todos como resolvidos"
             >
               Resolver todos
@@ -195,7 +195,7 @@ export const RecentAlerts: React.FC<RecentAlertsProps> = ({ initialAlerts, onAle
           {alerts.length > 0 && (
             <button
               onClick={handleResolveAll}
-              className="text-xs text-green-600 hover:text-green-700 font-medium transition"
+              className="text-xs text-emerald-600 hover:text-emerald-700 font-medium transition"
             >
               Resolver todos
             </button>

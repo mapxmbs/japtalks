@@ -286,7 +286,7 @@ export const JapFleetRotasPage: React.FC<JapFleetRotasPageProps> = () => {
             onClick={() => setIsTypePickerOpen(false)}
           />
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6">
+            <div className="bg-white rounded-xl shadow-card w-full max-w-lg p-6">
               <h2 className="text-lg font-bold text-zinc-900 mb-1">Escolha um tipo</h2>
               <p className="text-sm text-zinc-500 mb-6">Como você quer criar esta rota?</p>
               <div className="grid grid-cols-1 gap-3">

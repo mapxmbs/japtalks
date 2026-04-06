@@ -273,7 +273,7 @@ export function ChecklistTemplateDrawer({
   const drawer = (
     <div className="fixed inset-0 z-50 overflow-hidden" style={{ top: 0, left: 0, right: 0, bottom: 0 }}>
       <div className="absolute inset-0 bg-black/50 transition-opacity" onClick={onClose} aria-hidden />
-      <div className="absolute right-0 top-0 bottom-0 w-full max-w-[520px] bg-white shadow-xl flex flex-col">
+      <div className="absolute right-0 top-0 bottom-0 w-full max-w-[520px] bg-white shadow-card flex flex-col">
         <div
           className="flex items-center justify-between gap-2 px-6 py-4 border-b border-zinc-200 shrink-0"
           style={{ paddingTop: 'max(1rem, env(safe-area-inset-top, 0px))' }}

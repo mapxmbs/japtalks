@@ -13,7 +13,7 @@ function TopbarComponent({ title, subtitle, user, onLogout }: TopbarProps) {
   return (
     <header className="z-30 w-full flex-shrink-0">
       <div
-        className="flex w-full min-w-0 flex-shrink-0 items-start border-b border-black/[0.07] bg-japhub-gray-light shadow-[0_2px_12px_rgba(0,0,0,0.08)]"
+        className="flex w-full min-w-0 flex-shrink-0 items-start border-b border-black/[0.07] bg-japhub-gray-light shadow-card"
         style={{ height: 'var(--hub-topbar-strip-height, 96px)', paddingTop: '1.75rem' }}
       >
         <div className="mx-auto flex w-full max-w-[1440px] items-start px-6 lg:px-8 xl:px-10">

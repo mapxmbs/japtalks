@@ -38,8 +38,8 @@ function calcProgress(plan: PreventivePlan): number {
 
 function progressColor(pct: number): string {
   if (pct >= 85) return 'bg-red-500';
-  if (pct >= 60) return 'bg-yellow-500';
-  return 'bg-green-500';
+  if (pct >= 60) return 'bg-amber-500';
+  return 'bg-emerald-500';
 }
 
 function limitLabel(plan: PreventivePlan): string {
@@ -161,7 +161,7 @@ export const AlertRulesTable: React.FC<AlertRulesTableProps> = ({
                       type="button"
                       onClick={() => onToggle(plan)}
                       className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none ${
-                        plan.isActive ? 'bg-green-500' : 'bg-zinc-300'
+                        plan.isActive ? 'bg-emerald-500' : 'bg-zinc-300'
                       }`}
                       aria-label={plan.isActive ? 'Desativar' : 'Ativar'}
                     >

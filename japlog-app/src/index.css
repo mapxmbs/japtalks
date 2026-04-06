@@ -102,9 +102,6 @@
   .btn-ghost {
     @apply btn bg-transparent text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 shadow-none;
   }
-  .btn-gradient {
-    @apply btn bg-zinc-900 text-white hover:bg-zinc-800;
-  }
   .btn-sm {
     @apply px-3 py-1.5 text-xs;
   }
@@ -116,7 +113,7 @@
   }
 
   .input {
-    @apply flex h-11 w-full rounded-xl border-0 bg-zinc-100 px-4 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 transition-colors focus-visible:outline-none focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-zinc-300/70 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply flex h-10 w-full rounded-lg border-0 bg-zinc-100 px-4 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 transition-colors focus-visible:outline-none focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-zinc-300/70 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .input-error {
     @apply input ring-2 ring-red-300 bg-red-50/50;
@@ -286,24 +283,6 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 
-  .hover-lift {
-    transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
-  }
-  .hover-lift:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-  }
-
-  .hover-scale {
-    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  .hover-scale:hover {
-    transform: scale(1.02);
-  }
-  .hover-scale:active {
-    transform: scale(0.98);
-  }
-
   .glass {
     @apply bg-white/80 backdrop-blur-md;
   }
@@ -316,30 +295,7 @@
   }
 }
 
-/* Scrollbar thin */
-.main-content-scroll,
-.main-scroll-clean {
-  scrollbar-width: thin;
-  scrollbar-color: #d4d4d8 transparent;
-}
-.main-content-scroll::-webkit-scrollbar,
-.main-scroll-clean::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.main-content-scroll::-webkit-scrollbar-track,
-.main-scroll-clean::-webkit-scrollbar-track {
-  background: transparent;
-}
-.main-content-scroll::-webkit-scrollbar-thumb,
-.main-scroll-clean::-webkit-scrollbar-thumb {
-  background: #d4d4d8;
-  border-radius: 3px;
-}
-.main-content-scroll::-webkit-scrollbar-thumb:hover,
-.main-scroll-clean::-webkit-scrollbar-thumb:hover {
-  background: #a1a1aa;
-}
+/* .main-scroll-clean definido em shared/hub-layout.css */
 
 .scrollbar-none {
   scrollbar-width: none;

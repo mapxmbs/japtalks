@@ -7,11 +7,9 @@ interface StatsCardProps {
   label: string;
   value: string;
   icon: LucideIcon;
-  variant?: 'success' | 'error' | 'warning' | 'info' | 'neutral';
   change?: string;
   trend?: 'up' | 'down';
   trendValue?: string;
-  index?: number;
 }
 
 export const StatsCard: React.FC<StatsCardProps> = ({

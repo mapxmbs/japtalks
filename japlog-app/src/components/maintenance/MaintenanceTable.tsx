@@ -261,7 +261,7 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                     {showRequestedActions && (
                       <td className="py-4 px-6">
                         <span className={`text-xs font-medium whitespace-nowrap ${
-                          maintenance.approvalStatus === 'APPROVED' ? 'text-green-600' :
+                          maintenance.approvalStatus === 'APPROVED' ? 'text-emerald-600' :
                           maintenance.approvalStatus === 'REJECTED' ? 'text-red-500' : 'text-amber-600'
                         }`}>
                           {APPROVAL_LABELS[maintenance.approvalStatus ?? 'PENDING_APPROVAL'] ?? '—'}
@@ -310,7 +310,7 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                     {/* Garantia */}
                     <td className="py-4 px-6 text-center">
                       {isWarrantyValid(maintenance.warrantyExpiry) ? (
-                        <CheckCircle className="w-5 h-5 text-green-500 mx-auto" />
+                        <CheckCircle className="w-5 h-5 text-emerald-500 mx-auto" />
                       ) : (
                         <XCircle className="w-5 h-5 text-zinc-300 mx-auto" />
                       )}
@@ -323,7 +323,7 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                           setSelectedMaintenanceId(maintenance.id);
                           setDetailModalOpen(true);
                         }}
-                        className="text-zinc-400 hover:text-green-600 transition"
+                        className="text-zinc-400 hover:text-emerald-600 transition"
                         title="Ver Detalhes"
                       >
                         <Eye className="w-5 h-5" />

@@ -35,7 +35,7 @@ const SkeletonBase: React.FC<SkeletonProps> = ({
 
 export const FormCardSkeleton: React.FC = () => {
   return (
-    <div className="bg-white rounded-2xl shadow-card border-0 p-6 space-y-4">
+    <div className="bg-white rounded-xl shadow-card border-0 p-6 space-y-4">
       <div className="flex items-start justify-between">
         <div className="flex-1 space-y-2">
           <SkeletonBase height={24} width="70%" rounded="md" />
@@ -68,7 +68,7 @@ export const FormCardSkeletonGrid: React.FC<{ count?: number }> = ({ count = 6 }
 
 export const StatsCardSkeleton: React.FC = () => {
   return (
-    <div className="bg-white rounded-2xl shadow-card border-0 p-4">
+    <div className="bg-white rounded-xl shadow-card border-0 p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 space-y-2">
           <SkeletonBase height={14} width="70%" rounded="md" />
@@ -95,7 +95,7 @@ export const TableSkeleton: React.FC<{ rows?: number; cols?: number }> = ({
   cols = 5,
 }) => {
   return (
-    <div className="bg-white rounded-2xl shadow-card border-0 overflow-hidden">
+    <div className="bg-white rounded-xl shadow-card border-0 overflow-hidden">
       <div className="p-6 border-b border-zinc-200">
         <SkeletonBase height={24} width="30%" rounded="md" />
       </div>
@@ -125,7 +125,7 @@ export const ListSkeleton: React.FC<{ items?: number }> = ({ items = 5 }) => {
   return (
     <div className="space-y-3">
       {Array.from({ length: items }).map((_, i) => (
-        <div key={i} className="bg-white rounded-2xl shadow-card border-0 p-4">
+        <div key={i} className="bg-white rounded-xl shadow-card border-0 p-4">
           <div className="flex items-center gap-4">
             <SkeletonBase width={48} height={48} rounded="lg" />
             <div className="flex-1 space-y-2">
@@ -142,7 +142,7 @@ export const ListSkeleton: React.FC<{ items?: number }> = ({ items = 5 }) => {
 
 export const ChartSkeleton: React.FC = () => {
   return (
-    <div className="bg-white rounded-2xl shadow-card border-0 p-6 space-y-4">
+    <div className="bg-white rounded-xl shadow-card border-0 p-6 space-y-4">
       <div className="flex items-center justify-between">
         <SkeletonBase height={24} width="40%" rounded="md" />
         <SkeletonBase height={32} width={120} rounded="lg" />

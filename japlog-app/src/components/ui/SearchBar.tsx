@@ -32,7 +32,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="block w-full h-10 pl-10 pr-10 border-0 rounded-xl text-sm font-medium bg-zinc-100 text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-300/70 transition-all"
+        className="block w-full h-10 pl-10 pr-10 border-0 rounded-lg text-sm font-medium bg-zinc-100 text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-300/70 transition-all"
       />
       {value && (
         <button

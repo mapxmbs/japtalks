@@ -67,16 +67,16 @@ function statusBadge(status: AlertStatus) {
     case 'overdue':
       return { label: 'Atrasado', bg: 'bg-red-100', text: 'text-red-700' };
     case 'soon':
-      return { label: 'Em breve', bg: 'bg-yellow-100', text: 'text-yellow-700' };
+      return { label: 'Em breve', bg: 'bg-amber-100', text: 'text-amber-700' };
     case 'scheduled':
-      return { label: 'Agendado', bg: 'bg-green-100', text: 'text-green-700' };
+      return { label: 'Agendado', bg: 'bg-emerald-100', text: 'text-emerald-700' };
   }
 }
 
 function barColor(pct: number): string {
   if (pct >= 85) return 'bg-red-500';
-  if (pct >= 60) return 'bg-yellow-500';
-  return 'bg-green-500';
+  if (pct >= 60) return 'bg-amber-500';
+  return 'bg-emerald-500';
 }
 
 function statusText(item: NextDueItem, status: AlertStatus): string {
@@ -102,7 +102,7 @@ const VISIBLE_DEFAULT = 5;
 
 const severityConfig: Record<string, { bg: string; text: string; icon: typeof AlertTriangle }> = {
   danger: { bg: 'bg-red-100', text: 'text-red-600', icon: AlertTriangle },
-  warning: { bg: 'bg-yellow-100', text: 'text-yellow-600', icon: Fuel },
+  warning: { bg: 'bg-amber-100', text: 'text-amber-600', icon: Fuel },
   info: { bg: 'bg-blue-100', text: 'text-blue-600', icon: Info },
 };
 
@@ -170,7 +170,7 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
             <div className="px-4 py-2 border-b border-zinc-100 flex justify-end">
               <button
                 onClick={onResolveAll}
-                className="text-[11px] text-green-600 hover:text-green-700 font-medium transition"
+                className="text-[11px] text-emerald-600 hover:text-emerald-700 font-medium transition"
               >
                 Resolver todos
               </button>
@@ -213,11 +213,11 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
                         <button
                           onClick={(e) => { e.stopPropagation(); onResolveAlert(alert.id); }}
                           disabled={isResolving}
-                          className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-green-50 text-green-600 hover:text-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-emerald-50 text-emerald-600 hover:text-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
                           title="Marcar como resolvido"
                         >
                           {isResolving ? (
-                            <div className="w-3.5 h-3.5 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
+                            <div className="w-3.5 h-3.5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
                           ) : (
                             <Check className="w-3.5 h-3.5" />
                           )}
@@ -257,7 +257,7 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAllAlerts((s) => !s)}
-                className="text-xs text-green-600 hover:text-green-700 font-medium"
+                className="text-xs text-emerald-600 hover:text-emerald-700 font-medium"
               >
                 {showAllAlerts ? 'Ver menos' : `Ver todos (${alerts.length}) →`}
               </button>
@@ -340,7 +340,7 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAll((s) => !s)}
-                className="text-xs text-green-600 hover:text-green-700 font-medium"
+                className="text-xs text-emerald-600 hover:text-emerald-700 font-medium"
               >
                 {showAll ? 'Ver menos' : `Ver todos os alertas (${nextDue.length}) →`}
               </button>

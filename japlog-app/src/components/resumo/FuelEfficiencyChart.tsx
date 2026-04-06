@@ -62,7 +62,7 @@ export const FuelEfficiencyChart: React.FC<FuelEfficiencyChartProps> = ({ fuelSt
     <div className="bg-white p-6 rounded-xl shadow-card border-0">
       <div className="flex items-center justify-between mb-6">
         <h3 className="font-semibold text-zinc-900 flex items-center gap-2">
-          <span className="w-2 h-6 bg-green-500 rounded-full" />
+          <span className="w-2 h-6 bg-emerald-500 rounded-full" />
           Eficiência de Combustível da Frota
         </h3>
         <button className="text-xs font-medium text-zinc-700 hover:underline">

@@ -89,7 +89,7 @@ export const ModuleSelectorPage: React.FC = () => {
             return (
               <div
                 key={module.id}
-                className="flex flex-col items-center text-center rounded-2xl border-0 bg-white p-5 sm:p-6 shadow-card opacity-60 cursor-not-allowed"
+                className="flex flex-col items-center text-center rounded-xl border-0 bg-white p-5 sm:p-6 shadow-card opacity-60 cursor-not-allowed"
               >
                 <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-4 bg-zinc-100 border-0">
                   <Icon className="w-6 h-6 text-zinc-500" strokeWidth={2} />
@@ -115,7 +115,7 @@ export const ModuleSelectorPage: React.FC = () => {
               key={module.id}
               type="button"
               onClick={() => handleModuleClick(module.id)}
-              className="flex flex-col items-center text-center rounded-2xl border-0 bg-white p-5 sm:p-6 shadow-card transition-all duration-200 hover:border-zinc-900/30 hover:bg-zinc-50/60 hover:shadow-card-hover focus:outline-none focus:ring-2 focus:ring-zinc-900/30 focus:ring-offset-2"
+              className="flex flex-col items-center text-center rounded-xl border-0 bg-white p-5 sm:p-6 shadow-card transition-all duration-200 hover:border-zinc-900/30 hover:bg-zinc-50/60 hover:shadow-card-hover focus:outline-none focus:ring-2 focus:ring-zinc-900/30 focus:ring-offset-2"
             >
               <div
                 className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${colors.bg} border border-zinc-900/20`}

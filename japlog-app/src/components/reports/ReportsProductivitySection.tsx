@@ -70,14 +70,14 @@ export const ReportsProductivitySection: React.FC<Props> = ({
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-card border border-gray-200 p-6 space-y-6 overflow-hidden">
+    <div className="bg-white rounded-xl shadow-card border border-zinc-200 p-6 space-y-6 overflow-hidden">
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center">
-          <Activity className="w-5 h-5 text-green-600" strokeWidth={1.8} />
+        <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center">
+          <Activity className="w-5 h-5 text-emerald-600" strokeWidth={1.8} />
         </div>
         <div>
-          <h3 className="font-semibold text-gray-900">Produtividade da Frota</h3>
-          <p className="text-xs text-gray-400 mt-0.5">Km rodados e utilização por veículo no período</p>
+          <h3 className="font-semibold text-zinc-900">Produtividade da Frota</h3>
+          <p className="text-xs text-zinc-400 mt-0.5">Km rodados e utilização por veículo no período</p>
         </div>
       </div>
 
@@ -96,19 +96,19 @@ export const ReportsProductivitySection: React.FC<Props> = ({
           <p className="text-xs text-blue-400 mt-0.5">rodados no período</p>
         </div>
 
-        <div className="bg-green-50 rounded-xl p-4">
+        <div className="bg-emerald-50 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-1">
-            <Activity className="w-4 h-4 text-green-500" />
-            <span className="text-xs font-medium text-green-600">Utilização Média</span>
+            <Activity className="w-4 h-4 text-emerald-500" />
+            <span className="text-xs font-medium text-emerald-600">Utilização Média</span>
           </div>
           {loading ? (
-            <div className="h-7 w-20 bg-green-100 animate-pulse rounded" />
+            <div className="h-7 w-20 bg-emerald-100 animate-pulse rounded" />
           ) : (
-            <p className="text-2xl font-bold text-green-700">
+            <p className="text-2xl font-bold text-emerald-700">
               {avgUtilization != null ? `${avgUtilization}%` : '—'}
             </p>
           )}
-          <p className="text-xs text-green-400 mt-0.5">dias com atividade</p>
+          <p className="text-xs text-emerald-400 mt-0.5">dias com atividade</p>
         </div>
 
         <div className="bg-purple-50 rounded-xl p-4">
@@ -128,15 +128,15 @@ export const ReportsProductivitySection: React.FC<Props> = ({
       {/* Bar chart */}
       {loading ? (
         <div className="h-48 flex items-center justify-center">
-          <div className="animate-pulse text-sm text-gray-400">Carregando...</div>
+          <div className="animate-pulse text-sm text-zinc-400">Carregando...</div>
         </div>
       ) : vehicleProductivity.length === 0 ? (
         <div className="h-32 flex items-center justify-center">
-          <p className="text-sm text-gray-400">Nenhum dado de km disponível no período.</p>
+          <p className="text-sm text-zinc-400">Nenhum dado de km disponível no período.</p>
         </div>
       ) : (
         <div>
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+          <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-3">
             Ranking por Km Rodados
           </p>
           <ResponsiveContainer width="100%" height={Math.max(180, vehicleProductivity.length * 38)}>
