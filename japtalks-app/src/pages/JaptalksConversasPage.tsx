@@ -1,10 +1,78 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { Send } from 'lucide-react';
+import { Maximize2, PanelLeft, Send, Settings } from 'lucide-react';
 import { DesignTokens } from '@japhub/shared';
 import { useJapTalksHeaderOverride } from '../contexts/JapTalksHeaderContext';
 
+const CHAT_PRESET_KEY = 'japtalks-conversas-chat-preset';
+
 type ThreadId = string;
+
+export type ChatColorPresetId = 'default' | 'japhub' | 'zinc' | 'stone' | 'slate' | 'emerald';
+
+const CHAT_COLOR_PRESETS: {
+  id: ChatColorPresetId;
+  label: string;
+  /** Amostra do fundo (swatch) */
+  swatch: string;
+  /** Área principal do chat (mensagens + secção) */
+  chatArea: string;
+  /** Barra do compositor */
+  composerBar: string;
+}[] = [
+  {
+    id: 'default',
+    label: 'Branco',
+    swatch: 'bg-white ring-1 ring-zinc-200',
+    chatArea: 'bg-white',
+    composerBar: 'border-t border-zinc-200/70 bg-white/80',
+  },
+  {
+    id: 'japhub',
+    label: 'JAPHub',
+    swatch: 'bg-[#F0EFEE] ring-1 ring-zinc-200/80',
+    chatArea: 'bg-japhub-gray-light',
+    composerBar: 'border-t border-zinc-200/60 bg-japhub-gray-light/90',
+  },
+  {
+    id: 'zinc',
+    label: 'Cinza',
+    swatch: 'bg-zinc-100 ring-1 ring-zinc-200',
+    chatArea: 'bg-zinc-50',
+    composerBar: 'border-t border-zinc-200/70 bg-zinc-100/80',
+  },
+  {
+    id: 'stone',
+    label: 'Quente',
+    swatch: 'bg-stone-100 ring-1 ring-stone-200',
+    chatArea: 'bg-stone-50',
+    composerBar: 'border-t border-stone-200/70 bg-stone-100/80',
+  },
+  {
+    id: 'slate',
+    label: 'Frio',
+    swatch: 'bg-slate-100 ring-1 ring-slate-200',
+    chatArea: 'bg-slate-50',
+    composerBar: 'border-t border-slate-200/70 bg-slate-100/80',
+  },
+  {
+    id: 'emerald',
+    label: 'Natureza',
+    swatch: 'bg-emerald-50 ring-1 ring-emerald-200/80',
+    chatArea: 'bg-emerald-50/70',
+    composerBar: 'border-t border-emerald-200/50 bg-emerald-50/90',
+  },
+];
+
+function readStoredPreset(): ChatColorPresetId {
+  try {
+    const v = localStorage.getItem(CHAT_PRESET_KEY) as ChatColorPresetId | null;
+    if (v && CHAT_COLOR_PRESETS.some((p) => p.id === v)) return v;
+  } catch {
+    /* ignore */
+  }
+  return 'default';
+}
 
 interface MockGroup {
   id: ThreadId;
@@ -69,10 +137,38 @@ function initials(name: string): string {
   return (a + b).toUpperCase() || '?';
 }
 
+const iconBtn =
+  'flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-japhub-gray-medium transition-colors hover:border-zinc-200/80 hover:bg-white/80 hover:text-japhub-gray-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20';
+
 export function JaptalksConversasPage() {
   const setHeaderOverride = useJapTalksHeaderOverride();
   const [selectedId, setSelectedId] = useState<ThreadId>(() => MOCK_CONTACTS[0]?.id ?? MOCK_GROUPS[0]?.id ?? '');
   const [draft, setDraft] = useState('');
+  const [chatExpanded, setChatExpanded] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [colorPreset, setColorPreset] = useState<ChatColorPresetId>(() => readStoredPreset());
+  const settingsRef = useRef<HTMLDivElement>(null);
+
+  const presetClasses = CHAT_COLOR_PRESETS.find((p) => p.id === colorPreset) ?? CHAT_COLOR_PRESETS[0];
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHAT_PRESET_KEY, colorPreset);
+    } catch {
+      /* ignore */
+    }
+  }, [colorPreset]);
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const close = (e: MouseEvent) => {
+      if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
+        setSettingsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [settingsOpen]);
 
   const selectedGroup = MOCK_GROUPS.find((g) => g.id === selectedId);
   const selectedContact = MOCK_CONTACTS.find((c) => c.id === selectedId);
@@ -94,6 +190,86 @@ export function JaptalksConversasPage() {
     { author: 'Sistema', text: 'Selecione um grupo ou contato à esquerda.', time: '' },
   ];
 
+  const ChatToolbar = ({ className }: { className?: string }) => (
+    <div className={clsx('relative flex items-center justify-end gap-0.5', className)}>
+      {!chatExpanded ? (
+        <button
+          type="button"
+          className={iconBtn}
+          onClick={() => {
+            setSettingsOpen(false);
+            setChatExpanded(true);
+          }}
+          title="Expandir só o chat"
+          aria-label="Expandir só o chat"
+        >
+          <Maximize2 className="h-4 w-4" strokeWidth={2} />
+        </button>
+      ) : (
+        <button
+          type="button"
+          className={iconBtn}
+          onClick={() => {
+            setSettingsOpen(false);
+            setChatExpanded(false);
+          }}
+          title="Mostrar lista de conversas"
+          aria-label="Mostrar lista de conversas"
+        >
+          <PanelLeft className="h-4 w-4" strokeWidth={2} />
+        </button>
+      )}
+      <div className="relative" ref={settingsRef}>
+        <button
+          type="button"
+          className={iconBtn}
+          onClick={() => setSettingsOpen((o) => !o)}
+          title="Aparência do chat"
+          aria-label="Aparência do chat"
+          aria-expanded={settingsOpen}
+        >
+          <Settings className="h-4 w-4" strokeWidth={2} />
+        </button>
+        {settingsOpen ? (
+          <div
+            className={clsx(
+              'absolute right-0 top-full z-[60] mt-1 w-[min(calc(100vw-2rem),17rem)] rounded-xl border border-zinc-200/80 bg-white p-3 shadow-card',
+              DesignTokens.layer.dropdown,
+            )}
+            role="dialog"
+            aria-label="Cores do chat"
+          >
+            <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, DesignTokens.text.secondary, 'mb-2')}>
+              Cor do chat
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {CHAT_COLOR_PRESETS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  title={p.label}
+                  onClick={() => {
+                    setColorPreset(p.id);
+                    setSettingsOpen(false);
+                  }}
+                  className={clsx(
+                    'flex flex-col items-center gap-1 rounded-lg p-1.5 transition-colors',
+                    colorPreset === p.id ? 'bg-japhub-gray-light ring-2 ring-japhub-gray-dark/25' : 'hover:bg-zinc-50',
+                  )}
+                >
+                  <span className={clsx('h-8 w-full rounded-md', p.swatch)} aria-hidden />
+                  <span className={clsx(DesignTokens.typography.bodySmall, 'text-center text-japhub-gray-dark')}>
+                    {p.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+
   return (
     <div className="mx-auto w-full max-w-[min(100%,1280px)]">
       <div
@@ -101,114 +277,117 @@ export function JaptalksConversasPage() {
           'flex min-h-[min(720px,calc(100dvh-12rem))] flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-japhub-gray-light shadow-card lg:flex-row',
         )}
       >
-        {/* Painel de contatos — nomes + prévia (título detalhado no header global) */}
-        <aside
-          className={clsx(
-            DesignTokens.card.base,
-            'flex w-full flex-shrink-0 flex-col border-r border-zinc-200/80 lg:max-w-[340px] lg:rounded-l-2xl lg:rounded-r-none',
-          )}
-        >
-          <div className="sidebar-nav-scroll min-h-0 flex-1 overflow-y-auto pt-3">
-            {/* Nível 2 — título de secção */}
-            <div className={clsx(DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
-              <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, DesignTokens.text.secondary)}>
-                Grupos
-              </p>
-            </div>
-            <ul className="space-y-0.5 px-2 pb-4">
-              {MOCK_GROUPS.map((g) => {
-                const active = selectedId === g.id;
-                return (
-                  <li key={g.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedId(g.id)}
-                      aria-label={`${g.name}. Última mensagem: ${g.lastPreview}`}
-                      aria-current={active ? 'true' : undefined}
-                      className={clsx(
-                        'flex w-full flex-col gap-1 rounded-xl px-3 py-2.5 text-left transition-colors',
-                        DesignTokens.animation.transition,
-                        active ? 'bg-japhub-gray-light' : 'hover:bg-zinc-50',
-                      )}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        {/* Nível 4 — nome (label) */}
-                        <span className={clsx(DesignTokens.typography.label, 'line-clamp-1 text-japhub-gray-dark')}>
-                          {g.name}
-                        </span>
-                        <time className={clsx(DesignTokens.typography.bodySmall, 'shrink-0 text-japhub-gray-medium')}>
-                          {g.time}
-                        </time>
-                      </div>
-                      {/* Nível 4 — prévia da última mensagem */}
-                      <p className={clsx(DesignTokens.typography.bodySmall, 'line-clamp-2 text-left text-japhub-gray-medium')}>
-                        {g.lastPreview}
-                      </p>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+        {!chatExpanded ? (
+          <aside
+            className={clsx(
+              DesignTokens.card.base,
+              'flex w-full flex-shrink-0 flex-col border-r border-zinc-200/80 lg:max-w-[340px] lg:rounded-l-2xl lg:rounded-r-none',
+            )}
+          >
+            <div className="sidebar-nav-scroll min-h-0 flex-1 overflow-y-auto pt-3">
+              <ChatToolbar className={clsx('border-b border-zinc-200/60', DesignTokens.spacing.pxMedium, 'pb-2 pt-1')} />
 
-            <div className={clsx('border-t border-zinc-200/60', DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
-              <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, DesignTokens.text.secondary)}>
-                Contatos
-              </p>
-            </div>
-            <ul className="space-y-0.5 px-2 pb-4">
-              {MOCK_CONTACTS.map((c) => {
-                const active = selectedId === c.id;
-                return (
-                  <li key={c.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedId(c.id)}
-                      aria-label={`${c.name}. Última mensagem: ${c.lastPreview}`}
-                      aria-current={active ? 'true' : undefined}
-                      className={clsx(
-                        'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
-                        DesignTokens.animation.transition,
-                        active ? 'bg-japhub-gray-light' : 'hover:bg-zinc-50',
-                      )}
-                    >
-                      <span
+              <div className={clsx(DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
+                <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, DesignTokens.text.secondary)}>Grupos</p>
+              </div>
+              <ul className="space-y-0.5 px-2 pb-4">
+                {MOCK_GROUPS.map((g) => {
+                  const active = selectedId === g.id;
+                  return (
+                    <li key={g.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(g.id)}
+                        aria-label={`${g.name}. Última mensagem: ${g.lastPreview}`}
+                        aria-current={active ? 'true' : undefined}
                         className={clsx(
-                          'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-                          DesignTokens.typography.onDarkSurface,
-                          c.online ? 'bg-japhub-gray-dark' : 'bg-japhub-gray-medium',
+                          'flex w-full flex-col gap-1 rounded-xl px-3 py-2.5 text-left transition-colors',
+                          DesignTokens.animation.transition,
+                          active ? 'bg-japhub-gray-light' : 'hover:bg-zinc-50',
                         )}
-                        aria-hidden
                       >
-                        {initials(c.name)}
-                      </span>
-                      <span className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
                           <span className={clsx(DesignTokens.typography.label, 'line-clamp-1 text-japhub-gray-dark')}>
-                            {c.name}
+                            {g.name}
                           </span>
                           <time className={clsx(DesignTokens.typography.bodySmall, 'shrink-0 text-japhub-gray-medium')}>
-                            {c.time}
+                            {g.time}
                           </time>
                         </div>
-                        <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 line-clamp-2 text-left text-japhub-gray-medium')}>
-                          {c.lastPreview}
+                        <p className={clsx(DesignTokens.typography.bodySmall, 'line-clamp-2 text-left text-japhub-gray-medium')}>
+                          {g.lastPreview}
                         </p>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </aside>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
 
-        <section className="flex min-h-[420px] min-w-0 flex-1 flex-col bg-white lg:rounded-r-2xl">
+              <div className={clsx('border-t border-zinc-200/60', DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
+                <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, DesignTokens.text.secondary)}>Contatos</p>
+              </div>
+              <ul className="space-y-0.5 px-2 pb-4">
+                {MOCK_CONTACTS.map((c) => {
+                  const active = selectedId === c.id;
+                  return (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(c.id)}
+                        aria-label={`${c.name}. Última mensagem: ${c.lastPreview}`}
+                        aria-current={active ? 'true' : undefined}
+                        className={clsx(
+                          'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
+                          DesignTokens.animation.transition,
+                          active ? 'bg-japhub-gray-light' : 'hover:bg-zinc-50',
+                        )}
+                      >
+                        <span
+                          className={clsx(
+                            'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+                            DesignTokens.typography.onDarkSurface,
+                            c.online ? 'bg-japhub-gray-dark' : 'bg-japhub-gray-medium',
+                          )}
+                          aria-hidden
+                        >
+                          {initials(c.name)}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className={clsx(DesignTokens.typography.label, 'line-clamp-1 text-japhub-gray-dark')}>
+                              {c.name}
+                            </span>
+                            <time className={clsx(DesignTokens.typography.bodySmall, 'shrink-0 text-japhub-gray-medium')}>
+                              {c.time}
+                            </time>
+                          </div>
+                          <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 line-clamp-2 text-left text-japhub-gray-medium')}>
+                            {c.lastPreview}
+                          </p>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </aside>
+        ) : null}
+
+        <section
+          className={clsx(
+            'flex min-h-[420px] min-w-0 flex-1 flex-col transition-colors duration-200',
+            presetClasses.chatArea,
+            chatExpanded ? 'rounded-2xl' : 'lg:rounded-r-2xl',
+          )}
+        >
+          {chatExpanded ? (
+            <ChatToolbar className={clsx('shrink-0 border-b border-zinc-200/60', DesignTokens.spacing.pxMedium, DesignTokens.spacing.py)} />
+          ) : null}
+
           <div className="main-scroll-clean min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
             {messages.map((m, i) => (
-              <div
-                key={`${selectedId}-${i}`}
-                className={clsx('flex gap-3', m.self && 'flex-row-reverse')}
-              >
+              <div key={`${selectedId}-${i}`} className={clsx('flex gap-3', m.self && 'flex-row-reverse')}>
                 {!m.self ? (
                   <span
                     className={clsx(
@@ -231,9 +410,7 @@ export function JaptalksConversasPage() {
                       ) : null}
                     </div>
                   ) : (
-                    <time className={clsx(DesignTokens.typography.bodySmall, 'mb-1 block text-japhub-gray-medium')}>
-                      {m.time}
-                    </time>
+                    <time className={clsx(DesignTokens.typography.bodySmall, 'mb-1 block text-japhub-gray-medium')}>{m.time}</time>
                   )}
                   <div
                     className={clsx(
@@ -241,8 +418,9 @@ export function JaptalksConversasPage() {
                       m.self
                         ? clsx('bg-japhub-gray-dark', DesignTokens.typography.body, '!text-white')
                         : clsx(
-                            'border border-zinc-200/80 bg-white !text-japhub-gray-dark',
+                            'border border-zinc-200/80 !text-japhub-gray-dark',
                             DesignTokens.typography.body,
+                            'bg-white/95 shadow-sm',
                           ),
                     )}
                   >
@@ -253,7 +431,7 @@ export function JaptalksConversasPage() {
             ))}
           </div>
 
-          <footer className={clsx('flex-shrink-0 border-t border-zinc-200/70 bg-japhub-gray-light/50', DesignTokens.spacing.pMedium)}>
+          <footer className={clsx('flex-shrink-0', presetClasses.composerBar, DesignTokens.spacing.pMedium)}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
               <label htmlFor="conversas-composer" className="sr-only">
                 Mensagem
