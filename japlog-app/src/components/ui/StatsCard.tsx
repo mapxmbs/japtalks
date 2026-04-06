@@ -3,13 +3,15 @@ import { LucideIcon, TrendingUp, TrendingDown } from 'lucide-react';
 import { clsx } from 'clsx';
 import { DesignTokens } from '@japhub/shared';
 
-interface StatsCardProps {
+export interface StatsCardProps {
   label: string;
   value: string;
   icon: LucideIcon;
   change?: string;
   trend?: 'up' | 'down';
   trendValue?: string;
+  variant?: string;
+  index?: number;
 }
 
 export const StatsCard: React.FC<StatsCardProps> = ({
