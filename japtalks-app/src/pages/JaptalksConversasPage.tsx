@@ -111,7 +111,9 @@ export function JaptalksConversasPage() {
           <div className="sidebar-nav-scroll min-h-0 flex-1 overflow-y-auto pt-3">
             {/* Nível 2 — título de secção */}
             <div className={clsx(DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
-              <p className={clsx(DesignTokens.typography.sectionTitle, 'text-japhub-gray-dark')}>Grupos</p>
+              <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, DesignTokens.text.secondary)}>
+                Grupos
+              </p>
             </div>
             <ul className="space-y-0.5 px-2 pb-4">
               {MOCK_GROUPS.map((g) => {
@@ -149,7 +151,9 @@ export function JaptalksConversasPage() {
             </ul>
 
             <div className={clsx('border-t border-zinc-200/60', DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
-              <p className={clsx(DesignTokens.typography.sectionTitle, 'text-japhub-gray-dark')}>Contatos</p>
+              <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, DesignTokens.text.secondary)}>
+                Contatos
+              </p>
             </div>
             <ul className="space-y-0.5 px-2 pb-4">
               {MOCK_CONTACTS.map((c) => {
