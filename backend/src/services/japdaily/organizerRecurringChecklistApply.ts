@@ -6,8 +6,9 @@ import { matchesSchedule, parseRecurringSchedule } from './recurringScheduleSche
 const CHECKLIST_TITLE = 'Tarefas recorrentes';
 
 /**
- * Cria um checklist com itens derivados dos templates ativos do usuário na lista,
+ * Cria um checklist com itens derivados de TODOS os templates ativos da lista,
  * quando a data de referência casa com o agendamento. Ignora cards espelho de delegação.
+ * O parâmetro `createdById` é mantido por compatibilidade mas não filtra templates.
  */
 export async function applyRecurringChecklistTemplatesOnCardCreate(
   tx: Prisma.TransactionClient,
@@ -18,7 +19,7 @@ export async function applyRecurringChecklistTemplatesOnCardCreate(
     referenceDate: Date;
   },
 ): Promise<void> {
-  const { cardId, listId, createdById, referenceDate } = params;
+  const { cardId, listId, referenceDate } = params;
 
   try {
     const mirror = await tx.organizerCardDelegation.findUnique({ where: { mirrorCardId: cardId } });
@@ -31,7 +32,7 @@ export async function applyRecurringChecklistTemplatesOnCardCreate(
   let templates: Awaited<ReturnType<typeof tx.organizerRecurringChecklistTemplate.findMany>>;
   try {
     templates = await tx.organizerRecurringChecklistTemplate.findMany({
-      where: { userId: createdById, listId, isActive: true },
+      where: { listId, isActive: true },
       orderBy: { createdAt: 'asc' },
     });
   } catch (err: unknown) {

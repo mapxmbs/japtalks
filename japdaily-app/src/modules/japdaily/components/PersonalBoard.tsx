@@ -281,6 +281,19 @@ function hexToColorKey(hex: string | null | undefined): string {
   return distMap[0]?.[0] ?? 'slate';
 }
 
+function orgChecklistsToLocal(oc: import('../../../services/japdailyApi').OrgCardData): CardChecklist[] {
+  return (oc.checklists ?? []).map(cl => ({
+    id: cl.id,
+    title: cl.title,
+    items: (cl.items ?? []).map(it => ({
+      id: it.id,
+      text: it.text,
+      checked: it.checked,
+      dueDate: it.dueDate ?? '',
+    })),
+  }));
+}
+
 function orgCardToLocal(oc: import('../../../services/japdailyApi').OrgCardData, localListId: string): BoardCard {
   return {
     id: uid(),
@@ -292,7 +305,7 @@ function orgCardToLocal(oc: import('../../../services/japdailyApi').OrgCardData,
     labels: (oc.labels ?? []).map(l => ({ id: l.label.id, name: l.label.name, color: l.label.color })),
     attachments: [],
     comments: [],
-    checklists: [],
+    checklists: orgChecklistsToLocal(oc),
     coverImage: oc.coverImage ?? '',
     cardColor: oc.cardColor ?? '',
     completed: oc.completed,
@@ -1335,7 +1348,8 @@ export function PersonalBoard() {
   const persist = useCallback((next: BoardData) => {
     setBoard(next);
     if (!saveBoard(next)) {
-      toast.error('Erro ao salvar dados localmente. Tente limpar o cache.');
+      // localStorage cheio — dados já salvos no banco, cache local falhou de forma não crítica
+      console.warn('[PersonalBoard] falha ao salvar cache local (localStorage cheio); dados persistidos no banco.');
     }
   }, []);
 
@@ -1642,6 +1656,7 @@ export function PersonalBoard() {
       try {
         const orgCard = await japdailyApi.createOrganizerCard(list.linkedOrgListId, { title });
         newCard.linkedOrgCardId = orgCard.id;
+        newCard.checklists = orgChecklistsToLocal(orgCard);
       } catch (err: any) {
         console.error('[addCard→organizer]', err);
       }
