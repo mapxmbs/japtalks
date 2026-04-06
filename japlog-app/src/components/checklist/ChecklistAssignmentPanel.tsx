@@ -120,7 +120,7 @@ export function ChecklistAssignmentPanel() {
     }
   };
 
-  if (loading) return <p className="text-sm text-neutral-500">Carregando designações...</p>;
+  if (loading) return <p className="text-sm text-zinc-500">Carregando designações...</p>;
 
   return (
     <div className="space-y-4">
@@ -135,11 +135,11 @@ export function ChecklistAssignmentPanel() {
         <div className="p-4">
           <div className="flex flex-wrap items-center gap-4 mb-4">
             <div className="flex items-center gap-2">
-              <label className="text-sm font-medium text-neutral-700">Status:</label>
+              <label className="text-sm font-medium text-zinc-700">Status:</label>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter((e.target.value || '') as '' | ChecklistAssignmentStatus)}
-                className="rounded-lg border border-neutral-200 px-3 py-1.5 text-sm"
+                className="rounded-lg border border-zinc-200 px-3 py-1.5 text-sm"
               >
                 {STATUS_OPTIONS.map((o) => (
                   <option key={o.value || 'all'} value={o.value}>{o.label}</option>
@@ -147,11 +147,11 @@ export function ChecklistAssignmentPanel() {
               </select>
             </div>
             <div className="flex items-center gap-2">
-              <label className="text-sm font-medium text-neutral-700">Tipo:</label>
+              <label className="text-sm font-medium text-zinc-700">Tipo:</label>
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter((e.target.value || '') as AssignmentTypeFilter)}
-                className="rounded-lg border border-neutral-200 px-3 py-1.5 text-sm"
+                className="rounded-lg border border-zinc-200 px-3 py-1.5 text-sm"
               >
                 <option value="">Todos</option>
                 <option value="general">Gerais</option>
@@ -167,7 +167,7 @@ export function ChecklistAssignmentPanel() {
                 : assignments;
             if (filtered.length === 0) {
               return (
-                <p className="text-sm text-neutral-500">
+                <p className="text-sm text-zinc-500">
                   {assignments.length === 0
                     ? 'Nenhuma designação. Crie uma geral (para todos) ou específica (grupo/motorista).'
                     : 'Nenhuma designação corresponde aos filtros.'}
@@ -175,19 +175,19 @@ export function ChecklistAssignmentPanel() {
               );
             }
             return (
-            <ul className="divide-y divide-neutral-100">
+            <ul className="divide-y divide-zinc-100">
               {filtered.map((a) => (
                 <li key={a.id} className="py-3 flex flex-wrap items-center gap-2 text-sm">
                   <span className="font-medium">{a.template?.name ?? 'Template'}</span>
-                  <span className="text-neutral-500">
+                  <span className="text-zinc-500">
                     {a.dueDate ? new Date(a.dueDate).toLocaleDateString('pt-BR') : 'Sem data'}
                   </span>
                   {isGeneralAssignment(a) ? (
                     <span className="px-2 py-0.5 rounded text-xs bg-sky-100 text-sky-800">Geral</span>
                   ) : (
                     <>
-                      {a.group && <span className="text-neutral-600">Grupo: {a.group.name}</span>}
-                      {a.assignedToId && !a.group && <span className="text-neutral-600">Motorista</span>}
+                      {a.group && <span className="text-zinc-600">Grupo: {a.group.name}</span>}
+                      {a.assignedToId && !a.group && <span className="text-zinc-600">Motorista</span>}
                     </>
                   )}
                   {a.recurrenceType === 'recurring' && (
@@ -198,7 +198,7 @@ export function ChecklistAssignmentPanel() {
                   <span className={`px-2 py-0.5 rounded text-xs ${
                     a.status === 'COMPLETED' ? 'bg-green-100 text-green-800' :
                     a.status === 'OVERDUE' ? 'bg-red-100 text-red-800' :
-                    'bg-neutral-100 text-neutral-700'
+                    'bg-zinc-100 text-zinc-700'
                   }`}>
                     {a.status === 'IN_PROGRESS' ? 'Em progresso' : a.status === 'OVERDUE' ? 'Atrasado' : a.status === 'COMPLETED' ? 'Concluído' : a.status === 'PENDING' ? 'Pendente' : a.status}
                   </span>
@@ -225,11 +225,11 @@ export function ChecklistAssignmentPanel() {
             <h3 className="font-semibold text-lg mb-4">Nova designação</h3>
             <div className="space-y-3">
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Template</label>
+                <label className="block text-sm font-medium text-zinc-700 mb-1">Template</label>
                 <select
                   value={form.templateId}
                   onChange={(e) => setForm((f) => ({ ...f, templateId: e.target.value }))}
-                  className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm"
                 >
                   <option value="">Selecione...</option>
                   {templates.map((t) => (
@@ -238,7 +238,7 @@ export function ChecklistAssignmentPanel() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-2">Tipo de designação</label>
+                <label className="block text-sm font-medium text-zinc-700 mb-2">Tipo de designação</label>
                 <div className="flex gap-4">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -246,7 +246,7 @@ export function ChecklistAssignmentPanel() {
                       name="assignmentType"
                       checked={form.assignmentType === 'general'}
                       onChange={() => setForm((f) => ({ ...f, assignmentType: 'general', groupId: null, assignedToId: null }))}
-                      className="rounded-full border-neutral-300"
+                      className="rounded-full border-zinc-300"
                     />
                     <span className="text-sm">Geral</span>
                   </label>
@@ -256,23 +256,23 @@ export function ChecklistAssignmentPanel() {
                       name="assignmentType"
                       checked={form.assignmentType === 'specific'}
                       onChange={() => setForm((f) => ({ ...f, assignmentType: 'specific' }))}
-                      className="rounded-full border-neutral-300"
+                      className="rounded-full border-zinc-300"
                     />
                     <span className="text-sm">Específico (grupo ou motorista)</span>
                   </label>
                 </div>
-                <p className="text-xs text-neutral-500 mt-1">
+                <p className="text-xs text-zinc-500 mt-1">
                   Geral: disponível para todos. Específico: para um grupo ou motorista.
                 </p>
               </div>
               {form.assignmentType === 'specific' && (
                 <>
                   <div>
-                    <label className="block text-sm font-medium text-neutral-700 mb-1">Designar a grupo</label>
+                    <label className="block text-sm font-medium text-zinc-700 mb-1">Designar a grupo</label>
                     <select
                       value={form.groupId ?? ''}
                       onChange={(e) => setForm((f) => ({ ...f, groupId: e.target.value || null }))}
-                      className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm"
                     >
                       <option value="">Nenhum</option>
                       {groups.map((g) => (
@@ -281,11 +281,11 @@ export function ChecklistAssignmentPanel() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-neutral-700 mb-1">Designar a motorista (opcional)</label>
+                    <label className="block text-sm font-medium text-zinc-700 mb-1">Designar a motorista (opcional)</label>
                     <select
                       value={form.assignedToId ?? ''}
                       onChange={(e) => setForm((f) => ({ ...f, assignedToId: e.target.value || null }))}
-                      className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm"
                     >
                       <option value="">Nenhum</option>
                       {drivers.map((d) => (
@@ -296,14 +296,14 @@ export function ChecklistAssignmentPanel() {
                 </>
               )}
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Tipo de designação</label>
+                <label className="block text-sm font-medium text-zinc-700 mb-1">Tipo de designação</label>
                 <div className="flex gap-2">
                   {([
                     { value: 'once' as const, label: 'Única vez' },
                     { value: 'recurring' as const, label: 'Recorrente' },
                     { value: 'now' as const, label: 'Agora' },
                   ] as const).map((opt) => (
-                    <label key={opt.value} className={`flex-1 text-center px-3 py-2 rounded-lg border text-sm cursor-pointer transition-colors ${form.recurrenceType === opt.value ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50'}`}>
+                    <label key={opt.value} className={`flex-1 text-center px-3 py-2 rounded-lg border text-sm cursor-pointer transition-colors ${form.recurrenceType === opt.value ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'}`}>
                       <input
                         type="radio"
                         name="recurrenceType"
@@ -319,7 +319,7 @@ export function ChecklistAssignmentPanel() {
               </div>
               {form.recurrenceType === 'recurring' && (
                 <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">Intervalo (dias)</label>
+                  <label className="block text-sm font-medium text-zinc-700 mb-1">Intervalo (dias)</label>
                   <div className="flex gap-2 flex-wrap">
                     {[
                       { value: 1, label: 'Diário' },
@@ -331,7 +331,7 @@ export function ChecklistAssignmentPanel() {
                         key={opt.value}
                         type="button"
                         onClick={() => setForm((f) => ({ ...f, recurrenceDays: opt.value }))}
-                        className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${form.recurrenceDays === opt.value ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50'}`}
+                        className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${form.recurrenceDays === opt.value ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'}`}
                       >
                         {opt.label}
                       </button>
@@ -342,21 +342,21 @@ export function ChecklistAssignmentPanel() {
                       max={365}
                       value={form.recurrenceDays}
                       onChange={(e) => setForm((f) => ({ ...f, recurrenceDays: Math.max(1, Number(e.target.value)) }))}
-                      className="w-20 rounded-lg border border-neutral-200 px-2 py-1.5 text-sm text-center"
+                      className="w-20 rounded-lg border border-zinc-200 px-2 py-1.5 text-sm text-center"
                       title="Dias personalizados"
                     />
-                    <span className="text-xs text-neutral-400 self-center">dias</span>
+                    <span className="text-xs text-zinc-400 self-center">dias</span>
                   </div>
                 </div>
               )}
               {form.recurrenceType !== 'now' && (
                 <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">Data limite</label>
+                  <label className="block text-sm font-medium text-zinc-700 mb-1">Data limite</label>
                   <input
                     type="date"
                     value={form.dueDate}
                     onChange={(e) => setForm((f) => ({ ...f, dueDate: e.target.value }))}
-                    className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm"
                   />
                 </div>
               )}

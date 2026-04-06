@@ -55,11 +55,11 @@ export const ReportsCostTrendChart: React.FC<Props> = ({ data, loading }) => {
       <div className="flex-1 min-h-0 w-full" style={{ minHeight: '18rem' }}>
         {loading ? (
           <div className="h-full flex items-center justify-center" style={{ minHeight: '18rem' }}>
-            <div className="animate-pulse text-sm text-gray-400">Carregando dados...</div>
+            <div className="animate-pulse text-sm text-zinc-400">Carregando dados...</div>
           </div>
         ) : data.length === 0 ? (
           <div className="h-full flex items-center justify-center" style={{ minHeight: '18rem' }}>
-            <p className="text-sm text-gray-400">Nenhum dado disponível para o período.</p>
+            <p className="text-sm text-zinc-400">Nenhum dado disponível para o período.</p>
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%" minHeight={288}>
@@ -133,15 +133,15 @@ export const ReportsCostTrendChart: React.FC<Props> = ({ data, loading }) => {
       <div className="mt-3 flex items-center justify-center gap-6 flex-wrap">
         <div className="flex items-center gap-2">
           <span className="w-3 h-3 rounded-full bg-blue-500" />
-          <span className="text-xs text-gray-500">Combustível</span>
+          <span className="text-xs text-zinc-500">Combustível</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="w-3 h-3 rounded-full bg-red-500" />
-          <span className="text-xs text-gray-500">Manutenção</span>
+          <span className="text-xs text-zinc-500">Manutenção</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="w-3 h-3 rounded-full bg-orange-500" />
-          <span className="text-xs text-gray-500">Multas</span>
+          <span className="text-xs text-zinc-500">Multas</span>
         </div>
       </div>
     </Card>

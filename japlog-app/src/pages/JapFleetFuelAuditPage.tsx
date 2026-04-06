@@ -363,7 +363,7 @@ export function JapFleetFuelAuditPage() {
         <button
           onClick={handleSync}
           disabled={syncing}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg border border-zinc-200 bg-white text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
           {syncing ? 'Sincronizando...' : 'Sincronizar Veloe'}
@@ -373,24 +373,24 @@ export function JapFleetFuelAuditPage() {
           <button
             onClick={() => setShowExportMenu(!showExportMenu)}
             disabled={!canExport}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             <Download className="w-4 h-4" />
             Exportar
             <ChevronDown className="w-3.5 h-3.5" />
           </button>
           {showExportMenu && canExport && (
-            <div className="absolute right-0 mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20 min-w-[160px]">
+            <div className="absolute right-0 mt-1 bg-white rounded-lg shadow-lg border border-zinc-200 py-1 z-20 min-w-[160px]">
               <button
                 onClick={handleExportCsv}
-                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50"
               >
                 <FileSpreadsheet className="w-4 h-4 text-green-600" />
                 Exportar CSV
               </button>
               <button
                 onClick={handleExportPdf}
-                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50"
               >
                 <FileText className="w-4 h-4 text-red-500" />
                 Exportar PDF
@@ -413,7 +413,7 @@ export function JapFleetFuelAuditPage() {
             <select
               value={vehicleId}
               onChange={e => { setVehicleId(e.target.value); setOffset(0); }}
-              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 min-w-[120px]"
+              className="text-xs border border-zinc-200 rounded-lg px-2.5 py-1.5 bg-white text-zinc-700 focus:outline-none focus:ring-2 focus:ring-zinc-900/30 min-w-[120px]"
             >
               <option value="">Todos veículos</option>
               {vehicles.map(v => <option key={v.id} value={v.id}>{v.plate}</option>)}
@@ -421,7 +421,7 @@ export function JapFleetFuelAuditPage() {
             <select
               value={gasStationState}
               onChange={e => { setGasStationState(e.target.value); setOffset(0); }}
-              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 min-w-[100px]"
+              className="text-xs border border-zinc-200 rounded-lg px-2.5 py-1.5 bg-white text-zinc-700 focus:outline-none focus:ring-2 focus:ring-zinc-900/30 min-w-[100px]"
             >
               <option value="">Todos estados</option>
               {(data?.summary.availableStates ?? []).map(st => <option key={st} value={st}>{st}</option>)}
@@ -431,12 +431,12 @@ export function JapFleetFuelAuditPage() {
               value={driverName}
               onChange={e => { setDriverName(e.target.value); setOffset(0); }}
               placeholder="Motorista..."
-              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 w-[120px]"
+              className="text-xs border border-zinc-200 rounded-lg px-2.5 py-1.5 bg-white text-zinc-700 focus:outline-none focus:ring-2 focus:ring-zinc-900/30 w-[120px]"
             />
             <select
               value={source}
               onChange={e => { setSource(e.target.value); setOffset(0); }}
-              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30"
+              className="text-xs border border-zinc-200 rounded-lg px-2.5 py-1.5 bg-white text-zinc-700 focus:outline-none focus:ring-2 focus:ring-zinc-900/30"
             >
               <option value="">Todas fontes</option>
               <option value="manual">Manual</option>
@@ -447,14 +447,14 @@ export function JapFleetFuelAuditPage() {
               value={fuelType}
               onChange={e => { setFuelType(e.target.value); setOffset(0); }}
               placeholder="Combustível..."
-              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 w-[110px]"
+              className="text-xs border border-zinc-200 rounded-lg px-2.5 py-1.5 bg-white text-zinc-700 focus:outline-none focus:ring-2 focus:ring-zinc-900/30 w-[110px]"
             />
             <input
               type="text"
               value={stationName}
               onChange={e => { setStationName(e.target.value); setOffset(0); }}
               placeholder="Posto..."
-              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 w-[110px]"
+              className="text-xs border border-zinc-200 rounded-lg px-2.5 py-1.5 bg-white text-zinc-700 focus:outline-none focus:ring-2 focus:ring-zinc-900/30 w-[110px]"
             />
           </>
         }
@@ -471,11 +471,11 @@ export function JapFleetFuelAuditPage() {
 
       {/* Anomaly chart + anomaly type toggles */}
       {s && s.byAnomalyType.length > 0 && (
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+        <div className="bg-white rounded-xl border-0 shadow-card p-6">
           <div className="flex items-center gap-2 mb-5">
             <AlertTriangle className="w-5 h-5 text-amber-500" />
-            <h3 className="text-base font-semibold text-gray-800">Distribuição de Anomalias</h3>
-            <span className="text-xs text-gray-400 ml-1">({s.byAnomalyType.reduce((a, b) => a + b.count, 0)} total)</span>
+            <h3 className="text-base font-semibold text-zinc-800">Distribuição de Anomalias</h3>
+            <span className="text-xs text-zinc-400 ml-1">({s.byAnomalyType.reduce((a, b) => a + b.count, 0)} total)</span>
           </div>
           <div className="mb-5">
             <ResponsiveContainer width="100%" height={Math.max(160, s.byAnomalyType.length * 40)}>
@@ -497,7 +497,7 @@ export function JapFleetFuelAuditPage() {
             </ResponsiveContainer>
           </div>
           <div>
-            <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider mb-2.5 block">Filtrar por tipo</span>
+            <span className="text-xs text-zinc-500 font-semibold uppercase tracking-wider mb-2.5 block">Filtrar por tipo</span>
             <div className="flex flex-wrap gap-2">
               {ANOMALY_OPTIONS.map(({ type, label }) => {
                 const active = selectedAnomalies.includes(type);
@@ -507,7 +507,7 @@ export function JapFleetFuelAuditPage() {
                     key={type}
                     onClick={() => toggleAnomaly(type)}
                     className={`flex items-center gap-2 text-[13px] px-3 py-1.5 rounded-lg border transition-colors ${
-                      active ? 'bg-amber-50 border-amber-300 text-amber-900 font-semibold' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
+                      active ? 'bg-amber-50 border-amber-300 text-amber-900 font-semibold' : 'bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50'
                     }`}
                   >
                     <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: dotColor }} />
@@ -527,16 +527,16 @@ export function JapFleetFuelAuditPage() {
 
       {/* Pagination */}
       {pagination && pagination.total > LIMIT && (
-        <div className="flex items-center justify-between bg-white rounded-xl border border-gray-200 shadow-sm px-4 py-3">
-          <span className="text-xs text-gray-500">
+        <div className="flex items-center justify-between bg-white rounded-xl border-0 shadow-card px-4 py-3">
+          <span className="text-xs text-zinc-500">
             {pagination.offset + 1}–{Math.min(pagination.offset + LIMIT, pagination.total)} de {pagination.total}
           </span>
           <div className="flex items-center gap-2">
-            <button onClick={() => goToPage(Math.max(0, offset - LIMIT))} disabled={offset === 0} className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed">
+            <button onClick={() => goToPage(Math.max(0, offset - LIMIT))} disabled={offset === 0} className="p-1.5 rounded-lg border border-zinc-200 text-zinc-500 hover:bg-zinc-50 disabled:opacity-30 disabled:cursor-not-allowed">
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-xs text-gray-600 font-medium">{currentPage} / {totalPages}</span>
-            <button onClick={() => goToPage(offset + LIMIT)} disabled={offset + LIMIT >= pagination.total} className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed">
+            <span className="text-xs text-zinc-600 font-medium">{currentPage} / {totalPages}</span>
+            <button onClick={() => goToPage(offset + LIMIT)} disabled={offset + LIMIT >= pagination.total} className="p-1.5 rounded-lg border border-zinc-200 text-zinc-500 hover:bg-zinc-50 disabled:opacity-30 disabled:cursor-not-allowed">
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -544,72 +544,72 @@ export function JapFleetFuelAuditPage() {
       )}
 
       {/* Veloe Cards Section — collapsible */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border-0 shadow-card overflow-hidden">
         <button
           type="button"
           onClick={() => setCardsExpanded(e => !e)}
-          className="w-full flex items-center justify-between px-5 py-4 border-b border-gray-100 hover:bg-gray-50/50 transition-colors"
+          className="w-full flex items-center justify-between px-5 py-4 border-b border-zinc-100 hover:bg-zinc-50/50 transition-colors"
         >
           <div className="flex items-center gap-2">
             <CreditCard className="w-5 h-5 text-indigo-500" />
-            <h3 className="font-semibold text-gray-900">Cartões Veloe</h3>
-            <span className="text-xs text-gray-400 ml-1">{veloeCards.length} cartões</span>
+            <h3 className="font-semibold text-zinc-900">Cartões Veloe</h3>
+            <span className="text-xs text-zinc-400 ml-1">{veloeCards.length} cartões</span>
           </div>
-          {cardsExpanded ? <ChevronUp className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
+          {cardsExpanded ? <ChevronUp className="w-4 h-4 text-zinc-400" /> : <ChevronDown className="w-4 h-4 text-zinc-400" />}
         </button>
         {cardsExpanded && (
           veloeCardsLoading ? (
-            <div className="p-8 text-center"><div className="animate-pulse text-sm text-gray-400">Carregando cartões...</div></div>
+            <div className="p-8 text-center"><div className="animate-pulse text-sm text-zinc-400">Carregando cartões...</div></div>
           ) : veloeCards.length === 0 ? (
-            <div className="p-8 text-center"><p className="text-sm text-gray-400">Nenhum cartão Veloe encontrado no contrato.</p></div>
+            <div className="p-8 text-center"><p className="text-sm text-zinc-400">Nenhum cartão Veloe encontrado no contrato.</p></div>
           ) : (
             <>
               {/* Desktop */}
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-[13px]">
-                  <thead className="bg-gray-50/80 border-b border-gray-100">
+                  <thead className="bg-zinc-50/80 border-b border-zinc-100">
                     <tr>
-                      <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Veículo</th>
-                      <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Motorista</th>
-                      <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Cartão</th>
-                      <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Status</th>
-                      <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Saldo</th>
-                      <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Limite</th>
-                      <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Gasto no mês</th>
-                      <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Litros mês</th>
-                      <th className="px-3 py-2 text-center text-[10px] font-semibold text-gray-500 uppercase">Abast. mês</th>
-                      <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Último abast.</th>
+                      <th className="px-3 py-2 text-left text-[10px] font-semibold text-zinc-500 uppercase">Veículo</th>
+                      <th className="px-3 py-2 text-left text-[10px] font-semibold text-zinc-500 uppercase">Motorista</th>
+                      <th className="px-3 py-2 text-left text-[10px] font-semibold text-zinc-500 uppercase">Cartão</th>
+                      <th className="px-3 py-2 text-left text-[10px] font-semibold text-zinc-500 uppercase">Status</th>
+                      <th className="px-3 py-2 text-right text-[10px] font-semibold text-zinc-500 uppercase">Saldo</th>
+                      <th className="px-3 py-2 text-right text-[10px] font-semibold text-zinc-500 uppercase">Limite</th>
+                      <th className="px-3 py-2 text-right text-[10px] font-semibold text-zinc-500 uppercase">Gasto no mês</th>
+                      <th className="px-3 py-2 text-right text-[10px] font-semibold text-zinc-500 uppercase">Litros mês</th>
+                      <th className="px-3 py-2 text-center text-[10px] font-semibold text-zinc-500 uppercase">Abast. mês</th>
+                      <th className="px-3 py-2 text-left text-[10px] font-semibold text-zinc-500 uppercase">Último abast.</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-50">
+                  <tbody className="divide-y divide-zinc-50">
                     {veloeCards.map(c => {
                       const isActive = c.status.toLowerCase().includes('ativo') && !c.status.toLowerCase().includes('bloq');
                       const isUnlinked = !c.vehicleId;
                       return (
-                        <tr key={c.cardNumber} className={`hover:bg-gray-50/60 ${isUnlinked ? 'opacity-60' : ''}`}>
+                        <tr key={c.cardNumber} className={`hover:bg-zinc-50/60 ${isUnlinked ? 'opacity-60' : ''}`}>
                           <td className="px-3 py-2">
-                            <span className={`font-semibold ${isUnlinked ? 'text-gray-400 italic' : 'text-gray-900'}`}>{c.plate}</span>
-                            <span className={`text-[11px] ml-1.5 text-gray-400`}>{c.vehicleModel}</span>
+                            <span className={`font-semibold ${isUnlinked ? 'text-zinc-400 italic' : 'text-zinc-900'}`}>{c.plate}</span>
+                            <span className={`text-[11px] ml-1.5 text-zinc-400`}>{c.vehicleModel}</span>
                           </td>
-                          <td className="px-3 py-2 text-gray-600 text-xs">{c.driverName ?? '—'}</td>
-                          <td className="px-3 py-2 text-gray-600 font-mono text-xs">{c.cardNumber}</td>
+                          <td className="px-3 py-2 text-zinc-600 text-xs">{c.driverName ?? '—'}</td>
+                          <td className="px-3 py-2 text-zinc-600 font-mono text-xs">{c.cardNumber}</td>
                           <td className="px-3 py-2">
                             <Badge variant={isActive ? 'success' : 'error'} size="sm">{c.status}</Badge>
                           </td>
-                          <td className="px-3 py-2 text-right tabular-nums font-medium text-gray-900">
+                          <td className="px-3 py-2 text-right tabular-nums font-medium text-zinc-900">
                             {c.balance != null ? fmtCurrency(c.balance) : '—'}
                           </td>
-                          <td className="px-3 py-2 text-right tabular-nums text-gray-600">
+                          <td className="px-3 py-2 text-right tabular-nums text-zinc-600">
                             {c.limit != null ? fmtCurrency(c.limit) : '—'}
                           </td>
-                          <td className="px-3 py-2 text-right tabular-nums text-gray-700">{fmtCurrency(c.monthSpent)}</td>
-                          <td className="px-3 py-2 text-right tabular-nums text-gray-700">{c.monthLiters.toFixed(1)}</td>
-                          <td className="px-3 py-2 text-center tabular-nums text-gray-600">{c.monthRefuels}</td>
-                          <td className="px-3 py-2 text-gray-600 text-xs">
+                          <td className="px-3 py-2 text-right tabular-nums text-zinc-700">{fmtCurrency(c.monthSpent)}</td>
+                          <td className="px-3 py-2 text-right tabular-nums text-zinc-700">{c.monthLiters.toFixed(1)}</td>
+                          <td className="px-3 py-2 text-center tabular-nums text-zinc-600">{c.monthRefuels}</td>
+                          <td className="px-3 py-2 text-zinc-600 text-xs">
                             {c.lastRefuelDate ? (
                               <span>
                                 {fmtDate(c.lastRefuelDate)}
-                                {c.lastRefuelStation && <span className="text-gray-400 ml-1">· {c.lastRefuelStation}</span>}
+                                {c.lastRefuelStation && <span className="text-zinc-400 ml-1">· {c.lastRefuelStation}</span>}
                                 {c.lastRefuelStatus === 'NEGADA' && <Badge variant="error" size="sm" className="ml-1">Negada</Badge>}
                               </span>
                             ) : '—'}
@@ -621,7 +621,7 @@ export function JapFleetFuelAuditPage() {
                 </table>
               </div>
               {/* Mobile */}
-              <div className="md:hidden divide-y divide-gray-100">
+              <div className="md:hidden divide-y divide-zinc-100">
                 {veloeCards.map(c => {
                   const isActive = c.status.toLowerCase().includes('ativo') && !c.status.toLowerCase().includes('bloq');
                   const isUnlinked = !c.vehicleId;
@@ -629,18 +629,18 @@ export function JapFleetFuelAuditPage() {
                     <div key={c.cardNumber} className={`p-3 space-y-1.5 ${isUnlinked ? 'opacity-60' : ''}`}>
                       <div className="flex items-center justify-between">
                         <div>
-                          <span className={`font-semibold text-sm ${isUnlinked ? 'text-gray-400 italic' : 'text-gray-900'}`}>{c.plate}</span>
-                          <span className="text-xs text-gray-400 ml-1">{c.vehicleModel}</span>
+                          <span className={`font-semibold text-sm ${isUnlinked ? 'text-zinc-400 italic' : 'text-zinc-900'}`}>{c.plate}</span>
+                          <span className="text-xs text-zinc-400 ml-1">{c.vehicleModel}</span>
                         </div>
                         <Badge variant={isActive ? 'success' : 'error'} size="sm">{c.status}</Badge>
                       </div>
                       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                        <div><span className="text-gray-400">Cartão:</span> <span className="font-mono">{c.cardNumber}</span></div>
-                        <div><span className="text-gray-400">Motorista:</span> {c.driverName ?? '—'}</div>
-                        <div><span className="text-gray-400">Saldo:</span> <span className="font-medium">{c.balance != null ? fmtCurrency(c.balance) : '—'}</span></div>
-                        <div><span className="text-gray-400">Limite:</span> {c.limit != null ? fmtCurrency(c.limit) : '—'}</div>
-                        <div><span className="text-gray-400">Gasto mês:</span> {fmtCurrency(c.monthSpent)}</div>
-                        <div><span className="text-gray-400">Litros mês:</span> {c.monthLiters.toFixed(1)}</div>
+                        <div><span className="text-zinc-400">Cartão:</span> <span className="font-mono">{c.cardNumber}</span></div>
+                        <div><span className="text-zinc-400">Motorista:</span> {c.driverName ?? '—'}</div>
+                        <div><span className="text-zinc-400">Saldo:</span> <span className="font-medium">{c.balance != null ? fmtCurrency(c.balance) : '—'}</span></div>
+                        <div><span className="text-zinc-400">Limite:</span> {c.limit != null ? fmtCurrency(c.limit) : '—'}</div>
+                        <div><span className="text-zinc-400">Gasto mês:</span> {fmtCurrency(c.monthSpent)}</div>
+                        <div><span className="text-zinc-400">Litros mês:</span> {c.monthLiters.toFixed(1)}</div>
                       </div>
                     </div>
                   );

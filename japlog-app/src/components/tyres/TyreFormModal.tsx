@@ -91,17 +91,17 @@ export function TyreFormModal({ isOpen, onClose, onSubmit, initialTyre, vehicles
     }
   };
 
-  const inp = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark';
-  const lbl = 'block text-xs font-medium text-gray-700 mb-1';
+  const inp = 'w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/30 focus:border-zinc-900';
+  const lbl = 'block text-xs font-medium text-zinc-700 mb-1';
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
-          <h2 className="text-base font-semibold text-gray-900">
+      <div className="bg-white rounded-xl shadow-card w-full max-w-lg max-h-[90vh] flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100 shrink-0">
+          <h2 className="text-base font-semibold text-zinc-900">
             {initialTyre ? 'Editar Pneu' : 'Novo Pneu'}
           </h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+          <button onClick={onClose} className="text-zinc-400 hover:text-zinc-600">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -170,7 +170,7 @@ export function TyreFormModal({ isOpen, onClose, onSubmit, initialTyre, vehicles
                   onChange={(e) => setInstallNow(e.target.checked)}
                   className="rounded"
                 />
-                <span className="text-sm text-gray-700 font-medium">Instalar imediatamente em um veículo</span>
+                <span className="text-sm text-zinc-700 font-medium">Instalar imediatamente em um veículo</span>
               </label>
               {installNow && (
                 <div className="grid grid-cols-2 gap-3 mt-3 pl-5">
@@ -198,7 +198,7 @@ export function TyreFormModal({ isOpen, onClose, onSubmit, initialTyre, vehicles
           )}
         </form>
 
-        <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-100 shrink-0">
+        <div className="flex justify-end gap-3 px-6 py-4 border-t border-zinc-100 shrink-0">
           <Button variant="outline" type="button" onClick={onClose}>Cancelar</Button>
           <Button variant="primary" type="submit" form="tyre-form" disabled={isSubmitting}>
             {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}

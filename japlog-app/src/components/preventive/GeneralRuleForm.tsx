@@ -92,10 +92,10 @@ export const GeneralRuleForm: React.FC<GeneralRuleFormProps> = ({
     >
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Serviço *</label>
+          <label className="block text-sm font-medium text-zinc-700 mb-1">Serviço *</label>
           <select
             {...register('serviceId', { required: 'Selecione um serviço' })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark bg-white"
+            className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark bg-white"
           >
             <option value="">Selecione...</option>
             {services.map((s) => (
@@ -110,7 +110,7 @@ export const GeneralRuleForm: React.FC<GeneralRuleFormProps> = ({
         </div>
         {/* Tipo de intervalo */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Tipo de revisão *</label>
+          <label className="block text-sm font-medium text-zinc-700 mb-2">Tipo de revisão *</label>
           <div className="flex gap-2">
             {(['km', 'time', 'both'] as const).map((key) => {
               const label = key === 'km' ? 'Por KM' : key === 'time' ? 'Por tempo' : 'KM e Tempo';
@@ -121,8 +121,8 @@ export const GeneralRuleForm: React.FC<GeneralRuleFormProps> = ({
                   onClick={() => setIntervalType(key)}
                   className={`flex-1 py-2 text-sm font-medium rounded-lg border transition-colors ${
                     intervalType === key
-                      ? 'bg-gray-900 text-white border-gray-900'
-                      : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
+                      ? 'bg-zinc-900 text-white border-zinc-900'
+                      : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'
                   }`}
                 >
                   {label}
@@ -135,28 +135,28 @@ export const GeneralRuleForm: React.FC<GeneralRuleFormProps> = ({
         <div className={`grid gap-4 ${intervalType === 'both' ? 'grid-cols-2' : 'grid-cols-1'}`}>
           {(intervalType === 'km' || intervalType === 'both') && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Intervalo (km) *</label>
+              <label className="block text-sm font-medium text-zinc-700 mb-1">Intervalo (km) *</label>
               <input
                 type="number"
                 {...register('intervalKm', { valueAsNumber: true })}
                 placeholder="Ex: 10000"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+                className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
               />
             </div>
           )}
           {(intervalType === 'time' || intervalType === 'both') && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Intervalo (meses) *</label>
+              <label className="block text-sm font-medium text-zinc-700 mb-1">Intervalo (meses) *</label>
               <input
                 type="number"
                 {...register('intervalMonths', { valueAsNumber: true })}
                 placeholder="Ex: 6"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+                className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
               />
             </div>
           )}
         </div>
-        <div className="flex justify-end gap-3 pt-2 border-t border-gray-100">
+        <div className="flex justify-end gap-3 pt-2 border-t border-zinc-100">
           <Button type="button" variant="outline" icon={X} onClick={onClose}>
             Cancelar
           </Button>

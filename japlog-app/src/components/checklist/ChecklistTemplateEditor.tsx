@@ -58,7 +58,7 @@ export function ChecklistTemplateEditor() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <p className="text-sm text-neutral-500">Carregando templates...</p>
+        <p className="text-sm text-zinc-500">Carregando templates...</p>
       </div>
     );
   }
@@ -76,10 +76,10 @@ export function ChecklistTemplateEditor() {
       >
         <div className="p-4">
           {templates.length === 0 ? (
-            <div className="text-center py-12 border border-dashed border-neutral-200 rounded-xl">
-              <FileText className="h-12 w-12 text-neutral-300 mx-auto mb-3" />
-              <p className="text-sm text-neutral-600 font-medium">Nenhum template ainda</p>
-              <p className="text-sm text-neutral-500 mt-1">Crie um template para definir seções e itens do checklist.</p>
+            <div className="text-center py-12 border border-dashed border-zinc-200 rounded-xl">
+              <FileText className="h-12 w-12 text-zinc-300 mx-auto mb-3" />
+              <p className="text-sm text-zinc-600 font-medium">Nenhum template ainda</p>
+              <p className="text-sm text-zinc-500 mt-1">Crie um template para definir seções e itens do checklist.</p>
               <Button className="mt-4" onClick={() => setModalOpen(true)}>
                 <Plus className="h-4 w-4 mr-1 inline" /> Criar primeiro template
               </Button>
@@ -89,13 +89,13 @@ export function ChecklistTemplateEditor() {
               {templates.map((t) => (
                 <div
                   key={t.id}
-                  className="flex flex-col rounded-xl border border-neutral-200 bg-white p-4 shadow-sm hover:border-neutral-300 hover:shadow transition-all"
+                  className="flex flex-col rounded-xl border border-zinc-200 bg-white p-4 shadow-sm hover:border-zinc-300 hover:shadow transition-all"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-semibold text-neutral-900 truncate flex-1">{t.name}</h3>
+                    <h3 className="font-semibold text-zinc-900 truncate flex-1">{t.name}</h3>
                     <span
                       className={`shrink-0 text-xs font-medium px-2 py-0.5 rounded-full ${
-                        t.isActive ? 'bg-green-100 text-green-800' : 'bg-neutral-100 text-neutral-600'
+                        t.isActive ? 'bg-green-100 text-green-800' : 'bg-zinc-100 text-zinc-600'
                       }`}
                     >
                       {t.isActive ? 'Ativo' : 'Inativo'}
@@ -114,7 +114,7 @@ export function ChecklistTemplateEditor() {
                       type="button"
                       onClick={(e) => handleToggleActive(t, e)}
                       disabled={togglingId === t.id}
-                      className="p-2 rounded-lg border border-neutral-200 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-700 disabled:opacity-50"
+                      className="p-2 rounded-lg border border-zinc-200 text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700 disabled:opacity-50"
                       title={t.isActive ? 'Desativar' : 'Ativar'}
                     >
                       {t.isActive ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}

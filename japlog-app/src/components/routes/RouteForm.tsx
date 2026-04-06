@@ -153,17 +153,17 @@ export const RouteForm: React.FC<RouteFormProps> = ({
   };
 
   const inputClass =
-    'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark';
-  const labelClass = 'block text-sm font-medium text-gray-700 mb-1';
+    'w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/30 focus:border-zinc-900';
+  const labelClass = 'block text-sm font-medium text-zinc-700 mb-1';
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
-          <h2 className="text-lg font-semibold text-gray-900">
+      <div className="bg-white rounded-xl shadow-card w-full max-w-xl max-h-[90vh] flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100 shrink-0">
+          <h2 className="text-lg font-semibold text-zinc-900">
             {initialRoute ? 'Editar Rota' : 'Criar Rota'}
           </h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
+          <button onClick={onClose} className="text-zinc-400 hover:text-zinc-600 transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -240,7 +240,7 @@ export const RouteForm: React.FC<RouteFormProps> = ({
           {/* Stops */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-gray-700">Paradas ({stops.length})</span>
+              <span className="text-sm font-medium text-zinc-700">Paradas ({stops.length})</span>
               <button
                 type="button"
                 onClick={addStop}
@@ -251,14 +251,14 @@ export const RouteForm: React.FC<RouteFormProps> = ({
             </div>
             <div className="space-y-3">
               {stops.map((stop, idx) => (
-                <div key={idx} className="p-3 bg-gray-50 rounded-lg border border-gray-200 space-y-2">
+                <div key={idx} className="p-3 bg-zinc-50 rounded-lg border border-zinc-200 space-y-2">
                   <div className="flex items-center gap-2 mb-1">
-                    <GripVertical className="w-4 h-4 text-gray-400 shrink-0" />
-                    <span className="text-xs font-semibold text-gray-500 uppercase">Parada {idx + 1}</span>
+                    <GripVertical className="w-4 h-4 text-zinc-400 shrink-0" />
+                    <span className="text-xs font-semibold text-zinc-500 uppercase">Parada {idx + 1}</span>
                     <button
                       type="button"
                       onClick={() => removeStop(idx)}
-                      className="ml-auto p-1 text-gray-400 hover:text-red-500"
+                      className="ml-auto p-1 text-zinc-400 hover:text-red-500"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -283,7 +283,7 @@ export const RouteForm: React.FC<RouteFormProps> = ({
                       onClick={() => geocodeStop(idx)}
                       disabled={geocodingIdx === idx || !stop.address.trim()}
                       title="Geocodificar endereço"
-                      className="shrink-0 p-2 text-gray-500 hover:text-blue-600 disabled:opacity-40 border border-gray-300 rounded-lg"
+                      className="shrink-0 p-2 text-zinc-500 hover:text-blue-600 disabled:opacity-40 border border-zinc-300 rounded-lg"
                     >
                       {geocodingIdx === idx
                         ? <Loader2 className="w-4 h-4 animate-spin" />
@@ -298,7 +298,7 @@ export const RouteForm: React.FC<RouteFormProps> = ({
                   )}
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs text-gray-500 mb-0.5">Chegada prevista</label>
+                      <label className="block text-xs text-zinc-500 mb-0.5">Chegada prevista</label>
                       <input
                         type="datetime-local"
                         value={stop.plannedArrival}
@@ -307,7 +307,7 @@ export const RouteForm: React.FC<RouteFormProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-gray-500 mb-0.5">Observação</label>
+                      <label className="block text-xs text-zinc-500 mb-0.5">Observação</label>
                       <input
                         type="text"
                         value={stop.notes}
@@ -323,7 +323,7 @@ export const RouteForm: React.FC<RouteFormProps> = ({
           </div>
         </form>
 
-        <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-100 shrink-0">
+        <div className="flex justify-end gap-3 px-6 py-4 border-t border-zinc-100 shrink-0">
           <Button variant="outline" type="button" onClick={onClose}>Cancelar</Button>
           <Button variant="primary" type="submit" form="route-form" isLoading={isSubmitting}>
             {initialRoute ? 'Salvar alterações' : 'Criar rota'}

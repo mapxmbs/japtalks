@@ -39,6 +39,45 @@ const ADMIN_PERMS: JapdailyPermissions = {
   canAccessJapDailyOrganizer: true,
 };
 
+let inflightFetch: Promise<JapdailyPermissions> | null = null;
+
+function fetchPerms(): Promise<JapdailyPermissions> {
+  if (inflightFetch) return inflightFetch;
+
+  inflightFetch = (async () => {
+    try {
+      const token = getToken();
+      const user = getUser();
+      const isAdmin = user?.role === 'admin';
+      if (!token) throw new Error('no-token');
+
+      const response = await axios.get(apiUrl.build('/module-permissions/check/japdaily'), {
+        headers: { Authorization: `Bearer ${token}` },
+        timeout: 8_000,
+      });
+
+      if (response.data.success) {
+        return {
+          canAccess: response.data.data.canAccess === true,
+          canAccessJapDailyExecutive: response.data.data.canAccessJapDailyExecutive === true,
+          canAccessJapDailyTeam: response.data.data.canAccessJapDailyTeam === true,
+          canAccessJapDailyMeetings: response.data.data.canAccessJapDailyMeetings === true,
+          canAccessJapDailyOrganizer: response.data.data.canAccessJapDailyOrganizer === true,
+        } as JapdailyPermissions;
+      }
+      return isAdmin ? ADMIN_PERMS : { canAccess: false } as JapdailyPermissions;
+    } catch {
+      const user = getUser();
+      return (user?.role === 'admin')
+        ? ADMIN_PERMS
+        : { canAccess: false, canAccessJapDailyExecutive: false, canAccessJapDailyTeam: false, canAccessJapDailyMeetings: false, canAccessJapDailyOrganizer: false } as JapdailyPermissions;
+    } finally {
+      inflightFetch = null;
+    }
+  })();
+  return inflightFetch;
+}
+
 export function useJapDailyPermissions(): { japdaily: JapdailyPermissions | null; isLoading: boolean } {
   const cached = getCachedPerms();
   const [japdaily, setJapdaily] = useState<JapdailyPermissions | null>(cached);
@@ -48,52 +87,11 @@ export function useJapDailyPermissions(): { japdaily: JapdailyPermissions | null
     if (cached) return;
 
     let cancelled = false;
-    const run = async () => {
-      try {
-        const token = getToken();
-        const user = getUser();
-        const isAdmin = user?.role === 'admin';
-
-        if (!token) throw new Error('Token não encontrado');
-
-        const response = await axios.get(apiUrl.build('/module-permissions/check/japdaily'), {
-          headers: { Authorization: `Bearer ${token}` },
-          timeout: 8_000,
-        });
-
-        if (cancelled) return;
-
-        let perms: JapdailyPermissions;
-        if (response.data.success) {
-          perms = {
-            canAccess: response.data.data.canAccess === true,
-            canAccessJapDailyExecutive: response.data.data.canAccessJapDailyExecutive === true,
-            canAccessJapDailyTeam: response.data.data.canAccessJapDailyTeam === true,
-            canAccessJapDailyMeetings: response.data.data.canAccessJapDailyMeetings === true,
-            canAccessJapDailyOrganizer: response.data.data.canAccessJapDailyOrganizer === true,
-          };
-        } else if (isAdmin) {
-          perms = ADMIN_PERMS;
-        } else {
-          perms = { canAccess: false };
-        }
-        setCachedPerms(perms);
-        setJapdaily(perms);
-      } catch {
-        if (cancelled) return;
-        const user = getUser();
-        const isAdmin = user?.role === 'admin';
-        const perms: JapdailyPermissions = isAdmin
-          ? ADMIN_PERMS
-          : { canAccess: false, canAccessJapDailyExecutive: false, canAccessJapDailyTeam: false, canAccessJapDailyMeetings: false, canAccessJapDailyOrganizer: false };
-        setCachedPerms(perms);
-        setJapdaily(perms);
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    };
-
-    run();
+    fetchPerms().then(perms => {
+      if (cancelled) return;
+      setCachedPerms(perms);
+      setJapdaily(perms);
+    }).finally(() => { if (!cancelled) setIsLoading(false); });
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

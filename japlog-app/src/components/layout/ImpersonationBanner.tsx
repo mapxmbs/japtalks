@@ -123,7 +123,7 @@ export const ImpersonationBanner: React.FC = () => {
   const targetName = getImpersonatedUserName() ?? 'Usuário';
 
   return (
-    <div className="bg-amber-500 text-amber-950 px-4 py-2 flex items-center justify-center gap-3 text-sm font-medium z-[100] relative shadow-md">
+    <div className="bg-amber-500 text-amber-950 px-4 py-2 flex items-center justify-center gap-3 text-sm font-medium z-[100] relative shadow-card">
       <Eye className="h-4 w-4 shrink-0" />
       <span>
         Visualizando como: <strong>{targetName}</strong>

@@ -30,19 +30,19 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
 }) => {
   if (loading) {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto" />
-        <p className="mt-3 text-sm text-gray-500">Carregando inspeções...</p>
+      <div className="bg-white rounded-xl border-0 shadow-card p-8 text-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900 mx-auto" />
+        <p className="mt-3 text-sm text-zinc-500">Carregando inspeções...</p>
       </div>
     );
   }
 
   if (executions.length === 0) {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-        <ClipboardList className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-        <p className="text-gray-600 font-medium">Nenhuma inspeção realizada</p>
-        <p className="text-sm text-gray-400 mt-1">
+      <div className="bg-white rounded-xl border-0 shadow-card p-12 text-center">
+        <ClipboardList className="w-10 h-10 text-zinc-300 mx-auto mb-3" />
+        <p className="text-zinc-600 font-medium">Nenhuma inspeção realizada</p>
+        <p className="text-sm text-zinc-400 mt-1">
           Inicie uma nova inspeção para ver o histórico aqui.
         </p>
       </div>
@@ -55,7 +55,7 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
     const total = exec.items.length;
     const hasFail = exec.items.some((i) => i.passed === false);
     const scoreColor = isPending
-      ? 'text-gray-400'
+      ? 'text-zinc-400'
       : exec.score >= 90
       ? 'text-green-600'
       : exec.score >= 70
@@ -73,9 +73,9 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden min-w-0 shadow-sm">
+    <div className="bg-white rounded-xl border-0 shadow-card overflow-hidden min-w-0">
       {/* Mobile: card list (below md) — pb para dar espaço ao rolar até o fim */}
-      <div className="md:hidden divide-y divide-gray-200 min-w-0 pb-6">
+      <div className="md:hidden divide-y divide-zinc-200 min-w-0 pb-6">
         {executions.map((exec) => {
           const { isPending, passedCount, total, hasFail, scoreColor, typeLabel } = renderExecutionRow(exec);
           const performedBy = exec.performedByUser?.name;
@@ -85,28 +85,28 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
             <Link
               key={exec.id}
               to={`/japlog/checklist/${exec.id}`}
-              className="block px-4 py-4 sm:px-5 sm:py-5 hover:bg-gray-50/80 transition-colors active:bg-gray-100 min-w-0"
+              className="block px-4 py-4 sm:px-5 sm:py-5 hover:bg-zinc-50/80 transition-colors active:bg-zinc-100 min-w-0"
             >
               {/* 1. Veículo e contexto — quebra de linha para não sobrepor */}
               <div className="min-w-0">
-                <p className="font-semibold text-gray-900 text-base break-words">
+                <p className="font-semibold text-zinc-900 text-base break-words">
                   {exec.vehicle?.plate ?? '—'} {exec.vehicle?.brand} {exec.vehicle?.model}
                 </p>
-                <p className="text-xs text-gray-500 mt-1 break-words">
+                <p className="text-xs text-zinc-500 mt-1 break-words">
                   {typeLabel} · {formatDate(exec.startedAt)}
                 </p>
               </div>
 
               {/* 2. Responsáveis — uma linha só, sem repetir nome */}
               {(driverName || performedBy) && (
-                <div className="mt-2 flex items-center gap-1.5 text-xs text-gray-500 min-w-0 flex-wrap">
-                  <User className="w-3.5 h-3.5 flex-shrink-0 text-gray-400" />
+                <div className="mt-2 flex items-center gap-1.5 text-xs text-zinc-500 min-w-0 flex-wrap">
+                  <User className="w-3.5 h-3.5 flex-shrink-0 text-zinc-400" />
                   {samePerson ? (
                     <span className="truncate">Realizado por {performedBy}</span>
                   ) : (
                     <>
                       {driverName && <span className="truncate">Motorista: {driverName}</span>}
-                      {driverName && performedBy && <span className="text-gray-300">·</span>}
+                      {driverName && performedBy && <span className="text-zinc-300">·</span>}
                       {performedBy && <span className="truncate">Por {performedBy}</span>}
                     </>
                   )}
@@ -114,13 +114,13 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
               )}
 
               {/* 3. Resultado e ação — bloco destacado, sem sobrepor */}
-              <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 min-w-0">
+              <div className="mt-3 pt-3 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-2 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
                   {isPending ? (
-                    <span className="font-bold text-sm shrink-0 text-gray-400">—</span>
+                    <span className="font-bold text-sm shrink-0 text-zinc-400">—</span>
                   ) : (
                     <span className={`font-bold text-sm shrink-0 ${scoreColor}`}>
-                      {exec.score}% <span className="text-gray-400 font-normal">({passedCount}/{total})</span>
+                      {exec.score}% <span className="text-zinc-400 font-normal">({passedCount}/{total})</span>
                     </span>
                   )}
                   <span
@@ -135,7 +135,7 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
                     {isPending ? 'Pendente revisão' : hasFail ? 'Com falhas' : 'Aprovado'}
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-0.5 text-sm font-medium text-japhub-gray-dark shrink-0">
+                <span className="inline-flex items-center gap-0.5 text-sm font-medium text-zinc-900 shrink-0">
                   Ver detalhes <ChevronRight className="w-4 h-4" />
                 </span>
               </div>
@@ -158,73 +158,73 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
               <col className="w-[13%]" />
               <col className="w-[10%]" />
             </colgroup>
-            <thead className="bg-gray-50 border-b border-gray-100 sticky top-0 z-10 shadow-[0_1px_0_0_rgba(0,0,0,0.05)]">
+            <thead className="bg-zinc-50 border-b border-zinc-100 sticky top-0 z-10 shadow-[0_1px_0_0_rgba(0,0,0,0.05)]">
               <tr>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">
+                <th className="text-left px-4 py-3 text-xs font-semibold text-zinc-500 uppercase tracking-wider bg-zinc-50">
                   Veículo
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">
+                <th className="text-left px-4 py-3 text-xs font-semibold text-zinc-500 uppercase tracking-wider bg-zinc-50">
                   Tipo
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">
+                <th className="text-left px-4 py-3 text-xs font-semibold text-zinc-500 uppercase tracking-wider bg-zinc-50">
                   Data
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">
+                <th className="text-left px-4 py-3 text-xs font-semibold text-zinc-500 uppercase tracking-wider bg-zinc-50">
                   Motorista
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">
+                <th className="text-left px-4 py-3 text-xs font-semibold text-zinc-500 uppercase tracking-wider bg-zinc-50">
                   Realizado por
                 </th>
-                <th className="text-left pl-6 pr-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">
+                <th className="text-left pl-6 pr-4 py-3 text-xs font-semibold text-zinc-500 uppercase tracking-wider bg-zinc-50">
                   Score
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">
+                <th className="text-left px-4 py-3 text-xs font-semibold text-zinc-500 uppercase tracking-wider bg-zinc-50">
                   Status
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">
+                <th className="text-left px-4 py-3 text-xs font-semibold text-zinc-500 uppercase tracking-wider bg-zinc-50">
                   Ações
                 </th>
               </tr>
             </thead>
-          <tbody className="divide-y divide-gray-50">
+          <tbody className="divide-y divide-zinc-50">
             {executions.map((exec) => {
               const { isPending, passedCount, total, hasFail, scoreColor } = renderExecutionRow(exec);
               return (
-                <tr key={exec.id} className="hover:bg-gray-50 transition-colors">
+                <tr key={exec.id} className="hover:bg-zinc-50 transition-colors">
                   <td className="px-4 py-3 min-w-0">
-                    <span className="font-semibold text-gray-900 truncate block">
+                    <span className="font-semibold text-zinc-900 truncate block">
                       {exec.vehicle?.plate ?? '—'}
                     </span>
-                    <span className="text-gray-500 text-xs truncate block">
+                    <span className="text-zinc-500 text-xs truncate block">
                       {exec.vehicle?.brand} {exec.vehicle?.model}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-gray-600 min-w-0 truncate" title={INSPECTION_TYPE_LABELS[(exec.inspectionType ?? 'PERIODIC') as ChecklistInspectionType]}>
+                  <td className="px-4 py-3 text-zinc-600 min-w-0 truncate" title={INSPECTION_TYPE_LABELS[(exec.inspectionType ?? 'PERIODIC') as ChecklistInspectionType]}>
                     {INSPECTION_TYPE_LABELS[(exec.inspectionType ?? 'PERIODIC') as ChecklistInspectionType]}
                   </td>
-                  <td className="px-4 py-3 text-gray-600 whitespace-nowrap min-w-0">
+                  <td className="px-4 py-3 text-zinc-600 whitespace-nowrap min-w-0">
                     {formatDate(exec.startedAt)}
                   </td>
-                  <td className="px-4 py-3 text-gray-600 min-w-0 truncate" title={exec.driverName ?? undefined}>
+                  <td className="px-4 py-3 text-zinc-600 min-w-0 truncate" title={exec.driverName ?? undefined}>
                     {exec.driverName ?? '—'}
                   </td>
-                  <td className="px-4 py-3 text-gray-700 min-w-0">
+                  <td className="px-4 py-3 text-zinc-700 min-w-0">
                     {exec.performedByUser?.name ? (
                       <span className="inline-flex items-center gap-1.5 min-w-0 truncate" title={exec.performedByUser.name}>
-                        <User className="w-4 h-4 flex-shrink-0 text-gray-400" />
+                        <User className="w-4 h-4 flex-shrink-0 text-zinc-400" />
                         <span className="truncate">{exec.performedByUser.name}</span>
                       </span>
                     ) : (
-                      <span className="text-gray-400">—</span>
+                      <span className="text-zinc-400">—</span>
                     )}
                   </td>
                   <td className="pl-6 pr-4 py-3 min-w-0 whitespace-nowrap">
                     {isPending ? (
-                      <span className="text-gray-400 font-bold">—</span>
+                      <span className="text-zinc-400 font-bold">—</span>
                     ) : (
                       <>
                         <span className={`font-bold ${scoreColor}`}>{exec.score}%</span>
-                        <span className="text-gray-400 text-xs ml-1">({passedCount}/{total})</span>
+                        <span className="text-zinc-400 text-xs ml-1">({passedCount}/{total})</span>
                       </>
                     )}
                   </td>
@@ -244,7 +244,7 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
                   <td className="px-4 py-3 min-w-0 pr-4">
                     <Link
                       to={`/japlog/checklist/${exec.id}`}
-                      className="inline-flex items-center gap-1 text-sm font-medium text-japhub-gray-dark hover:text-japhub-gray-medium whitespace-nowrap"
+                      className="inline-flex items-center gap-1 text-sm font-medium text-zinc-900 hover:text-zinc-500 whitespace-nowrap"
                     >
                       Ver detalhes <ChevronRight className="w-4 h-4 flex-shrink-0" />
                     </Link>

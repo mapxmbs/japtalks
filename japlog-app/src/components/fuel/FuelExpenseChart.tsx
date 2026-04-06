@@ -29,11 +29,11 @@ export const FuelExpenseChart: React.FC<FuelExpenseChartProps> = ({ chartData, l
       <div className="flex-1 min-h-0 w-full" style={{ minHeight: '16rem' }}>
         {loading ? (
           <div className="h-full flex items-center justify-center">
-            <div className="animate-pulse text-sm text-gray-400">Carregando dados...</div>
+            <div className="animate-pulse text-sm text-zinc-400">Carregando dados...</div>
           </div>
         ) : chartData.length === 0 ? (
           <div className="h-full flex items-center justify-center">
-            <p className="text-sm text-gray-400">Nenhum dado de combustível disponível.</p>
+            <p className="text-sm text-zinc-400">Nenhum dado de combustível disponível.</p>
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
@@ -90,7 +90,7 @@ export const FuelExpenseChart: React.FC<FuelExpenseChartProps> = ({ chartData, l
       <div className="mt-4 flex items-center justify-center gap-6">
         <div className="flex items-center gap-2">
           <span className="w-3 h-3 rounded-full bg-green-500" />
-          <span className="text-xs text-gray-500">Custo Total (R$)</span>
+          <span className="text-xs text-zinc-500">Custo Total (R$)</span>
         </div>
       </div>
     </Card>

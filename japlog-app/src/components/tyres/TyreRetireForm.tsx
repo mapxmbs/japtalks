@@ -44,7 +44,7 @@ export function TyreRetireForm({ isOpen, onClose, onSubmit, tyreName }: TyreReti
 
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm">
+      <div className="bg-white rounded-xl shadow-card w-full max-w-sm">
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
           <div>
             <h2 className="text-sm font-semibold text-gray-900">Aposentar Pneu</h2>

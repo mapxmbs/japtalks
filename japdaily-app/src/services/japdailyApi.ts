@@ -415,7 +415,12 @@ export const japdailyApi = {
     await axios.patch(apiUrl.build(`/japdaily/areas/${areaId}/members/${userId}/role`), { role }, { headers: authHeaders(), timeout: TIMEOUT });
   },
 
-  async updateMyProfile(body: { name?: string; apelido?: string; bio?: string; phone?: string; statusMessage?: string; coverImage?: string; profileColor?: string }): Promise<Record<string, unknown>> {
+  async getUserProfile(userId: string): Promise<Record<string, unknown>> {
+    const { data } = await axios.get(apiUrl.build(`/users/${userId}/profile`), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async updateMyProfile(body: { name?: string; apelido?: string; bio?: string; phone?: string; statusMessage?: string; coverImage?: string; profileColor?: string; linkedinUrl?: string }): Promise<Record<string, unknown>> {
     const { data } = await axios.patch(apiUrl.build('/users/me'), body, { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
   },
@@ -620,12 +625,17 @@ export const japdailyApi = {
       description?: string;
       cards?: { title: string; description?: string; dueDate?: string; startDate?: string; cardColor?: string }[];
     },
-  ): Promise<{ listId: string; listName: string; boardId: string; boardName: string; cardsCreated: number }> {
+  ): Promise<{ listId: string; listName: string; boardId: string; boardName: string; cardsCreated: number; cardIds?: string[] }> {
     const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/boards/${boardId}/share-personal-list`), body, { headers: authHeaders(), timeout: 30_000 });
     return data.data;
   },
 
   // Organizer (Lists)
+  async getOrganizerList(listId: string): Promise<OrgListData> {
+    const { data } = await axios.get(apiUrl.build(`/japdaily/organizer/lists/${listId}`), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
   async createOrganizerList(boardId: string, body: { name: string; color?: string; description?: string }): Promise<OrgListData> {
     const { data } = await axios.post(apiUrl.build(`/japdaily/organizer/boards/${boardId}/lists`), body, { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;

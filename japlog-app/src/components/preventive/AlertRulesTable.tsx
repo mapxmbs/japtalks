@@ -38,8 +38,8 @@ function calcProgress(plan: PreventivePlan): number {
 
 function progressColor(pct: number): string {
   if (pct >= 85) return 'bg-red-500';
-  if (pct >= 60) return 'bg-yellow-500';
-  return 'bg-green-500';
+  if (pct >= 60) return 'bg-amber-500';
+  return 'bg-emerald-500';
 }
 
 function limitLabel(plan: PreventivePlan): string {
@@ -82,10 +82,10 @@ export const AlertRulesTable: React.FC<AlertRulesTableProps> = ({
 
   if (plans.length === 0) {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 p-10 text-center">
-        <Wrench className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-        <p className="text-gray-500 font-medium">Nenhuma regra cadastrada</p>
-        <p className="text-sm text-gray-400 mt-1">
+      <div className="bg-white rounded-xl border-0 shadow-card p-10 text-center">
+        <Wrench className="w-12 h-12 text-zinc-300 mx-auto mb-3" />
+        <p className="text-zinc-500 font-medium">Nenhuma regra cadastrada</p>
+        <p className="text-sm text-zinc-400 mt-1">
           Clique em "Adicionar Nova Regra" para configurar intervalos de manutenção.
         </p>
       </div>
@@ -102,9 +102,9 @@ export const AlertRulesTable: React.FC<AlertRulesTableProps> = ({
           : plans.filter((p) => p.intervalKm != null && p.intervalMonths != null);
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-      <div className="px-5 py-3 border-b border-gray-100 bg-gray-50 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-gray-700">Regras de Manutenção</h2>
+    <div className="bg-white rounded-xl border-0 shadow-card overflow-hidden">
+      <div className="px-5 py-3 border-b border-zinc-100 bg-zinc-50 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-zinc-700">Regras de Manutenção</h2>
         <div className="flex gap-1">
           {(['all', 'km', 'time', 'both'] as RuleTypeFilter[]).map((key) => {
             const label =
@@ -118,8 +118,8 @@ export const AlertRulesTable: React.FC<AlertRulesTableProps> = ({
                 onClick={() => setTypeFilter(key)}
                 className={`text-[11px] font-medium px-2 py-1 rounded transition-colors ${
                   typeFilter === key
-                    ? 'bg-gray-900 text-white'
-                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                    ? 'bg-zinc-900 text-white'
+                    : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'
                 }`}
               >
                 {label}
@@ -131,7 +131,7 @@ export const AlertRulesTable: React.FC<AlertRulesTableProps> = ({
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="text-left text-xs text-gray-500 uppercase tracking-wider">
+            <tr className="text-left text-xs text-zinc-500 uppercase tracking-wider">
               <th className="px-5 py-3 font-medium w-12" />
               <th className="px-5 py-3 font-medium">Nome da Regra</th>
               <th className="px-5 py-3 font-medium">Tipo e Algo</th>
@@ -139,10 +139,10 @@ export const AlertRulesTable: React.FC<AlertRulesTableProps> = ({
               <th className="px-5 py-3 font-medium w-20" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-zinc-100">
             {filteredPlans.length === 0 && (
               <tr>
-                <td colSpan={5} className="py-8 text-center text-sm text-gray-400">
+                <td colSpan={5} className="py-8 text-center text-sm text-zinc-400">
                   Nenhuma regra encontrada para este filtro.
                 </td>
               </tr>
@@ -153,7 +153,7 @@ export const AlertRulesTable: React.FC<AlertRulesTableProps> = ({
               return (
                 <tr
                   key={plan.id}
-                  className={`hover:bg-gray-50 transition-colors ${!plan.isActive ? 'opacity-50' : ''}`}
+                  className={`hover:bg-zinc-50 transition-colors ${!plan.isActive ? 'opacity-50' : ''}`}
                 >
                   {/* Toggle */}
                   <td className="px-5 py-4">
@@ -161,7 +161,7 @@ export const AlertRulesTable: React.FC<AlertRulesTableProps> = ({
                       type="button"
                       onClick={() => onToggle(plan)}
                       className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none ${
-                        plan.isActive ? 'bg-green-500' : 'bg-gray-300'
+                        plan.isActive ? 'bg-emerald-500' : 'bg-zinc-300'
                       }`}
                       aria-label={plan.isActive ? 'Desativar' : 'Ativar'}
                     >
@@ -175,11 +175,11 @@ export const AlertRulesTable: React.FC<AlertRulesTableProps> = ({
 
                   {/* Nome da Regra */}
                   <td className="px-5 py-4">
-                    <p className="font-semibold text-sm text-gray-900">
+                    <p className="font-semibold text-sm text-zinc-900">
                       {plan.service?.name ?? plan.description}
                     </p>
                     {plan.vehicle && (
-                      <p className="text-xs text-gray-500 mt-0.5">
+                      <p className="text-xs text-zinc-500 mt-0.5">
                         {plan.vehicle.plate} · {plan.vehicle.brand} {plan.vehicle.model}
                         {plan.vehicle.currentMileage != null &&
                           ` · ${plan.vehicle.currentMileage.toLocaleString('pt-BR')} km`}
@@ -189,16 +189,16 @@ export const AlertRulesTable: React.FC<AlertRulesTableProps> = ({
 
                   {/* Tipo e Algo */}
                   <td className="px-5 py-4">
-                    <span className="inline-block text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded mb-1">
+                    <span className="inline-block text-xs bg-zinc-100 text-zinc-600 px-2 py-0.5 rounded mb-1">
                       {typeLabel(plan)}
                     </span>
-                    <p className="text-xs text-gray-500">{intervalLabel(plan)}</p>
+                    <p className="text-xs text-zinc-500">{intervalLabel(plan)}</p>
                   </td>
 
                   {/* Limite de Notificação */}
                   <td className="px-5 py-4 min-w-[180px]">
-                    <p className="text-xs text-gray-500 mb-1.5">{limitLabel(plan)}</p>
-                    <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                    <p className="text-xs text-zinc-500 mb-1.5">{limitLabel(plan)}</p>
+                    <div className="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all ${barColor}`}
                         style={{ width: `${pct}%` }}
@@ -212,7 +212,7 @@ export const AlertRulesTable: React.FC<AlertRulesTableProps> = ({
                       <button
                         type="button"
                         onClick={() => onEdit(plan)}
-                        className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                        className="p-1.5 text-zinc-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
                         aria-label="Editar"
                       >
                         <Pencil className="w-4 h-4" />
@@ -220,7 +220,7 @@ export const AlertRulesTable: React.FC<AlertRulesTableProps> = ({
                       <button
                         type="button"
                         onClick={() => onDelete(plan)}
-                        className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+                        className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
                         aria-label="Excluir"
                       >
                         <Trash2 className="w-4 h-4" />

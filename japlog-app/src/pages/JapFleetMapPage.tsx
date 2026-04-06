@@ -55,8 +55,8 @@ export const JapFleetMapPage: React.FC = () => {
     return (
       <div className="flex items-center justify-center py-24">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-japhub-gray-dark mx-auto" />
-          <p className="mt-4 text-japhub-gray-medium">Carregando mapa...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-zinc-900 mx-auto" />
+          <p className="mt-4 text-zinc-500">Carregando mapa...</p>
         </div>
       </div>
     );

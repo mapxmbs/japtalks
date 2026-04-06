@@ -235,7 +235,7 @@ export const JapFleetPreventivePage: React.FC = () => {
     return (
       <PageTransition>
         <div className="space-y-6">
-          <div className="h-8 w-48 bg-gray-200 rounded-lg animate-pulse" />
+          <div className="h-8 w-48 bg-zinc-200 rounded-lg animate-pulse" />
           <StatsCardSkeletonGrid count={2} />
           <ListSkeleton items={4} />
         </div>
@@ -299,9 +299,9 @@ export const JapFleetPreventivePage: React.FC = () => {
           </div>
 
           {/* General rules: única que vale para todos; ao excluir, os planos gerados por ela são removidos */}
-          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-            <div className="px-5 py-3 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-gray-700">Regra geral</h2>
+          <div className="bg-white rounded-xl border-0 shadow-card overflow-hidden">
+            <div className="px-5 py-3 border-b border-zinc-100 bg-zinc-50 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-zinc-700">Regra geral</h2>
               <Button
                 type="button"
                 variant="outline"
@@ -328,11 +328,11 @@ export const JapFleetPreventivePage: React.FC = () => {
                   {generalRules.map((rule) => (
                     <li
                       key={rule.id}
-                      className="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-gray-50 last:border-0"
+                      className="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-zinc-50 last:border-0"
                     >
                       <div className="text-sm">
-                        <span className="font-medium text-gray-900">{rule.service?.name ?? 'Serviço'}</span>
-                        <span className="text-gray-500 ml-2">
+                        <span className="font-medium text-zinc-900">{rule.service?.name ?? 'Serviço'}</span>
+                        <span className="text-zinc-500 ml-2">
                           {rule.intervalKm != null && `${Number(rule.intervalKm).toLocaleString('pt-BR')} km`}
                           {rule.intervalKm != null && rule.intervalMonths != null && ' / '}
                           {rule.intervalMonths != null && `${rule.intervalMonths} meses`}

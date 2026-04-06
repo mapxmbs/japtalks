@@ -35,7 +35,7 @@ function TogglePill({
     ? activeColor === 'blue'
       ? 'bg-blue-100 text-blue-800'
       : 'bg-amber-100 text-amber-800'
-    : 'bg-neutral-100 text-neutral-500';
+    : 'bg-zinc-100 text-zinc-500';
   return (
     <button
       type="button"
@@ -273,9 +273,9 @@ export function ChecklistTemplateDrawer({
   const drawer = (
     <div className="fixed inset-0 z-50 overflow-hidden" style={{ top: 0, left: 0, right: 0, bottom: 0 }}>
       <div className="absolute inset-0 bg-black/50 transition-opacity" onClick={onClose} aria-hidden />
-      <div className="absolute right-0 top-0 bottom-0 w-full max-w-[520px] bg-white shadow-xl flex flex-col">
+      <div className="absolute right-0 top-0 bottom-0 w-full max-w-[520px] bg-white shadow-card flex flex-col">
         <div
-          className="flex items-center justify-between gap-2 px-6 py-4 border-b border-neutral-200 shrink-0"
+          className="flex items-center justify-between gap-2 px-6 py-4 border-b border-zinc-200 shrink-0"
           style={{ paddingTop: 'max(1rem, env(safe-area-inset-top, 0px))' }}
         >
           <div className="flex-1 min-w-0">
@@ -286,7 +286,7 @@ export function ChecklistTemplateDrawer({
               onBlur={handleSaveTemplateName}
               onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
               disabled={updatingId === template.id}
-              className="w-full text-lg font-semibold text-neutral-900 bg-transparent border-0 border-b border-transparent hover:border-neutral-200 focus:border-japhub-gray-dark focus:ring-0 px-0 py-0"
+              className="w-full text-lg font-semibold text-zinc-900 bg-transparent border-0 border-b border-transparent hover:border-zinc-200 focus:border-japhub-gray-dark focus:ring-0 px-0 py-0"
             />
             <div className="flex items-center gap-2 mt-1">
               <button
@@ -294,7 +294,7 @@ export function ChecklistTemplateDrawer({
                 onClick={handleToggleActive}
                 disabled={updatingId === template.id}
                 className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                  template.isActive ? 'bg-green-100 text-green-800' : 'bg-neutral-100 text-neutral-600'
+                  template.isActive ? 'bg-green-100 text-green-800' : 'bg-zinc-100 text-zinc-600'
                 }`}
               >
                 {template.isActive ? 'Ativo' : 'Inativo'}
@@ -304,7 +304,7 @@ export function ChecklistTemplateDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-neutral-400 hover:text-neutral-600 rounded-lg hover:bg-neutral-100"
+            className="p-2 text-zinc-400 hover:text-zinc-600 rounded-lg hover:bg-zinc-100"
             aria-label="Fechar"
           >
             <X className="w-5 h-5" />
@@ -313,7 +313,7 @@ export function ChecklistTemplateDrawer({
 
         <div className="flex-1 overflow-y-auto px-6 py-4">
           {loading ? (
-            <p className="text-sm text-neutral-500">Carregando seções...</p>
+            <p className="text-sm text-zinc-500">Carregando seções...</p>
           ) : (
             <div className="space-y-3">
               <div className="flex justify-end">
@@ -323,15 +323,15 @@ export function ChecklistTemplateDrawer({
               </div>
 
               {sections.length === 0 ? (
-                <p className="text-sm text-neutral-500 py-6 text-center border border-dashed border-neutral-200 rounded-lg">
+                <p className="text-sm text-zinc-500 py-6 text-center border border-dashed border-zinc-200 rounded-lg">
                   Nenhuma seção. Adicione uma seção e depois os itens.
                 </p>
               ) : (
                 <div className="space-y-2">
                   {sections.map((section) => (
-                    <div key={section.id} className="border border-neutral-200 rounded-lg overflow-hidden">
+                    <div key={section.id} className="border border-zinc-200 rounded-lg overflow-hidden">
                       <div
-                        className="flex items-center gap-2 px-3 py-2.5 bg-neutral-50 cursor-pointer"
+                        className="flex items-center gap-2 px-3 py-2.5 bg-zinc-50 cursor-pointer"
                         onClick={() => setExpandedSectionId((id) => (id === section.id ? null : section.id))}
                       >
                         {editingSectionId === section.id ? (
@@ -348,12 +348,12 @@ export function ChecklistTemplateDrawer({
                             }}
                             onBlur={() => handleSaveSectionName(section.id)}
                             autoFocus
-                            className="flex-1 min-w-0 rounded border border-neutral-200 px-2 py-1 text-sm font-medium focus:ring-2 focus:ring-japhub-gray-dark/30"
+                            className="flex-1 min-w-0 rounded border border-zinc-200 px-2 py-1 text-sm font-medium focus:ring-2 focus:ring-japhub-gray-dark/30"
                             onClick={(e) => e.stopPropagation()}
                           />
                         ) : (
                           <span
-                            className="flex-1 text-sm font-medium text-neutral-900"
+                            className="flex-1 text-sm font-medium text-zinc-900"
                             onClick={(e) => {
                               e.stopPropagation();
                               setEditingSectionId(section.id);
@@ -369,7 +369,7 @@ export function ChecklistTemplateDrawer({
                             e.stopPropagation();
                             handleDeleteSection(section.id);
                           }}
-                          className="p-1 text-neutral-400 hover:text-red-500 rounded"
+                          className="p-1 text-zinc-400 hover:text-red-500 rounded"
                           aria-label="Excluir seção"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -377,13 +377,13 @@ export function ChecklistTemplateDrawer({
                       </div>
 
                       {expandedSectionId === section.id && (
-                        <div className="p-3 border-t border-neutral-100 space-y-2">
+                        <div className="p-3 border-t border-zinc-100 space-y-2">
                           {(section.items ?? []).map((item) => (
                             <div
                               key={item.id}
-                              className="flex items-center gap-2 p-2 rounded-lg bg-white border border-neutral-100"
+                              className="flex items-center gap-2 p-2 rounded-lg bg-white border border-zinc-100"
                             >
-                              <GripVertical className="h-4 w-4 text-neutral-300 shrink-0" />
+                              <GripVertical className="h-4 w-4 text-zinc-300 shrink-0" />
                               {editingItemId === item.id ? (
                                 <input
                                   type="text"
@@ -398,11 +398,11 @@ export function ChecklistTemplateDrawer({
                                   }}
                                   onBlur={() => handleSaveItemName(item.id, section.id)}
                                   autoFocus
-                                  className="flex-1 min-w-0 rounded border border-neutral-200 px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-japhub-gray-dark/30"
+                                  className="flex-1 min-w-0 rounded border border-zinc-200 px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-japhub-gray-dark/30"
                                 />
                               ) : (
                                 <span
-                                  className="flex-1 text-sm text-neutral-800 truncate cursor-pointer py-1"
+                                  className="flex-1 text-sm text-zinc-800 truncate cursor-pointer py-1"
                                   onClick={() => {
                                     setEditingItemId(item.id);
                                     setEditingItemName(item.name);
@@ -431,7 +431,7 @@ export function ChecklistTemplateDrawer({
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteItem(item.id, section.id)}
-                                  className="p-1.5 text-neutral-400 hover:text-red-500 rounded"
+                                  className="p-1.5 text-zinc-400 hover:text-red-500 rounded"
                                   aria-label="Excluir item"
                                 >
                                   <Trash2 className="h-4 w-4" />
@@ -442,7 +442,7 @@ export function ChecklistTemplateDrawer({
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="w-full text-neutral-500"
+                            className="w-full text-zinc-500"
                             onClick={() => handleAddItem(section.id)}
                             disabled={updatingId === section.id}
                           >

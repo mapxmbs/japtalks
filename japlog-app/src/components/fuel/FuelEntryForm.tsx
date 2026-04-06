@@ -86,10 +86,10 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-5">
         {/* Veículo */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Veículo *</label>
+          <label className="block text-sm font-medium text-zinc-700 mb-1">Veículo *</label>
           <select
             {...register('vehicleId', { required: 'Selecione um veículo' })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark bg-white"
+            className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 bg-white"
           >
             <option value="">Selecione...</option>
             {vehicles.map((v) => (
@@ -104,16 +104,16 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
         {/* Data + Litros */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Data *</label>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Data *</label>
             <input
               type="date"
               {...register('refuelDate', { required: 'Data é obrigatória' })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
             />
             {errors.refuelDate && <p className="text-xs text-red-500 mt-1">{errors.refuelDate.message}</p>}
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Litros *</label>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Litros *</label>
             <input
               type="number"
               step="0.01"
@@ -123,7 +123,7 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
                 min: { value: 0.01, message: 'Deve ser maior que 0' },
               })}
               placeholder="0,00"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
             />
             {errors.liters && <p className="text-xs text-red-500 mt-1">{errors.liters.message}</p>}
           </div>
@@ -132,7 +132,7 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
         {/* Valor + Posto */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Valor (R$) *</label>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Valor (R$) *</label>
             <input
               type="number"
               step="0.01"
@@ -142,35 +142,35 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
                 min: { value: 0, message: 'Deve ser positivo' },
               })}
               placeholder="0,00"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
             />
             {errors.amount && <p className="text-xs text-red-500 mt-1">{errors.amount.message}</p>}
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Posto</label>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Posto</label>
             <input
               {...register('stationName')}
               placeholder="Nome do posto"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+              className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
             />
           </div>
         </div>
 
         {/* Odômetro */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Odômetro (km)</label>
+          <label className="block text-sm font-medium text-zinc-700 mb-1">Odômetro (km)</label>
           <input
             type="number"
             {...register('odometerKm', { valueAsNumber: true })}
             placeholder="Quilometragem no momento do abastecimento"
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+            className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
           />
-          <p className="text-xs text-gray-400 mt-1">Registrar o odômetro melhora o cálculo de consumo (km/L)</p>
+          <p className="text-xs text-zinc-400 mt-1">Registrar o odômetro melhora o cálculo de consumo (km/L)</p>
         </div>
 
         {/* Anexos */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Anexos (nota fiscal, foto do painel, etc.)</label>
+          <label className="block text-sm font-medium text-zinc-700 mb-1">Anexos (nota fiscal, foto do painel, etc.)</label>
           <input
             ref={fileInputRef}
             type="file"
@@ -193,9 +193,9 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
               {pendingFiles.map((file, index) => (
                 <li
                   key={`${file.name}-${index}`}
-                  className="flex items-center gap-2 text-sm text-gray-600 bg-gray-50 rounded-lg px-3 py-2"
+                  className="flex items-center gap-2 text-sm text-zinc-600 bg-zinc-50 rounded-lg px-3 py-2"
                 >
-                  <FileText className="w-4 h-4 shrink-0 text-gray-400" />
+                  <FileText className="w-4 h-4 shrink-0 text-zinc-400" />
                   <span className="min-w-0 truncate flex-1">{file.name}</span>
                   <button
                     type="button"
@@ -212,7 +212,7 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
         </div>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 pt-2 border-t border-gray-100">
+        <div className="flex justify-end gap-3 pt-2 border-t border-zinc-100">
           <Button type="button" variant="outline" icon={X} onClick={handleClose}>
             Cancelar
           </Button>

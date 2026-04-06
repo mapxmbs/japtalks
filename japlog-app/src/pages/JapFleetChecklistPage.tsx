@@ -162,7 +162,7 @@ export const JapFleetChecklistPage: React.FC = () => {
 
         {/* Tabs — só mostra se tem pelo menos uma tab além do botão de realizar */}
         {(canSeeHistory || canViewAll || canManage) && (
-        <div className="border-b border-gray-200">
+        <div className="border-b border-zinc-200">
           <div className="flex">
             {canSeeHistory && (
               <button
@@ -170,8 +170,8 @@ export const JapFleetChecklistPage: React.FC = () => {
                 onClick={() => setTab('historico')}
                 className={`flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 transition-colors ${
                   tab === 'historico'
-                    ? 'border-gray-900 text-gray-900'
-                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                    ? 'border-zinc-900 text-zinc-900'
+                    : 'border-transparent text-zinc-500 hover:text-zinc-700'
                 }`}
               >
                 <ClipboardList className="w-4 h-4" />
@@ -184,8 +184,8 @@ export const JapFleetChecklistPage: React.FC = () => {
                 onClick={() => setTab('analises')}
                 className={`flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 transition-colors ${
                   tab === 'analises'
-                    ? 'border-gray-900 text-gray-900'
-                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                    ? 'border-zinc-900 text-zinc-900'
+                    : 'border-transparent text-zinc-500 hover:text-zinc-700'
                 }`}
               >
                 <BarChart2 className="w-4 h-4" />
@@ -198,8 +198,8 @@ export const JapFleetChecklistPage: React.FC = () => {
                 onClick={() => setTab('configuracoes')}
                 className={`flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 transition-colors ${
                   tab === 'configuracoes'
-                    ? 'border-gray-900 text-gray-900'
-                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                    ? 'border-zinc-900 text-zinc-900'
+                    : 'border-transparent text-zinc-500 hover:text-zinc-700'
                 }`}
               >
                 <Settings className="w-4 h-4" />
@@ -225,7 +225,7 @@ export const JapFleetChecklistPage: React.FC = () => {
                   <select
                     value={filterVehicleId}
                     onChange={(e) => setFilterVehicleId(e.target.value)}
-                    className="border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 cursor-pointer"
+                    className="border border-zinc-300 rounded-lg bg-white text-zinc-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-2 focus:ring-zinc-900/30 cursor-pointer"
                   >
                     <option value="">Todos os veículos</option>
                     {vehicles.map((v) => (
@@ -235,7 +235,7 @@ export const JapFleetChecklistPage: React.FC = () => {
                   <select
                     value={filterTemplateId}
                     onChange={(e) => setFilterTemplateId(e.target.value)}
-                    className="border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 cursor-pointer"
+                    className="border border-zinc-300 rounded-lg bg-white text-zinc-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-2 focus:ring-zinc-900/30 cursor-pointer"
                   >
                     <option value="">Todos os checklists</option>
                     {allTemplates.map((t) => (
@@ -245,7 +245,7 @@ export const JapFleetChecklistPage: React.FC = () => {
                   <select
                     value={filterReviewStatus}
                     onChange={(e) => setFilterReviewStatus((e.target.value || '') as ReviewStatus | '')}
-                    className="border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 cursor-pointer"
+                    className="border border-zinc-300 rounded-lg bg-white text-zinc-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-2 focus:ring-zinc-900/30 cursor-pointer"
                   >
                     <option value="">Todos os status</option>
                     <option value="PENDING_REVIEW">Pendente revisão</option>
@@ -271,12 +271,12 @@ export const JapFleetChecklistPage: React.FC = () => {
       >
         <div className="space-y-4">
           <div>
-            <p className="text-sm font-medium text-gray-700 mb-2">Inspeção pendente</p>
+            <p className="text-sm font-medium text-zinc-700 mb-2">Inspeção pendente</p>
             {pendingAssignments.length === 0 ? (
               <div className="text-center py-6">
-                <ClipboardList className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                <p className="text-sm text-gray-400">Nenhuma inspeção pendente.</p>
-                <p className="text-xs text-gray-300 mt-1">Solicite ao administrador para designar um checklist.</p>
+                <ClipboardList className="w-8 h-8 text-zinc-300 mx-auto mb-2" />
+                <p className="text-sm text-zinc-400">Nenhuma inspeção pendente.</p>
+                <p className="text-xs text-zinc-300 mt-1">Solicite ao administrador para designar um checklist.</p>
               </div>
             ) : (
               <div className="max-h-40 overflow-y-auto space-y-1">
@@ -287,8 +287,8 @@ export const JapFleetChecklistPage: React.FC = () => {
                     onClick={() => setSelectedAssignment(a)}
                     className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
                       selectedAssignment?.id === a.id
-                        ? 'bg-gray-900 text-white'
-                        : 'bg-gray-50 hover:bg-gray-100 text-gray-800'
+                        ? 'bg-zinc-900 text-white'
+                        : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-800'
                     }`}
                   >
                     <span className="font-semibold">{a.template?.name ?? 'Checklist'}</span>
@@ -309,10 +309,10 @@ export const JapFleetChecklistPage: React.FC = () => {
           </div>
           {pendingAssignments.length > 0 && (
             <div>
-              <p className="text-sm font-medium text-gray-700 mb-2">Veículo</p>
+              <p className="text-sm font-medium text-zinc-700 mb-2">Veículo</p>
               <div className="max-h-48 overflow-y-auto space-y-1">
                 {vehicles.length === 0 ? (
-                  <p className="text-sm text-gray-400 text-center py-4">Nenhum veículo encontrado.</p>
+                  <p className="text-sm text-zinc-400 text-center py-4">Nenhum veículo encontrado.</p>
                 ) : (
                   vehicles.map((v) => (
                     <button
@@ -321,8 +321,8 @@ export const JapFleetChecklistPage: React.FC = () => {
                       onClick={() => setSelectedVehicle(v)}
                       className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
                         selectedVehicle?.id === v.id
-                          ? 'bg-gray-900 text-white'
-                          : 'bg-gray-50 hover:bg-gray-100 text-gray-800'
+                          ? 'bg-zinc-900 text-white'
+                          : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-800'
                       }`}
                     >
                       <span className="font-semibold">{v.plate}</span>
@@ -335,7 +335,7 @@ export const JapFleetChecklistPage: React.FC = () => {
               </div>
             </div>
           )}
-          <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+          <div className="flex justify-end gap-2 pt-2 border-t border-zinc-100">
             <Button
               type="button"
               variant="outline"

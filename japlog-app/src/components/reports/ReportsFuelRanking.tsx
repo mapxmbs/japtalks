@@ -65,11 +65,11 @@ export const ReportsFuelRanking: React.FC<Props> = ({ data, loading }) => {
     <Card title="Ranking de Consumo (km/L)" icon={Fuel}>
       {loading ? (
         <div className="h-48 flex items-center justify-center">
-          <div className="animate-pulse text-sm text-gray-400">Carregando...</div>
+          <div className="animate-pulse text-sm text-zinc-400">Carregando...</div>
         </div>
       ) : displayData.length === 0 ? (
         <div className="h-48 flex items-center justify-center">
-          <p className="text-sm text-gray-400">
+          <p className="text-sm text-zinc-400">
             Dados de consumo indisponíveis. Registre abastecimentos com odômetro para calcular.
           </p>
         </div>
@@ -120,7 +120,7 @@ export const ReportsFuelRanking: React.FC<Props> = ({ data, loading }) => {
 
       {/* Legend */}
       {displayData.length > 0 && (
-        <div className="mt-3 flex items-center gap-6 justify-center text-xs text-gray-500">
+        <div className="mt-3 flex items-center gap-6 justify-center text-xs text-zinc-500">
           <div className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-sm bg-green-500 inline-block" />
             <span>≥ 4 km/L (ótimo)</span>

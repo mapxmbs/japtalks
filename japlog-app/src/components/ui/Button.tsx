@@ -1,7 +1,8 @@
 import React from 'react';
 import { LucideIcon, Loader2 } from 'lucide-react';
 import { clsx } from 'clsx';
-import { motion } from 'framer-motion';
+import { twMerge } from 'tailwind-merge';
+import { DesignTokens } from '@japhub/shared';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'success' | 'danger' | 'ghost' | 'outline' | 'error' | 'info';
@@ -13,63 +14,36 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   children: React.ReactNode;
 }
 
-const variantStyles: Record<string, { bg: string; hoverBg: string; text: string; shadow: string; border?: string }> = {
-  primary: {
-    bg: 'linear-gradient(135deg, #3E3F40 0%, #2A2B2C 100%)',
-    hoverBg: 'linear-gradient(135deg, #1F2937 0%, #111827 100%)',
-    text: '#FFFFFF',
-    shadow: '0 10px 25px -5px rgba(62, 63, 64, 0.3)',
-  },
-  success: {
-    bg: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
-    hoverBg: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
-    text: '#FFFFFF',
-    shadow: '0 10px 25px -5px rgba(16, 185, 129, 0.4)',
-  },
-  danger: {
-    bg: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
-    hoverBg: 'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)',
-    text: '#FFFFFF',
-    shadow: '0 10px 25px -5px rgba(239, 68, 68, 0.4)',
-  },
-  error: {
-    bg: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
-    hoverBg: 'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)',
-    text: '#FFFFFF',
-    shadow: '0 10px 25px -5px rgba(239, 68, 68, 0.4)',
-  },
-  info: {
-    bg: 'linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)',
-    hoverBg: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
-    text: '#FFFFFF',
-    shadow: '0 10px 25px -5px rgba(59, 130, 246, 0.4)',
-  },
-  secondary: {
-    bg: 'transparent',
-    hoverBg: 'linear-gradient(135deg, #F9FAFB 0%, #F3F4F6 100%)',
-    text: '#1F2937',
-    shadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-    border: '#D1D5DB',
-  },
-  outline: {
-    bg: 'transparent',
-    hoverBg: 'linear-gradient(135deg, #F9FAFB 0%, #F3F4F6 100%)',
-    text: '#1F2937',
-    shadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-    border: '#D1D5DB',
-  },
-  ghost: {
-    bg: 'transparent',
-    hoverBg: 'linear-gradient(135deg, #F9FAFB 0%, #F3F4F6 100%)',
-    text: '#374151',
-    shadow: 'none',
-  },
-};
+function cn(...inputs: Parameters<typeof clsx>) {
+  return twMerge(clsx(inputs));
+}
 
-const sizes = {
-  sm: 'px-3 py-1.5 text-sm gap-1.5',
-  md: 'px-4 py-2 text-sm gap-2',
-  lg: 'px-6 py-3 text-base gap-2',
+function variantClasses(variant: NonNullable<ButtonProps['variant']>): string {
+  switch (variant) {
+    case 'primary':
+      return DesignTokens.button.primary;
+    case 'secondary':
+      return DesignTokens.button.secondary;
+    case 'ghost':
+      return DesignTokens.button.ghost;
+    case 'danger':
+    case 'error':
+      return DesignTokens.button.danger;
+    case 'outline':
+      return 'inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white text-zinc-800 text-sm font-medium hover:bg-zinc-50 transition-colors';
+    case 'success':
+      return 'inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 transition-colors shadow-sm';
+    case 'info':
+      return 'inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-800 text-white text-sm font-medium hover:bg-zinc-900 transition-colors shadow-sm';
+    default:
+      return DesignTokens.button.primary;
+  }
+}
+
+const sizeClasses: Record<NonNullable<ButtonProps['size']>, string> = {
+  sm: 'min-h-[2rem] px-3 py-1.5 text-xs gap-1.5',
+  md: 'min-h-[2.5rem] px-4 py-2 text-sm gap-2',
+  lg: 'min-h-[2.75rem] px-5 py-2.5 text-sm gap-2',
 };
 
 const iconSizes = {
@@ -77,8 +51,6 @@ const iconSizes = {
   md: 'w-4 h-4',
   lg: 'w-5 h-5',
 };
-
-const isFilled = (v: string) => !['secondary', 'outline', 'ghost'].includes(v);
 
 export const Button: React.FC<ButtonProps> = ({
   variant = 'primary',
@@ -94,51 +66,25 @@ export const Button: React.FC<ButtonProps> = ({
 }) => {
   const isLoadingState = loadingProp ?? isLoadingProp;
   const isDisabled = disabled || isLoadingState;
-  const colors = variantStyles[variant] ?? variantStyles.primary;
-  const hasBorder = !!colors.border;
-
-  const buttonStyle: React.CSSProperties = {
-    background: colors.bg,
-    color: colors.text,
-    boxShadow: colors.shadow,
-    ...(hasBorder ? { borderColor: colors.border, borderWidth: '1px', borderStyle: 'solid' } : {}),
-  };
 
   return (
-    <motion.button
-      className={clsx(
-        'inline-flex items-center justify-center font-semibold rounded-xl',
-        'transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2',
-        'disabled:opacity-50 disabled:cursor-not-allowed',
-        'relative overflow-hidden',
-        sizes[size],
+    <button
+      className={cn(
+        variantClasses(variant),
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/40 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-150',
+        sizeClasses[size],
         className
       )}
-      style={buttonStyle}
       disabled={isDisabled}
-      whileHover={!isDisabled ? { scale: 1.02 } : undefined}
-      whileTap={!isDisabled ? { scale: 0.98 } : undefined}
-      transition={{ duration: 0.15 }}
-      {...(props as any)}
+      {...props}
     >
-      {isFilled(variant) && (
-        <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent opacity-0 hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+      {isLoadingState ? (
+        <Loader2 className={cn(iconSizes[size], 'animate-spin')} />
+      ) : (
+        Icon && iconPosition === 'left' && <Icon className={iconSizes[size]} />
       )}
-      <span className="relative z-10 flex items-center gap-2">
-        {isLoadingState ? (
-          <motion.span
-            animate={{ rotate: 360 }}
-            transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-            className="inline-flex"
-          >
-            <Loader2 className={iconSizes[size]} />
-          </motion.span>
-        ) : (
-          Icon && iconPosition === 'left' && <Icon className={iconSizes[size]} />
-        )}
-        {children}
-        {!isLoadingState && Icon && iconPosition === 'right' && <Icon className={iconSizes[size]} />}
-      </span>
-    </motion.button>
+      {children}
+      {!isLoadingState && Icon && iconPosition === 'right' && <Icon className={iconSizes[size]} />}
+    </button>
   );
 };

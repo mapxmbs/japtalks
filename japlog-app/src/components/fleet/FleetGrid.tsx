@@ -84,17 +84,17 @@ export const FleetGrid: React.FC<FleetGridProps> = ({
 
   if (filteredVehicles.length === 0) {
     return (
-      <div className="text-center py-14 px-4 rounded-2xl border border-gray-200 bg-white shadow-md">
-        <Truck className="w-12 h-12 mx-auto mb-3 text-japhub-gray-medium opacity-50" />
+      <div className="text-center py-14 px-4 rounded-xl border-0 bg-white shadow-card">
+        <Truck className="w-12 h-12 mx-auto mb-3 text-zinc-500 opacity-50" />
         {vehicles.length === 0 ? (
           <>
-            <p className="text-sm font-medium text-japhub-text">Nenhum veículo cadastrado.</p>
-            <p className="text-sm mt-1 text-japhub-gray-medium">Clique em Novo Veículo para começar.</p>
+            <p className="text-sm font-medium text-zinc-900">Nenhum veículo cadastrado.</p>
+            <p className="text-sm mt-1 text-zinc-500">Clique em Novo Veículo para começar.</p>
             {onOpenNewVehicle && (
               <button
                 type="button"
                 onClick={onOpenNewVehicle}
-                className="mt-4 px-5 py-2.5 bg-japhub-gray-dark text-white rounded-xl text-sm font-medium hover:bg-japhub-black transition-colors"
+                className="mt-4 px-5 py-2.5 bg-zinc-900 text-white rounded-xl text-sm font-medium hover:bg-zinc-950 transition-colors"
               >
                 Novo Veículo
               </button>
@@ -102,12 +102,12 @@ export const FleetGrid: React.FC<FleetGridProps> = ({
           </>
         ) : (
           <>
-            <p className="text-sm text-japhub-gray-medium">Nenhum veículo encontrado para os filtros aplicados.</p>
+            <p className="text-sm text-zinc-500">Nenhum veículo encontrado para os filtros aplicados.</p>
             {onClearFilters && (
               <button
                 type="button"
                 onClick={onClearFilters}
-                className="mt-4 px-5 py-2.5 bg-japhub-gray-light border border-gray-200 text-japhub-text rounded-xl text-sm font-medium hover:bg-gray-200/80 transition-colors"
+                className="mt-4 px-5 py-2.5 bg-japhub-gray-light border border-zinc-200 text-zinc-900 rounded-xl text-sm font-medium hover:bg-zinc-200/80 transition-colors"
               >
                 Limpar filtros
               </button>
@@ -137,28 +137,28 @@ export const FleetGrid: React.FC<FleetGridProps> = ({
 
       {/* Pagination */}
       {filteredVehicles.length > ITEMS_PER_PAGE && (
-        <div className="flex items-center justify-between border-t border-gray-200 mt-8 pt-4">
-          <div className="text-sm text-gray-500">
+        <div className="flex items-center justify-between border-t border-zinc-200 mt-8 pt-4">
+          <div className="text-sm text-zinc-500">
             Mostrando{' '}
-            <span className="font-medium text-gray-900">{startIdx + 1}</span> a{' '}
-            <span className="font-medium text-gray-900">
+            <span className="font-medium text-zinc-900">{startIdx + 1}</span> a{' '}
+            <span className="font-medium text-zinc-900">
               {Math.min(startIdx + ITEMS_PER_PAGE, filteredVehicles.length)}
             </span>{' '}
             de{' '}
-            <span className="font-medium text-gray-900">{filteredVehicles.length}</span>{' '}
+            <span className="font-medium text-zinc-900">{filteredVehicles.length}</span>{' '}
             resultados
           </div>
           <div className="flex gap-2">
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={safeCurrentPage === 1}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-2 text-sm font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Anterior
             </button>
             {getPageNumbers().map((page, idx) =>
               page === '...' ? (
-                <span key={`dots-${idx}`} className="px-2 py-2 text-gray-500">
+                <span key={`dots-${idx}`} className="px-2 py-2 text-zinc-500">
                   ...
                 </span>
               ) : (
@@ -168,7 +168,7 @@ export const FleetGrid: React.FC<FleetGridProps> = ({
                   className={`px-4 py-2 text-sm font-medium rounded-md ${
                     page === safeCurrentPage
                       ? 'text-white bg-green-500 hover:bg-green-600'
-                      : 'text-gray-700 bg-white border border-gray-300 hover:bg-gray-50'
+                      : 'text-zinc-700 bg-white border border-zinc-300 hover:bg-zinc-50'
                   }`}
                 >
                   {page}
@@ -178,7 +178,7 @@ export const FleetGrid: React.FC<FleetGridProps> = ({
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={safeCurrentPage === totalPages}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-2 text-sm font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Próximo
             </button>

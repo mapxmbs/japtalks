@@ -46,6 +46,11 @@ export default defineConfig({
   server: {
     port: 5180,
     host: true,
+    hmr: {
+      protocol: 'ws',
+      host: 'localhost',
+      port: 5180,
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:3001',
@@ -63,7 +68,7 @@ export default defineConfig({
             if (id.includes('react-dom') || id.includes('scheduler')) return 'vendor-react';
             if (id.includes('react/') || id.includes('react\\')) return 'vendor-react';
             if (id.includes('react-router')) return 'vendor-router';
-            if (id.includes('date-fns') || id.includes('lucide-react') || id.includes('clsx')) return 'vendor-ui';
+            if (id.includes('lucide-react') || id.includes('clsx')) return 'vendor-ui';
             return 'vendor';
           }
         },

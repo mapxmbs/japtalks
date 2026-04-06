@@ -124,19 +124,19 @@ export const FleetMapPreview: React.FC = () => {
   const hoveredLoc = hoveredId ? locations.find((l) => l.vehicleId === hoveredId) : null;
 
   return (
-    <div className="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden" style={{ isolation: 'isolate', position: 'relative', zIndex: 0 }}>
+    <div className="bg-white rounded-xl shadow-card border-0 overflow-hidden" style={{ isolation: 'isolate', position: 'relative', zIndex: 0 }}>
       {/* Header */}
-      <div className="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-white relative z-10">
+      <div className="px-4 py-3 border-b border-zinc-200 flex justify-between items-center bg-white relative z-10">
         <div className="flex items-center gap-2">
-          <Globe className="w-5 h-5 text-gray-500" />
-          <h3 className={clsx(DesignTokens.typography.sectionTitle, 'text-gray-900')}>Visão Geral da Frota</h3>
+          <Globe className="w-5 h-5 text-zinc-500" />
+          <h3 className={clsx(DesignTokens.typography.sectionTitle, 'text-zinc-900')}>Visão Geral da Frota</h3>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => load()}
             disabled={loading}
-            className="p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+            className="p-1.5 text-zinc-500 hover:text-zinc-700 hover:bg-zinc-100 rounded-lg transition-colors disabled:opacity-50"
             title="Atualizar"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -145,7 +145,7 @@ export const FleetMapPreview: React.FC = () => {
             to="/japlog/map"
             className={clsx(
               DesignTokens.typography.label,
-              'inline-flex items-center gap-1.5 text-gray-700 hover:underline',
+              'inline-flex items-center gap-1.5 text-zinc-700 hover:underline',
             )}
           >
             <Maximize2 className="w-4 h-4" />
@@ -203,7 +203,7 @@ export const FleetMapPreview: React.FC = () => {
               closeButton={false}
               closeOnClick={false}
             >
-              <span className={clsx(DesignTokens.typography.label, 'text-gray-900')}>
+              <span className={clsx(DesignTokens.typography.label, 'text-zinc-900')}>
                 {hoveredLoc.plate || `Veículo`}
               </span>
             </Popup>
@@ -212,7 +212,7 @@ export const FleetMapPreview: React.FC = () => {
 
         {loading && (
           <div className="absolute inset-0 flex items-center justify-center bg-white/80 rounded-b-xl">
-            <div className={clsx('animate-pulse text-gray-500', DesignTokens.typography.bodySmall)}>
+            <div className={clsx('animate-pulse text-zinc-500', DesignTokens.typography.bodySmall)}>
               Carregando localizações...
             </div>
           </div>
@@ -220,7 +220,7 @@ export const FleetMapPreview: React.FC = () => {
 
         {!loading && locations.length === 0 && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none rounded-b-xl">
-            <span className="bg-white/90 px-3 py-2 rounded-lg text-gray-600 text-sm shadow">
+            <span className="bg-white/90 px-3 py-2 rounded-lg text-zinc-600 text-sm shadow">
               Nenhum veículo com localização
             </span>
           </div>
@@ -230,7 +230,7 @@ export const FleetMapPreview: React.FC = () => {
         <div
           className={clsx(
             DesignTokens.typography.bodySmall,
-            'absolute bottom-3 left-3 z-[1000] rounded bg-white/90 px-2 py-1 text-gray-500 shadow backdrop-blur-sm',
+            'absolute bottom-3 left-3 z-[1000] rounded bg-white/90 px-2 py-1 text-zinc-500 shadow backdrop-blur-sm',
           )}
         >
           {loading ? '...' : `${locations.length} veículos rastreados`}

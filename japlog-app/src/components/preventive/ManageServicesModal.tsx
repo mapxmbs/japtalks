@@ -78,7 +78,7 @@ export const ManageServicesModal: React.FC<ManageServicesModalProps> = ({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Gerenciar serviços" size="md">
-      <p className="text-sm text-gray-500 mb-4">
+      <p className="text-sm text-zinc-500 mb-4">
         Serviços cadastrados aparecem ao criar planos e regras gerais. Adicione novos ou exclua os que não estiverem em uso.
       </p>
 
@@ -90,7 +90,7 @@ export const ManageServicesModal: React.FC<ManageServicesModalProps> = ({
           onChange={(e) => setNewServiceName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
           placeholder="Nome do serviço (ex: Troca de óleo)"
-          className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+          className="flex-1 px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
           disabled={adding}
         />
         <Button
@@ -106,17 +106,17 @@ export const ManageServicesModal: React.FC<ManageServicesModalProps> = ({
       </div>
 
       {loading ? (
-        <p className="text-sm text-gray-500">Carregando...</p>
+        <p className="text-sm text-zinc-500">Carregando...</p>
       ) : services.length === 0 ? (
-        <p className="text-sm text-gray-500">Nenhum serviço cadastrado.</p>
+        <p className="text-sm text-zinc-500">Nenhum serviço cadastrado.</p>
       ) : (
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-zinc-100">
           {services.map((s) => (
             <li
               key={s.id}
               className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
             >
-              <span className="text-sm font-medium text-gray-900">{s.name}</span>
+              <span className="text-sm font-medium text-zinc-900">{s.name}</span>
               <Button
                 type="button"
                 variant="outline"
@@ -132,7 +132,7 @@ export const ManageServicesModal: React.FC<ManageServicesModalProps> = ({
           ))}
         </ul>
       )}
-      <div className="flex justify-end pt-4 border-t border-gray-100 mt-4">
+      <div className="flex justify-end pt-4 border-t border-zinc-100 mt-4">
         <Button type="button" variant="outline" icon={X} onClick={onClose}>
           Fechar
         </Button>

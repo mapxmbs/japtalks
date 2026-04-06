@@ -16,7 +16,7 @@ interface ChecklistPhotoGridProps {
 export const ChecklistPhotoGrid: React.FC<ChecklistPhotoGridProps> = ({ slots, values, onChange }) => {
   return (
     <div>
-      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+      <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">
         Fotos obrigatórias
       </p>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -40,7 +40,7 @@ export const ChecklistPhotoGrid: React.FC<ChecklistPhotoGridProps> = ({ slots, v
                     ? 'border-green-400 bg-green-50'
                     : slot.required
                     ? 'border-dashed border-red-300 bg-red-50/30 group-hover:border-red-400'
-                    : 'border-dashed border-gray-300 bg-gray-50 group-hover:border-gray-400 group-hover:bg-gray-100'
+                    : 'border-dashed border-zinc-300 bg-zinc-50 group-hover:border-zinc-400 group-hover:bg-zinc-100'
                 }`}
               >
                 {hasPhoto ? (
@@ -56,14 +56,14 @@ export const ChecklistPhotoGrid: React.FC<ChecklistPhotoGridProps> = ({ slots, v
                   </>
                 ) : (
                   <>
-                    <Camera className="w-6 h-6 text-gray-400 mb-1" />
+                    <Camera className="w-6 h-6 text-zinc-400 mb-1" />
                     {slot.required && (
                       <span className="text-[9px] text-red-400 font-semibold">Obrigatório</span>
                     )}
                   </>
                 )}
               </div>
-              <p className="text-[11px] text-center text-gray-600 mt-1 font-medium">{slot.label}</p>
+              <p className="text-[11px] text-center text-zinc-600 mt-1 font-medium">{slot.label}</p>
             </label>
           );
         })}

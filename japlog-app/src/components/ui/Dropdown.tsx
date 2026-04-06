@@ -111,7 +111,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
           <>
             <div className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" />
             <div
-              className="fixed z-50 bg-white rounded-lg shadow-xl border border-gray-200 py-1 animate-fade-in"
+              className="fixed z-50 bg-white rounded-xl shadow-card border border-zinc-200 py-1 animate-fade-in"
               style={{
                 top: position.top,
                 left: position.left,
@@ -133,8 +133,8 @@ export const Dropdown: React.FC<DropdownProps> = ({
                       disabled={option.disabled}
                       className={`w-full flex items-center justify-between px-4 py-2 text-sm transition-colors ${
                         isSelected
-                          ? 'bg-blue-50 text-japhub-gray-dark font-medium'
-                          : 'text-japhub-gray-dark hover:bg-japhub-gray-light'
+                          ? 'bg-zinc-100 text-zinc-900 font-medium'
+                          : 'text-zinc-900 hover:bg-japhub-gray-light'
                       } ${option.disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                       role="menuitem"
                     >

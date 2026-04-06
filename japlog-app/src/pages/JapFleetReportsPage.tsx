@@ -151,18 +151,18 @@ export const JapFleetReportsPage: React.FC = () => {
             )}
           </Button>
           {exportMenuOpen && (
-            <div className="absolute right-0 top-full mt-1 min-w-[200px] py-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
+            <div className="absolute right-0 top-full mt-1 min-w-[200px] py-1 bg-white border border-zinc-200 rounded-lg shadow-card-hover z-10">
               <button
                 type="button"
                 onClick={handleExportPdf}
-                className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition"
+                className="w-full text-left px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50 transition"
               >
                 Exportar em PDF
               </button>
               <button
                 type="button"
                 onClick={handleExportCsv}
-                className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition"
+                className="w-full text-left px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50 transition"
               >
                 Exportar em Planilha (CSV)
               </button>

@@ -67,7 +67,7 @@ export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
       <div className="lg:hidden fixed top-4 left-4 z-50">
         <button
           onClick={() => setIsMobileOpen(!isMobileOpen)}
-          className="p-3 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card hover:bg-japhub-gray-light transition-colors"
+          className="p-3 rounded-xl bg-white border border-zinc-200 shadow-card hover:bg-zinc-50 transition-colors"
           aria-label={isMobileOpen ? 'Fechar menu' : 'Abrir menu'}
         >
           <Menu className="w-5 h-5 text-japhub-text" />
@@ -85,10 +85,9 @@ export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
         aria-label="Navegação principal"
       >
         <div
-          className="relative flex flex-col h-full min-h-0 w-full flex-shrink-0 bg-japhub-sidebar shadow-xl"
+          className="relative flex flex-col h-full min-h-0 w-full flex-shrink-0 bg-japhub-sidebar shadow-card"
           style={{
             borderRight: '1px solid rgba(255,255,255,0.12)',
-            backgroundColor: '#202121',
             overflow: 'visible',
           }}
         >

@@ -92,12 +92,12 @@ export const PendenciasWidget: React.FC<PendenciasWidgetProps> = ({ alertCount }
   const totalPending = items.reduce((sum, i) => sum + i.count, 0);
 
   return (
-    <div className="bg-white rounded-2xl shadow-md border border-gray-200">
-      <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+    <div className="bg-white rounded-xl shadow-card border-0">
+      <div className="px-6 py-4 border-b border-zinc-200 flex items-center justify-between">
         <div>
-          <h3 className="font-semibold text-japhub-text">Pendências</h3>
+          <h3 className="font-semibold text-zinc-900">Pendências</h3>
           {!loading && totalPending > 0 && (
-            <p className="text-xs text-japhub-gray-medium mt-0.5">{totalPending} itens requerem atenção</p>
+            <p className="text-xs text-zinc-500 mt-0.5">{totalPending} itens requerem atenção</p>
           )}
           {!loading && totalPending === 0 && (
             <p className="text-xs text-green-600 mt-0.5">Nenhuma pendência</p>
@@ -105,7 +105,7 @@ export const PendenciasWidget: React.FC<PendenciasWidgetProps> = ({ alertCount }
         </div>
       </div>
 
-      <div className="divide-y divide-gray-200/80">
+      <div className="divide-y divide-zinc-200/80">
         {loading ? (
           Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="px-6 py-4 flex items-center gap-4 animate-pulse">
@@ -129,14 +129,14 @@ export const PendenciasWidget: React.FC<PendenciasWidgetProps> = ({ alertCount }
                 {item.icon}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-japhub-text">{item.label}</p>
-                <p className="text-xs text-japhub-gray-medium mt-0.5">{item.description}</p>
+                <p className="text-sm font-medium text-zinc-900">{item.label}</p>
+                <p className="text-xs text-zinc-500 mt-0.5">{item.description}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span className={`text-xl font-bold ${item.count > 0 ? item.color : 'text-gray-300'}`}>
+                <span className={`text-xl font-bold ${item.count > 0 ? item.color : 'text-zinc-300'}`}>
                   {item.count}
                 </span>
-                <ChevronRight className="w-4 h-4 text-gray-300" />
+                <ChevronRight className="w-4 h-4 text-zinc-300" />
               </div>
             </button>
           ))

@@ -45,16 +45,16 @@ export const MaintenanceCostChart: React.FC = () => {
   }, [period]);
 
   return (
-    <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
+    <div className="bg-white p-6 rounded-xl shadow-card border-0">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="font-semibold text-japhub-text flex items-center gap-2">
-          <span className="w-2 h-6 bg-gray-800 rounded-full" />
+        <h3 className="font-semibold text-zinc-900 flex items-center gap-2">
+          <span className="w-2 h-6 bg-zinc-800 rounded-full" />
           Tendência de Gastos com Manutenção
         </h3>
         <select
           value={period}
           onChange={(e) => setPeriod(e.target.value as '6m' | '12m')}
-          className="bg-gray-50 border border-gray-200 text-gray-700 text-xs rounded px-2 py-1 outline-none focus:ring-1 focus:ring-gray-500"
+          className="bg-zinc-50 border border-zinc-200 text-zinc-700 text-xs rounded px-2 py-1 outline-none focus:ring-1 focus:ring-zinc-500"
         >
           <option value="6m">Últimos 6 meses</option>
           <option value="12m">Este ano</option>
@@ -65,13 +65,13 @@ export const MaintenanceCostChart: React.FC = () => {
         {loading ? (
           <div className="h-full w-full flex items-center justify-center">
             <div className="animate-pulse space-y-3 w-full">
-              <div className="h-4 bg-gray-200 rounded w-3/4 mx-auto" />
-              <div className="h-40 bg-gray-100 rounded w-full" />
-              <div className="h-4 bg-gray-200 rounded w-1/2 mx-auto" />
+              <div className="h-4 bg-zinc-200 rounded w-3/4 mx-auto" />
+              <div className="h-40 bg-zinc-100 rounded w-full" />
+              <div className="h-4 bg-zinc-200 rounded w-1/2 mx-auto" />
             </div>
           </div>
         ) : data.length === 0 ? (
-          <div className="h-full w-full flex flex-col items-center justify-center text-gray-500 text-sm gap-1">
+          <div className="h-full w-full flex flex-col items-center justify-center text-zinc-500 text-sm gap-1">
             {error ? (
               <>
                 <span className="text-amber-600 font-medium">Erro ao carregar.</span>

@@ -117,16 +117,16 @@ export const MapToolbar: React.FC<MapToolbarProps> = ({
   ];
 
   return (
-    <div className="flex-shrink-0 bg-white border-b border-gray-200 px-4 py-3 flex flex-wrap items-center gap-3">
+    <div className="flex-shrink-0 bg-white border-b border-zinc-200 px-4 py-3 flex flex-wrap items-center gap-3">
       {/* Busca */}
       <div className="relative w-48 min-w-[140px]">
-        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-japhub-gray-medium" />
+        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
         <input
           type="text"
           placeholder="Buscar por placa..."
           value={searchTerm}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="w-full pl-8 pr-3 py-2 bg-japhub-gray-light border border-gray-200 rounded-xl text-sm text-japhub-text placeholder:text-japhub-gray-medium focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark outline-none transition-all"
+          className="w-full pl-8 pr-3 py-2 bg-zinc-50 border border-zinc-200 rounded-xl text-sm text-zinc-900 placeholder:text-zinc-500 focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 outline-none transition-all"
         />
       </div>
 
@@ -138,8 +138,8 @@ export const MapToolbar: React.FC<MapToolbarProps> = ({
             onClick={() => onStatusFilterChange(f.key)}
             className={`text-xs px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition-colors ${
               statusFilter === f.key
-                ? 'bg-japhub-gray-dark text-white'
-                : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-gray-200'
+                ? 'bg-zinc-900 text-white'
+                : 'bg-zinc-50 text-zinc-500 hover:bg-zinc-200'
             }`}
           >
             {f.label}
@@ -154,7 +154,7 @@ export const MapToolbar: React.FC<MapToolbarProps> = ({
         <select
           value={testVehicleId}
           onChange={(e) => setTestVehicleId(e.target.value)}
-          className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white text-japhub-text focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark min-w-[180px]"
+          className="px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white text-zinc-900 focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 min-w-[180px]"
           title="Veículo para teste de localização"
         >
           <option value="">Teste: selecione veículo</option>
@@ -204,9 +204,9 @@ export const MapToolbar: React.FC<MapToolbarProps> = ({
               aria-hidden
               onClick={() => setVehiclesOpen(false)}
             />
-            <div className="absolute right-0 top-full mt-1 z-50 w-72 max-h-80 overflow-y-auto bg-white rounded-xl shadow-lg border border-gray-200 py-2">
+            <div className="absolute right-0 top-full mt-1 z-50 w-72 max-h-80 overflow-y-auto bg-white rounded-xl shadow-lg border border-zinc-200 py-2">
               {filteredVehicles.length === 0 ? (
-                <p className="px-4 py-6 text-sm text-japhub-gray-medium text-center">Nenhum veículo encontrado</p>
+                <p className="px-4 py-6 text-sm text-zinc-500 text-center">Nenhum veículo encontrado</p>
               ) : (
                 <ul className="py-1">
                   {filteredVehicles.slice(0, 50).map((vehicle) => {
@@ -220,15 +220,15 @@ export const MapToolbar: React.FC<MapToolbarProps> = ({
                             onSelectVehicle(isSelected ? null : vehicle.id);
                             setVehiclesOpen(false);
                           }}
-                          className={`w-full text-left px-4 py-2 text-sm flex items-center justify-between gap-2 hover:bg-japhub-gray-light ${
-                            isSelected ? 'bg-japhub-gray-light font-medium' : ''
+                          className={`w-full text-left px-4 py-2 text-sm flex items-center justify-between gap-2 hover:bg-zinc-50 ${
+                            isSelected ? 'bg-zinc-50 font-medium' : ''
                           }`}
                         >
                           <span className="truncate">
                             {vehicle.plate} — {vehicle.brand} {vehicle.model}
                           </span>
                           {loc && (
-                            <span className="text-xs text-japhub-gray-medium shrink-0">
+                            <span className="text-xs text-zinc-500 shrink-0">
                               {Number(loc.lat).toFixed(4)}, {Number(loc.lng).toFixed(4)}
                             </span>
                           )}
@@ -239,7 +239,7 @@ export const MapToolbar: React.FC<MapToolbarProps> = ({
                 </ul>
               )}
               {filteredVehicles.length > 50 && (
-                <p className="px-4 py-2 text-xs text-japhub-gray-medium border-t border-gray-100">
+                <p className="px-4 py-2 text-xs text-zinc-500 border-t border-zinc-100">
                   Exibindo os 50 primeiros. Use a busca para refinar.
                 </p>
               )}

@@ -50,17 +50,17 @@ const KpiCard: React.FC<KpiCardProps> = ({
     tabIndex={to ? 0 : undefined}
     onClick={handleClick}
     onKeyDown={to ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(to); } } : undefined}
-    className={`bg-white p-4 rounded-2xl shadow-md border border-gray-200 flex flex-col justify-between h-28 relative overflow-hidden ${to ? 'cursor-pointer hover:shadow-lg hover:border-japhub-gray-dark/20 transition-all focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 focus:ring-offset-1' : ''}`}
+    className={`bg-white p-4 rounded-xl shadow-card border-0 flex flex-col justify-between h-28 relative overflow-hidden ${to ? 'cursor-pointer hover:shadow-card hover:border-zinc-900/20 transition-all focus:outline-none focus:ring-2 focus:ring-zinc-900/30 focus:ring-offset-1' : ''}`}
   >
     <div className={`absolute right-1 top-1 opacity-10 pointer-events-none ${ghostColor}`} aria-hidden>
       <GhostIcon className="w-10 h-10" />
     </div>
     <div className="relative z-10 pr-12">
-      <p className={clsx(DesignTokens.typography.label, 'text-japhub-gray-medium')}>{label}</p>
+      <p className={clsx(DesignTokens.typography.label, 'text-zinc-500')}>{label}</p>
       {loading ? (
         <div className="mt-1 h-9 w-20 animate-pulse rounded bg-japhub-gray-light" />
       ) : (
-        <h4 className={clsx(DesignTokens.typography.valueSmall, 'mt-1 text-japhub-text')}>{value}</h4>
+        <h4 className={clsx(DesignTokens.typography.valueSmall, 'mt-1 text-zinc-900')}>{value}</h4>
       )}
     </div>
     {loading ? (
@@ -141,10 +141,10 @@ export const ResumoKpiCards: React.FC<ResumoKpiCardsProps> = ({ fuelStats: exter
         label="Total de Veículos"
         value={stats?.totalVehicles ?? 0}
         indicator={`${stats?.totalVehicles ?? 0} ativos`}
-        indicatorColor="text-green-600"
+        indicatorColor="text-emerald-600"
         indicatorIcon={TrendingUp}
         ghostIcon={Truck}
-        ghostColor="text-gray-800"
+        ghostColor="text-zinc-800"
         loading={loading}
         to="/japlog/fleet"
       />
@@ -152,10 +152,10 @@ export const ResumoKpiCards: React.FC<ResumoKpiCardsProps> = ({ fuelStats: exter
         label="Em Manutenção"
         value={stats?.inMaintenance ?? 0}
         indicator={`${stats?.criticalMaintenance ?? 0} críticos`}
-        indicatorColor="text-yellow-600"
+        indicatorColor="text-amber-600"
         indicatorIcon={AlertTriangle}
         ghostIcon={Wrench}
-        ghostColor="text-yellow-500"
+        ghostColor="text-amber-500"
         loading={loading}
         to="/japlog/maintenance"
       />
@@ -164,7 +164,7 @@ export const ResumoKpiCards: React.FC<ResumoKpiCardsProps> = ({ fuelStats: exter
         value={
           <>
             {avgKmPerLiter.toFixed(1)}{' '}
-            <span className={clsx(DesignTokens.typography.bodySmall, 'font-normal text-gray-500')}>km/L</span>
+            <span className={clsx(DesignTokens.typography.bodySmall, 'font-normal text-zinc-500')}>km/L</span>
           </>
         }
         indicator={fuelStats?.vehicleRanking.length ? `${fuelStats.vehicleRanking.length} veículos analisados` : 'Sem dados'}
@@ -190,10 +190,10 @@ export const ResumoKpiCards: React.FC<ResumoKpiCardsProps> = ({ fuelStats: exter
             `${expenseVar.toFixed(1)}% vs mês anterior`
           )
         }
-        indicatorColor={stats?.monthlyFuelExpense != null ? 'text-gray-600' : expenseVar <= 0 ? 'text-green-600' : 'text-red-500'}
+        indicatorColor={stats?.monthlyFuelExpense != null ? 'text-zinc-600' : expenseVar <= 0 ? 'text-emerald-600' : 'text-red-500'}
         indicatorIcon={stats?.monthlyFuelExpense != null ? DollarSign : expenseVar <= 0 ? CheckCircle : TrendingDown}
         ghostIcon={DollarSign}
-        ghostColor="text-green-500"
+        ghostColor="text-emerald-500"
         loading={loading}
         to="/japlog/maintenance"
       />
@@ -203,7 +203,7 @@ export const ResumoKpiCards: React.FC<ResumoKpiCardsProps> = ({ fuelStats: exter
         indicator={finesSummary && finesSummary.pendingAmount > 0
           ? `${fmtBRL(finesSummary.pendingAmount)} em aberto`
           : 'Nenhuma multa pendente'}
-        indicatorColor={finesSummary && finesSummary.pendingCount > 0 ? 'text-red-500' : 'text-green-600'}
+        indicatorColor={finesSummary && finesSummary.pendingCount > 0 ? 'text-red-500' : 'text-emerald-600'}
         indicatorIcon={finesSummary && finesSummary.pendingCount > 0 ? AlertTriangle : CheckCircle}
         ghostIcon={FileWarning}
         ghostColor="text-red-500"

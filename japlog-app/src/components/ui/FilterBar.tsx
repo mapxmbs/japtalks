@@ -36,7 +36,6 @@ export interface FilterBarProps {
   extraFilters?: React.ReactNode;
   hasActiveFilters: boolean;
   onClearFilters: () => void;
-  /** Optional count of active extra filters to display on the Filtros button */
   activeExtraCount?: number;
 }
 
@@ -83,7 +82,6 @@ export function FilterBar({
     }
     const periodEmpty = !period.from && !period.to;
     if (periodEmpty) {
-      // Pai limpou os filtros → voltar ao preset padrão e reaplicar datas
       setActivePreset(defaultPreset);
       if (defaultPreset !== 'custom') {
         const dates = getPresetDates(defaultPreset);
@@ -91,7 +89,6 @@ export function FilterBar({
       }
       return;
     }
-    // Verificar se o período atual corresponde a um preset conhecido
     for (const { key } of PRESETS) {
       const d = getPresetDates(key);
       if (d.from === period.from && d.to === period.to) {
@@ -128,10 +125,8 @@ export function FilterBar({
       : null;
 
   return (
-    <div className="bg-white rounded-xl border border-neutral-200 shadow-sm w-full overflow-hidden">
-      {/* ── Main row ── */}
+    <div className="bg-white rounded-xl border-0 shadow-card w-full overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-        {/* Period presets */}
         <div className="flex flex-wrap gap-1.5">
           {PRESETS.map(({ key, label }) => (
             <button
@@ -140,14 +135,13 @@ export function FilterBar({
               onClick={() => handlePresetClick(key)}
               className={
                 activePreset === key
-                  ? 'px-3 py-1 rounded-full text-xs font-semibold bg-gray-900 text-white transition-colors'
-                  : 'px-3 py-1 rounded-full text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors'
+                  ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-zinc-900 text-white transition-colors'
+                  : 'px-3 py-1 rounded-lg text-xs font-medium text-zinc-600 bg-zinc-100 hover:bg-zinc-200 transition-colors'
               }
             >
               {label}
             </button>
           ))}
-          {/* Custom period button */}
           <button
             type="button"
             onClick={() => {
@@ -156,32 +150,30 @@ export function FilterBar({
             }}
             className={
               activePreset === 'custom'
-                ? 'px-3 py-1 rounded-full text-xs font-semibold bg-gray-900 text-white transition-colors'
-                : 'px-3 py-1 rounded-full text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors'
+                ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-zinc-900 text-white transition-colors'
+                : 'px-3 py-1 rounded-lg text-xs font-medium text-zinc-600 bg-zinc-100 hover:bg-zinc-200 transition-colors'
             }
           >
             Personalizado
           </button>
         </div>
 
-        {/* Separator */}
-        {extraFilters && <div className="h-4 w-px bg-neutral-200 mx-0.5 hidden sm:block" />}
+        {extraFilters && <div className="h-4 w-px bg-zinc-200 mx-0.5 hidden sm:block" />}
 
-        {/* Advanced filters toggle */}
         {extraFilters && (
           <button
             type="button"
             onClick={() => setShowAdvanced((v) => !v)}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
               showAdvanced
-                ? 'bg-neutral-800 text-white'
-                : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                ? 'bg-zinc-900 text-white'
+                : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
             }`}
           >
             <SlidersHorizontal className="h-3 w-3" />
             Filtros
             {activeExtraCount != null && activeExtraCount > 0 && (
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-blue-500 text-[10px] font-bold text-white">
+              <span className="flex h-4 w-4 items-center justify-center rounded-md bg-zinc-600 text-[10px] font-bold text-white">
                 {activeExtraCount}
               </span>
             )}
@@ -193,9 +185,8 @@ export function FilterBar({
           </button>
         )}
 
-        {/* Active chips */}
         {periodChip && (
-          <span className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-blue-50 text-blue-700 border border-blue-100 font-medium">
+          <span className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-zinc-100 text-zinc-700 font-medium">
             {periodChip}
             <button
               type="button"
@@ -206,7 +197,7 @@ export function FilterBar({
                   onPeriodChange(dates.from, dates.to);
                 }
               }}
-              className="ml-0.5 hover:text-blue-900"
+              className="ml-0.5 hover:text-zinc-900"
               aria-label="Remover filtro de período"
             >
               <X className="h-3 w-3" />
@@ -214,12 +205,11 @@ export function FilterBar({
           </span>
         )}
 
-        {/* Clear all */}
         {hasActiveFilters && (
           <button
             type="button"
             onClick={onClearFilters}
-            className="ml-auto flex items-center gap-1 text-xs text-neutral-400 hover:text-neutral-600 transition-colors"
+            className="ml-auto flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-600 transition-colors"
           >
             <X className="h-3 w-3" />
             Limpar
@@ -227,34 +217,31 @@ export function FilterBar({
         )}
       </div>
 
-      {/* ── Expanded section: custom dates + extra filters ── */}
       {showAdvanced && (
-        <div className="border-t border-neutral-100 px-4 py-3 flex flex-wrap items-end gap-3 bg-neutral-50">
-          {/* Custom date range */}
+        <div className="border-t border-zinc-100 px-4 py-3 flex flex-wrap items-end gap-3 bg-zinc-50">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-neutral-500 font-medium whitespace-nowrap">De</span>
+            <span className="text-xs text-zinc-500 font-medium whitespace-nowrap">De</span>
             <input
               type="date"
               value={period.from}
               max={period.to || today}
               onChange={(e) => handleFromChange(e.target.value)}
-              className="border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-900 bg-white focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark outline-none"
+              className="h-10 border-0 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 bg-zinc-100 focus:ring-2 focus:ring-zinc-300/70 outline-none"
             />
-            <span className="text-xs text-neutral-500 font-medium">até</span>
+            <span className="text-xs text-zinc-500 font-medium">até</span>
             <input
               type="date"
               value={period.to}
               min={period.from || undefined}
               max={today}
               onChange={(e) => handleToChange(e.target.value)}
-              className="border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-900 bg-white focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark outline-none"
+              className="h-10 border-0 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 bg-zinc-100 focus:ring-2 focus:ring-zinc-300/70 outline-none"
             />
           </div>
 
-          {/* Extra filters slot */}
           {extraFilters && (
             <>
-              <div className="h-6 w-px bg-neutral-200 hidden sm:block" />
+              <div className="h-6 w-px bg-zinc-200 hidden sm:block" />
               <div className="flex flex-wrap gap-2">{extraFilters}</div>
             </>
           )}

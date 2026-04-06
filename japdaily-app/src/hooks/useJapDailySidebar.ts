@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useCallback } from 'react';
 import { getUser } from '@japhub/shared';
 import { useJapDailyPermissions } from './useJapDailyPermissions';
 
@@ -60,7 +60,7 @@ export function useJapDailySidebar() {
     return moduleHasAccess ? [mod] : [];
   }, [isLoading, japdaily]);
 
-  const getModuleRoutes = (module: Module) => {
+  const getModuleRoutes = useCallback((module: Module) => {
     if (module.id !== 'japdaily') return [];
     return module.routes.map((route) => {
       const user = getUser();
@@ -73,7 +73,7 @@ export function useJapDailySidebar() {
       }
       return { ...route, hasAccess };
     });
-  };
+  }, [japdaily]);
 
   return {
     activeModule,

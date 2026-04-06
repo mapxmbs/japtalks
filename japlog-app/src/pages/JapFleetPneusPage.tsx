@@ -14,10 +14,10 @@ interface JapFleetPneusPageProps {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  ACTIVE: '#16a34a',
-  WORN: '#d97706',
-  RETIRED: '#6b7280',
-  STOCK: '#3b82f6',
+  ACTIVE: 'text-emerald-600',
+  WORN: 'text-amber-600',
+  RETIRED: 'text-zinc-500',
+  STOCK: 'text-blue-500',
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -67,7 +67,6 @@ export function JapFleetPneusPage({ user }: JapFleetPneusPageProps) {
       if (selectedTyre?.id === id) setSelectedTyre(updated);
     } else {
       const created = await tyresApi.create(data);
-      // If install now was requested, install after creation
       if (data.vehicleId && data.position) {
         const vehicle = vehicles.find((v) => v.id === data.vehicleId);
         const mileageNow = vehicle ? Number(vehicle.currentMileage) : 0;
@@ -94,134 +93,123 @@ export function JapFleetPneusPage({ user }: JapFleetPneusPageProps) {
     setFormOpen(true);
   };
 
-  // Group tyres by vehicle for "Por Veículo" tab
   const vehiclesWithTyres = vehicles
     .map((v) => ({ vehicle: v, tyres: tyres.filter((t) => t.vehicleId === v.id && t.status !== 'RETIRED') }))
     .filter((vt) => vt.tyres.length > 0);
 
+  const tabs = [
+    { key: 'inventory' as const, label: 'Inventário' },
+    { key: 'vehicles' as const, label: 'Por Veículo' },
+    { key: 'alerts' as const, label: `Precisam Trocar${alertTyres.length > 0 ? ` (${alertTyres.length})` : ''}` },
+  ];
+
   return (
-    <div style={{ padding: '24px', minHeight: '100vh', background: '#f9fafb' }}>
-      {/* Ações: título já está no header do layout */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginBottom: 24 }}>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={load} style={{ padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: 8, background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#374151' }}>
-            <RefreshCw size={14} /> Atualizar
+    <div className="p-6 min-h-screen bg-zinc-50">
+      <div className="flex items-center justify-end mb-6 gap-2">
+        <button onClick={load} className="px-3 py-2 border border-zinc-300 rounded-lg bg-white text-zinc-700 text-[13px] flex items-center gap-1.5 hover:bg-zinc-50 transition-colors">
+          <RefreshCw size={14} /> Atualizar
+        </button>
+        {canManage && (
+          <button
+            onClick={() => { setEditTyre(null); setFormOpen(true); }}
+            className="px-4 py-2 bg-zinc-900 text-white rounded-lg text-[13px] font-semibold flex items-center gap-1.5 hover:bg-zinc-800 transition-colors"
+          >
+            <Plus size={16} /> Novo Pneu
           </button>
-          {canManage && (
-            <button
-              onClick={() => { setEditTyre(null); setFormOpen(true); }}
-              style={{ padding: '8px 16px', background: '#1d4ed8', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600 }}
-            >
-              <Plus size={16} /> Novo Pneu
-            </button>
-          )}
-        </div>
+        )}
       </div>
 
-      {/* KPI Cards */}
       {kpis && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, marginBottom: 24 }}>
-          <KpiCard icon={<CheckCircle2 size={18} color="#16a34a" />} label="Pneus ativos" value={kpis.totalActive} color="#f0fdf4" />
-          <KpiCard icon={<Package size={18} color="#3b82f6" />} label="Em estoque" value={kpis.totalStock} color="#eff6ff" />
-          <KpiCard icon={<AlertTriangle size={18} color="#dc2626" />} label="Precisam trocar" value={kpis.totalNeedingReplacement} color="#fef2f2" />
-          <KpiCard icon={<TrendingUp size={18} color="#7c3aed" />} label="Vida média" value={kpis.avgKmPerTyre > 0 ? `${kpis.avgKmPerTyre.toLocaleString('pt-BR')} km` : '—'} color="#faf5ff" />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+          <KpiCard icon={<CheckCircle2 size={18} className="text-emerald-600" />} label="Pneus ativos" value={kpis.totalActive} bgClass="bg-emerald-50" />
+          <KpiCard icon={<Package size={18} className="text-blue-500" />} label="Em estoque" value={kpis.totalStock} bgClass="bg-blue-50" />
+          <KpiCard icon={<AlertTriangle size={18} className="text-red-600" />} label="Precisam trocar" value={kpis.totalNeedingReplacement} bgClass="bg-red-50" />
+          <KpiCard icon={<TrendingUp size={18} className="text-violet-600" />} label="Vida média" value={kpis.avgKmPerTyre > 0 ? `${kpis.avgKmPerTyre.toLocaleString('pt-BR')} km` : '—'} bgClass="bg-violet-50" />
         </div>
       )}
 
-      {/* Alert banner */}
       {alertTyres.length > 0 && activeTab !== 'alerts' && (
-        <div
+        <button
+          type="button"
           onClick={() => setActiveTab('alerts')}
-          style={{
-            padding: '10px 14px', marginBottom: 16,
-            background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10,
-            display: 'flex', alignItems: 'center', gap: 8,
-            cursor: 'pointer', fontSize: 13,
-          }}
+          className="w-full mb-4 px-3.5 py-2.5 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2 text-[13px] text-left hover:bg-red-100/60 transition-colors"
         >
-          <AlertTriangle size={16} color="#dc2626" />
-          <span style={{ color: '#b91c1c', fontWeight: 500 }}>
+          <AlertTriangle size={16} className="text-red-600 shrink-0" />
+          <span className="text-red-700 font-medium">
             {alertTyres.length} pneu{alertTyres.length > 1 ? 's precisam' : ' precisa'} de atenção
           </span>
-          <span style={{ color: '#ef4444', marginLeft: 'auto', fontSize: 12 }}>Ver →</span>
-        </div>
+          <span className="text-red-500 ml-auto text-xs">Ver →</span>
+        </button>
       )}
 
-      {/* Tabs */}
-      <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid #e5e7eb', marginBottom: 20 }}>
-        {(['inventory', 'vehicles', 'alerts'] as const).map((tab) => {
-          const labels = { inventory: 'Inventário', vehicles: 'Por Veículo', alerts: `Precisam Trocar${alertTyres.length > 0 ? ` (${alertTyres.length})` : ''}` };
-          return (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              style={{
-                padding: '10px 16px', border: 'none', background: 'none',
-                fontSize: 14, fontWeight: activeTab === tab ? 600 : 400,
-                color: activeTab === tab ? '#1d4ed8' : '#6b7280',
-                borderBottom: activeTab === tab ? '2px solid #1d4ed8' : '2px solid transparent',
-                cursor: 'pointer', marginBottom: -1,
-              }}
-            >
-              {labels[tab]}
-            </button>
-          );
-        })}
+      <div className="flex gap-0 border-b border-zinc-200 mb-5">
+        {tabs.map((tab) => (
+          <button
+            key={tab.key}
+            onClick={() => setActiveTab(tab.key)}
+            className={`px-4 py-2.5 text-sm border-b-2 -mb-px transition-colors ${
+              activeTab === tab.key
+                ? 'font-semibold text-zinc-900 border-zinc-900'
+                : 'font-normal text-zinc-500 border-transparent hover:text-zinc-700'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {loading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}>
-          <Loader2 size={28} color="#3b82f6" style={{ animation: 'spin 1s linear infinite' }} />
+        <div className="flex justify-center py-10">
+          <Loader2 size={28} className="text-zinc-400 animate-spin" />
         </div>
       ) : (
         <>
-          {/* Inventory tab */}
           {activeTab === 'inventory' && (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', background: 'white', borderRadius: 10, overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
+            <div className="overflow-x-auto">
+              <table className="w-full bg-white rounded-xl overflow-hidden shadow-card border-0">
                 <thead>
-                  <tr style={{ background: '#f9fafb', borderBottom: '1px solid #e5e7eb' }}>
+                  <tr className="bg-zinc-50 border-b border-zinc-200">
                     {['Marca / Modelo', 'Tamanho', 'Status', 'Veículo', 'Posição', 'Km instal.', 'Sulco', 'Ações'].map((h) => (
-                      <th key={h} style={{ padding: '10px 14px', fontSize: 12, fontWeight: 600, color: '#374151', textAlign: 'left', whiteSpace: 'nowrap' }}>{h}</th>
+                      <th key={h} className="px-3.5 py-2.5 text-xs font-semibold text-zinc-500 text-left whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {tyres.length === 0 && (
-                    <tr><td colSpan={8} style={{ padding: 40, textAlign: 'center', color: '#9ca3af' }}>Nenhum pneu cadastrado</td></tr>
+                    <tr><td colSpan={8} className="py-10 text-center text-zinc-400">Nenhum pneu cadastrado</td></tr>
                   )}
                   {tyres.map((t) => (
-                    <tr key={t.id} style={{ borderBottom: '1px solid #f3f4f6', cursor: 'pointer' }} onClick={() => setSelectedTyre(t)}>
-                      <td style={{ padding: '10px 14px' }}>
-                        <div style={{ fontWeight: 600, fontSize: 14 }}>{t.brand}</div>
-                        <div style={{ fontSize: 12, color: '#6b7280' }}>{t.model}</div>
+                    <tr key={t.id} className="border-b border-zinc-100 cursor-pointer hover:bg-zinc-50 transition-colors" onClick={() => setSelectedTyre(t)}>
+                      <td className="px-3.5 py-2.5">
+                        <div className="font-semibold text-sm">{t.brand}</div>
+                        <div className="text-xs text-zinc-500">{t.model}</div>
                       </td>
-                      <td style={{ padding: '10px 14px', fontSize: 13, color: '#374151' }}>{t.size}</td>
-                      <td style={{ padding: '10px 14px' }}>
-                        <span style={{ fontSize: 12, fontWeight: 500, color: STATUS_COLORS[t.status] ?? '#374151' }}>
+                      <td className="px-3.5 py-2.5 text-[13px] text-zinc-700">{t.size}</td>
+                      <td className="px-3.5 py-2.5">
+                        <span className={`text-xs font-medium ${STATUS_COLORS[t.status] ?? 'text-zinc-700'}`}>
                           {STATUS_LABELS[t.status] ?? t.status}
                         </span>
                       </td>
-                      <td style={{ padding: '10px 14px', fontSize: 13, color: '#374151' }}>
+                      <td className="px-3.5 py-2.5 text-[13px] text-zinc-700">
                         {t.vehicle?.plate ?? '—'}
                       </td>
-                      <td style={{ padding: '10px 14px' }}>
-                        {t.position ? <TyrePositionBadge position={t.position} short /> : <span style={{ color: '#9ca3af' }}>—</span>}
+                      <td className="px-3.5 py-2.5">
+                        {t.position ? <TyrePositionBadge position={t.position} short /> : <span className="text-zinc-400">—</span>}
                       </td>
-                      <td style={{ padding: '10px 14px', fontSize: 13, color: '#374151' }}>
+                      <td className="px-3.5 py-2.5 text-[13px] text-zinc-700">
                         {t.mileageAtInstall != null ? `${Number(t.mileageAtInstall).toLocaleString('pt-BR')} km` : '—'}
                       </td>
-                      <td style={{ padding: '10px 14px' }}>
+                      <td className="px-3.5 py-2.5">
                         {t.treadDepthMm != null ? (
-                          <span style={{ fontSize: 13, color: Number(t.treadDepthMm) <= 1.6 ? '#dc2626' : '#374151', fontWeight: Number(t.treadDepthMm) <= 1.6 ? 600 : 400 }}>
+                          <span className={`text-[13px] ${Number(t.treadDepthMm) <= 1.6 ? 'text-red-600 font-semibold' : 'text-zinc-700'}`}>
                             {Number(t.treadDepthMm).toFixed(1)} mm
                           </span>
                         ) : '—'}
                       </td>
-                      <td style={{ padding: '10px 14px' }}>
+                      <td className="px-3.5 py-2.5">
                         <button
                           onClick={(e) => { e.stopPropagation(); setSelectedTyre(t); }}
-                          style={{ fontSize: 12, color: '#3b82f6', border: 'none', background: 'none', cursor: 'pointer', padding: 0 }}
+                          className="text-xs text-zinc-500 hover:text-zinc-900 transition-colors"
                         >
                           Detalhes
                         </button>
@@ -233,18 +221,17 @@ export function JapFleetPneusPage({ user }: JapFleetPneusPageProps) {
             </div>
           )}
 
-          {/* Per vehicle tab */}
           {activeTab === 'vehicles' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 16 }}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {vehiclesWithTyres.length === 0 && (
-                <p style={{ color: '#9ca3af', gridColumn: '1 / -1', textAlign: 'center', padding: 40 }}>
+                <p className="text-zinc-400 col-span-full text-center py-10">
                   Nenhum veículo com pneus cadastrados
                 </p>
               )}
               {vehiclesWithTyres.map(({ vehicle, tyres: vt }) => (
-                <div key={vehicle.id} style={{ background: 'white', borderRadius: 12, padding: 16, boxShadow: '0 1px 3px rgba(0,0,0,0.08)', border: '1px solid #e5e7eb' }}>
-                  <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>{vehicle.plate}</div>
-                  <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 12 }}>{vehicle.brand} {vehicle.model}</div>
+                <div key={vehicle.id} className="bg-white rounded-xl p-4 shadow-card border-0">
+                  <div className="font-semibold text-sm mb-1">{vehicle.plate}</div>
+                  <div className="text-xs text-zinc-500 mb-3">{vehicle.brand} {vehicle.model}</div>
                   <TyreDiagram
                     tyres={vt}
                     onPositionClick={(pos, tyre) => { if (tyre) setSelectedTyre(tyre); }}
@@ -254,39 +241,38 @@ export function JapFleetPneusPage({ user }: JapFleetPneusPageProps) {
             </div>
           )}
 
-          {/* Needs replacement tab */}
           {activeTab === 'alerts' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="flex flex-col gap-2.5">
               {alertTyres.length === 0 && (
-                <div style={{ textAlign: 'center', padding: 40, color: '#16a34a' }}>
-                  <CheckCircle2 size={40} style={{ margin: '0 auto 12px' }} />
-                  <p style={{ fontWeight: 600 }}>Todos os pneus estão dentro do limite!</p>
+                <div className="text-center py-10 text-emerald-600">
+                  <CheckCircle2 size={40} className="mx-auto mb-3" />
+                  <p className="font-semibold">Todos os pneus estão dentro do limite!</p>
                 </div>
               )}
               {alertTyres.map((t) => (
-                <div
+                <button
                   key={t.id}
+                  type="button"
                   onClick={() => setSelectedTyre(t)}
-                  style={{ background: 'white', border: '1px solid #fecaca', borderRadius: 10, padding: '12px 16px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12 }}
+                  className="w-full text-left bg-white border border-red-200 rounded-xl px-4 py-3 flex items-center gap-3 hover:bg-red-50/30 transition-colors"
                 >
-                  <AlertTriangle size={18} color="#dc2626" style={{ flexShrink: 0 }} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, fontSize: 14 }}>{t.brand} {t.model} {t.size}</div>
-                    <div style={{ fontSize: 12, color: '#6b7280' }}>
+                  <AlertTriangle size={18} className="text-red-600 shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-semibold text-sm">{t.brand} {t.model} {t.size}</div>
+                    <div className="text-xs text-zinc-500">
                       {t.vehicle?.plate ?? 'Sem veículo'}
                       {t.position ? ` · ${POSITION_LABELS[t.position] ?? t.position}` : ''}
                       {t.treadDepthMm != null && Number(t.treadDepthMm) <= 1.6 ? ' · ⚠️ Sulco crítico' : ''}
                     </div>
                   </div>
-                  <span style={{ fontSize: 12, color: '#dc2626', fontWeight: 500 }}>Ver →</span>
-                </div>
+                  <span className="text-xs text-red-600 font-medium shrink-0">Ver →</span>
+                </button>
               ))}
             </div>
           )}
         </>
       )}
 
-      {/* Modals */}
       <TyreFormModal
         isOpen={formOpen}
         onClose={() => { setFormOpen(false); setEditTyre(null); }}
@@ -309,15 +295,14 @@ export function JapFleetPneusPage({ user }: JapFleetPneusPageProps) {
   );
 }
 
-// Small KPI card helper
-function KpiCard({ icon, label, value, color }: { icon: React.ReactNode; label: string; value: string | number; color: string }) {
+function KpiCard({ icon, label, value, bgClass }: { icon: React.ReactNode; label: string; value: string | number; bgClass: string }) {
   return (
-    <div style={{ background: color, border: '1px solid #e5e7eb', borderRadius: 10, padding: '14px 16px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+    <div className={`${bgClass} rounded-xl border-0 p-3.5`}>
+      <div className="flex items-center gap-2 mb-1.5">
         {icon}
-        <span style={{ fontSize: 12, color: '#6b7280', fontWeight: 500 }}>{label}</span>
+        <span className="text-xs text-zinc-500 font-medium">{label}</span>
       </div>
-      <div style={{ fontSize: 22, fontWeight: 700, color: '#111827' }}>{value}</div>
+      <div className="text-xl font-bold text-zinc-900">{value}</div>
     </div>
   );
 }

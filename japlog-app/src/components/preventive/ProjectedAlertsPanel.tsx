@@ -67,16 +67,16 @@ function statusBadge(status: AlertStatus) {
     case 'overdue':
       return { label: 'Atrasado', bg: 'bg-red-100', text: 'text-red-700' };
     case 'soon':
-      return { label: 'Em breve', bg: 'bg-yellow-100', text: 'text-yellow-700' };
+      return { label: 'Em breve', bg: 'bg-amber-100', text: 'text-amber-700' };
     case 'scheduled':
-      return { label: 'Agendado', bg: 'bg-green-100', text: 'text-green-700' };
+      return { label: 'Agendado', bg: 'bg-emerald-100', text: 'text-emerald-700' };
   }
 }
 
 function barColor(pct: number): string {
   if (pct >= 85) return 'bg-red-500';
-  if (pct >= 60) return 'bg-yellow-500';
-  return 'bg-green-500';
+  if (pct >= 60) return 'bg-amber-500';
+  return 'bg-emerald-500';
 }
 
 function statusText(item: NextDueItem, status: AlertStatus): string {
@@ -102,7 +102,7 @@ const VISIBLE_DEFAULT = 5;
 
 const severityConfig: Record<string, { bg: string; text: string; icon: typeof AlertTriangle }> = {
   danger: { bg: 'bg-red-100', text: 'text-red-600', icon: AlertTriangle },
-  warning: { bg: 'bg-yellow-100', text: 'text-yellow-600', icon: Fuel },
+  warning: { bg: 'bg-amber-100', text: 'text-amber-600', icon: Fuel },
   info: { bg: 'bg-blue-100', text: 'text-blue-600', icon: Info },
 };
 
@@ -125,16 +125,16 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
   const visibleAlerts = showAllAlerts ? alerts : alerts.slice(0, VISIBLE_DEFAULT);
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div className="bg-white rounded-xl border-0 shadow-card overflow-hidden">
       {/* Tab header */}
-      <div className="flex border-b border-gray-200">
+      <div className="flex border-b border-zinc-200">
         <button
           type="button"
           onClick={() => setActiveTab('pending')}
           className={`flex-1 px-3 py-3 text-xs font-semibold text-center transition-colors relative ${
             activeTab === 'pending'
-              ? 'text-gray-900'
-              : 'text-gray-400 hover:text-gray-600'
+              ? 'text-zinc-900'
+              : 'text-zinc-400 hover:text-zinc-600'
           }`}
         >
           Pendentes
@@ -144,7 +144,7 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
             </span>
           )}
           {activeTab === 'pending' && (
-            <div className="absolute bottom-0 left-2 right-2 h-0.5 bg-gray-900 rounded-full" />
+            <div className="absolute bottom-0 left-2 right-2 h-0.5 bg-zinc-900 rounded-full" />
           )}
         </button>
         <button
@@ -152,13 +152,13 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
           onClick={() => setActiveTab('projected')}
           className={`flex-1 px-3 py-3 text-xs font-semibold text-center transition-colors relative ${
             activeTab === 'projected'
-              ? 'text-gray-900'
-              : 'text-gray-400 hover:text-gray-600'
+              ? 'text-zinc-900'
+              : 'text-zinc-400 hover:text-zinc-600'
           }`}
         >
           Projetados
           {activeTab === 'projected' && (
-            <div className="absolute bottom-0 left-2 right-2 h-0.5 bg-gray-900 rounded-full" />
+            <div className="absolute bottom-0 left-2 right-2 h-0.5 bg-zinc-900 rounded-full" />
           )}
         </button>
       </div>
@@ -167,10 +167,10 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
         <>
           {/* Resolve all */}
           {alerts.length > 0 && (
-            <div className="px-4 py-2 border-b border-gray-100 flex justify-end">
+            <div className="px-4 py-2 border-b border-zinc-100 flex justify-end">
               <button
                 onClick={onResolveAll}
-                className="text-[11px] text-green-600 hover:text-green-700 font-medium transition"
+                className="text-[11px] text-emerald-600 hover:text-emerald-700 font-medium transition"
               >
                 Resolver todos
               </button>
@@ -179,11 +179,11 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
 
           {/* Pending alerts list */}
           {alerts.length === 0 ? (
-            <div className="p-6 text-center text-sm text-gray-400">
+            <div className="p-6 text-center text-sm text-zinc-400">
               Nenhum alerta pendente.
             </div>
           ) : (
-            <div className="divide-y divide-gray-100 max-h-[60vh] overflow-y-auto">
+            <div className="divide-y divide-zinc-100 max-h-[60vh] overflow-y-auto">
               {visibleAlerts.map((alert) => {
                 const config = severityConfig[alert.type] ?? severityConfig['warning']!;
                 const Icon = config.icon;
@@ -192,7 +192,7 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
                 return (
                   <div key={alert.id} className="group">
                     <div
-                      className="px-4 py-3 flex items-start gap-3 hover:bg-gray-50 transition cursor-pointer"
+                      className="px-4 py-3 flex items-start gap-3 hover:bg-zinc-50 transition cursor-pointer"
                       onClick={() => setExpandedAlertId(isExpanded ? null : alert.id)}
                     >
                       <div
@@ -201,23 +201,23 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
                         <Icon className="w-3.5 h-3.5" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-gray-900 leading-tight">{alert.title}</p>
+                        <p className="text-xs font-medium text-zinc-900 leading-tight">{alert.title}</p>
                         {!isExpanded && (
-                          <p className="text-[11px] text-gray-500 leading-tight mt-0.5 line-clamp-2">{alert.description}</p>
+                          <p className="text-[11px] text-zinc-500 leading-tight mt-0.5 line-clamp-2">{alert.description}</p>
                         )}
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="text-[10px] text-gray-400 whitespace-nowrap">
+                        <span className="text-[10px] text-zinc-400 whitespace-nowrap">
                           {new Date(alert.time).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
                         </span>
                         <button
                           onClick={(e) => { e.stopPropagation(); onResolveAlert(alert.id); }}
                           disabled={isResolving}
-                          className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-green-50 text-green-600 hover:text-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-emerald-50 text-emerald-600 hover:text-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
                           title="Marcar como resolvido"
                         >
                           {isResolving ? (
-                            <div className="w-3.5 h-3.5 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
+                            <div className="w-3.5 h-3.5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
                           ) : (
                             <Check className="w-3.5 h-3.5" />
                           )}
@@ -226,13 +226,13 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
                     </div>
                     {isExpanded && (
                       <div className="px-4 pb-3 ml-10 space-y-1.5">
-                        <p className="text-[11px] text-gray-600 leading-relaxed">{alert.description}</p>
-                        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-gray-400">
+                        <p className="text-[11px] text-zinc-600 leading-relaxed">{alert.description}</p>
+                        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-zinc-400">
                           <span>
                             Criado em {new Date(alert.time).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                           </span>
                           {alert.alertType && (
-                            <span className="px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 font-medium">
+                            <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 font-medium">
                               {{
                                 fuel_consumption_deviation: 'Desvio de consumo',
                                 fuel_transaction_denied: 'Abastecimento negado',
@@ -253,11 +253,11 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
 
           {/* Show more/less */}
           {alerts.length > VISIBLE_DEFAULT && (
-            <div className="px-4 py-2.5 border-t border-gray-100 bg-gray-50">
+            <div className="px-4 py-2.5 border-t border-zinc-100 bg-zinc-50">
               <button
                 type="button"
                 onClick={() => setShowAllAlerts((s) => !s)}
-                className="text-xs text-green-600 hover:text-green-700 font-medium"
+                className="text-xs text-emerald-600 hover:text-emerald-700 font-medium"
               >
                 {showAllAlerts ? 'Ver menos' : `Ver todos (${alerts.length}) →`}
               </button>
@@ -267,8 +267,8 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
       ) : (
         <>
           {/* Projected alerts sub-header */}
-          <div className="px-4 py-3 border-b border-gray-100">
-            <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+          <div className="px-4 py-3 border-b border-zinc-100">
+            <p className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
               Próximas 30 dias
             </p>
             <div className="flex gap-1 mt-2">
@@ -281,8 +281,8 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
                     onClick={() => { setDueByFilter(key); setShowAll(false); }}
                     className={`text-[11px] font-medium px-2 py-1 rounded transition-colors ${
                       dueByFilter === key
-                        ? 'bg-gray-900 text-white'
-                        : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                        ? 'bg-zinc-900 text-white'
+                        : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'
                     }`}
                   >
                     {label}
@@ -294,11 +294,11 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
 
           {/* Projected items */}
           {nextDue.length === 0 ? (
-            <div className="p-6 text-center text-sm text-gray-400">
+            <div className="p-6 text-center text-sm text-zinc-400">
               {error ? 'Erro ao carregar.' : 'Nenhum alerta projetado.'}
             </div>
           ) : (
-            <div className="divide-y divide-gray-100">
+            <div className="divide-y divide-zinc-100">
               {visible.map((item) => {
                 const status = getStatus(item);
                 const pct = getProgress(item);
@@ -308,10 +308,10 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
                   <div key={item.plan.id} className="p-4">
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div className="min-w-0">
-                        <span className="font-bold text-xs text-gray-900 block truncate">
+                        <span className="font-bold text-xs text-zinc-900 block truncate">
                           {item.plan.vehicle?.plate ?? '—'}
                         </span>
-                        <span className="text-xs text-gray-500 truncate block">
+                        <span className="text-xs text-zinc-500 truncate block">
                           {item.plan.description}
                         </span>
                       </div>
@@ -321,13 +321,13 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
                         {badge.label}
                       </span>
                     </div>
-                    <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden mb-1">
+                    <div className="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden mb-1">
                       <div
                         className={`h-full rounded-full ${barColor(pct)}`}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
-                    <p className="text-[11px] text-gray-400">{stText}</p>
+                    <p className="text-[11px] text-zinc-400">{stText}</p>
                   </div>
                 );
               })}
@@ -336,11 +336,11 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
 
           {/* Footer */}
           {nextDue.length > VISIBLE_DEFAULT && (
-            <div className="px-5 py-3 border-t border-gray-100 bg-gray-50">
+            <div className="px-5 py-3 border-t border-zinc-100 bg-zinc-50">
               <button
                 type="button"
                 onClick={() => setShowAll((s) => !s)}
-                className="text-xs text-green-600 hover:text-green-700 font-medium"
+                className="text-xs text-emerald-600 hover:text-emerald-700 font-medium"
               >
                 {showAll ? 'Ver menos' : `Ver todos os alertas (${nextDue.length}) →`}
               </button>

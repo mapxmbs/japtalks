@@ -28,6 +28,8 @@ import {
   Copy,
   Share2,
   Trash2,
+  User,
+  Users,
   X,
   Settings2,
 } from 'lucide-react';
@@ -55,8 +57,8 @@ import {
   arrayMove,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useMyAlerts, useMyDay, useDelegationsIncoming, useOrganizerBoards } from '../../../hooks/useJapDailyData';
-import { japdailyApi, type AlertData } from '../../../services/japdailyApi';
+import { useMyAlerts, useMyDay, useDelegationsIncoming, useOrganizerBoards, useUsers } from '../../../hooks/useJapDailyData';
+import { japdailyApi, type AlertData, type OrgCardData } from '../../../services/japdailyApi';
 import { OrgDelegationsHub } from './OrgDelegationsHub';
 import { useJapDailyHeader } from '../../../contexts/JapDailyHeaderContext';
 import toast from 'react-hot-toast';
@@ -89,6 +91,11 @@ interface CardChecklist {
   items: ChecklistItem[];
 }
 
+interface BoardCardAssignee {
+  id: string;
+  name: string;
+}
+
 interface BoardCard {
   id: string;
   title: string;
@@ -104,6 +111,8 @@ interface BoardCard {
   cardColor: string;
   completed: boolean;
   position: number;
+  assignedTo?: BoardCardAssignee | null;
+  linkedOrgCardId?: string;
 }
 
 interface BoardList {
@@ -329,13 +338,14 @@ function InlineAddCard({ listId, isAdding, onStartAdd, onAdd, onCancel }: {
 
 // ── Card Detail Modal ──
 
-function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrganizer }: {
+function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrganizer, availableUsers }: {
   card: BoardCard;
   lists: BoardList[];
   onClose: () => void;
   onUpdate: (card: BoardCard) => void;
   onDelete: (id: string) => void;
   onOpenOrganizer?: () => void;
+  availableUsers?: { id: string; name: string }[];
 }) {
   const [title, setTitle] = useState(card.title);
   const [description, setDescription] = useState(card.description);
@@ -355,12 +365,13 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrgan
   const [newChecklistTitle, setNewChecklistTitle] = useState('');
   const [addingItemTo, setAddingItemTo] = useState<string | null>(null);
   const [newItemText, setNewItemText] = useState('');
+  const [assignedTo, setAssignedTo] = useState<BoardCardAssignee | null>(card.assignedTo ?? null);
 
   const listCfg = getColorCfg(lists.find(l => l.id === card.listId)?.color ?? 'blue');
   const isOverdue = dueDate && new Date(dueDate) < new Date() && !card.completed;
 
   function handleSave() {
-    const updated = { ...card, title: title.trim() || card.title, description, startDate, dueDate, labels, comments, checklists, coverImage, cardColor, attachments };
+    const updated = { ...card, title: title.trim() || card.title, description, startDate, dueDate, labels, comments, checklists, coverImage, cardColor, attachments, assignedTo };
     onUpdate(updated);
     toast.success('Card salvo!');
   }
@@ -527,6 +538,36 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrgan
             </div>
           </div>
 
+          {/* Responsável */}
+          {availableUsers && availableUsers.length > 0 && (
+            <div>
+              <h4 className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5"><User className="h-3.5 w-3.5" /> Responsável</h4>
+              <div className="flex items-center gap-3">
+                <select
+                  value={assignedTo?.id ?? ''}
+                  onChange={e => {
+                    const userId = e.target.value;
+                    if (!userId) { setAssignedTo(null); return; }
+                    const u = availableUsers.find(u => u.id === userId);
+                    if (u) setAssignedTo({ id: u.id, name: u.name });
+                  }}
+                  className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300"
+                >
+                  <option value="">— Ninguém —</option>
+                  {availableUsers.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+                </select>
+                {assignedTo && (
+                  <div className="flex items-center gap-2 rounded-lg bg-zinc-100 px-3 py-1.5 shrink-0">
+                    <div className="h-6 w-6 rounded-full bg-zinc-800 text-white text-[10px] font-bold flex items-center justify-center">
+                      {assignedTo.name.charAt(0).toUpperCase()}
+                    </div>
+                    <span className="text-[12px] font-medium text-zinc-700 max-w-[120px] truncate">{assignedTo.name}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Description */}
           <div>
             <h4 className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Edit3 className="h-3.5 w-3.5" /> Descrição</h4>
@@ -540,21 +581,10 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrgan
               {totalCheckItems > 0 && <span className="text-[10px] text-zinc-500 font-normal ml-1">({checkedItems}/{totalCheckItems})</span>}
             </h4>
             {onOpenOrganizer && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 mb-3 text-[12px] text-amber-950">
-                <p className="font-semibold mb-1">Este card é do Kanban pessoal (local)</p>
-                <p className="text-amber-900/95 mb-2 leading-snug">
-                  Para atribuir itens a membros do time, comentários e anexos por item e ver nas delegações, abra um quadro em <strong>Quadros</strong>.
+              <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 mb-3 text-[12px] text-zinc-600">
+                <p className="leading-snug">
+                  Para delegações, anexos por item e colaboração avançada, use os <button type="button" onClick={() => { onOpenOrganizer(); onClose(); }} className="font-bold text-zinc-900 underline underline-offset-2 hover:text-zinc-700">Quadros</button>.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onOpenOrganizer();
-                    onClose();
-                  }}
-                  className="rounded-lg bg-amber-800 px-3 py-1.5 text-[13px] font-bold text-white hover:bg-amber-900"
-                >
-                  Ir para Quadros
-                </button>
               </div>
             )}
 
@@ -778,6 +808,13 @@ function SortableCard({ card, listColor, onClick, onDuplicate, onToggleComplete 
               {overdueItems > 0 && <span className="flex items-center gap-0.5 text-red-600"><Clock className="h-3 w-3" />{overdueItems} atrasada{overdueItems > 1 ? 's' : ''}</span>}
               {card.comments.length > 0 && <span className="flex items-center gap-0.5 text-zinc-400"><MessageSquare className="h-3 w-3" />{card.comments.length}</span>}
               {card.attachments.length > 0 && <span className="flex items-center gap-0.5 text-zinc-400"><Paperclip className="h-3 w-3" />{card.attachments.length}</span>}
+              {card.assignedTo && (
+                <span className="flex items-center gap-1 ml-auto" title={card.assignedTo.name}>
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-zinc-800 text-[9px] font-bold text-white shrink-0">
+                    {card.assignedTo.name.charAt(0).toUpperCase()}
+                  </span>
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -1183,6 +1220,7 @@ export function PersonalBoard() {
   }, [setSearchParams]);
   const { data: pendingAlerts } = useMyAlerts();
   const { data: orgBoards } = useOrganizerBoards();
+  const { users: teamUsers } = useUsers();
   const [board, setBoard] = useState<BoardData>(loadBoard);
   const [viewMode, setViewMode] = useState<'workspace' | 'list' | 'kanban'>('workspace');
   const [showNewList, setShowNewList] = useState(false);
@@ -1257,6 +1295,172 @@ export function PersonalBoard() {
     }
   }, []);
 
+  // Bidirectional sync for linked lists
+  const syncingRef = useRef(false);
+  const syncLinkedLists = useCallback(async () => {
+    if (syncingRef.current) return;
+    const current = loadBoard();
+
+    // Listas com boardId mas sem orgListId → criar lista no organizer
+    const pendingLists = current.lists.filter(l => l.linkedBoardId && !l.linkedOrgListId);
+    if (pendingLists.length > 0) {
+      let listsChanged = false;
+      let updatedLists = [...current.lists];
+      for (const pl of pendingLists) {
+        try {
+          const colorCfg = getColorCfg(pl.color);
+          const orgList = await japdailyApi.createOrganizerList(pl.linkedBoardId!, {
+            name: pl.name,
+            color: colorCfg.hex,
+            description: pl.description || undefined,
+          });
+          listsChanged = true;
+          updatedLists = updatedLists.map(l => l.id === pl.id ? { ...l, linkedOrgListId: orgList.id } : l);
+        } catch { /* skip */ }
+      }
+      if (listsChanged) {
+        const next = { lists: updatedLists, cards: current.cards };
+        setBoard(next);
+        saveBoard(next);
+        current.lists = updatedLists;
+      }
+    }
+
+    const linkedLists = current.lists.filter(l => l.linkedOrgListId);
+    if (linkedLists.length === 0) return;
+
+    syncingRef.current = true;
+    try {
+      let changed = false;
+      let nextCards = [...current.cards];
+
+      for (const list of linkedLists) {
+        try {
+          const orgList = await japdailyApi.getOrganizerList(list.linkedOrgListId!);
+          const orgCards: OrgCardData[] = orgList.cards ?? [];
+
+          const localCards = nextCards.filter(c => c.listId === list.id);
+          const localByOrgId = new Map(localCards.filter(c => c.linkedOrgCardId).map(c => [c.linkedOrgCardId!, c]));
+
+          for (const oc of orgCards) {
+            const local = localByOrgId.get(oc.id);
+            if (local) {
+              const patch: Partial<BoardCard> = {};
+              if (oc.title !== local.title) patch.title = oc.title;
+              if ((oc.description ?? '') !== local.description) patch.description = oc.description ?? '';
+              if ((oc.dueDate ?? '') !== local.dueDate) patch.dueDate = oc.dueDate ?? '';
+              if ((oc.startDate ?? '') !== local.startDate) patch.startDate = oc.startDate ?? '';
+              if ((oc.cardColor ?? '') !== local.cardColor) patch.cardColor = oc.cardColor ?? '';
+              if (oc.completed !== local.completed) patch.completed = oc.completed;
+              if (Object.keys(patch).length > 0) {
+                changed = true;
+                nextCards = nextCards.map(c => c.id === local.id ? { ...c, ...patch } : c);
+              }
+            } else {
+              changed = true;
+              nextCards.push({
+                id: uid(),
+                title: oc.title,
+                description: oc.description ?? '',
+                listId: list.id,
+                startDate: oc.startDate ?? '',
+                dueDate: oc.dueDate ?? '',
+                labels: [],
+                attachments: [],
+                comments: [],
+                checklists: [],
+                coverImage: oc.coverImage ?? '',
+                cardColor: oc.cardColor ?? '',
+                completed: oc.completed,
+                position: oc.position,
+                linkedOrgCardId: oc.id,
+              });
+            }
+          }
+
+          // Cards locais sem link (criados antes do share) — enviar para o organizer
+          const unlinkeds = localCards.filter(c => !c.linkedOrgCardId);
+          for (const ul of unlinkeds) {
+            try {
+              const created = await japdailyApi.createOrganizerCard(list.linkedOrgListId!, {
+                title: ul.title,
+                description: ul.description || undefined,
+                dueDate: ul.dueDate || undefined,
+                startDate: ul.startDate || undefined,
+                cardColor: ul.cardColor || undefined,
+              });
+              changed = true;
+              nextCards = nextCards.map(c => c.id === ul.id ? { ...c, linkedOrgCardId: created.id } : c);
+            } catch { /* skip */ }
+          }
+
+          // Cards removidos no organizer → remover localmente
+          // Proteção: só remove se a lista remota realmente veio com cards (evita wipe acidental por resposta vazia/bugada)
+          const linkedLocalCards = localCards.filter(c => c.linkedOrgCardId);
+          if (orgCards.length > 0 || linkedLocalCards.length === 0) {
+            const orgCardIds = new Set(orgCards.map(c => c.id));
+            const removed = linkedLocalCards.filter(c => !orgCardIds.has(c.linkedOrgCardId!));
+            if (removed.length > 0) {
+              changed = true;
+              const removedIds = new Set(removed.map(c => c.id));
+              nextCards = nextCards.filter(c => !removedIds.has(c.id));
+            }
+          }
+        } catch {
+          // skip list sync errors — não apaga dados locais em falha de rede
+        }
+      }
+
+      if (changed) {
+        // Re-ler board atual para não sobrescrever mutações que o usuário fez durante o sync
+        const freshBoard = loadBoard();
+        const freshCardIds = new Set(freshBoard.cards.map(c => c.id));
+
+        // Merge: manter cards locais não afetados + aplicar atualizações do sync
+        const mergedCards = freshBoard.cards.map(fc => {
+          const synced = nextCards.find(nc => nc.id === fc.id);
+          return synced ?? fc;
+        });
+
+        // Adicionar cards novos que o sync trouxe do remoto (não existem no fresh)
+        for (const nc of nextCards) {
+          if (!freshCardIds.has(nc.id)) mergedCards.push(nc);
+        }
+
+        // Remover cards que o sync marcou como deletados (existiam no current mas não no nextCards)
+        const syncKeptIds = new Set(nextCards.map(c => c.id));
+        const currentLinkedIds = current.cards.filter(c => c.linkedOrgCardId).map(c => c.id);
+        const removedBySync = currentLinkedIds.filter(id => !syncKeptIds.has(id));
+        const removedSet = new Set(removedBySync);
+
+        const finalCards = mergedCards.filter(c => !removedSet.has(c.id));
+        const next = { lists: freshBoard.lists, cards: finalCards };
+        setBoard(next);
+        saveBoard(next);
+      }
+    } finally {
+      syncingRef.current = false;
+    }
+  }, []);
+
+  // Sync on mount + periodic polling (pauses when tab is hidden)
+  useEffect(() => {
+    syncLinkedLists();
+    let interval = setInterval(syncLinkedLists, 30_000);
+    const onVisibility = () => {
+      clearInterval(interval);
+      if (document.visibilityState === 'visible') {
+        syncLinkedLists();
+        interval = setInterval(syncLinkedLists, 30_000);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [syncLinkedLists]);
+
   const sortedLists = useMemo(() => [...board.lists].sort((a, b) => a.position - b.position), [board.lists]);
 
   const searchLower = search.toLowerCase();
@@ -1289,19 +1493,49 @@ export function PersonalBoard() {
     setExpandedLists(prev => new Set(prev).add(newList.id));
   }
 
-  function deleteList(listId: string) {
+  async function deleteList(listId: string) {
     if (!window.confirm('Excluir esta lista e todos os seus cards?')) return;
+    const list = board.lists.find(l => l.id === listId);
+
+    if (list?.linkedOrgListId) {
+      try {
+        await japdailyApi.deleteOrganizerList(list.linkedOrgListId);
+      } catch (err: any) {
+        console.error('[deleteList→organizer]', err);
+        toast.error('Erro ao excluir lista do quadro vinculado.');
+      }
+    }
+
     persist({ lists: board.lists.filter(l => l.id !== listId), cards: board.cards.filter(c => c.listId !== listId) });
   }
 
-  function renameList(listId: string, name: string) {
+  async function renameList(listId: string, name: string) {
+    const list = board.lists.find(l => l.id === listId);
     persist({ ...board, lists: board.lists.map(l => l.id === listId ? { ...l, name } : l) });
     setEditingList(null);
+
+    if (list?.linkedOrgListId) {
+      try {
+        await japdailyApi.updateOrganizerList(list.linkedOrgListId, { name });
+      } catch (err: any) {
+        console.error('[renameList→organizer]', err);
+      }
+    }
   }
 
-  function changeListColor(listId: string, color: string) {
+  async function changeListColor(listId: string, color: string) {
+    const list = board.lists.find(l => l.id === listId);
     persist({ ...board, lists: board.lists.map(l => l.id === listId ? { ...l, color } : l) });
     setListMenuOpen(null);
+
+    if (list?.linkedOrgListId) {
+      try {
+        const colorCfg = getColorCfg(color);
+        await japdailyApi.updateOrganizerList(list.linkedOrgListId, { color: colorCfg.hex });
+      } catch (err: any) {
+        console.error('[changeListColor→organizer]', err);
+      }
+    }
   }
 
   async function addCard(listId: string, title: string) {
@@ -1311,35 +1545,88 @@ export function PersonalBoard() {
       labels: [], attachments: [], comments: [], checklists: [], coverImage: '', cardColor: '',
       completed: false, position: listCards.length,
     };
-    persist({ ...board, cards: [...board.cards, newCard] });
-    setAddingCardToList(null);
 
     const list = board.lists.find(l => l.id === listId);
     if (list?.linkedOrgListId) {
       try {
-        await japdailyApi.createOrganizerCard(list.linkedOrgListId, { title });
+        const orgCard = await japdailyApi.createOrganizerCard(list.linkedOrgListId, { title });
+        newCard.linkedOrgCardId = orgCard.id;
       } catch (err: any) {
         console.error('[addCard→organizer]', err);
-        toast.error('Card criado localmente, mas erro ao sincronizar com o quadro.');
+      }
+    }
+
+    persist({ ...board, cards: [...board.cards, newCard] });
+    setAddingCardToList(null);
+  }
+
+  async function updateCard(card: BoardCard) {
+    persist({ ...board, cards: board.cards.map(c => c.id === card.id ? card : c) });
+    setSelectedCard(null);
+
+    if (card.linkedOrgCardId) {
+      try {
+        await japdailyApi.updateOrganizerCard(card.linkedOrgCardId, {
+          title: card.title,
+          description: card.description || null,
+          dueDate: card.dueDate || null,
+          startDate: card.startDate || null,
+          cardColor: card.cardColor || null,
+          completed: card.completed,
+          assignedToId: card.assignedTo?.id || null,
+        });
+      } catch (err: any) {
+        console.error('[updateCard→organizer]', err);
+      }
+    } else {
+      const list = board.lists.find(l => l.id === card.listId);
+      if (list?.linkedOrgListId) {
+        try {
+          const orgCard = await japdailyApi.createOrganizerCard(list.linkedOrgListId, {
+            title: card.title,
+            description: card.description || undefined,
+            dueDate: card.dueDate || undefined,
+            startDate: card.startDate || undefined,
+            cardColor: card.cardColor || undefined,
+          });
+          const fresh = loadBoard();
+          persist({ ...fresh, cards: fresh.cards.map(c => c.id === card.id ? { ...c, linkedOrgCardId: orgCard.id } : c) });
+        } catch { /* skip */ }
       }
     }
   }
 
-  function updateCard(card: BoardCard) {
-    persist({ ...board, cards: board.cards.map(c => c.id === card.id ? card : c) });
-    setSelectedCard(null);
-  }
+  async function deleteCard(cardId: string) {
+    const card = board.cards.find(c => c.id === cardId);
 
-  function deleteCard(cardId: string) {
+    if (card?.linkedOrgCardId) {
+      try {
+        await japdailyApi.deleteOrganizerCard(card.linkedOrgCardId);
+      } catch (err: any) {
+        console.error('[deleteCard→organizer]', err);
+      }
+    }
+
     persist({ ...board, cards: board.cards.filter(c => c.id !== cardId) });
     setSelectedCard(null);
   }
 
-  function toggleCardComplete(cardId: string) {
-    persist({ ...board, cards: board.cards.map(c => c.id === cardId ? { ...c, completed: !c.completed } : c) });
+  async function toggleCardComplete(cardId: string) {
+    const card = board.cards.find(c => c.id === cardId);
+    if (!card) return;
+    const newCompleted = !card.completed;
+    persist({ ...board, cards: board.cards.map(c => c.id === cardId ? { ...c, completed: newCompleted } : c) });
+
+    if (card.linkedOrgCardId) {
+      try {
+        await japdailyApi.updateOrganizerCard(card.linkedOrgCardId, { completed: newCompleted });
+      } catch (err: any) {
+        console.error('[toggleComplete→organizer]', err);
+      }
+    }
   }
 
-  function duplicateCard(card: BoardCard) {
+  async function duplicateCard(card: BoardCard) {
     const listCards = getListCards(card.listId);
     const newCard: BoardCard = {
       ...card,
@@ -1347,7 +1634,25 @@ export function PersonalBoard() {
       title: `${card.title} (cópia)`,
       position: listCards.length,
       comments: [],
+      linkedOrgCardId: undefined,
     };
+
+    const list = board.lists.find(l => l.id === card.listId);
+    if (list?.linkedOrgListId) {
+      try {
+        const orgCard = await japdailyApi.createOrganizerCard(list.linkedOrgListId, {
+          title: newCard.title,
+          description: newCard.description || undefined,
+          dueDate: newCard.dueDate || undefined,
+          startDate: newCard.startDate || undefined,
+          cardColor: newCard.cardColor || undefined,
+        });
+        newCard.linkedOrgCardId = orgCard.id;
+      } catch (err: any) {
+        console.error('[duplicateCard→organizer]', err);
+      }
+    }
+
     persist({ ...board, cards: [...board.cards, newCard] });
   }
 
@@ -1376,11 +1681,22 @@ export function PersonalBoard() {
           cardColor: c.cardColor || undefined,
         })),
       });
+
       const updatedLists = board.lists.map(l =>
-        l.id === listId ? { ...l, linkedBoardId: result.boardId, linkedBoardName: result.boardName } : l,
+        l.id === listId ? { ...l, linkedBoardId: result.boardId, linkedBoardName: result.boardName, linkedOrgListId: result.listId } : l,
       );
-      persist({ ...board, lists: updatedLists });
-      toast.success(`Lista "${list.name}" e ${result.cardsCreated} card(s) enviados para "${result.boardName}"!`);
+      let updatedCards = board.cards;
+      if (result.cardIds && result.cardIds.length === cards.length) {
+        updatedCards = board.cards.map(c => {
+          const idx = cards.findIndex(lc => lc.id === c.id);
+          if (idx >= 0 && result.cardIds![idx]) {
+            return { ...c, linkedOrgCardId: result.cardIds![idx] };
+          }
+          return c;
+        });
+      }
+      persist({ ...board, lists: updatedLists, cards: updatedCards });
+      toast.success(`Lista "${list.name}" e ${result.cardsCreated} card(s) sincronizados com "${result.boardName}"!`);
       setShareListId(null);
     } catch (err: any) {
       console.error('[shareListWithBoard]', err);
@@ -1781,6 +2097,7 @@ export function PersonalBoard() {
           onUpdate={updateCard}
           onDelete={deleteCard}
           onOpenOrganizer={goToOrganizer}
+          availableUsers={teamUsers}
         />
       )}
 
