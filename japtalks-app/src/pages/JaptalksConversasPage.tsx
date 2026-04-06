@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import clsx from 'clsx';
 import { Search, Send } from 'lucide-react';
 import { DesignTokens } from '@japhub/shared';
+import { useJapTalksHeaderOverride } from '../contexts/JapTalksHeaderContext';
 
 type ThreadId = string;
 
@@ -69,6 +70,7 @@ function initials(name: string): string {
 }
 
 export function JaptalksConversasPage() {
+  const setHeaderOverride = useJapTalksHeaderOverride();
   const [selectedId, setSelectedId] = useState<ThreadId>(() => MOCK_CONTACTS[0]?.id ?? MOCK_GROUPS[0]?.id ?? '');
   const [draft, setDraft] = useState('');
 
@@ -77,22 +79,33 @@ export function JaptalksConversasPage() {
   const headerTitle = selectedGroup?.name ?? selectedContact?.name ?? 'Conversa';
   const headerSubtitle = selectedGroup ? `${selectedGroup.members} membros` : selectedContact?.role ?? '';
 
+  useLayoutEffect(() => {
+    setHeaderOverride({
+      title: headerTitle,
+      subtitle: headerSubtitle || undefined,
+    });
+  }, [setHeaderOverride, headerTitle, headerSubtitle]);
+
+  useEffect(() => {
+    return () => setHeaderOverride(null);
+  }, [setHeaderOverride]);
+
   const messages = MOCK_MESSAGES[selectedId] ?? [
     { author: 'Sistema', text: 'Selecione um grupo ou contato à esquerda.', time: '' },
   ];
 
   return (
-    <div className="-mx-4 flex min-h-[min(720px,calc(100dvh-12rem))] flex-col gap-0 sm:-mx-6 lg:-mx-8">
+    <div className="mx-auto w-full max-w-[min(100%,880px)] pl-3 sm:pl-6 md:pl-10">
       <div
         className={clsx(
-          'flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-japhub-gray-light shadow-card lg:flex-row',
+          'flex min-h-[min(720px,calc(100dvh-12rem))] flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-japhub-gray-light shadow-card lg:flex-row',
         )}
       >
-        {/* Painel de contatos */}
+        {/* Painel de contatos — lista sem repetir o nome (título no header global) */}
         <aside
           className={clsx(
             DesignTokens.card.base,
-            'flex w-full flex-shrink-0 flex-col border-r border-zinc-200/80 lg:max-w-[340px] lg:rounded-l-2xl lg:rounded-r-none',
+            'flex w-full flex-shrink-0 flex-col border-r border-zinc-200/80 lg:max-w-[260px] lg:rounded-l-2xl lg:rounded-r-none',
           )}
         >
           <div className={clsx('border-b border-zinc-200/70', DesignTokens.spacing.pMedium)}>
@@ -131,14 +144,15 @@ export function JaptalksConversasPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedId(g.id)}
+                      aria-label={g.name}
+                      aria-current={active ? 'true' : undefined}
                       className={clsx(
                         'flex w-full flex-col gap-0.5 rounded-xl px-3 py-2.5 text-left transition-colors',
                         DesignTokens.animation.transition,
                         active ? 'bg-japhub-gray-light' : 'hover:bg-zinc-50',
                       )}
                     >
-                      <span className={clsx(DesignTokens.typography.label, 'text-japhub-gray-dark')}>{g.name}</span>
-                      <span className={clsx(DesignTokens.typography.bodySmall, 'line-clamp-1 text-japhub-gray-medium')}>
+                      <span className={clsx(DesignTokens.typography.bodySmall, 'line-clamp-2 text-japhub-gray-medium')}>
                         {g.lastPreview}
                       </span>
                       <span className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium/80')}>{g.time}</span>
@@ -161,6 +175,8 @@ export function JaptalksConversasPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedId(c.id)}
+                      aria-label={c.name}
+                      aria-current={active ? 'true' : undefined}
                       className={clsx(
                         'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
                         DesignTokens.animation.transition,
@@ -172,14 +188,12 @@ export function JaptalksConversasPage() {
                           'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white',
                           c.online ? 'bg-japhub-gray-dark' : 'bg-japhub-gray-medium',
                         )}
+                        aria-hidden
                       >
                         {initials(c.name)}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className={clsx(DesignTokens.typography.label, 'block truncate text-japhub-gray-dark')}>
-                          {c.name}
-                        </span>
-                        <span className={clsx(DesignTokens.typography.bodySmall, 'line-clamp-1 text-japhub-gray-medium')}>
+                        <span className={clsx(DesignTokens.typography.bodySmall, 'line-clamp-2 text-japhub-gray-medium')}>
                           {c.lastPreview}
                         </span>
                         <span className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium/80')}>{c.time}</span>
@@ -192,15 +206,8 @@ export function JaptalksConversasPage() {
           </div>
         </aside>
 
-        {/* Chat */}
+        {/* Chat — título no header global; sem barra duplicada */}
         <section className="flex min-h-[420px] min-w-0 flex-1 flex-col bg-white lg:rounded-r-2xl">
-          <header className={clsx('flex-shrink-0 border-b border-zinc-200/70', DesignTokens.spacing.pMedium)}>
-            <h2 className={clsx(DesignTokens.typography.sectionTitle, 'text-japhub-gray-dark')}>{headerTitle}</h2>
-            {headerSubtitle ? (
-              <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 text-japhub-gray-medium')}>{headerSubtitle}</p>
-            ) : null}
-          </header>
-
           <div className="main-scroll-clean min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
             {messages.map((m, i) => (
               <div
