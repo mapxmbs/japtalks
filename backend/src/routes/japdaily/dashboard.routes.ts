@@ -118,6 +118,7 @@ router.get('/executive', async (req: AuthRequest, res: Response) => {
         },
         select: { id: true, areaId: true, status: true, dueDate: true, completedAt: true },
       }),
+      // Alertas pessoais e avisos gerais do setor (targetType AREA): um registro por destinatário com personId = usuário.
       prisma.dailyAlert.groupBy({
         by: ['areaId'],
         where: { status: 'ATIVO', personId: userId },

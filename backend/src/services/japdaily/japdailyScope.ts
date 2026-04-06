@@ -41,3 +41,30 @@ export function personalTaskOrFilter(userId: string) {
     OR: [{ assignedToId: userId }, { coResponsibleId: userId }],
   };
 }
+
+/**
+ * Destinatários de aviso ao setor (targetType AREA): responsáveis e co-responsáveis em tarefas,
+ * membros de quadros do organizer na área e o gestor da DailyArea.
+ * Cada pessoa recebe um registro com personId = si (compatível com listagens por personId).
+ */
+export async function getAreaBroadcastRecipientIds(areaId: string): Promise<string[]> {
+  const [tasks, boardMembers, area] = await Promise.all([
+    prisma.dailyTask.findMany({
+      where: { areaId },
+      select: { assignedToId: true, coResponsibleId: true },
+    }),
+    prisma.organizerBoardMember.findMany({
+      where: { board: { areaId } },
+      select: { userId: true },
+    }),
+    prisma.dailyArea.findUnique({ where: { id: areaId }, select: { managerId: true } }),
+  ]);
+  const ids = new Set<string>();
+  for (const t of tasks) {
+    if (t.assignedToId) ids.add(t.assignedToId);
+    if (t.coResponsibleId) ids.add(t.coResponsibleId);
+  }
+  for (const m of boardMembers) ids.add(m.userId);
+  if (area?.managerId) ids.add(area.managerId);
+  return [...ids];
+}

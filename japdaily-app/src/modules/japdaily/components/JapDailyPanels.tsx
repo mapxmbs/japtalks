@@ -226,7 +226,7 @@ export function JapDailyExecutivePanel() {
       notice={
         scope === 'personal' ? (
           <p className="text-xs text-zinc-600 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
-            Visão das suas tarefas (atribuídas ou co-responsável) e alertas nos setores em que você participa. Gestores de área e diretoria veem o consolidado de todas as áreas.
+            Visão das suas tarefas (atribuídas ou co-responsável) e dos seus alertas nos setores em que participa — incluindo avisos pessoais e avisos gerais do setor enviados pelo gestor ou admin. Gestores e diretoria veem o consolidado de todas as áreas.
           </p>
         ) : undefined
       }
