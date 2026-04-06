@@ -217,27 +217,44 @@ export default function ProjetoDetalhe() {
     return project ? calcularStatusSaude() : 'NO_TRILHO';
   }, [project, calcularStatusSaude, overviewTasksTick]);
 
+  const abortRef = React.useRef<AbortController | null>(null);
+
   const fetchProject = useCallback(() => {
     if (!id) return;
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setLoading(true);
     setError(null);
-    Promise.all([projetosService.buscarPorId(id), projetosService.getLogs(id)])
+    Promise.all([
+      projetosService.buscarPorId(id),
+      projetosService.getLogs(id),
+    ])
       .then(([projRes, logsRes]) => {
+        if (controller.signal.aborted) return;
         const data = (projRes.data as { data?: JapProject })?.data;
         setProject(data ?? null);
         const logs = (logsRes.data as { data?: JapActivityLogItem[] })?.data ?? [];
         setProjectLogs(Array.isArray(logs) ? logs : []);
       })
       .catch(() => {
+        if (controller.signal.aborted) return;
         setProject(null);
         setError('Projeto não encontrado.');
         setProjectLogs([]);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
   }, [id]);
 
   useEffect(() => {
+    setProject(null);
+    setProjectLogs([]);
     fetchProject();
+    return () => { abortRef.current?.abort(); };
   }, [fetchProject]);
 
   useEffect(() => {
@@ -664,9 +681,8 @@ export default function ProjetoDetalhe() {
           onClose={() => setShowNovoModuloModal(false)}
           onCreated={(newId) => {
             setShowNovoModuloModal(false);
-            fetchProject();
             navigate(`/projetos/${newId}`);
-          }          }
+          }}
         />
       )}
 
