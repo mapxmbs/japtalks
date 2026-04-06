@@ -254,12 +254,18 @@ export const APP_CONFIG = {
     'http://127.0.0.1:5175/submission',
     'https://submission-app-three.vercel.app'
   ),
-  JAPFINANCE_URL: getEnvVar(
+  JAPFINANCE_URL: getServiceUrl(
     'VITE_JAPFINANCE_URL',
     'REACT_APP_JAPFINANCE_URL',
     'http://127.0.0.1:5175/japfinance/',
+    'https://japhub-japfinance.vercel.app',
   ),
-  VEHICLE_URL: getEnvVar('VITE_VEHICLE_URL', 'REACT_APP_VEHICLE_URL', 'http://127.0.0.1:5175/japlog/'),
+  VEHICLE_URL: getServiceUrl(
+    'VITE_VEHICLE_URL',
+    'REACT_APP_VEHICLE_URL',
+    'http://127.0.0.1:5175/japlog/',
+    'https://japlog-app.vercel.app',
+  ),
   JAPSTATION_URL: getServiceUrl(
     'VITE_JAPSTATION_URL',
     'REACT_APP_JAPSTATION_URL',
