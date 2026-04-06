@@ -95,7 +95,7 @@ export function JaptalksConversasPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[min(100%,1280px)] pl-3 sm:pl-6 md:pl-10">
+    <div className="mx-auto w-full max-w-[min(100%,1280px)]">
       <div
         className={clsx(
           'flex min-h-[min(720px,calc(100dvh-12rem))] flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-japhub-gray-light shadow-card lg:flex-row',
