@@ -11,6 +11,12 @@ const CHAT_PRESET_KEY = 'japtalks-conversas-chat-preset';
 const CONVERSAS_PANEL_HEIGHT_CLASS =
   'min-h-[min(640px,calc(100dvh-13rem))] lg:h-[min(640px,calc(100dvh-13rem))] lg:max-h-[min(640px,calc(100dvh-13rem))]';
 
+/** JAPTALKS, Grupos e Contatos — `mainHeaderSubtitle` + cor. */
+const conversasSectionHeadingClass = clsx(
+  DesignTokens.typography.mainHeaderSubtitle,
+  'text-zinc-800',
+);
+
 type ThreadId = string;
 
 export type ChatColorPresetId =
@@ -370,14 +376,7 @@ export function JaptalksConversasPage() {
 
   const ChatToolbar = ({ className }: { className?: string }) => (
     <div className={clsx('relative flex w-full min-w-0 items-center justify-between gap-2', className)}>
-      <span
-        className={clsx(
-          DesignTokens.typography.label,
-          'select-none tracking-[0.12em] font-bold text-zinc-900',
-        )}
-      >
-        JAPTALKS
-      </span>
+      <span className={conversasSectionHeadingClass}>JAPTALKS</span>
       <div className="flex shrink-0 items-center gap-1">
         {!chatExpanded ? (
           <button
@@ -579,7 +578,7 @@ export function JaptalksConversasPage() {
               aria-controls="conversas-lista-grupos"
               id="conversas-secao-grupos"
             >
-              <span className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'font-semibold text-zinc-800')}>Grupos</span>
+              <span className={conversasSectionHeadingClass}>Grupos</span>
               <ChevronDown
                 className={clsx('h-4 w-4 shrink-0 text-zinc-600 transition-transform duration-200', !groupsOpen && '-rotate-90')}
                 aria-hidden
@@ -643,7 +642,7 @@ export function JaptalksConversasPage() {
               aria-controls="conversas-lista-contatos"
               id="conversas-secao-contatos"
             >
-              <span className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'font-semibold text-zinc-800')}>Contatos</span>
+              <span className={conversasSectionHeadingClass}>Contatos</span>
               <ChevronDown
                 className={clsx('h-4 w-4 shrink-0 text-zinc-600 transition-transform duration-200', !contactsOpen && '-rotate-90')}
                 aria-hidden
