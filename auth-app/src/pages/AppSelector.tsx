@@ -248,7 +248,7 @@ export const AppSelector: React.FC = () => {
           japfinance: (isLocal ? `${base}:5176/japfinance` : APP_CONFIG.JAPFINANCE_URL) || 'http://localhost:5176/japfinance',
           vehicle: (isLocal ? `${base}:5178` : APP_CONFIG.VEHICLE_URL) || 'http://localhost:5178',
           japstation: (isLocal ? `${base}:5179/japstation` : APP_CONFIG.JAPSTATION_URL) || 'http://localhost:5179/japstation',
-          japdaily: (isLocal ? `${base}:5180/japdaily` : APP_CONFIG.JAPDAILY_URL) || 'http://localhost:5180/japdaily',
+          japdaily: (isLocal ? `${base}:5175/japdaily` : APP_CONFIG.JAPDAILY_URL) || 'http://localhost:5175/japdaily',
         }
 
     const finalUrl = isUnified
