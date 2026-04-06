@@ -32,13 +32,13 @@ export const DocumentViewerPage: React.FC = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-zinc-50 p-4">
         <div className="text-center">
           <p className="text-red-600 font-medium">{error}</p>
           <button
             type="button"
             onClick={() => window.close()}
-            className="mt-4 px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg text-sm font-medium"
+            className="mt-4 px-4 py-2 bg-zinc-200 hover:bg-zinc-300 rounded-lg text-sm font-medium"
           >
             Fechar aba
           </button>
@@ -48,10 +48,10 @@ export const DocumentViewerPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-zinc-50 p-4">
       <div className="text-center">
-        <div className="inline-block w-10 h-10 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin mb-4" />
-        <p className="text-gray-700 font-medium">Abrindo documento...</p>
+        <div className="inline-block w-10 h-10 border-2 border-zinc-300 border-t-blue-600 rounded-full animate-spin mb-4" />
+        <p className="text-zinc-700 font-medium">Abrindo documento...</p>
       </div>
     </div>
   );

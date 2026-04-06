@@ -57,11 +57,11 @@ export const EnviarLocalizacaoPage: React.FC = () => {
 
   if (!token.trim()) {
     return (
-      <div className="min-h-screen bg-gray-100 flex flex-col items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-8 max-w-md w-full text-center">
+      <div className="min-h-screen bg-zinc-100 flex flex-col items-center justify-center p-4">
+        <div className="bg-white rounded-2xl shadow-card border border-zinc-200 p-8 max-w-md w-full text-center">
           <AlertCircle className="w-14 h-14 text-amber-500 mx-auto mb-4" />
-          <h1 className="text-xl font-semibold text-gray-900 mb-2">Link inválido</h1>
-          <p className="text-gray-600">
+          <h1 className="text-xl font-semibold text-zinc-900 mb-2">Link inválido</h1>
+          <p className="text-zinc-600">
             Este link não contém um token válido. Solicite um novo link ao gestor da frota para enviar sua localização.
           </p>
         </div>
@@ -70,13 +70,13 @@ export const EnviarLocalizacaoPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 flex flex-col items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-8 max-w-md w-full text-center">
+    <div className="min-h-screen bg-zinc-100 flex flex-col items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-card border border-zinc-200 p-8 max-w-md w-full text-center">
         <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center mx-auto mb-6">
           <MapPin className="w-8 h-8 text-blue-600" />
         </div>
-        <h1 className="text-xl font-semibold text-gray-900 mb-2">Enviar minha localização</h1>
-        <p className="text-gray-600 mb-8">
+        <h1 className="text-xl font-semibold text-zinc-900 mb-2">Enviar minha localização</h1>
+        <p className="text-zinc-600 mb-8">
           Toque no botão abaixo para enviar sua posição atual para o sistema da frota.
         </p>
 
@@ -91,7 +91,7 @@ export const EnviarLocalizacaoPage: React.FC = () => {
         )}
 
         {status === 'loading' && (
-          <div className="flex items-center justify-center gap-2 py-4 text-gray-600">
+          <div className="flex items-center justify-center gap-2 py-4 text-zinc-600">
             <Loader2 className="w-5 h-5 animate-spin" />
             <span>Obtendo posição e enviando...</span>
           </div>
@@ -100,7 +100,7 @@ export const EnviarLocalizacaoPage: React.FC = () => {
         {status === 'success' && (
           <div className="py-4">
             <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-2" />
-            <p className="text-gray-700 font-medium">{message}</p>
+            <p className="text-zinc-700 font-medium">{message}</p>
             <button
               type="button"
               onClick={() => { setStatus('idle'); setMessage(''); }}
@@ -114,11 +114,11 @@ export const EnviarLocalizacaoPage: React.FC = () => {
         {status === 'error' && (
           <div className="py-4">
             <AlertCircle className="w-12 h-12 text-amber-500 mx-auto mb-2" />
-            <p className="text-gray-700 mb-4">{message}</p>
+            <p className="text-zinc-700 mb-4">{message}</p>
             <button
               type="button"
               onClick={() => { setStatus('idle'); setMessage(''); }}
-              className="py-2 px-4 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium rounded-lg transition-colors"
+              className="py-2 px-4 bg-zinc-200 hover:bg-zinc-300 text-zinc-800 font-medium rounded-lg transition-colors"
             >
               Tentar novamente
             </button>
