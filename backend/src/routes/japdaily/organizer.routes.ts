@@ -1012,14 +1012,7 @@ router.delete('/lists/:id', async (req: AuthRequest, res: Response): Promise<voi
     const listId = req.params['id']!;
     const boardId = await getBoardIdFromList(listId);
     if (!boardId) { res.status(404).json({ success: false, message: 'List not found.' }); return; }
-
-    const userId = req.user!.id;
-    if (!isAdmin(req)) {
-      const existing = await prisma.organizerBoardMember.findUnique({ where: { boardId_userId: { boardId, userId } } });
-      if (!existing) {
-        await prisma.organizerBoardMember.create({ data: { boardId, userId, role: 'MEMBER' } });
-      }
-    }
+    if (!(await requireBoardAdminAccess(req, res, boardId))) return;
 
     await prisma.organizerList.delete({ where: { id: listId } });
     res.json({ success: true });
@@ -1205,14 +1198,7 @@ router.delete('/cards/:id', async (req: AuthRequest, res: Response): Promise<voi
       res.status(403).json({ success: false, message: 'Cards espelho de delegação não podem ser excluídos.' });
       return;
     }
-
-    const userId = req.user!.id;
-    if (!isAdmin(req)) {
-      const existing = await prisma.organizerBoardMember.findUnique({ where: { boardId_userId: { boardId, userId } } });
-      if (!existing) {
-        await prisma.organizerBoardMember.create({ data: { boardId, userId, role: 'MEMBER' } });
-      }
-    }
+    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
 
     await prisma.organizerCard.delete({ where: { id: cardId } });
     res.json({ success: true });
