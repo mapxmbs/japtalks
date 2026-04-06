@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import clsx from 'clsx';
 import { DesignTokens, PageToolbar, getUser } from '@japhub/shared';
 import { useSearchParams } from 'react-router-dom';
@@ -137,7 +137,26 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 function useNav() {
   const [, setSearchParams] = useSearchParams();
-  return (section: string, extra?: Record<string, string>) => setSearchParams({ section, ...extra }, { replace: false });
+  return useCallback(
+    (section: string, extra?: Record<string, string>) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set('section', section);
+          if (extra) {
+            for (const [k, v] of Object.entries(extra)) {
+              if (v != null && String(v) !== '') next.set(k, String(v));
+              else next.delete(k);
+            }
+          }
+          if (section !== 'area-detail') next.delete('areaId');
+          return next;
+        },
+        { replace: false },
+      );
+    },
+    [setSearchParams],
+  );
 }
 
 const AREA_OPTIONS = JAPDAILY_AREAS.map(a => a.label);

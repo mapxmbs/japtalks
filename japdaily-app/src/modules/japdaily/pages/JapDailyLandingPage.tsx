@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getUser } from '@japhub/shared';
 import { AccessDenied } from '../../../components/ui/AccessDenied';
@@ -41,8 +41,6 @@ export function JapDailyLandingPage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const sectionFromQuery = searchParams.get('section') ?? '';
-  const setSearchParamsRef = useRef(setSearchParams);
-  setSearchParamsRef.current = setSearchParams;
 
   const allowedSectionIds = useMemo(() => {
     if (isAdmin) return SECTION_ORDER as unknown as SectionId[];
@@ -63,25 +61,20 @@ export function JapDailyLandingPage() {
     return ids;
   }, [japdaily?.canAccess, japdaily?.canAccessJapDailyExecutive, japdaily?.canAccessJapDailyTeam, japdaily?.canAccessJapDailyMeetings, isAdmin]);
 
-  const allowedRef = useRef(allowedSectionIds);
-  allowedRef.current = allowedSectionIds;
-
-  const [activeSection, setActiveSection] = useState<string | null>(null);
-
-  const navigate = useCallback((section: string) => {
-    setSearchParamsRef.current({ section }, { replace: true });
-  }, []);
+  /** Fonte única de verdade: a URL. Evita painel “travado” em executive após setSearchParams (cliques na tabela/cards). */
+  const activeSection = useMemo((): SectionId | null => {
+    if (allowedSectionIds.length === 0) return null;
+    if (sectionFromQuery && allowedSectionIds.includes(sectionFromQuery as SectionId)) {
+      return sectionFromQuery as SectionId;
+    }
+    return null;
+  }, [sectionFromQuery, allowedSectionIds]);
 
   useEffect(() => {
     if (isLoading) return;
-
-    if (allowedSectionIds.length === 0) {
-      setActiveSection(null);
-      return;
-    }
+    if (allowedSectionIds.length === 0) return;
 
     if (sectionFromQuery && allowedSectionIds.includes(sectionFromQuery as SectionId)) {
-      setActiveSection((prev) => (prev === sectionFromQuery ? prev : sectionFromQuery));
       return;
     }
 
@@ -91,14 +84,26 @@ export function JapDailyLandingPage() {
         ? 'my-day'
         : allowedSectionIds[0];
 
-    setActiveSection(prefer);
-    navigate(prefer);
-  }, [isLoading, allowedSectionIds, sectionFromQuery, navigate]);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('section', prefer);
+        if (prefer !== 'area-detail') next.delete('areaId');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [isLoading, allowedSectionIds, sectionFromQuery, setSearchParams]);
 
   const hasAccessToCurrentSection = !!activeSection && allowedSectionIds.includes(activeSection as SectionId);
 
   const renderContent = () => {
-    if (!activeSection) return null;
+    if (!activeSection) {
+      if (!isLoading && allowedSectionIds.length > 0) {
+        return <LoadingView inline />;
+      }
+      return null;
+    }
     if (!hasAccessToCurrentSection) {
       return <AccessDenied message="Sem permissão para esta seção." />;
     }
