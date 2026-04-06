@@ -5,7 +5,7 @@ import { clearAuth, HubArosFooter, redirectTo } from '@japhub/shared';
 import { JapTalksSidebar } from './JapTalksSidebar';
 import { Topbar } from './Topbar';
 import { icons } from '../../config/icons';
-import { ROUTE_META } from '../../config/japtalksRoutes';
+import { resolveJaptalksRouteMeta } from '../../config/japtalksRoutes';
 
 interface JapTalksLayoutProps {
   children: ReactNode;
@@ -21,10 +21,7 @@ export const JapTalksLayout = ({ children, user }: JapTalksLayoutProps) => {
     redirectTo.apps('japtalks');
   }, []);
 
-  const current = useMemo(() => {
-    const pathname = location.pathname;
-    return ROUTE_META[pathname] ?? ROUTE_META['/'];
-  }, [location.pathname]);
+  const current = useMemo(() => resolveJaptalksRouteMeta(location.pathname), [location.pathname]);
 
   return (
     <div

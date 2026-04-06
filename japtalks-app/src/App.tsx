@@ -14,6 +14,9 @@ const JaptalksPlaceholderPage = lazy(() =>
 const JaptalksAdminPage = lazy(() =>
   import('./pages/JaptalksAdminPage').then((m) => ({ default: m.JaptalksAdminPage })),
 );
+const JaptalksConversasPage = lazy(() =>
+  import('./pages/JaptalksConversasPage').then((m) => ({ default: m.JaptalksConversasPage })),
+);
 
 function InlineLoading() {
   return <JapHubLoadingView variant="fullscreen" message="Carregando..." logoSrc={icons.logoJaphub} />;
@@ -68,6 +71,33 @@ const App = () => {
       <Suspense fallback={<InlineLoading />}>
         <Routes>
           <Route path="/" element={<JaptalksHomePage />} />
+          <Route path="/inicio/conversas" element={<JaptalksConversasPage />} />
+          <Route
+            path="/inicio/ligacoes"
+            element={<JaptalksPlaceholderPage title="Ligações" description="Histórico de chamadas e reuniões (em breve)." />}
+          />
+          <Route
+            path="/inicio/rascunhos-enviados"
+            element={
+              <JaptalksPlaceholderPage title="Rascunhos e enviados" description="Mensagens salvas e pasta de enviados (em breve)." />
+            }
+          />
+          <Route
+            path="/inicio/diretorio"
+            element={<JaptalksPlaceholderPage title="Diretório" description="Pessoas e equipes da organização (em breve)." />}
+          />
+          <Route
+            path="/inicio/conexoes-externas"
+            element={<JaptalksPlaceholderPage title="Conexões externas" description="Contatos e integrações externas (em breve)." />}
+          />
+          <Route
+            path="/inicio/favoritos"
+            element={<JaptalksPlaceholderPage title="Favoritos" description="Conversas e canais fixados (em breve)." />}
+          />
+          <Route
+            path="/inicio/apps"
+            element={<JaptalksPlaceholderPage title="Apps" description="Aplicações integradas ao JapTalks (em breve)." />}
+          />
           <Route
             path="/mds"
             element={
