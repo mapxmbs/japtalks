@@ -85,6 +85,9 @@ prisma/migrations/**
 # JapDaily organizer — templates de checklist recorrente
 !prisma/migrations/20260407120000_organizer_recurring_checklist_templates/
 !prisma/migrations/20260407120000_organizer_recurring_checklist_templates/migration.sql
+# JapDaily — link da reunião, anexos (URLs) e IDs de eventos no calendário
+!prisma/migrations/20260408120000_daily_meeting_link_attachments_calendar/
+!prisma/migrations/20260408120000_daily_meeting_link_attachments_calendar/migration.sql
 
 # Debug dumps (JotForm raw JSON)
 debug/

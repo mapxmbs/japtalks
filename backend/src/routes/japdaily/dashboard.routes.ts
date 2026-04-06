@@ -233,10 +233,7 @@ router.get('/area/:areaId', async (req: AuthRequest, res: Response) => {
           ? { areaId }
           : {
               areaId,
-              OR: [
-                { createdById: userId },
-                { participants: { some: { userId } } },
-              ],
+              participants: { some: { userId } },
             },
         include: {
           area: { select: { id: true, label: true } },

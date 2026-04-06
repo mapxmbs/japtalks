@@ -3063,6 +3063,12 @@ model DailyMeeting {
   time              String
   duration          String
   status            String @default("AGENDADA")
+  /// Link da videoconferência (Meet, Teams, etc.) até integração nativa
+  meetingLink       String?            @map("meeting_link")
+  /// Materiais externos: ata, notas Gemini, gravação (label, url, kind opcional)
+  attachmentsJson   Json?              @map("attachments_json")
+  /// IDs de eventos Google Calendar por usuário (delegação)
+  calendarEventsJson Json?             @map("calendar_events_json")
   recordingUrl      String?            @map("recording_url")
   transcriptionText String?            @map("transcription_text")
   ataContent        String?            @map("ata_content")

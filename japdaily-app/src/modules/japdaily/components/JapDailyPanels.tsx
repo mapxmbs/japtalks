@@ -47,6 +47,7 @@ import {
   Users,
   Linkedin,
   ExternalLink,
+  Link2,
   X,
   XCircle,
 } from 'lucide-react';
@@ -67,7 +68,7 @@ import {
   type TaskPriority,
   type TaskComplexity,
 } from '../constants';
-import { japdailyApi, type AreaMetricsData, type DailyTaskData, type AlertData } from '../../../services/japdailyApi';
+import { japdailyApi, type AreaMetricsData, type DailyTaskData, type AlertData, type MeetingAttachmentItem } from '../../../services/japdailyApi';
 import {
   useExecutiveDashboard,
   useAreaDetail,
@@ -1405,6 +1406,24 @@ function formatMeetingDate(d: string) {
   return date.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' });
 }
 
+function parseMeetingAttachmentLines(text: string): MeetingAttachmentItem[] {
+  if (!text.trim()) return [];
+  return text
+    .split('\n')
+    .map(l => l.trim())
+    .filter(Boolean)
+    .map(line => {
+      const pipe = line.indexOf('|');
+      if (pipe > 0) {
+        const label = line.slice(0, pipe).trim();
+        const url = line.slice(pipe + 1).trim();
+        return { label: label || 'Link', url };
+      }
+      return { label: 'Link', url: line };
+    })
+    .filter(a => /^https?:\/\//i.test(a.url));
+}
+
 export function JapDailyMeetingsPanel() {
   const nav = useNav();
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -1413,7 +1432,16 @@ export function JapDailyMeetingsPanel() {
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const [showNewMeeting, setShowNewMeeting] = useState(false);
   const { data: areas } = useAreas();
-  const [newMeeting, setNewMeeting] = useState({ title: '', areaId: '', date: '', time: '', duration: '30min', participantIds: [] as string[] });
+  const [newMeeting, setNewMeeting] = useState({
+    title: '',
+    areaId: '',
+    date: '',
+    time: '',
+    duration: '30min',
+    participantIds: [] as string[],
+    meetingLink: '',
+    attachmentLines: '',
+  });
   const { users: allUsers } = useUsers();
   const [participantSearch, setParticipantSearch] = useState('');
 
@@ -1459,9 +1487,28 @@ export function JapDailyMeetingsPanel() {
   async function handleCreateMeeting() {
     if (!newMeeting.title || !newMeeting.areaId || !newMeeting.date || !newMeeting.time) return;
     try {
-      await japdailyApi.createMeeting({ title: newMeeting.title, areaId: newMeeting.areaId, date: newMeeting.date, time: newMeeting.time, duration: newMeeting.duration, participantIds: newMeeting.participantIds });
+      const attachmentsJson = parseMeetingAttachmentLines(newMeeting.attachmentLines);
+      await japdailyApi.createMeeting({
+        title: newMeeting.title,
+        areaId: newMeeting.areaId,
+        date: newMeeting.date,
+        time: newMeeting.time,
+        duration: newMeeting.duration,
+        participantIds: newMeeting.participantIds,
+        meetingLink: newMeeting.meetingLink.trim() || undefined,
+        attachmentsJson: attachmentsJson.length ? attachmentsJson : undefined,
+      });
       toast.success('Reunião criada!');
-      setNewMeeting({ title: '', areaId: '', date: '', time: '', duration: '30min', participantIds: [] });
+      setNewMeeting({
+        title: '',
+        areaId: '',
+        date: '',
+        time: '',
+        duration: '30min',
+        participantIds: [],
+        meetingLink: '',
+        attachmentLines: '',
+      });
       setShowNewMeeting(false);
       reload();
     } catch (err: any) { toast.error(err?.response?.data?.message || 'Erro ao criar reunião.'); }
@@ -1656,6 +1703,7 @@ function MeetingCard({ m, isExpanded, onToggle, onStatusChange, onDelete }: { m:
             <div className="flex items-center gap-2 flex-wrap">
               <span className={DesignTokens.typography.bodySmall}>{formatMeetingDate(m.date)} · {m.time} · {m.duration}</span>
               <span className="rounded bg-japhub-gray-light px-1.5 py-0.5 text-[10px] font-medium text-japhub-gray-dark">{m.area?.label ?? '—'}</span>
+              {m.meetingLink && <span className="inline-flex items-center gap-0.5 rounded bg-info-50 px-1.5 py-0.5 text-[10px] font-medium text-info-700"><Link2 className="h-3 w-3" />Link</span>}
               {m.ataContent && <span className="rounded bg-success-50 px-1.5 py-0.5 text-[10px] font-medium text-success-700">Ata</span>}
               {(m.tasks?.length ?? 0) > 0 && <span className="rounded bg-info-50 px-1.5 py-0.5 text-[10px] font-medium text-info-700">{m.tasks.length} tarefa(s)</span>}
             </div>
@@ -1688,6 +1736,38 @@ function MeetingDetailExpanded({ meeting: m, statusColors, onStatusChange, onDel
 }) {
   return (
     <div className="border-t border-japhub-gray-medium/10 bg-japhub-gray-light/30 px-5 py-4 space-y-4">
+      {(m.meetingLink || (m.attachmentsJson && m.attachmentsJson.length > 0)) && (
+        <div className="rounded-lg border border-japhub-gray-medium/15 bg-white p-3 space-y-2">
+          {m.meetingLink && (
+            <a
+              href={m.meetingLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-info-700 hover:underline"
+            >
+              <Link2 className="h-4 w-4 shrink-0" />
+              Abrir link da reunião (Meet, Teams…)
+              <ExternalLink className="h-3.5 w-3.5 opacity-70" />
+            </a>
+          )}
+          {m.attachmentsJson && m.attachmentsJson.length > 0 && (
+            <div>
+              <p className={clsx(DesignTokens.typography.sectionSubtitle, '!text-japhub-gray-medium !text-[11px] mb-1.5')}>Materiais e anexos (URLs)</p>
+              <ul className="space-y-1">
+                {m.attachmentsJson.map((item: MeetingAttachmentItem, i: number) => (
+                  <li key={`${item.url}-${i}`}>
+                    <a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs text-japhub-gray-dark hover:text-info-700">
+                      <Paperclip className="h-3 w-3 shrink-0 text-japhub-gray-medium" />
+                      <span className="font-medium">{item.label}</span>
+                      <ExternalLink className="h-3 w-3 opacity-60" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
       {/* Pipeline */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {[
@@ -1772,8 +1852,26 @@ function MeetingDetailExpanded({ meeting: m, statusColors, onStatusChange, onDel
 
 function NewMeetingForm({ areas, newMeeting, setNewMeeting, participantSearch, setParticipantSearch, filteredSearchUsers, allUsers, onClose, onCreate }: {
   areas: { id: string; label: string }[];
-  newMeeting: { title: string; areaId: string; date: string; time: string; duration: string; participantIds: string[] };
-  setNewMeeting: React.Dispatch<React.SetStateAction<{ title: string; areaId: string; date: string; time: string; duration: string; participantIds: string[] }>>;
+  newMeeting: {
+    title: string;
+    areaId: string;
+    date: string;
+    time: string;
+    duration: string;
+    participantIds: string[];
+    meetingLink: string;
+    attachmentLines: string;
+  };
+  setNewMeeting: React.Dispatch<React.SetStateAction<{
+    title: string;
+    areaId: string;
+    date: string;
+    time: string;
+    duration: string;
+    participantIds: string[];
+    meetingLink: string;
+    attachmentLines: string;
+  }>>;
   participantSearch: string;
   setParticipantSearch: (v: string) => void;
   filteredSearchUsers: { id: string; name: string; email: string }[];
@@ -1792,6 +1890,17 @@ function NewMeetingForm({ areas, newMeeting, setNewMeeting, participantSearch, s
         <div className="sm:col-span-2 lg:col-span-3">
           <label className="block text-xs font-semibold text-japhub-gray-medium mb-1">Título *</label>
           <input type="text" value={newMeeting.title} onChange={e => setNewMeeting(p => ({ ...p, title: e.target.value }))} placeholder="Ex: Sprint Planning Q2" className={DesignTokens.form.controlSm} />
+        </div>
+        <div className="sm:col-span-2 lg:col-span-3">
+          <label className="block text-xs font-semibold text-japhub-gray-medium mb-1">Link da reunião (opcional)</label>
+          <input
+            type="url"
+            value={newMeeting.meetingLink}
+            onChange={e => setNewMeeting(p => ({ ...p, meetingLink: e.target.value }))}
+            placeholder="https://meet.google.com/… ou Teams, Zoom…"
+            className={DesignTokens.form.controlSm}
+          />
+          <p className="text-[11px] text-japhub-gray-medium mt-1">Enquanto não houver integração com Meet, use o link manual para os participantes entrarem.</p>
         </div>
         <div>
           <label className="block text-xs font-semibold text-japhub-gray-medium mb-1">Setor *</label>
@@ -1842,6 +1951,18 @@ function NewMeetingForm({ areas, newMeeting, setNewMeeting, participantSearch, s
               ))}
             </div>
           )}
+          <p className="text-[11px] text-japhub-gray-medium mt-2">Os participantes recebem o evento no Google Calendar (com delegação de domínio configurada).</p>
+        </div>
+        <div className="sm:col-span-2 lg:col-span-3">
+          <label className="block text-xs font-semibold text-japhub-gray-medium mb-1">Materiais (URLs, opcional)</label>
+          <textarea
+            value={newMeeting.attachmentLines}
+            onChange={e => setNewMeeting(p => ({ ...p, attachmentLines: e.target.value }))}
+            placeholder={'Uma URL por linha. Ex.: https://docs.google.com/…\nAta da reunião|https://…\nNotas Gemini|https://…'}
+            rows={4}
+            className={clsx(DesignTokens.form.controlSm, 'min-h-[88px] font-mono text-xs')}
+          />
+          <p className="text-[11px] text-japhub-gray-medium mt-1">Ata, anotações (Gemini), gravação, etc. Use <span className="font-medium">rótulo|url</span> por linha ou só a URL.</p>
         </div>
       </div>
       <div className="flex justify-end gap-2 mt-4">

@@ -92,6 +92,12 @@ export interface TeamDashboardResponse {
   managedAreaIds: string[];
 }
 
+export interface MeetingAttachmentItem {
+  label: string;
+  url: string;
+  kind?: string;
+}
+
 export interface MeetingData {
   id: string;
   title: string;
@@ -100,6 +106,8 @@ export interface MeetingData {
   time: string;
   duration: string;
   status: string;
+  meetingLink: string | null;
+  attachmentsJson: MeetingAttachmentItem[] | null;
   recordingUrl: string | null;
   transcriptionText: string | null;
   ataContent: string | null;
@@ -546,6 +554,8 @@ export const japdailyApi = {
     time: string;
     duration: string;
     participantIds?: string[];
+    meetingLink?: string;
+    attachmentsJson?: MeetingAttachmentItem[];
   }): Promise<MeetingData> {
     const { data } = await axios.post(apiUrl.build('/japdaily/meetings'), body, { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
