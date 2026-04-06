@@ -69,7 +69,7 @@ export const MapVehicleCard: React.FC<MapVehicleCardProps> = ({
       <div className="flex justify-between items-start mb-2">
         <div className="flex items-center gap-2">
           <span className={`w-2 h-2 rounded-full ${dotColor} ${vehicle.status === 'active' ? 'animate-pulse' : ''}`} />
-          <span className="font-bold text-sm text-zinc-900">{vehicle.plate}</span>
+          <span className="font-semibold text-sm text-zinc-900">{vehicle.plate}</span>
         </div>
         <span className={`text-xs ${badge.bg} ${badge.text} px-2 py-0.5 rounded font-medium`}>
           {badge.label}

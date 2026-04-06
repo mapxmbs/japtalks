@@ -120,13 +120,13 @@ export const MapToolbar: React.FC<MapToolbarProps> = ({
     <div className="flex-shrink-0 bg-white border-b border-zinc-200 px-4 py-3 flex flex-wrap items-center gap-3">
       {/* Busca */}
       <div className="relative w-48 min-w-[140px]">
-        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
         <input
           type="text"
           placeholder="Buscar por placa..."
           value={searchTerm}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="w-full pl-8 pr-3 py-2 bg-japhub-gray-light border border-zinc-200 rounded-xl text-sm text-zinc-900 placeholder:text-zinc-500 focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 outline-none transition-all"
+          className="w-full pl-8 pr-3 py-2 bg-zinc-50 border border-zinc-200 rounded-xl text-sm text-zinc-900 placeholder:text-zinc-500 focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 outline-none transition-all"
         />
       </div>
 
@@ -139,7 +139,7 @@ export const MapToolbar: React.FC<MapToolbarProps> = ({
             className={`text-xs px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition-colors ${
               statusFilter === f.key
                 ? 'bg-zinc-900 text-white'
-                : 'bg-japhub-gray-light text-zinc-500 hover:bg-zinc-200'
+                : 'bg-zinc-50 text-zinc-500 hover:bg-zinc-200'
             }`}
           >
             {f.label}
@@ -220,8 +220,8 @@ export const MapToolbar: React.FC<MapToolbarProps> = ({
                             onSelectVehicle(isSelected ? null : vehicle.id);
                             setVehiclesOpen(false);
                           }}
-                          className={`w-full text-left px-4 py-2 text-sm flex items-center justify-between gap-2 hover:bg-japhub-gray-light ${
-                            isSelected ? 'bg-japhub-gray-light font-medium' : ''
+                          className={`w-full text-left px-4 py-2 text-sm flex items-center justify-between gap-2 hover:bg-zinc-50 ${
+                            isSelected ? 'bg-zinc-50 font-medium' : ''
                           }`}
                         >
                           <span className="truncate">

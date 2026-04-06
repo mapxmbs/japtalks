@@ -27,7 +27,7 @@ const trafficLayerStyle: Omit<LineLayerSpecification, 'source'> = {
       'moderate', '#eab308',
       'heavy', '#ef4444',
       'severe', '#7f1d1d',
-      '#6b7280',
+      '#71717a',
     ],
     'line-width': 2,
   },
@@ -172,10 +172,10 @@ export const MapView: React.FC<MapViewProps> = ({
             const isSelected = vehicle.id === selectedVehicleId;
             const color =
               vehicle.status === 'active'
-                ? isSelected ? '#16a34a' : '#374151'
+                ? isSelected ? '#16a34a' : '#3f3f46'
                 : vehicle.status === 'maintenance'
                 ? '#eab308'
-                : '#9ca3af';
+                : '#a1a1aa';
             const size = isSelected ? 36 : 28;
 
             return (
@@ -225,7 +225,7 @@ export const MapView: React.FC<MapViewProps> = ({
             >
               <div className="min-w-[200px]">
                 <div className="flex justify-between items-start mb-2">
-                  <h3 className="font-bold text-sm text-zinc-900">{popupVehicle.plate}</h3>
+                  <h3 className="font-semibold text-sm text-zinc-900">{popupVehicle.plate}</h3>
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
                       popupVehicle.status === 'active'
@@ -282,8 +282,8 @@ export const MapView: React.FC<MapViewProps> = ({
       </div>
 
       {/* Status Legend + Traffic toggle (top-right overlay) */}
-      <div className="absolute top-4 right-4 z-[1000] bg-white p-3 rounded-lg shadow-lg border border-zinc-200 w-48 opacity-90 hover:opacity-100 transition-opacity">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2">
+      <div className="absolute top-4 right-4 z-[1000] bg-white p-3 rounded-lg shadow-card border border-zinc-200 w-48 opacity-90 hover:opacity-100 transition-opacity">
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2">
           Status da Frota
         </h4>
         <div className="space-y-2">
@@ -292,21 +292,21 @@ export const MapView: React.FC<MapViewProps> = ({
               <span className="w-2 h-2 rounded-full bg-green-500" />
               <span className="text-zinc-900">Em trânsito</span>
             </div>
-            <span className="font-bold">{statusCounts.active}</span>
+            <span className="font-semibold">{statusCounts.active}</span>
           </div>
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-yellow-500" />
               <span className="text-zinc-900">Parados</span>
             </div>
-            <span className="font-bold">{statusCounts.inactive}</span>
+            <span className="font-semibold">{statusCounts.inactive}</span>
           </div>
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-red-500" />
               <span className="text-zinc-900">Manutenção</span>
             </div>
-            <span className="font-bold">{statusCounts.maintenance}</span>
+            <span className="font-semibold">{statusCounts.maintenance}</span>
           </div>
         </div>
 
