@@ -1,6 +1,6 @@
 import React from 'react';
 import { LucideIcon, Inbox } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { clsx } from 'clsx';
 import { Button } from './Button';
 
 interface EmptyStateProps {
@@ -23,70 +23,19 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   className = '',
 }) => {
   return (
-    <motion.div
-      className={`relative overflow-hidden bg-white rounded-3xl shadow-card border-0 p-16 text-center ${className}`}
-      style={{
-        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-      }}
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
-    >
-      {/* Decorative background elements */}
-      <div className="absolute top-0 left-0 w-64 h-64 bg-japhub-gray-light/40 rounded-full blur-3xl" />
-      <div className="absolute bottom-0 right-0 w-64 h-64 bg-japhub-gray-light/40 rounded-full blur-3xl" />
-
-      {/* Ícone Grande */}
-      <motion.div
-        className="relative z-10"
-        initial={{ scale: 0, rotate: -180 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{
-          type: 'spring',
-          stiffness: 200,
-          damping: 15,
-          delay: 0.1,
-        }}
-      >
-        <div className="mx-auto w-20 h-20 rounded-2xl bg-zinc-100 flex items-center justify-center shadow-lg mb-6">
-          <Icon className="h-10 w-10 text-zinc-500" />
-        </div>
-      </motion.div>
-
-      {/* Título */}
-      <motion.h3
-        className="text-2xl font-extrabold text-zinc-900 mb-3 relative z-10"
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-      >
-        {title}
-      </motion.h3>
-
-      {/* Descrição */}
+    <div className={clsx('bg-white rounded-xl border-0 shadow-card p-12 text-center', className)}>
+      <div className="mx-auto w-14 h-14 rounded-xl bg-zinc-100 flex items-center justify-center mb-5">
+        <Icon className="h-7 w-7 text-zinc-400" />
+      </div>
+      <h3 className="text-lg font-semibold text-zinc-900 mb-2">{title}</h3>
       {description && (
-        <motion.p
-          className="text-base max-w-md mx-auto mb-8 text-zinc-500 font-medium relative z-10"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-        >
-          {description}
-        </motion.p>
+        <p className="text-sm text-zinc-500 max-w-sm mx-auto mb-6">{description}</p>
       )}
-
-      {/* Ação (botão) */}
       {action && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-        >
-          <Button variant="primary" icon={action.icon} onClick={action.onClick}>
-            {action.label}
-          </Button>
-        </motion.div>
+        <Button variant="primary" size="md" icon={action.icon} onClick={action.onClick}>
+          {action.label}
+        </Button>
       )}
-    </motion.div>
+    </div>
   );
 };

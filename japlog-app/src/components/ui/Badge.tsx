@@ -1,8 +1,6 @@
 import React from 'react';
 import { LucideIcon } from 'lucide-react';
 import { clsx } from 'clsx';
-import { motion } from 'framer-motion';
-import { DesignTokens } from '@japhub/shared';
 
 interface BadgeProps {
   variant?: 'success' | 'error' | 'warning' | 'info' | 'neutral';
@@ -15,17 +13,17 @@ interface BadgeProps {
 function variantClasses(variant: NonNullable<BadgeProps['variant']>): string {
   switch (variant) {
     case 'neutral':
-      return clsx(DesignTokens.bg.dark, DesignTokens.text.white);
+      return 'bg-zinc-100 text-zinc-700';
     case 'success':
-      return clsx('bg-emerald-600', DesignTokens.text.white);
+      return 'bg-emerald-50 text-emerald-700';
     case 'error':
-      return clsx('bg-red-600', DesignTokens.text.white);
+      return 'bg-red-50 text-red-700';
     case 'warning':
-      return clsx('bg-amber-500', DesignTokens.text.white);
+      return 'bg-amber-50 text-amber-700';
     case 'info':
-      return clsx('bg-blue-600', DesignTokens.text.white);
+      return 'bg-blue-50 text-blue-700';
     default:
-      return clsx(DesignTokens.bg.dark, DesignTokens.text.white);
+      return 'bg-zinc-100 text-zinc-700';
   }
 }
 
@@ -42,22 +40,18 @@ export const Badge: React.FC<BadgeProps> = ({
   className,
   icon: Icon,
 }) => {
-  const sizeClass = sizeStyles[size];
-
+  const s = sizeStyles[size];
   return (
-    <motion.span
+    <span
       className={clsx(
-        'inline-flex items-center gap-1.5 font-bold rounded-full',
+        'inline-flex items-center gap-1 font-semibold rounded-lg',
         variantClasses(variant),
-        sizeClass.container,
+        s.container,
         className
       )}
-      initial={{ opacity: 0, scale: 0.8 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.2, type: 'spring' }}
     >
-      {Icon && <Icon className={sizeClass.icon} />}
+      {Icon && <Icon className={s.icon} />}
       {children}
-    </motion.span>
+    </span>
   );
 };
