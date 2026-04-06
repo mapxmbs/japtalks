@@ -9,7 +9,7 @@ const CHAT_PRESET_KEY = 'japtalks-conversas-chat-preset';
 
 /** Altura padrão do painel (lista + chat). Em `lg+` a altura é fixa; a largura do chat segue `flex-1`. */
 const CONVERSAS_PANEL_HEIGHT_CLASS =
-  'min-h-[min(720px,calc(100dvh-12rem))] lg:h-[min(720px,calc(100dvh-12rem))] lg:max-h-[min(720px,calc(100dvh-12rem))]';
+  'min-h-[min(640px,calc(100dvh-13rem))] lg:h-[min(640px,calc(100dvh-13rem))] lg:max-h-[min(640px,calc(100dvh-13rem))]';
 
 type ThreadId = string;
 

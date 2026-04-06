@@ -50,12 +50,14 @@ export const JapTalksLayout = ({ children, user }: JapTalksLayoutProps) => {
         <JapTalksSidebar />
         <div className="relative z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <JapTalksHeaderOverrideContext.Provider value={setHeaderOverride}>
-            <main className="main-scroll-clean min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-japhub-gray-light">
-              <div className="shrink-0 bg-japhub-gray-light">
+            <main className="flex min-h-0 flex-1 flex-col overflow-hidden bg-japhub-gray-light">
+              <div className="relative z-40 shrink-0 bg-japhub-gray-light">
                 <Topbar title={topTitle} subtitle={topSubtitle} user={user} onLogout={handleLogout} />
               </div>
-              <div className="main-container px-6 pb-6 pt-3 lg:px-8 lg:pb-8 lg:pt-4 xl:px-10">
-                <div className="mx-auto w-full max-w-[1440px] space-y-6 md:space-y-8">{children}</div>
+              <div className="main-scroll-clean min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+                <div className="main-container px-6 pb-6 pt-3 lg:px-8 lg:pb-8 lg:pt-4 xl:px-10">
+                  <div className="mx-auto w-full max-w-[1440px] space-y-6 md:space-y-8">{children}</div>
+                </div>
               </div>
             </main>
           </JapTalksHeaderOverrideContext.Provider>
