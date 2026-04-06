@@ -2977,7 +2977,7 @@ export function JapDailyAreasReference() {
   const { data: myDay, loading } = useMyDay();
   const { data: myAlerts } = useMyAlerts();
 
-  if (loading) return null;
+  if (loading) return <LoadingState />;
 
   const allCards = myDay?.tasks ?? [];
   const overdue = allCards.filter(t => t.dueDate && new Date(t.dueDate) < new Date() && t.status !== 'CONCLUIDA');

@@ -4,6 +4,7 @@ import { getUser } from '@japhub/shared';
 import { AccessDenied } from '../../../components/ui/AccessDenied';
 import { LoadingView } from '../../../components/ui/LoadingView';
 import { useJapDailyPermissions } from '../../../hooks/useJapDailyPermissions';
+import { warmJapDailySessionCache } from '../../../hooks/useJapDailyData';
 
 const JapDailyExecutivePanel = lazy(() => import('../components/JapDailyPanels').then(m => ({ default: m.JapDailyExecutivePanel })));
 const JapDailyAreaDetailPanel = lazy(() => import('../components/JapDailyPanels').then(m => ({ default: m.JapDailyAreaDetailPanel })));
@@ -94,6 +95,15 @@ export function JapDailyLandingPage() {
       { replace: true },
     );
   }, [isLoading, allowedSectionIds, sectionFromQuery, setSearchParams]);
+
+  /** Pré-carrega cache compartilhado entre abas (áreas, meu dia, dashboard se aplicável). */
+  useEffect(() => {
+    if (isLoading || !japdaily) return;
+    warmJapDailySessionCache({
+      canAccess: !!japdaily.canAccess,
+      canAccessExecutive: !!japdaily.canAccessJapDailyExecutive,
+    });
+  }, [isLoading, japdaily]);
 
   const hasAccessToCurrentSection = !!activeSection && allowedSectionIds.includes(activeSection as SectionId);
 

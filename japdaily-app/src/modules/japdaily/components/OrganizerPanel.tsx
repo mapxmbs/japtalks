@@ -2,7 +2,8 @@ import { useState, useCallback, useMemo, useRef, useEffect, Suspense, memo } fro
 import { createPortal } from 'react-dom';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
-import { DesignTokens, PageToolbar, getUser } from '@japhub/shared';
+import { DesignTokens, PageToolbar, getUser, JapHubSpinningMark } from '@japhub/shared';
+import { icons } from '../../../config/icons';
 import toast from 'react-hot-toast';
 import {
   DndContext,
@@ -1810,7 +1811,12 @@ function ProductivityConfigTab({ boardId }: { boardId: string }) {
     finally { setSaving(false); }
   };
 
-  if (loading) return <div className={clsx(DesignTokens.modal.body, 'flex items-center justify-center py-10')}><Loader2 className="h-5 w-5 animate-spin text-zinc-400" /></div>;
+  if (loading) return (
+    <div className={clsx(DesignTokens.modal.body, 'flex flex-col items-center justify-center gap-2 py-10')}>
+      <JapHubSpinningMark size="md" logoSrc={icons.logoJaphub} />
+      <p className="text-sm text-zinc-600">Carregando...</p>
+    </div>
+  );
 
   const blocks: { key: 'low' | 'medium' | 'high'; label: string; color: string }[] = [
     { key: 'low', label: 'Baixa complexidade', color: 'bg-emerald-50 border-emerald-200 text-emerald-800' },
@@ -1874,7 +1880,12 @@ function ProductivityMetricsTab({ boardId }: { boardId: string }) {
     return () => { cancelled = true; };
   }, [boardId]);
 
-  if (loading) return <div className={clsx(DesignTokens.modal.body, 'flex items-center justify-center py-10')}><Loader2 className="h-5 w-5 animate-spin text-zinc-400" /></div>;
+  if (loading) return (
+    <div className={clsx(DesignTokens.modal.body, 'flex flex-col items-center justify-center gap-2 py-10')}>
+      <JapHubSpinningMark size="md" logoSrc={icons.logoJaphub} />
+      <p className="text-sm text-zinc-600">Carregando...</p>
+    </div>
+  );
   if (!data || data.metrics.length === 0) return <div className={clsx(DesignTokens.modal.body, 'text-center py-10 text-sm text-zinc-500')}>Nenhuma tarefa concluída com rastreamento de tempo ainda.</div>;
 
   const sorted = [...data.metrics].sort((a, b) => b.productivityPct - a.productivityPct);
@@ -2732,7 +2743,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                     <p className="text-xs text-zinc-400 truncate">{m.user?.email ?? ''}</p>
                   </div>
                   {loadingProfile === m.userId ? (
-                    <Loader2 className="h-4 w-4 text-zinc-400 animate-spin shrink-0" />
+                    <JapHubSpinningMark size="sm" logoSrc={icons.logoJaphub} className="shrink-0" />
                   ) : (
                     <span className={clsx('text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full', m.role === 'ADMIN' ? 'bg-amber-100 text-amber-700' : 'bg-zinc-100 text-zinc-500')}>
                       {m.role === 'ADMIN' ? 'Admin' : 'Membro'}

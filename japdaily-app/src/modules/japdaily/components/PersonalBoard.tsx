@@ -33,7 +33,8 @@ import {
   X,
   Settings2,
 } from 'lucide-react';
-import { DesignTokens, PageToolbar } from '@japhub/shared';
+import { DesignTokens, PageToolbar, JapHubSpinningMark } from '@japhub/shared';
+import { icons } from '../../../config/icons';
 import { getBoardWallpaper, setBoardWallpaper } from '../boardWallpaperStorage';
 import {
   DndContext,
@@ -1059,8 +1060,9 @@ const WorkspaceView = memo(function WorkspaceView({ alerts }: { alerts: AlertDat
 
   if (loadingDay) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-800" />
+      <div className="flex flex-col items-center justify-center gap-3 py-20">
+        <JapHubSpinningMark size="md" logoSrc={icons.logoJaphub} />
+        <p className="text-sm font-medium text-zinc-600">Carregando...</p>
       </div>
     );
   }
@@ -1217,7 +1219,7 @@ const WorkspaceView = memo(function WorkspaceView({ alerts }: { alerts: AlertDat
 
           {pendingTab === 'delegations' && (
             loadingDel ? (
-              <div className="py-8 text-center"><div className="h-5 w-5 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-800 mx-auto" /></div>
+              <div className="py-8 flex justify-center"><JapHubSpinningMark size="sm" logoSrc={icons.logoJaphub} /></div>
             ) : pendingDelegations.length === 0 ? (
               <div className="py-8 text-center"><p className="text-[13px] text-zinc-400">Nenhuma delegação pendente</p></div>
             ) : (
@@ -2204,7 +2206,7 @@ export function PersonalBoard() {
             <div className={clsx(DesignTokens.modal.body, 'space-y-2 max-h-64 overflow-y-auto')}>
               {sharing ? (
                 <div className="flex flex-col items-center gap-3 py-10">
-                  <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-zinc-200 border-t-zinc-700" />
+                  <JapHubSpinningMark size="lg" logoSrc={icons.logoJaphub} />
                   <p className="text-[13px] font-medium text-zinc-600">Enviando lista e cards...</p>
                 </div>
               ) : (!orgBoards || orgBoards.length === 0) ? (
