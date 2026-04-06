@@ -167,7 +167,6 @@ const COMPLEXITY_OPTIONS: TaskComplexity[] = ['SIMPLES', 'MEDIA', 'ESTRATEGICA']
 // ---------------------------------------------------------------------------
 
 export function JapDailyExecutivePanel() {
-  const nav = useNav();
   const { data: execDash, loading, error: execError, reload: reloadExec } = useExecutiveDashboard();
   const metrics = execDash?.metrics ?? [];
   const scope = execDash?.scope ?? 'full';
@@ -250,11 +249,11 @@ export function JapDailyExecutivePanel() {
       }
       metrics={
         <section className="grid items-stretch gap-3 grid-cols-2 lg:grid-cols-5">
-          <MetricCard icon={BarChart3} title="Score médio" value={String(summary.avgScore)} variant={summary.avgScore >= 70 ? 'success' : summary.avgScore >= 50 ? 'warning' : 'danger'} caption={avgCls.text} layout="compact" className={jappayMetricCardClass} onActivate={() => nav(scope === 'personal' ? 'my-day' : 'team')} />
-          <MetricCard icon={CheckCircle2} title="Concluídas" value={`${summary.totalCompleted}/${summary.totalTasks}`} variant="success" caption={`${Math.round((summary.totalCompleted / Math.max(summary.totalTasks, 1)) * 100)}% de conclusão`} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks', { taskStatus: 'CONCLUIDA' })} />
-          <MetricCard icon={AlertCircle} title="Vencidas" value={String(summary.totalOverdue)} variant="warning" caption={summary.totalOverdue > 0 ? 'Requerem atenção imediata' : 'Tudo em dia'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks', { taskFilter: 'overdue' })} />
-          <MetricCard icon={Pause} title="Bloqueadas" value={String(summary.totalBlocked)} variant="danger" caption={summary.totalBlocked > 0 ? 'Aguardando desbloqueio' : 'Nenhum impedimento'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks', { taskStatus: 'BLOQUEADA' })} />
-          <MetricCard icon={Bell} title="Alertas ativos" value={String(summary.totalAlerts)} variant="info" caption={`${summary.areasAttention} área(s) em atenção`} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('alerts')} />
+          <MetricCard icon={BarChart3} title="Score médio" value={String(summary.avgScore)} variant={summary.avgScore >= 70 ? 'success' : summary.avgScore >= 50 ? 'warning' : 'danger'} caption={avgCls.text} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={CheckCircle2} title="Concluídas" value={`${summary.totalCompleted}/${summary.totalTasks}`} variant="success" caption={`${Math.round((summary.totalCompleted / Math.max(summary.totalTasks, 1)) * 100)}% de conclusão`} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={AlertCircle} title="Vencidas" value={String(summary.totalOverdue)} variant="warning" caption={summary.totalOverdue > 0 ? 'Requerem atenção imediata' : 'Tudo em dia'} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={Pause} title="Bloqueadas" value={String(summary.totalBlocked)} variant="danger" caption={summary.totalBlocked > 0 ? 'Aguardando desbloqueio' : 'Nenhum impedimento'} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={Bell} title="Alertas ativos" value={String(summary.totalAlerts)} variant="info" caption={`${summary.areasAttention} área(s) em atenção`} layout="compact" className={jappayMetricCardClass} />
         </section>
       }
       secondaryBar={
@@ -270,19 +269,15 @@ export function JapDailyExecutivePanel() {
       }
     >
       {(myAlerts?.length ?? 0) > 0 && (
-        <button
-          onClick={() => nav('my-day')}
-          className="w-full flex items-center gap-3 rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-3 mb-4 hover:bg-zinc-100 transition-colors text-left"
-        >
+        <div className="w-full flex items-center gap-3 rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-3 mb-4 text-left">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-zinc-900 text-white shrink-0">
             <Bell className="h-5 w-5" />
           </div>
           <div className="flex-1">
             <p className="text-sm font-bold text-zinc-800">Você tem {myAlerts!.length} alerta{myAlerts!.length > 1 ? 's' : ''} pendente{myAlerts!.length > 1 ? 's' : ''}</p>
-            <p className="text-xs text-zinc-500">Clique para ver no My Day</p>
+            <p className="text-xs text-zinc-500">Veja em Minhas listas ou em Alertas na barra lateral.</p>
           </div>
-          <ArrowRight className="h-4 w-4 text-zinc-400" />
-        </button>
+        </div>
       )}
 
       <section className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
@@ -301,8 +296,8 @@ export function JapDailyExecutivePanel() {
               ) : sorted.map((row: AreaMetricsData) => {
                 const cls = getScoreClassification(row.score);
                 return (
-                  <tr key={row.areaId} onClick={() => nav('area-detail', { areaId: row.areaId })} className="border-b border-japhub-gray-medium/8 hover:bg-japhub-gray-light/30 transition-colors cursor-pointer group">
-                    <td className="px-4 py-3"><span className={clsx(DesignTokens.typography.label, '!text-japhub-black whitespace-nowrap group-hover:text-info-700 transition-colors')}>{row.area}<ArrowRight className="inline h-3 w-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" /></span></td>
+                  <tr key={row.areaId} className="border-b border-japhub-gray-medium/8">
+                    <td className="px-4 py-3"><span className={clsx(DesignTokens.typography.label, '!text-japhub-black whitespace-nowrap')}>{row.area}</span></td>
                     <td className="px-4 py-3"><div className="flex items-center gap-2.5"><span className={clsx('text-sm font-bold tabular-nums w-8 text-right', cls.tone)}>{row.score}</span><div className="flex-1 min-w-[80px]"><ScoreBar score={row.score} /></div></div></td>
                     <td className="px-4 py-3 text-center"><TrendBadge value={row.weekTrend} /></td>
                     <td className="px-4 py-3"><span className={clsx('inline-flex items-center gap-1.5 text-sm font-medium', cls.tone)}><span className={clsx('h-2 w-2 rounded-full shrink-0', cls.dot)} />{cls.text}</span></td>
