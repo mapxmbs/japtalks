@@ -1012,7 +1012,7 @@ router.delete('/lists/:id', async (req: AuthRequest, res: Response): Promise<voi
     const listId = req.params['id']!;
     const boardId = await getBoardIdFromList(listId);
     if (!boardId) { res.status(404).json({ success: false, message: 'List not found.' }); return; }
-    if (!(await requireBoardAdminAccess(req, res, boardId))) return;
+    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
 
     await prisma.organizerList.delete({ where: { id: listId } });
     res.json({ success: true });
@@ -1198,7 +1198,12 @@ router.delete('/cards/:id', async (req: AuthRequest, res: Response): Promise<voi
       res.status(403).json({ success: false, message: 'Cards espelho de delegação não podem ser excluídos.' });
       return;
     }
-    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+    const card = await prisma.organizerCard.findUnique({ where: { id: cardId }, select: { createdById: true } });
+    if (!isAdmin(req) && card?.createdById !== req.user!.id) {
+      if (!(await requireBoardAdminAccess(req, res, boardId))) return;
+    } else {
+      if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+    }
 
     await prisma.organizerCard.delete({ where: { id: cardId } });
     res.json({ success: true });
@@ -1268,7 +1273,7 @@ router.delete('/checklists/:id', async (req: AuthRequest, res: Response): Promis
       res.status(403).json({ success: false, message: 'Checklists não podem ser alterados em cards espelho de delegação.' });
       return;
     }
-    if (!(await requireBoardAdminAccess(req, res, boardId))) return;
+    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
 
     await prisma.organizerChecklist.delete({ where: { id: clId } });
     res.json({ success: true });
