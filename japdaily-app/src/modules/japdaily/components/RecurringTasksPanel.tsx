@@ -99,11 +99,23 @@ export function RecurringTasksPanel() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [list, b] = await Promise.all([japdailyApi.getRecurringChecklistTemplates(), japdailyApi.getOrganizerBoards()]);
-      setRows(list);
-      setBoards(b);
-    } catch (e: unknown) {
-      toastApiError(e);
+      const settled = await Promise.allSettled([
+        japdailyApi.getRecurringChecklistTemplates(),
+        japdailyApi.getOrganizerBoards(),
+      ]);
+      const [templatesRes, boardsRes] = settled;
+      if (templatesRes.status === 'fulfilled') {
+        setRows(templatesRes.value);
+      } else {
+        setRows([]);
+        toastApiError(templatesRes.reason);
+      }
+      if (boardsRes.status === 'fulfilled') {
+        setBoards(boardsRes.value);
+      } else {
+        setBoards([]);
+        toastApiError(boardsRes.reason);
+      }
     } finally {
       setLoading(false);
     }
@@ -304,16 +316,30 @@ function RecurringRuleModal({
   const [yearlyDates, setYearlyDates] = useState<{ month: number; day: number }[]>(
     initial?.schedule.kind === 'YEARLY_DATES' ? [...initial.schedule.dates] : [{ month: 1, day: 1 }],
   );
+  const [listsLoading, setListsLoading] = useState(false);
 
   useEffect(() => {
     if (!boardId) {
       setBoardDetail(null);
+      setListsLoading(false);
       return;
     }
     let cancelled = false;
-    void japdailyApi.getOrganizerBoard(boardId).then((d) => {
-      if (!cancelled) setBoardDetail(d);
-    });
+    setListsLoading(true);
+    void japdailyApi
+      .getOrganizerBoard(boardId)
+      .then((d) => {
+        if (!cancelled) setBoardDetail(d);
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) {
+          setBoardDetail(null);
+          toastApiError(e);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setListsLoading(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -326,6 +352,13 @@ function RecurringRuleModal({
   }, [boardDetail, initial, listId]);
 
   const lists = boardDetail?.lists ?? [];
+
+  const listPlaceholder = (() => {
+    if (!boardId) return 'Selecione um quadro primeiro';
+    if (listsLoading) return 'Carregando listas…';
+    if (!lists.length) return 'Nenhuma lista neste quadro';
+    return 'Selecione…';
+  })();
 
   const buildSchedule = (): RecurringSchedulePayload | null => {
     switch (kind) {
@@ -453,16 +486,19 @@ function RecurringRuleModal({
                   </option>
                 ))}
               </select>
+              {boards.length === 0 && (
+                <p className="text-[11px] text-japhub-gray-medium mt-1">Nenhum quadro disponível. Participe de um quadro em Quadros ou peça acesso a um gestor.</p>
+              )}
             </div>
             <div>
               <label className="text-xs font-medium text-japhub-gray-medium mb-1 block">Lista</label>
               <select
                 value={listId}
                 onChange={(e) => setListId(e.target.value)}
-                disabled={!lists.length}
+                disabled={!boardId || listsLoading || lists.length === 0}
                 className={clsx(DesignTokens.japhub.form.control, 'w-full')}
               >
-                <option value="">{lists.length ? 'Selecione…' : 'Carregando listas…'}</option>
+                <option value="">{listPlaceholder}</option>
                 {lists.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.name}
