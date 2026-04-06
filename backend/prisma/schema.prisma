@@ -135,6 +135,7 @@ model User {
   organizerChecklistItemComments     OrganizerChecklistItemComment[]    @relation("OrgChecklistItemCommentAuthor")
   organizerChecklistItemAttachments  OrganizerChecklistItemAttachment[] @relation("OrgChecklistItemAttachmentUploader")
   productivityConfigsUpdated         OrganizerBoardProductivityConfig[] @relation("ProductivityConfigUpdater")
+  organizerRecurringChecklistTemplates OrganizerRecurringChecklistTemplate[] @relation("OrgRecurringChecklistOwner")
 
   @@map("users")
 }
@@ -3213,6 +3214,7 @@ model OrganizerBoard {
   joinRequests OrganizerBoardJoinRequest[]
   delegationsToTarget OrganizerCardDelegation[] @relation("DelegationTargetBoard")
   productivityConfig  OrganizerBoardProductivityConfig?
+  recurringChecklistTemplates OrganizerRecurringChecklistTemplate[]
 
   @@index([areaId])
   @@index([createdById])
@@ -3272,9 +3274,30 @@ model OrganizerList {
 
   board OrganizerBoard @relation(fields: [boardId], references: [id], onDelete: Cascade)
   cards OrganizerCard[]
+  recurringChecklistTemplates OrganizerRecurringChecklistTemplate[]
 
   @@index([boardId])
   @@map("organizer_lists")
+}
+
+/// Regras de checklist recorrente (JapDaily): aplicadas ao criar card na lista, se o criador for o dono da regra e o dia casar com o agendamento.
+model OrganizerRecurringChecklistTemplate {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  boardId   String   @map("board_id")
+  listId    String   @map("list_id")
+  title     String
+  isActive  Boolean  @default(true) @map("is_active")
+  schedule  Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user  User           @relation("OrgRecurringChecklistOwner", fields: [userId], references: [id], onDelete: Cascade)
+  board OrganizerBoard @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  list  OrganizerList  @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@index([userId, listId])
+  @@map("organizer_recurring_checklist_templates")
 }
 
 model OrganizerCard {

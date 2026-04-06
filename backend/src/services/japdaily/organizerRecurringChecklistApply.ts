@@ -1,0 +1,71 @@
+import type { Prisma } from '@prisma/client';
+import { logger } from '../../utils/logger';
+import { matchesSchedule, parseRecurringSchedule } from './recurringScheduleSchema';
+
+const CHECKLIST_TITLE = 'Tarefas recorrentes';
+
+/**
+ * Cria um checklist com itens derivados dos templates ativos do usuário na lista,
+ * quando a data de referência casa com o agendamento. Ignora cards espelho de delegação.
+ */
+export async function applyRecurringChecklistTemplatesOnCardCreate(
+  tx: Prisma.TransactionClient,
+  params: {
+    cardId: string;
+    listId: string;
+    createdById: string;
+    referenceDate: Date;
+  },
+): Promise<void> {
+  const { cardId, listId, createdById, referenceDate } = params;
+
+  try {
+    const mirror = await tx.organizerCardDelegation.findUnique({ where: { mirrorCardId: cardId } });
+    if (mirror) return;
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (!msg.includes('organizer_card_delegations') && !msg.includes('does not exist')) throw err;
+  }
+
+  const templates = await tx.organizerRecurringChecklistTemplate.findMany({
+    where: { userId: createdById, listId, isActive: true },
+    orderBy: { createdAt: 'asc' },
+  });
+
+  const matching = templates.filter((t) => {
+    const s = parseRecurringSchedule(t.schedule);
+    if (!s) {
+      logger.warn('JapDaily recurring: schedule inválido', { templateId: t.id });
+      return false;
+    }
+    return matchesSchedule(s, referenceDate);
+  });
+
+  if (matching.length === 0) return;
+
+  const maxCl = await tx.organizerChecklist.aggregate({
+    where: { cardId },
+    _max: { position: true },
+  });
+  const checklistPosition = (maxCl._max.position ?? -1) + 1;
+
+  const checklist = await tx.organizerChecklist.create({
+    data: {
+      cardId,
+      title: CHECKLIST_TITLE,
+      position: checklistPosition,
+    },
+  });
+
+  for (let i = 0; i < matching.length; i++) {
+    const tpl = matching[i]!;
+    await tx.organizerChecklistItem.create({
+      data: {
+        checklistId: checklist.id,
+        text: `Tarefa recorrente: ${tpl.title}`,
+        position: i,
+        complexity: 'MEDIUM',
+      },
+    });
+  }
+}

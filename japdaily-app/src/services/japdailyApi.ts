@@ -389,6 +389,28 @@ export interface OrgBoardDetailData extends OrgBoardData {
   joinRequests?: OrgJoinRequestData[];
 }
 
+/** Alinhado ao backend `RecurringScheduleSchema` (0=dom … 6=sáb). */
+export type RecurringSchedulePayload =
+  | { kind: 'DAILY' }
+  | { kind: 'WEEKLY'; weekdays: number[] }
+  | { kind: 'MONTHLY_ONCE'; dayOfMonth: number }
+  | { kind: 'MONTHLY_DATES'; daysOfMonth: number[] }
+  | { kind: 'YEARLY_DATES'; dates: { month: number; day: number }[] };
+
+export interface OrganizerRecurringChecklistTemplateData {
+  id: string;
+  userId: string;
+  boardId: string;
+  listId: string;
+  title: string;
+  isActive: boolean;
+  schedule: RecurringSchedulePayload;
+  createdAt: string;
+  updatedAt: string;
+  board: { id: string; name: string };
+  list: { id: string; name: string; boardId: string };
+}
+
 // ── API ──────────────────────────────────────────────────────────────────────
 
 export const japdailyApi = {
@@ -826,6 +848,41 @@ export const japdailyApi = {
   }> {
     const { data } = await axios.get(apiUrl.build(`/japdaily/organizer/boards/${boardId}/productivity-metrics`), { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
+  },
+
+  // Checklists recorrentes (templates aplicados ao criar card na lista)
+  async getRecurringChecklistTemplates(): Promise<OrganizerRecurringChecklistTemplateData[]> {
+    const { data } = await axios.get(apiUrl.build('/japdaily/organizer/recurring-checklists'), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async createRecurringChecklistTemplate(body: {
+    boardId: string;
+    listId: string;
+    title: string;
+    schedule: RecurringSchedulePayload;
+    isActive?: boolean;
+  }): Promise<OrganizerRecurringChecklistTemplateData> {
+    const { data } = await axios.post(apiUrl.build('/japdaily/organizer/recurring-checklists'), body, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async updateRecurringChecklistTemplate(
+    id: string,
+    body: Partial<{
+      boardId: string;
+      listId: string;
+      title: string;
+      schedule: RecurringSchedulePayload;
+      isActive: boolean;
+    }>,
+  ): Promise<OrganizerRecurringChecklistTemplateData> {
+    const { data } = await axios.patch(apiUrl.build(`/japdaily/organizer/recurring-checklists/${id}`), body, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async deleteRecurringChecklistTemplate(id: string): Promise<void> {
+    await axios.delete(apiUrl.build(`/japdaily/organizer/recurring-checklists/${id}`), { headers: authHeaders(), timeout: TIMEOUT });
   },
 
   // Users (for autocomplete)

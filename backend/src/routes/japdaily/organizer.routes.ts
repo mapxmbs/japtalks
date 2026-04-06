@@ -4,6 +4,7 @@ import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireModuleAccess } from '../../middleware/modulePermission';
 import { NotificationService } from '../../services/notificationService';
+import { applyRecurringChecklistTemplatesOnCardCreate } from '../../services/japdaily/organizerRecurringChecklistApply';
 
 const router = Router();
 router.use(authenticateToken);
@@ -875,6 +876,7 @@ router.post('/boards/:boardId/share-personal-list', async (req: AuthRequest, res
       });
 
       const createdCardIds: string[] = [];
+      const shareRefDate = new Date();
       if (cards && cards.length > 0) {
         for (let i = 0; i < cards.length; i++) {
           const c = cards[i]!;
@@ -889,6 +891,12 @@ router.post('/boards/:boardId/share-personal-list', async (req: AuthRequest, res
               createdById: userId,
               position: i,
             },
+          });
+          await applyRecurringChecklistTemplatesOnCardCreate(tx, {
+            cardId: created.id,
+            listId: list.id,
+            createdById: userId,
+            referenceDate: shareRefDate,
           });
           createdCardIds.push(created.id);
         }
@@ -1030,20 +1038,40 @@ router.post('/lists/:listId/cards', async (req: AuthRequest, res: Response): Pro
     if (!title) { res.status(400).json({ success: false, message: 'title required.' }); return; }
 
     const maxPos = await prisma.organizerCard.aggregate({ where: { listId }, _max: { position: true } });
-    const card = await prisma.organizerCard.create({
-      data: {
+    const positionNext = (maxPos._max.position ?? -1) + 1;
+    const createdById = req.user!.id;
+    const refDate = new Date();
+
+    const card = await prisma.$transaction(async (tx) => {
+      const created = await tx.organizerCard.create({
+        data: {
+          listId,
+          title,
+          description: description || null,
+          cardColor: cardColor || null,
+          assignedToId: assignedToId || null,
+          dueDate: dueDate ? new Date(dueDate) : null,
+          startDate: startDate ? new Date(startDate) : null,
+          createdById,
+          position: positionNext,
+        },
+      });
+      await applyRecurringChecklistTemplatesOnCardCreate(tx, {
+        cardId: created.id,
         listId,
-        title,
-        description: description || null,
-        cardColor: cardColor || null,
-        assignedToId: assignedToId || null,
-        dueDate: dueDate ? new Date(dueDate) : null,
-        startDate: startDate ? new Date(startDate) : null,
-        createdById: req.user!.id,
-        position: (maxPos._max.position ?? -1) + 1,
-      },
-      include: CARD_INCLUDE_LIGHT,
+        createdById,
+        referenceDate: refDate,
+      });
+      return tx.organizerCard.findUnique({
+        where: { id: created.id },
+        include: CARD_INCLUDE_LIGHT,
+      });
     });
+
+    if (!card) {
+      res.status(500).json({ success: false, message: 'Card não encontrado após criação.' });
+      return;
+    }
     res.status(201).json({ success: true, data: card });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
