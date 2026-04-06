@@ -214,6 +214,7 @@ export const DirectTableAccessPage: React.FC = () => {
     onDeleted: useCallback((evt: SubmissionEvent) => {
       setRows((prev) => prev.filter((r) => r.id !== evt.id))
     }, []),
+    onReconnected: loadData,
   })
 
   // ============================================================================

@@ -32,6 +32,8 @@ interface UseSubmissionStreamOptions {
   onNew?: (event: SubmissionEvent) => void
   onUpdated?: (event: SubmissionEvent) => void
   onDeleted?: (event: SubmissionEvent) => void
+  /** Called after SSE reconnects so the consumer can refetch data missed during the gap. */
+  onReconnected?: () => void
 }
 
 export function useSubmissionStream({
@@ -40,18 +42,22 @@ export function useSubmissionStream({
   onNew,
   onUpdated,
   onDeleted,
+  onReconnected,
 }: UseSubmissionStreamOptions) {
   const eventSourceRef = useRef<EventSource | null>(null)
   const retryDelayRef = useRef(INITIAL_RETRY_DELAY)
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const mountedRef = useRef(true)
+  const hadConnectionRef = useRef(false)
 
   const onNewRef = useRef(onNew)
   const onUpdatedRef = useRef(onUpdated)
   const onDeletedRef = useRef(onDeleted)
+  const onReconnectedRef = useRef(onReconnected)
   onNewRef.current = onNew
   onUpdatedRef.current = onUpdated
   onDeletedRef.current = onDeleted
+  onReconnectedRef.current = onReconnected
 
   const cleanup = useCallback(() => {
     if (retryTimerRef.current) {
@@ -101,7 +107,12 @@ export function useSubmissionStream({
       })
 
       es.addEventListener('connected', () => {
+        const wasReconnect = hadConnectionRef.current
         retryDelayRef.current = INITIAL_RETRY_DELAY
+        hadConnectionRef.current = true
+        if (wasReconnect) {
+          onReconnectedRef.current?.()
+        }
       })
 
       es.onerror = () => {

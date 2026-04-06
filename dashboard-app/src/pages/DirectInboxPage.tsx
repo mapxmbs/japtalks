@@ -185,6 +185,10 @@ export const DirectInboxPage: React.FC = () => {
     try {
       const data = await tableV2Api.getInbox(formId, { pageSize: 100 })
       setInbox(data)
+      setSelectedSubmission((prev) => {
+        if (!prev) return null
+        return data.submissions.find((s) => s.id === prev.id) ?? prev
+      })
     } catch { /* silencioso */ }
   }, [formId])
 
@@ -198,6 +202,7 @@ export const DirectInboxPage: React.FC = () => {
     }, [silentReload]),
     onUpdated: useCallback(() => { silentReload() }, [silentReload]),
     onDeleted: useCallback(() => { silentReload() }, [silentReload]),
+    onReconnected: silentReload,
   })
 
   const handleApprove = useCallback(async (submissionId: string, comments?: string) => {

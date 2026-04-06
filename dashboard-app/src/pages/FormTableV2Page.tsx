@@ -271,6 +271,7 @@ export const FormTableV2Page: React.FC = () => {
     onDeleted: useCallback((evt: SubmissionEvent) => {
       setRows((prev) => prev.filter((r) => r.id !== evt.id))
     }, []),
+    onReconnected: reloadRows,
   })
 
   // ============================================================================

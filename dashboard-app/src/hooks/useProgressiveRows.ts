@@ -4,6 +4,9 @@
  * 1ª carga: `initialBatchSize` linhas (resposta rápida).
  * Em background: carrega lotes de `batchSize` até completar.
  * Expõe estado para indicador de progresso e flag de dados completos.
+ *
+ * `setRows` wraps the raw setter so that external mutations (SSE) are also
+ * tracked in the internal rowMap, preventing batch loads from overwriting them.
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react'
@@ -37,7 +40,7 @@ export function useProgressiveRows({
   initialBatchSize = 200,
   batchSize = 200,
 }: UseProgressiveRowsOptions): UseProgressiveRowsReturn {
-  const [rows, setRows] = useState<TableRow[]>([])
+  const [rows, setRowsRaw] = useState<TableRow[]>([])
   const [isFullyLoaded, setIsFullyLoaded] = useState(false)
   const [totalCount, setTotalCount] = useState(0)
   const [isLoadingInitial, setIsLoadingInitial] = useState(false)
@@ -54,6 +57,22 @@ export function useProgressiveRows({
     return () => { mountedRef.current = false }
   }, [])
 
+  const setRows: React.Dispatch<React.SetStateAction<TableRow[]>> = useCallback(
+    (action) => {
+      setRowsRaw((prev) => {
+        const next = typeof action === 'function' ? action(prev) : action
+        for (const r of next) rowMapRef.current.set(r.id as string, r)
+        const prevIds = new Set(prev.map((r) => r.id))
+        const nextIds = new Set(next.map((r) => r.id))
+        for (const id of prevIds) {
+          if (!nextIds.has(id)) rowMapRef.current.delete(id as string)
+        }
+        return next
+      })
+    },
+    [],
+  )
+
   const loadAll = useCallback(async () => {
     if (!formId || !enabled) return
 
@@ -63,7 +82,7 @@ export function useProgressiveRows({
 
     rowMapRef.current.clear()
     cursorRef.current = null
-    setRows([])
+    setRowsRaw([])
     setIsFullyLoaded(false)
     setTotalCount(0)
     setError(null)
@@ -80,7 +99,7 @@ export function useProgressiveRows({
       if (ac.signal.aborted || !mountedRef.current) return
 
       for (const r of first.rows) rowMapRef.current.set(r.id as string, r)
-      setRows(first.rows as TableRow[])
+      setRowsRaw(first.rows as TableRow[])
       setTotalCount(first.meta.totalCount)
       setIsLoadingInitial(false)
 
@@ -106,7 +125,7 @@ export function useProgressiveRows({
         cursorRef.current = batch.meta.nextCursor
         hasMore = batch.meta.hasMore
 
-        setRows(Array.from(rowMapRef.current.values()))
+        setRowsRaw(Array.from(rowMapRef.current.values()))
       }
 
       if (mountedRef.current) {

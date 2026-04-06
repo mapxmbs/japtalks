@@ -227,6 +227,7 @@ export const InboxPage: React.FC = () => {
     }, [silentReloadInbox]),
     onUpdated: useCallback(() => { silentReloadInbox() }, [silentReloadInbox]),
     onDeleted: useCallback(() => { silentReloadInbox() }, [silentReloadInbox]),
+    onReconnected: silentReloadInbox,
   })
 
   // Scroll infinito: colocado após loadNextPage para evitar referência antes de declaração
