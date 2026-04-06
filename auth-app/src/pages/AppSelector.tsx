@@ -157,7 +157,7 @@ export const AppSelector: React.FC = () => {
         if (isTokenExpired(token)) {
           const refreshedToken = await Promise.race([
             ensureValidToken(),
-            new Promise<null>((resolve) => setTimeout(() => resolve(null), 15_000)),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 6_000)),
           ])
           if (!refreshedToken) {
             clearAuth()
@@ -172,7 +172,7 @@ export const AppSelector: React.FC = () => {
         
         const response = await axios.get(
           apiUrl.permissions.userApps(userData.id),
-          { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 }
+          { headers: { Authorization: `Bearer ${token}` }, timeout: 6000 }
         )
         
         if (response.data.success) {
@@ -255,13 +255,8 @@ export const AppSelector: React.FC = () => {
       ? `${window.location.origin}${appUrls[app]}?auth=${encodeURIComponent(authParam)}`
       : `${appUrls[app].replace(/\/$/, '')}?auth=${encodeURIComponent(authParam)}`
 
-    // Mostrar tela de transição (cubinho) antes do redirect
     setIsRedirecting(true)
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        window.location.href = finalUrl
-      }, 150)
-    })
+    window.location.href = finalUrl
   }
 
   const handleLogout = () => {

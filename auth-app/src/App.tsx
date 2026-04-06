@@ -1,39 +1,29 @@
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { GoogleOAuthProvider } from '@react-oauth/google'
 import { Toaster } from 'react-hot-toast'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { APP_CONFIG } from '@japhub/shared'
-import { Login } from './pages/Login'
-import { AppSelector } from './pages/AppSelector'
-import { RootGateway } from './pages/RootGateway'
-import { TransitionOverlay } from './components/layout/TransitionOverlay'
 
-const TRANSITION_MIN_MS = 500
+const Login = lazy(() => import('./pages/Login').then(m => ({ default: m.Login })))
+const AppSelector = lazy(() => import('./pages/AppSelector').then(m => ({ default: m.AppSelector })))
+const RootGateway = lazy(() => import('./pages/RootGateway').then(m => ({ default: m.RootGateway })))
+
+const MinimalLoader = () => (
+  <div className="min-h-screen flex items-center justify-center bg-japhub-gray-light">
+    <div className="w-8 h-8 border-2 border-zinc-300 border-t-zinc-700 rounded-full animate-spin" />
+  </div>
+)
 
 function AppRoutes() {
-  const location = useLocation()
-  const [showTransition, setShowTransition] = useState(false)
-  const prevKeyRef = useRef<string | null>(null)
-
-  useEffect(() => {
-    if (prevKeyRef.current !== null && prevKeyRef.current !== location.key) {
-      setShowTransition(true)
-      const t = setTimeout(() => setShowTransition(false), TRANSITION_MIN_MS)
-      return () => clearTimeout(t)
-    }
-    prevKeyRef.current = location.key
-  }, [location.key])
-
   return (
-    <>
+    <Suspense fallback={<MinimalLoader />}>
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/apps" element={<AppSelector />} />
         <Route path="/" element={<RootGateway />} />
         <Route path="*" element={<RootGateway />} />
       </Routes>
-      {showTransition && <TransitionOverlay />}
-    </>
+    </Suspense>
   )
 }
 

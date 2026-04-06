@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import {
-  APP_CONFIG,
   apiUrl,
   clearAuth,
   getToken,
@@ -22,205 +21,131 @@ interface AuthGuardState {
 
 const PERMISSION_KEY = 'vehicle';
 
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let h: ReturnType<typeof setTimeout>;
+  const t = new Promise<never>((_, rej) => { h = setTimeout(() => rej(new Error('timeout')), ms); });
+  return Promise.race([promise, t]).finally(() => clearTimeout(h!)) as Promise<T>;
+}
+
 export const useAuthGuard = (): AuthGuardState => {
-  const [state, setState] = useState<AuthGuardState>({
-    isReady: false,
-    user: null,
-    error: null,
-  });
+  const [state, setState] = useState<AuthGuardState>({ isReady: false, user: null, error: null });
 
   useEffect(() => {
     let mounted = true;
-    let authTimeout: NodeJS.Timeout | null = null;
-
-    // Timeout de segurança: garantir que sempre define isReady após 15 segundos
-    authTimeout = setTimeout(() => {
+    let authTimeout: ReturnType<typeof setTimeout> | null = setTimeout(() => {
       if (mounted && !state.isReady) {
-        setState({
-          isReady: true,
-          user: getUser(),
-          error: 'Timeout ao validar acesso. Continuando...',
-        });
+        setState({ isReady: true, user: getUser(), error: 'Timeout. Continuando…' });
       }
-    }, 15000);
+    }, 8_000);
+
+    const clearT = () => { if (authTimeout) { clearTimeout(authTimeout); authTimeout = null; } };
 
     const initialize = async () => {
       try {
-        // Verificar consistência da impersonação (token expirado, sessionStorage órfão, etc.)
         validateImpersonationState();
-
-        // Processar parâmetros de autenticação da URL (vindos do auth-app)
-        const urlParams = new URLSearchParams(window.location.search);
-        const authParam = urlParams.get('auth');
-
+        const authParam = new URLSearchParams(window.location.search).get('auth');
         if (authParam) {
-          // Novo login do auth-app → limpar qualquer impersonação existente
-          if (isImpersonating()) {
-            clearImpersonationData();
-          }
+          if (isImpersonating()) clearImpersonationData();
           let urlToken: string | null = null;
           let urlUser: string | null = null;
           let urlRefreshToken: string | null = null;
           try {
             const decoded = decodeURIComponent(authParam);
-            // Suporte a payload em base64 (auth-app envia JSON em base64)
             if (/^[A-Za-z0-9+/=]+$/.test(decoded) && decoded.length > 50) {
               try {
                 const payload = JSON.parse(decodeURIComponent(escape(atob(decoded))));
                 urlToken = payload.token ?? null;
-                urlUser = typeof payload.user === 'string' ? payload.user : (payload.user ? JSON.stringify(payload.user) : null);
+                urlUser = typeof payload.user === 'string' ? payload.user : payload.user ? JSON.stringify(payload.user) : null;
                 urlRefreshToken = payload.refreshToken ?? null;
-              } catch {
-                // Não é base64 JSON, continuar com parse antigo
-              }
+              } catch { /* ignore */ }
             }
             if (!urlToken || !urlUser) {
-              const authData = new URLSearchParams(decoded);
-              urlToken = authData.get('token');
-              urlUser = authData.get('user');
-              urlRefreshToken = authData.get('refreshToken');
+              const q = new URLSearchParams(decoded);
+              urlToken = q.get('token');
+              urlUser = q.get('user');
+              urlRefreshToken = q.get('refreshToken');
             }
           } catch {
-            const authData = new URLSearchParams(decodeURIComponent(authParam));
-            urlToken = authData.get('token');
-            urlUser = authData.get('user');
-            urlRefreshToken = authData.get('refreshToken');
+            const q = new URLSearchParams(decodeURIComponent(authParam));
+            urlToken = q.get('token');
+            urlUser = q.get('user');
+            urlRefreshToken = q.get('refreshToken');
           }
-
           if (urlToken && urlUser) {
             localStorage.setItem('japhub_token', urlToken);
             localStorage.setItem('japhub_user', urlUser);
-            if (urlRefreshToken) {
-              localStorage.setItem('japhub_refresh_token', urlRefreshToken);
-            }
-            // Limpar URL
+            if (urlRefreshToken) localStorage.setItem('japhub_refresh_token', urlRefreshToken);
             window.history.replaceState({}, document.title, window.location.pathname);
           }
         }
 
         const token = getToken();
         const user = getUser();
-
-        if (!token || !user) {
-          redirectTo.login();
-          return;
-        }
+        if (!token || !user) { redirectTo.login(); return; }
 
         if (isTokenExpired(token)) {
           try {
-            const newToken = await ensureValidToken();
-            if (!newToken) {
-              clearAuth();
-              redirectTo.login({ endSession: true });
-              return;
-            }
+            const fresh = await withTimeout(ensureValidToken(), 6_000);
+            if (!fresh) { clearAuth(); redirectTo.login({ endSession: true }); return; }
           } catch {
-            clearAuth();
-            redirectTo.login({ endSession: true });
-            return;
+            clearAuth(); redirectTo.login({ endSession: true }); return;
           }
         }
 
-        // Timeout de 8 segundos para a requisição
-        let requestTimeoutId: NodeJS.Timeout | null = null;
-        const timeoutPromise = new Promise<never>((_, reject) => {
-          requestTimeoutId = setTimeout(() => {
-            reject(new Error('Timeout ao verificar permissões'));
-          }, 8000);
-        });
+        // Admin: acesso imediato
+        if (String(user?.role || '').toLowerCase() === 'admin') {
+          if (mounted) { clearT(); setState({ isReady: true, user, error: null }); }
+          return;
+        }
 
         const currentToken = getToken() || token;
-        const { data } = await Promise.race([
+        const { data } = await withTimeout(
           axios.get(apiUrl.permissions.userApps(user.id), {
             headers: { Authorization: `Bearer ${currentToken}` },
+            timeout: 6_000,
           }),
-          timeoutPromise,
-        ]) as any;
+          8_000,
+        );
 
-        // Cancelar timeout se a requisição completou com sucesso
-        if (requestTimeoutId) {
-          clearTimeout(requestTimeoutId);
-          requestTimeoutId = null;
-        }
-
-        const hasPermission = Boolean(data?.data?.[PERMISSION_KEY]);
-
-        if (!hasPermission) {
-          setState({
-            isReady: false,
-            user: null,
-            error: 'Você não possui acesso ao JapLog.',
-          });
-          setTimeout(() => redirectTo.apps('vehicle'), 2000);
-          return;
-        }
-
-        if (mounted) {
-          setState({
-            isReady: true,
-            user,
-            error: null,
-          });
-          if (authTimeout) {
-            clearTimeout(authTimeout);
-            authTimeout = null;
+        if (!data?.data?.[PERMISSION_KEY]) {
+          if (mounted) {
+            clearT();
+            setState({ isReady: true, user: null, error: 'Você não possui acesso ao JapLog.' });
+            setTimeout(() => redirectTo.apps('vehicle'), 1500);
           }
-        }
-      } catch (error: any) {
-        if (process.env.NODE_ENV === 'development') {
-          console.error('Erro ao validar acesso:', error?.message);
-        }
-
-        if (error?.response?.status === 401) {
-          clearAuth();
-          redirectTo.login({ endSession: true });
           return;
         }
 
-        setState({
-          isReady: true,
-          user: getUser(),
-          error: error?.response?.data?.message || 'Erro ao validar acesso. Continuando...',
-        });
-        if (authTimeout) {
-          clearTimeout(authTimeout);
-          authTimeout = null;
-        }
+        if (mounted) { clearT(); setState({ isReady: true, user, error: null }); }
+      } catch (error: any) {
+        if (error?.response?.status === 401) { clearAuth(); redirectTo.login({ endSession: true }); return; }
+        if (mounted) { clearT(); setState({ isReady: true, user: getUser(), error: null }); }
       }
     };
 
     initialize();
 
     const refreshInterval = setInterval(async () => {
-      const token = getToken();
-      if (!token) return;
-      const remaining = getTokenTimeRemaining(token);
-      if (remaining < 60 * 60) {
+      const t = getToken();
+      if (!t) return;
+      if (getTokenTimeRemaining(t) < 3600) {
         try {
-          const newToken = await ensureValidToken();
-          if (!newToken) {
-            clearAuth();
-            redirectTo.login({ endSession: true });
-          }
-        } catch {
-          clearAuth();
-          redirectTo.login({ endSession: true });
-        }
+          const ok = await ensureValidToken();
+          if (!ok) { clearAuth(); redirectTo.login({ endSession: true }); }
+        } catch { clearAuth(); redirectTo.login({ endSession: true }); }
       }
-    }, 5 * 60 * 1000);
+    }, 5 * 60_000);
 
-    const cleanupVisibility = setupVisibilityRefresh(() => {
+    const cleanupVis = setupVisibilityRefresh(() => {
       clearAuth();
       redirectTo.login({ endSession: true });
     });
 
     return () => {
       mounted = false;
-      if (authTimeout) {
-        clearTimeout(authTimeout);
-      }
+      clearT();
       clearInterval(refreshInterval);
-      cleanupVisibility();
+      cleanupVis();
     };
   }, []);
 

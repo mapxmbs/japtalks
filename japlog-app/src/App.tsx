@@ -3,14 +3,15 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { JapLogLayout } from './components/layout/JapLogLayout';
 import { PermissionProvider, usePermissionContext } from './context/PermissionContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
-import { ModuleSelectorPage } from './pages/ModuleSelectorPage';
-import { DocumentViewerPage } from './pages/DocumentViewerPage';
-import { EnviarLocalizacaoPage } from './pages/EnviarLocalizacaoPage';
-import { ComingSoonPage } from './pages/ComingSoonPage';
 import { useAuthGuard } from './hooks/useAuthGuard';
 import { LoadingView } from './components/ui/LoadingView';
 import { AccessDenied } from './components/ui/AccessDenied';
 import { ROUTE_PERMISSION_MAP, BASE_JAPFLEET_ROUTES } from './hooks/useModuleSidebar';
+
+const ModuleSelectorPage = lazy(() => import('./pages/ModuleSelectorPage').then(m => ({ default: m.ModuleSelectorPage })));
+const DocumentViewerPage = lazy(() => import('./pages/DocumentViewerPage').then(m => ({ default: m.DocumentViewerPage })));
+const EnviarLocalizacaoPage = lazy(() => import('./pages/EnviarLocalizacaoPage').then(m => ({ default: m.EnviarLocalizacaoPage })));
+const ComingSoonPage = lazy(() => import('./pages/ComingSoonPage').then(m => ({ default: m.ComingSoonPage })));
 
 const JapFleetResumoPage = lazy(() => import('./pages/JapFleetResumoPage').then((m) => ({ default: m.JapFleetResumoPage })));
 const JapFleetFrotaPage = lazy(() => import('./pages/JapFleetFrotaPage').then((m) => ({ default: m.JapFleetFrotaPage })));

@@ -1,4 +1,5 @@
 import React, { useMemo, useEffect, useRef, useState, useCallback } from 'react';
+import 'mapbox-gl/dist/mapbox-gl.css';
 import Map, { Marker, Popup, Source, Layer } from 'react-map-gl/mapbox';
 import type { MapRef } from 'react-map-gl/mapbox';
 import type { LineLayerSpecification } from 'mapbox-gl';

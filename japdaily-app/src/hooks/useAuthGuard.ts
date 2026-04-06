@@ -17,7 +17,6 @@ export interface AuthGuardState {
   error: string | null;
 }
 
-/** user no localStorage pode usar `id` ou `userId`; JWT pode trazer `sub` / `userId`. */
 function decodeJwtPayloadSub(token: string): string | null {
   try {
     const part = token.split('.')[1];
@@ -37,18 +36,14 @@ function resolveSessionUserId(user: any, token: string): string | null {
   return decodeJwtPayloadSub(token);
 }
 
-function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   let handle: ReturnType<typeof setTimeout>;
   const timeout = new Promise<never>((_, reject) => {
-    handle = setTimeout(() => reject(new Error(label)), ms);
+    handle = setTimeout(() => reject(new Error('timeout')), ms);
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(handle!)) as Promise<T>;
 }
 
-/**
- * Entrada no app: token válido + (admin OU app_access.japdaily OU canAccess no check japdaily).
- * Checagens em paralelo, timeouts agressivos, id do usuário também lido do JWT.
- */
 export const useAuthGuard = (): AuthGuardState => {
   const [state, setState] = useState<AuthGuardState>({
     isReady: false,
@@ -58,10 +53,7 @@ export const useAuthGuard = (): AuthGuardState => {
 
   useEffect(() => {
     let cancelled = false;
-
-    const safeSet = (next: AuthGuardState) => {
-      if (!cancelled) setState(next);
-    };
+    const safeSet = (next: AuthGuardState) => { if (!cancelled) setState(next); };
 
     const goLogin = (endSession?: boolean) => {
       try {
@@ -83,16 +75,9 @@ export const useAuthGuard = (): AuthGuardState => {
             try {
               const payload = JSON.parse(decodeURIComponent(escape(atob(decoded))));
               urlToken = payload.token ?? null;
-              urlUser =
-                typeof payload.user === 'string'
-                  ? payload.user
-                  : payload.user
-                    ? JSON.stringify(payload.user)
-                    : null;
+              urlUser = typeof payload.user === 'string' ? payload.user : payload.user ? JSON.stringify(payload.user) : null;
               urlRefreshToken = payload.refreshToken ?? null;
-            } catch {
-              //
-            }
+            } catch { /* ignore */ }
           }
           if (!urlToken || !urlUser) {
             const q = new URLSearchParams(decoded);
@@ -106,29 +91,22 @@ export const useAuthGuard = (): AuthGuardState => {
             if (urlRefreshToken) localStorage.setItem('japhub_refresh_token', urlRefreshToken);
             window.history.replaceState({}, document.title, window.location.pathname);
           }
-        } catch {
-          //
-        }
+        } catch { /* ignore */ }
       }
 
       let token = getToken();
       const user = getUser();
 
       if (!token || !user) {
-        safeSet({ isReady: true, user: null, error: 'Sessão não encontrada. Redirecionando ao login…' });
+        safeSet({ isReady: true, user: null, error: 'Sessão não encontrada.' });
         goLogin();
         return;
       }
 
       if (isTokenExpired(token)) {
         try {
-          const newToken = await withTimeout(ensureValidToken(), 12_000, 'refresh-timeout');
-          if (!newToken) {
-            clearAuth();
-            safeSet({ isReady: true, user: null, error: 'Sessão expirada.' });
-            goLogin(true);
-            return;
-          }
+          const newToken = await withTimeout(ensureValidToken(), 6_000);
+          if (!newToken) { clearAuth(); safeSet({ isReady: true, user: null, error: 'Sessão expirada.' }); goLogin(true); return; }
           token = newToken;
         } catch {
           clearAuth();
@@ -138,77 +116,49 @@ export const useAuthGuard = (): AuthGuardState => {
         }
       }
 
-      const effectiveToken = getToken() || token;
-      const authHeader = { Authorization: `Bearer ${effectiveToken}` };
-      const userId = resolveSessionUserId(user, effectiveToken);
-
-      const modReq = axios
-        .get(apiUrl.build('/module-permissions/check/japdaily'), {
-          headers: authHeader,
-          timeout: 12_000,
-        })
-        .then((r) => r.data)
-        .catch(() => null);
-
-      const appsReq =
-        userId != null
-          ? axios
-              .get(apiUrl.permissions.userApps(userId), {
-                headers: authHeader,
-                timeout: 12_000,
-              })
-              .then((r) => r.data)
-              .catch(() => null)
-          : Promise.resolve(null);
-
-      let modRes: { success?: boolean; data?: { canAccess?: boolean } } | null;
-      let appsRes: { success?: boolean; data?: Record<string, boolean> } | null;
-
-      try {
-        [modRes, appsRes] = await withTimeout(Promise.all([modReq, appsReq]), 14_000, 'perm-timeout');
-      } catch {
-        modRes = null;
-        appsRes = null;
-      }
-
-      if (cancelled) return;
-
+      // Admin: acesso imediato sem chamada de rede
       const isAdmin = String(user?.role || '').toLowerCase() === 'admin';
-      const modOk = modRes?.success === true && modRes?.data?.canAccess === true;
-      const appsOk = appsRes?.success === true && appsRes?.data?.japdaily === true;
-      const hasPermission = isAdmin || modOk || appsOk;
-
-      if (!hasPermission) {
-        safeSet({
-          isReady: true,
-          user: null,
-          error: 'Você não possui acesso ao JapDaily.',
-        });
-        setTimeout(() => redirectTo.apps('japdaily'), 2000);
+      if (isAdmin) {
+        safeSet({ isReady: true, user, error: null });
         return;
       }
 
-      safeSet({ isReady: true, user, error: null });
+      // Usuário comum: uma única chamada de permissão
+      const effectiveToken = getToken() || token;
+      const userId = resolveSessionUserId(user, effectiveToken);
+      try {
+        const res = userId
+          ? await withTimeout(
+              axios.get(apiUrl.permissions.userApps(userId), {
+                headers: { Authorization: `Bearer ${effectiveToken}` },
+                timeout: 6_000,
+              }).then(r => r.data),
+              8_000,
+            )
+          : null;
+
+        if (cancelled) return;
+        const hasAccess = res?.success === true && res?.data?.japdaily === true;
+        if (hasAccess) {
+          safeSet({ isReady: true, user, error: null });
+        } else {
+          safeSet({ isReady: true, user: null, error: 'Você não possui acesso ao JapDaily.' });
+          setTimeout(() => redirectTo.apps('japdaily'), 1500);
+        }
+      } catch {
+        if (cancelled) return;
+        safeSet({ isReady: true, user, error: null });
+      }
     };
 
     void run().catch((e: unknown) => {
       if (cancelled) return;
       const err = e as { response?: { status?: number } };
-      if (err?.response?.status === 401) {
-        clearAuth();
-        goLogin(true);
-        return;
-      }
-      safeSet({
-        isReady: true,
-        user: getUser(),
-        error: 'Não foi possível validar o acesso. Confira se o backend está no ar (porta 3001) e tente de novo.',
-      });
+      if (err?.response?.status === 401) { clearAuth(); goLogin(true); return; }
+      safeSet({ isReady: true, user: getUser(), error: null });
     });
 
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
   return state;
