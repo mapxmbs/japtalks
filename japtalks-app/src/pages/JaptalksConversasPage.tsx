@@ -44,126 +44,126 @@ const CHAT_COLOR_PRESETS: {
     label: 'Branco',
     swatch: 'bg-zinc-100 ring-1 ring-zinc-400/80',
     chatArea: 'bg-zinc-100',
-    composerBar: 'border-t border-zinc-400/90 bg-zinc-100',
+    composerBar: 'border-t border-zinc-200/70 bg-zinc-100',
   },
   {
     id: 'japhub',
     label: 'JAPHub',
     swatch: 'bg-[#DDD9D6] ring-1 ring-zinc-400/70',
     chatArea: 'bg-[#E8E5E2]',
-    composerBar: 'border-t border-zinc-400/90 bg-[#E4E1DE]',
+    composerBar: 'border-t border-zinc-200/70 bg-[#E4E1DE]',
   },
   {
     id: 'zinc',
     label: 'Cinza',
     swatch: 'bg-zinc-200 ring-1 ring-zinc-400/80',
     chatArea: 'bg-zinc-100',
-    composerBar: 'border-t border-zinc-400/90 bg-zinc-200/90',
+    composerBar: 'border-t border-zinc-200/70 bg-zinc-200/90',
   },
   {
     id: 'stone',
     label: 'Quente',
     swatch: 'bg-stone-200 ring-1 ring-stone-400/70',
     chatArea: 'bg-stone-100',
-    composerBar: 'border-t border-stone-400/80 bg-stone-200/90',
+    composerBar: 'border-t border-stone-200/65 bg-stone-200/90',
   },
   {
     id: 'slate',
     label: 'Frio',
     swatch: 'bg-slate-200 ring-1 ring-slate-400/70',
     chatArea: 'bg-slate-100',
-    composerBar: 'border-t border-slate-400/80 bg-slate-200/90',
+    composerBar: 'border-t border-slate-200/65 bg-slate-200/90',
   },
   {
     id: 'emerald',
     label: 'Natureza',
     swatch: 'bg-emerald-100 ring-1 ring-emerald-400/70',
     chatArea: 'bg-emerald-100/95',
-    composerBar: 'border-t border-emerald-400/70 bg-emerald-100',
+    composerBar: 'border-t border-emerald-200/55 bg-emerald-100',
   },
   {
     id: 'amber',
     label: 'Âmbar',
     swatch: 'bg-amber-100 ring-1 ring-amber-400/70',
     chatArea: 'bg-amber-100/95',
-    composerBar: 'border-t border-amber-400/70 bg-amber-100',
+    composerBar: 'border-t border-amber-200/55 bg-amber-100',
   },
   {
     id: 'sky',
     label: 'Céu',
     swatch: 'bg-sky-100 ring-1 ring-sky-400/70',
     chatArea: 'bg-sky-100/95',
-    composerBar: 'border-t border-sky-400/70 bg-sky-100',
+    composerBar: 'border-t border-sky-200/55 bg-sky-100',
   },
   {
     id: 'violet',
     label: 'Violeta',
     swatch: 'bg-violet-100 ring-1 ring-violet-400/70',
     chatArea: 'bg-violet-100/95',
-    composerBar: 'border-t border-violet-400/70 bg-violet-100',
+    composerBar: 'border-t border-violet-200/55 bg-violet-100',
   },
   {
     id: 'rose',
     label: 'Rosa',
     swatch: 'bg-rose-100 ring-1 ring-rose-400/70',
     chatArea: 'bg-rose-100/95',
-    composerBar: 'border-t border-rose-400/70 bg-rose-100',
+    composerBar: 'border-t border-rose-200/55 bg-rose-100',
   },
   {
     id: 'neutral',
     label: 'Neutro',
     swatch: 'bg-neutral-200 ring-1 ring-neutral-400/70',
     chatArea: 'bg-neutral-100',
-    composerBar: 'border-t border-neutral-400/90 bg-neutral-200/90',
+    composerBar: 'border-t border-neutral-200/70 bg-neutral-200/90',
   },
   {
     id: 'indigo',
     label: 'Índigo',
     swatch: 'bg-indigo-100 ring-1 ring-indigo-400/70',
     chatArea: 'bg-indigo-100/95',
-    composerBar: 'border-t border-indigo-400/70 bg-indigo-100',
+    composerBar: 'border-t border-indigo-200/55 bg-indigo-100',
   },
   {
     id: 'cyan',
     label: 'Ciano',
     swatch: 'bg-cyan-100 ring-1 ring-cyan-400/70',
     chatArea: 'bg-cyan-100/95',
-    composerBar: 'border-t border-cyan-400/70 bg-cyan-100',
+    composerBar: 'border-t border-cyan-200/55 bg-cyan-100',
   },
   {
     id: 'orange',
     label: 'Laranja',
     swatch: 'bg-orange-100 ring-1 ring-orange-400/70',
     chatArea: 'bg-orange-100/95',
-    composerBar: 'border-t border-orange-400/70 bg-orange-100',
+    composerBar: 'border-t border-orange-200/55 bg-orange-100',
   },
   {
     id: 'fuchsia',
     label: 'Fúcsia',
     swatch: 'bg-fuchsia-100 ring-1 ring-fuchsia-400/70',
     chatArea: 'bg-fuchsia-100/95',
-    composerBar: 'border-t border-fuchsia-400/70 bg-fuchsia-100',
+    composerBar: 'border-t border-fuchsia-200/55 bg-fuchsia-100',
   },
   {
     id: 'lime',
     label: 'Limão',
     swatch: 'bg-lime-100 ring-1 ring-lime-400/70',
     chatArea: 'bg-lime-100/95',
-    composerBar: 'border-t border-lime-400/70 bg-lime-100',
+    composerBar: 'border-t border-lime-200/55 bg-lime-100',
   },
   {
     id: 'teal',
     label: 'Verde-azul',
     swatch: 'bg-teal-100 ring-1 ring-teal-400/70',
     chatArea: 'bg-teal-100/95',
-    composerBar: 'border-t border-teal-400/70 bg-teal-100',
+    composerBar: 'border-t border-teal-200/55 bg-teal-100',
   },
   {
     id: 'red',
     label: 'Coral',
     swatch: 'bg-red-100 ring-1 ring-red-400/70',
     chatArea: 'bg-red-100/95',
-    composerBar: 'border-t border-red-400/70 bg-red-100',
+    composerBar: 'border-t border-red-200/55 bg-red-100',
   },
 ];
 
@@ -301,7 +301,7 @@ function initials(name: string): string {
 }
 
 const iconBtn =
-  'flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-zinc-600 transition-colors hover:border-zinc-400/90 hover:bg-zinc-200/80 hover:text-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500/35';
+  'flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-zinc-600 transition-colors hover:border-zinc-200/90 hover:bg-zinc-200/80 hover:text-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/25';
 
 export function JaptalksConversasPage() {
   const setHeaderOverride = useJapTalksHeaderOverride();
@@ -414,7 +414,7 @@ export function JaptalksConversasPage() {
           {settingsOpen ? (
             <div
               className={clsx(
-                'absolute right-0 top-full z-[110] mt-1 w-[min(calc(100vw-2rem),19rem)] rounded-xl border border-zinc-400/90 bg-zinc-50 p-3 shadow-card',
+                'absolute right-0 top-full z-[110] mt-1 w-[min(calc(100vw-2rem),19rem)] rounded-xl border border-zinc-200/80 bg-zinc-50 p-3 shadow-card',
                 DesignTokens.layer.dropdown,
               )}
               role="dialog"
@@ -461,7 +461,7 @@ export function JaptalksConversasPage() {
           {!m.self ? (
             <span
               className={clsx(
-                'flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-zinc-400/70 bg-zinc-200/90',
+                'flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-zinc-200/80 bg-zinc-200/90',
                 DesignTokens.typography.label,
                 'text-zinc-900',
               )}
@@ -488,7 +488,7 @@ export function JaptalksConversasPage() {
                 m.self
                   ? clsx('bg-zinc-800', DesignTokens.typography.body, '!text-white')
                   : clsx(
-                      'border border-zinc-400/85 !text-zinc-900',
+                      'border border-zinc-200/80 !text-zinc-900',
                       DesignTokens.typography.body,
                       'bg-white shadow-sm',
                     ),
@@ -515,10 +515,10 @@ export function JaptalksConversasPage() {
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Escreva uma mensagem…"
           className={clsx(
-            'min-h-[2.75rem] w-full flex-1 resize-none rounded-xl border border-zinc-400/90 bg-white px-3 py-2',
+            'min-h-[2.75rem] w-full flex-1 resize-none rounded-xl border border-zinc-200/80 bg-white px-3 py-2',
             DesignTokens.typography.body,
             '!text-zinc-900 placeholder:text-zinc-500',
-            'focus:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-400/35',
+            'focus:border-zinc-400/80 focus:outline-none focus:ring-2 focus:ring-zinc-300/40',
           )}
         />
         <button
@@ -549,12 +549,12 @@ export function JaptalksConversasPage() {
     <aside
       className={clsx(
         DesignTokens.card.base,
-        'flex h-full min-h-0 w-full flex-shrink-0 flex-col border-r border-zinc-400/85 !bg-zinc-100 lg:max-w-[340px]',
+        'flex h-full min-h-0 w-full flex-shrink-0 flex-col border-r border-zinc-200/80 !bg-zinc-100 lg:max-w-[340px]',
         chatExpanded ? '' : 'lg:rounded-l-2xl lg:rounded-r-none',
       )}
     >
       <div className="sidebar-nav-scroll flex min-h-0 flex-1 flex-col overflow-y-auto pt-3">
-        <ChatToolbar className={clsx('border-b border-zinc-400/80', DesignTokens.spacing.pxMedium, 'pb-2 pt-1')} />
+        <ChatToolbar className={clsx('border-b border-zinc-200/70', DesignTokens.spacing.pxMedium, 'pb-2 pt-1')} />
 
         <div className={clsx(DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
           <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'font-semibold text-zinc-800')}>Grupos</p>
@@ -592,7 +592,7 @@ export function JaptalksConversasPage() {
           })}
         </ul>
 
-        <div className={clsx('border-t border-zinc-400/75', DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
+        <div className={clsx('border-t border-zinc-200/60', DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
           <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'font-semibold text-zinc-800')}>Contatos</p>
         </div>
         <ul className="space-y-0.5 px-2 pb-4">
@@ -652,7 +652,7 @@ export function JaptalksConversasPage() {
             aria-modal="true"
             aria-label="Conversas em tela cheia"
           >
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden border border-zinc-500/50 bg-zinc-100 shadow-card lg:flex-row">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden border border-zinc-200/80 bg-zinc-100 shadow-card lg:flex-row">
               {conversasSidebar}
               {chatColumn}
             </div>
@@ -668,7 +668,7 @@ export function JaptalksConversasPage() {
         <div className="mx-auto w-full max-w-[min(100%,1280px)]">
           <div
             className={clsx(
-              'flex min-h-[min(720px,calc(100dvh-12rem))] flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-500/50 bg-zinc-200/40 shadow-card lg:flex-row',
+              'flex min-h-[min(720px,calc(100dvh-12rem))] flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-zinc-200/40 shadow-card lg:flex-row',
             )}
           >
             {conversasSidebar}
