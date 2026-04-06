@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import axios from 'axios';
-import { DesignTokens, PageToolbar } from '@japhub/shared';
+import { DesignTokens, PageToolbar, getUser } from '@japhub/shared';
 import toast from 'react-hot-toast';
-import { LayoutDashboard, Loader2, Pencil, Plus, Power, Repeat, Trash2, X } from 'lucide-react';
+import { LayoutDashboard, Loader2, Pencil, Plus, Power, Repeat, Trash2, User, X } from 'lucide-react';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { jappayToolbarIconClass } from '../../jappay/jappayUi';
 import { LoadingView } from '../../../components/ui/LoadingView';
@@ -190,9 +190,9 @@ export function RecurringTasksPanel() {
       }
       notice={
         <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium max-w-3xl')}>
-          Defina itens que entram automaticamente no checklist <strong>Tarefas recorrentes</strong> quando{' '}
-          <strong>você</strong> criar um card novo na lista escolhida, nos dias que combinarem com o período. Cards
-          antigos não são alterados.
+          Itens que entram no checklist <strong>Tarefas recorrentes</strong> quando a pessoa indicada criar um card na
+          lista (por padrão, você). Gestores do quadro/setor ou administradores podem definir regras para outros membros.
+          Cards antigos não são alterados.
         </p>
       }
     >
@@ -233,6 +233,12 @@ export function RecurringTasksPanel() {
                   {r.board.name} → {r.list.name}
                 </p>
                 <p className="text-xs text-japhub-gray-medium mt-0.5">{scheduleSummary(r.schedule)}</p>
+                {r.user?.name && (
+                  <p className="text-xs text-japhub-gray-medium mt-0.5 flex items-center gap-1">
+                    <User className="h-3 w-3 shrink-0" />
+                    Quem cria o card: <span className="font-medium text-japhub-gray-dark">{r.user.name}</span>
+                  </p>
+                )}
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 <button
@@ -317,6 +323,7 @@ function RecurringRuleModal({
     initial?.schedule.kind === 'YEARLY_DATES' ? [...initial.schedule.dates] : [{ month: 1, day: 1 }],
   );
   const [listsLoading, setListsLoading] = useState(false);
+  const [ownerUserId, setOwnerUserId] = useState(initial?.userId ?? getUser()?.id ?? '');
 
   useEffect(() => {
     if (!boardId) {
@@ -350,6 +357,29 @@ function RecurringRuleModal({
       setListId(boardDetail.lists[0]!.id);
     }
   }, [boardDetail, initial, listId]);
+
+  const canAssignOthers = useMemo(() => {
+    const u = getUser();
+    if (!u || !boardDetail) return false;
+    if (u.role === 'admin') return true;
+    if (boardDetail.area?.managerId === u.id) return true;
+    const me = boardDetail.members?.find((m) => m.userId === u.id);
+    return me?.role === 'ADMIN';
+  }, [boardDetail]);
+
+  useEffect(() => {
+    const u = getUser();
+    if (!u) return;
+    if (!canAssignOthers) {
+      setOwnerUserId(u.id);
+      return;
+    }
+    if (!boardDetail?.members?.length) return;
+    setOwnerUserId((prev: string) => {
+      if (prev && boardDetail.members.some((m) => m.userId === prev)) return prev;
+      return boardDetail.members.some((m) => m.userId === u.id) ? u.id : boardDetail.members[0]!.userId;
+    });
+  }, [boardDetail, canAssignOthers]);
 
   const lists = boardDetail?.lists ?? [];
 
@@ -412,12 +442,14 @@ function RecurringRuleModal({
 
     setSaving(true);
     try {
+      const ownerPayload = canAssignOthers ? { ownerUserId } : {};
       if (initial) {
         await japdailyApi.updateRecurringChecklistTemplate(initial.id, {
           boardId,
           listId,
           title: title.trim(),
           schedule,
+          ...ownerPayload,
         });
         toast.success('Regra atualizada.');
       } else {
@@ -426,6 +458,7 @@ function RecurringRuleModal({
           listId,
           title: title.trim(),
           schedule,
+          ...ownerPayload,
         });
         toast.success('Regra criada.');
       }
@@ -507,6 +540,35 @@ function RecurringRuleModal({
               </select>
             </div>
           </div>
+
+          {boardId && boardDetail && (
+            <div>
+              <label className="text-xs font-medium text-japhub-gray-medium mb-1 block flex items-center gap-1.5">
+                <User className="h-3.5 w-3.5 shrink-0" />
+                {canAssignOthers
+                  ? 'A regra vale quando este membro criar o card na lista'
+                  : 'Quem cria o card (regra pessoal)'}
+              </label>
+              {canAssignOthers ? (
+                <select
+                  value={ownerUserId}
+                  onChange={(e) => setOwnerUserId(e.target.value)}
+                  className={clsx(DesignTokens.japhub.form.control, 'w-full')}
+                  disabled={!boardDetail.members?.length}
+                >
+                  {boardDetail.members.map((m) => (
+                    <option key={m.userId} value={m.userId}>
+                      {m.user.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="text-xs text-japhub-gray-medium rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
+                  Somente para você. Gestores do quadro/setor ou administradores podem criar regras para outros membros.
+                </p>
+              )}
+            </div>
+          )}
 
           <div>
             <label className="text-xs font-medium text-japhub-gray-medium mb-1 block">Período</label>

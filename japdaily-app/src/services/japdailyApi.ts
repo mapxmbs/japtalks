@@ -417,6 +417,8 @@ export interface OrganizerRecurringChecklistTemplateData {
   updatedAt: string;
   board: { id: string; name: string };
   list: { id: string; name: string; boardId: string };
+  /** Dono da regra (quem cria o card para a qual a regra se aplica) */
+  user?: { id: string; name: string; email?: string };
 }
 
 // ── API ──────────────────────────────────────────────────────────────────────
@@ -872,6 +874,8 @@ export const japdailyApi = {
     title: string;
     schedule: RecurringSchedulePayload;
     isActive?: boolean;
+    /** Só gestor/admin do quadro ou app admin pode definir outro usuário */
+    ownerUserId?: string;
   }): Promise<OrganizerRecurringChecklistTemplateData> {
     const { data } = await axios.post(apiUrl.build('/japdaily/organizer/recurring-checklists'), body, { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
@@ -885,6 +889,7 @@ export const japdailyApi = {
       title: string;
       schedule: RecurringSchedulePayload;
       isActive: boolean;
+      ownerUserId: string;
     }>,
   ): Promise<OrganizerRecurringChecklistTemplateData> {
     const { data } = await axios.patch(apiUrl.build(`/japdaily/organizer/recurring-checklists/${id}`), body, { headers: authHeaders(), timeout: TIMEOUT });
