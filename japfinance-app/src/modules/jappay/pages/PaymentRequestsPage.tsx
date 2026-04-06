@@ -234,6 +234,9 @@ export const PaymentRequestsPage = () => {
   // Estado para tipo de pessoa (PJ/PF) em itens ALUGUEL do centro de custo COMERCIAL
   const [aluguelPessoaTipo, setAluguelPessoaTipo] = useState<'PJ' | 'PF'>('PJ');
 
+  // Estado para tipo de pessoa (PJ/PF) na seção geral de fornecedor
+  const [fornecedorPessoaTipo, setFornecedorPessoaTipo] = useState<'PJ' | 'PF'>('PJ');
+
   const {
     register,
     handleSubmit,
@@ -562,6 +565,7 @@ export const PaymentRequestsPage = () => {
     setCpfError('');
     setInstallmentsError('');
     setIssGuias([]); // Limpar guias de ISS
+    setFornecedorPessoaTipo('PJ');
   };
 
   // Carregar itens quando centro de custo mudar (carregar todos inicialmente)
@@ -584,6 +588,7 @@ export const PaymentRequestsPage = () => {
   // Resetar tipo de pessoa (PJ/PF) ao trocar item ou centro de custo
   useEffect(() => {
     setAluguelPessoaTipo('PJ');
+    setFornecedorPessoaTipo('PJ');
   }, [selectedItem, selectedCostCenter]);
 
   // Zerar parcelas quando a forma de pagamento mudar (mas permitir CARD, PIX, BOLETO e TRANSFER terem parcelas)
@@ -1290,9 +1295,11 @@ export const PaymentRequestsPage = () => {
       // Verificar se é departamento Fiscal Japurá ou Fiscal MSM
       const isFiscalJapura = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('JAPURA');
       const isFiscalMSM = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('MSM');
-      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isPhysicalPersonItem || isAluguelComercialPF || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment || isFiscalJapura || isFiscalMSM || isISSItem || isDPJapura || isDPMSM;
+      // Verificar se o fornecedor geral é PF (não é aluguel, não é RPA/PENSÃO, não é empréstimo, etc.)
+      const isFornecedorGeralPF = fornecedorPessoaTipo === 'PF' && !isPhysicalPersonItem && !isAluguelComercial && !isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isISSItem;
+      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isPhysicalPersonItem || isAluguelComercialPF || isFornecedorGeralPF || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment || isFiscalJapura || isFiscalMSM || isISSItem || isDPJapura || isDPMSM;
 
-      // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, IMPOSTOS FEDERAIS/FGTS no DP Japurá/MSM, Fiscal Japurá/MSM, DP Japurá/MSM ou pagamento com cartão de crédito)
+      // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, IMPOSTOS FEDERAIS/FGTS no DP Japurá/MSM, Fiscal Japurá/MSM, DP Japurá/MSM, pagamento com cartão de crédito ou fornecedor PF)
       if (!shouldSkipSupplierValidation) {
         // Se CNPJ foi preenchido, validar mesmo que seja opcional
         if (payload.supplierCnpj && payload.supplierCnpj.trim()) {
@@ -1313,6 +1320,24 @@ export const PaymentRequestsPage = () => {
           toast.error('Fornecedor é obrigatório');
           return;
         }
+      }
+
+      // Validar campos de pessoa física para fornecedor geral PF
+      if (isFornecedorGeralPF) {
+        if (!(payloadAny.physicalPersonName || '').trim()) {
+          toast.error('Nome da pessoa física é obrigatório');
+          return;
+        }
+        if (!(payloadAny.cpf || '').trim()) {
+          toast.error('CPF é obrigatório');
+          return;
+        }
+        if (!validateCPF(payloadAny.cpf)) {
+          setCpfError('CPF inválido. Verifique os dígitos verificadores.');
+          toast.error('CPF inválido. Verifique os dígitos verificadores.');
+          return;
+        }
+        setCpfError('');
       }
 
       // Validar campos de pessoa física (obrigatórios para RPA e PENSÃO ALIMENTÍCIA)
@@ -1511,13 +1536,13 @@ export const PaymentRequestsPage = () => {
         amount: isISSItem ? valorFinal : Number(payload.amount),
         dueDate: isISSItem ? dueDateFinalISS : finalDueDateValue,
         description: descricaoFinal,
-        // Para EMPRÉSTIMO COLABORADORES, pessoa física (RPA/PENSÃO), ALUGUEL COMERCIAL PF ou ISS, não enviar fornecedor, CNPJ e documento
-        supplierName: (isEmprestimoColaboradores || isPhysicalPersonItem || isAluguelComercialPF || isISSItem) ? undefined : (payload.supplierName?.trim() || undefined),
-        supplierCnpj: (isEmprestimoColaboradores || isPhysicalPersonItem || isAluguelComercialPF || isISSItem) ? undefined : (payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined),
+        // Para EMPRÉSTIMO COLABORADORES, pessoa física (RPA/PENSÃO), ALUGUEL COMERCIAL PF, fornecedor geral PF ou ISS, não enviar fornecedor PJ e CNPJ
+        supplierName: (isEmprestimoColaboradores || isPhysicalPersonItem || isAluguelComercialPF || isFornecedorGeralPF || isISSItem) ? undefined : (payload.supplierName?.trim() || undefined),
+        supplierCnpj: (isEmprestimoColaboradores || isPhysicalPersonItem || isAluguelComercialPF || isFornecedorGeralPF || isISSItem) ? undefined : (payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined),
         documentNumber: (isPhysicalPersonItem || isAluguelComercialPF || isISSItem) ? undefined : (payload.documentNumber?.trim() || undefined),
-        // Campos de pessoa física (RPA, PENSÃO ALIMENTÍCIA e ALUGUEL COMERCIAL PF)
-        physicalPersonName: (isPhysicalPersonItem || isAluguelComercialPF) ? (payloadAny.physicalPersonName?.trim() || undefined) : undefined,
-        cpf: (isPhysicalPersonItem || isAluguelComercialPF) ? (payloadAny.cpf?.replace(/[^\d]/g, '') || undefined) : undefined,
+        // Campos de pessoa física (RPA, PENSÃO ALIMENTÍCIA, ALUGUEL COMERCIAL PF e fornecedor geral PF)
+        physicalPersonName: (isPhysicalPersonItem || isAluguelComercialPF || isFornecedorGeralPF) ? (payloadAny.physicalPersonName?.trim() || undefined) : undefined,
+        cpf: (isPhysicalPersonItem || isAluguelComercialPF || isFornecedorGeralPF) ? (payloadAny.cpf?.replace(/[^\d]/g, '') || undefined) : undefined,
         attachmentIds: anexosIds,
         budgetRequired: true, // Sempre requer validação orçamentária
         // Novos campos
@@ -2779,6 +2804,7 @@ export const PaymentRequestsPage = () => {
             // Para outros itens: mostrar todos os campos normalmente
             const isUnaccountedExpenseOther = watch('isUnaccountedExpense') || false;
             const isSupplierOptional = shouldMakeSupplierOptional || selectedPaymentMethod === 'CARD';
+            const isFornecedorPF = fornecedorPessoaTipo === 'PF';
             return (
               <div className="space-y-4 pb-4 border-b border-zinc-200">
                 <div className="flex items-center justify-between">
@@ -2787,6 +2813,33 @@ export const PaymentRequestsPage = () => {
                     Dados do Fornecedor
                   </h3>
                 </div>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setFornecedorPessoaTipo('PJ'); setValue('physicalPersonName' as any, ''); setValue('cpf' as any, ''); setCpfError(''); }}
+                    className={clsx(
+                      'flex-1 rounded-xl border px-3 py-2 text-sm font-medium transition-colors',
+                      !isFornecedorPF
+                        ? 'bg-zinc-900 text-white border-zinc-900'
+                        : 'bg-white text-japhub-text border-zinc-200 hover:border-zinc-400'
+                    )}
+                  >
+                    Pessoa Jurídica (PJ)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setFornecedorPessoaTipo('PF'); setValue('supplierName', ''); setValue('supplierCnpj', ''); setCnpjError(''); }}
+                    className={clsx(
+                      'flex-1 rounded-xl border px-3 py-2 text-sm font-medium transition-colors',
+                      isFornecedorPF
+                        ? 'bg-zinc-900 text-white border-zinc-900'
+                        : 'bg-white text-japhub-text border-zinc-200 hover:border-zinc-400'
+                    )}
+                  >
+                    Pessoa Física (PF)
+                  </button>
+                </div>
                 
                 {shouldMakeSupplierOptional && (
                   <div className="p-3 bg-info-50 rounded-md border border-info-200 flex items-start gap-2">
@@ -2794,124 +2847,234 @@ export const PaymentRequestsPage = () => {
                     <p className="text-sm text-japhub-text">
                       {isDPJapura || isDPMSM ? (
                         <>
-                          <strong>Para os departamentos DP Japurá e DP MSM</strong>, os campos Fornecedor, CNPJ e Número do Documento são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
+                          <strong>Para os departamentos DP Japurá e DP MSM</strong>, os campos de fornecedor são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
                         </>
                       ) : isFiscalJapura || isFiscalMSM ? (
                         <>
-                          <strong>Para os departamentos Fiscal Japurá e Fiscal MSM</strong>, os campos Fornecedor e CNPJ são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
+                          <strong>Para os departamentos Fiscal Japurá e Fiscal MSM</strong>, os campos de fornecedor são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
                         </>
                       ) : (
                         <>
-                          <strong>Para os itens IMPOSTOS FEDERAIS ou FGTS</strong>, os campos Fornecedor e CNPJ são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
+                          <strong>Para os itens IMPOSTOS FEDERAIS ou FGTS</strong>, os campos de fornecedor são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
                         </>
                       )}
                     </p>
                   </div>
                 )}
-                
-                <label className="flex flex-col gap-1 text-sm">
-                  <span className="flex items-center gap-2">
-                    Fornecedor {!isSupplierOptional && '*'}
-                    {shouldMakeSupplierOptional && (
-                      <span className="px-2 py-0.5 text-sm font-medium bg-zinc-100 text-japhub-gray-dark rounded">
-                        Opcional
-                      </span>
-                    )}
-                    <Tooltip content="Razão social completa do fornecedor ou empresa" />
-                  </span>
-                  <input
-                    type="text"
-                    className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
-                    placeholder="Razão social do fornecedor"
-                    {...register('supplierName', { 
-                      required: !isSupplierOptional ? 'Fornecedor é obrigatório' : false
-                    })}
-                  />
-                </label>
 
-                <div className="grid gap-3 md:grid-cols-2">
-                  <label className="flex flex-col gap-1 text-sm">
-                    <span className="flex items-center gap-2">
-                      CNPJ {!isSupplierOptional && '*'}
-                      {shouldMakeSupplierOptional && (
-                        <span className="px-2 py-0.5 text-sm font-medium bg-zinc-100 text-japhub-gray-dark rounded">
-                          Opcional
+                {isFornecedorPF ? (
+                  <>
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span className="flex items-center gap-2">
+                        Nome completo (Pessoa Física) {!isSupplierOptional && '*'}
+                        {shouldMakeSupplierOptional && (
+                          <span className="px-2 py-0.5 text-sm font-medium bg-zinc-100 text-japhub-gray-dark rounded">
+                            Opcional
+                          </span>
+                        )}
+                        <Tooltip content="Nome completo da pessoa física" />
+                      </span>
+                      <input
+                        type="text"
+                        className={`rounded-xl border ${(errors as any).physicalPersonName ? 'border-error-500 bg-error-50' : 'border-zinc-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1`}
+                        placeholder="Nome completo"
+                        {...register('physicalPersonName' as any, {
+                          required: !isSupplierOptional ? 'Nome da pessoa física é obrigatório' : false,
+                        })}
+                      />
+                      {(errors as any).physicalPersonName && (
+                        <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3" />
+                          {(errors as any).physicalPersonName.message as string}
                         </span>
                       )}
-                      <Tooltip content="CNPJ com dígitos verificadores válidos" />
-                    </span>
-                    <input
-                      type="text"
-                      className={`rounded-xl border ${cnpjError ? 'border-error-500 bg-error-50' : 'border-zinc-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1`}
-                      placeholder="00.000.000/0000-00"
-                      maxLength={18}
-                      {...register('supplierCnpj', { 
-                        required: !isSupplierOptional ? 'CNPJ é obrigatório' : false,
-                        onChange: (e) => {
-                          const maskedValue = applyCnpjMaskUtil(e.target.value);
-                          e.target.value = maskedValue;
-                          setValue('supplierCnpj', maskedValue);
-                          // Validar CNPJ ao digitar apenas se estiver completo
-                          // Se for opcional e estiver vazio, não mostrar erro
-                          if (maskedValue.length === 0 && isSupplierOptional) {
-                            setCnpjError('');
-                          } else if (maskedValue.length === 18) {
-                            if (!validateCNPJ(maskedValue)) {
-                              setCnpjError('CNPJ inválido');
-                            } else {
-                              setCnpjError('');
+                    </label>
+
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <label className="flex flex-col gap-1 text-sm">
+                        <span className="flex items-center gap-2">
+                          CPF {!isSupplierOptional && '*'}
+                          {shouldMakeSupplierOptional && (
+                            <span className="px-2 py-0.5 text-sm font-medium bg-zinc-100 text-japhub-gray-dark rounded">
+                              Opcional
+                            </span>
+                          )}
+                          <Tooltip content="CPF com dígitos verificadores válidos" />
+                        </span>
+                        <input
+                          type="text"
+                          className={`rounded-xl border ${cpfError ? 'border-error-500 bg-error-50' : 'border-zinc-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1`}
+                          placeholder="000.000.000-00"
+                          maxLength={14}
+                          {...register('cpf' as any, {
+                            required: !isSupplierOptional ? 'CPF é obrigatório' : false,
+                            onChange: (e) => {
+                              const maskedValue = applyCpfMask(e.target.value);
+                              e.target.value = maskedValue;
+                              setValue('cpf' as any, maskedValue);
+                              if (maskedValue.length === 0) {
+                                setCpfError('');
+                              } else if (maskedValue.length === 14) {
+                                if (!validateCPF(maskedValue)) {
+                                  setCpfError('CPF inválido');
+                                } else {
+                                  setCpfError('');
+                                }
+                              } else if (maskedValue.length > 0) {
+                                setCpfError('');
+                              }
                             }
-                          } else if (maskedValue.length > 0) {
-                            // Limpar erro se ainda está digitando
-                            setCnpjError('');
-                          }
-                        }
-                      })}
-                    />
-                    {cnpjError && (
-                      <span className="flex items-center gap-1 text-sm text-error-600">
-                        <AlertCircle className="h-3 w-3" />
-                        {cnpjError}
-                      </span>
-                    )}
-                    {shouldMakeSupplierOptional && !cnpjError && (
-                      <p className="text-sm text-japhub-gray-medium mt-1">
-                        {isDPJapura || isDPMSM
-                          ? 'Este campo é opcional para os departamentos DP Japurá e DP MSM'
-                          : isFiscalJapura || isFiscalMSM 
-                            ? 'Este campo é opcional para os departamentos Fiscal Japurá e Fiscal MSM'
-                            : 'Este campo é opcional para IMPOSTOS FEDERAIS e FGTS'}
-                      </p>
-                    )}
-                  </label>
+                          })}
+                        />
+                        {cpfError && (
+                          <span className="flex items-center gap-1 text-sm text-error-600">
+                            <AlertCircle className="h-3 w-3" />
+                            {cpfError}
+                          </span>
+                        )}
+                        {shouldMakeSupplierOptional && !cpfError && (
+                          <p className="text-sm text-japhub-gray-medium mt-1">
+                            {isDPJapura || isDPMSM
+                              ? 'Este campo é opcional para os departamentos DP Japurá e DP MSM'
+                              : isFiscalJapura || isFiscalMSM
+                                ? 'Este campo é opcional para os departamentos Fiscal Japurá e Fiscal MSM'
+                                : 'Este campo é opcional para IMPOSTOS FEDERAIS e FGTS'}
+                          </p>
+                        )}
+                      </label>
 
-                  <label className="flex flex-col gap-1 text-sm">
-                    <span className="flex items-center gap-2">
-                      Número do documento {!isUnaccountedExpenseOther && !isDocumentOptionalForDept && '*'}
-                      {isDocumentOptionalForDept && (
-                        <span className="px-2 py-0.5 text-sm font-medium bg-zinc-100 text-japhub-gray-dark rounded">
-                          Opcional
+                      <label className="flex flex-col gap-1 text-sm">
+                        <span className="flex items-center gap-2">
+                          Número do documento {!isUnaccountedExpenseOther && !isDocumentOptionalForDept && '*'}
+                          {isDocumentOptionalForDept && (
+                            <span className="px-2 py-0.5 text-sm font-medium bg-zinc-100 text-japhub-gray-dark rounded">
+                              Opcional
+                            </span>
+                          )}
+                          <Tooltip content="Número da nota fiscal, contrato ou recibo" />
                         </span>
-                      )}
-                      <Tooltip content="Número da nota fiscal, contrato ou recibo" />
-                    </span>
-                    <input
-                      type="text"
-                      className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
-                      placeholder="NF, contrato, recibo..."
-                      {...register('documentNumber', { 
-                        required: !isUnaccountedExpenseOther && !isDocumentOptionalForDept
-                      })}
-                      disabled={isUnaccountedExpenseOther}
-                    />
-                    {isUnaccountedExpenseOther && (
-                      <p className="text-sm text-zinc-500 mt-1">Não obrigatório para despesa não contabilizada</p>
-                    )}
-                    {isDocumentOptionalForDept && !isUnaccountedExpenseOther && (
-                      <p className="text-sm text-japhub-gray-medium mt-1">Este campo é opcional para os departamentos DP Japurá e DP MSM</p>
-                    )}
-                  </label>
-                </div>
+                        <input
+                          type="text"
+                          className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                          placeholder="NF, contrato, recibo..."
+                          {...register('documentNumber', {
+                            required: !isUnaccountedExpenseOther && !isDocumentOptionalForDept
+                          })}
+                          disabled={isUnaccountedExpenseOther}
+                        />
+                        {isUnaccountedExpenseOther && (
+                          <p className="text-sm text-zinc-500 mt-1">Não obrigatório para despesa não contabilizada</p>
+                        )}
+                        {isDocumentOptionalForDept && !isUnaccountedExpenseOther && (
+                          <p className="text-sm text-japhub-gray-medium mt-1">Este campo é opcional para os departamentos DP Japurá e DP MSM</p>
+                        )}
+                      </label>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span className="flex items-center gap-2">
+                        Fornecedor {!isSupplierOptional && '*'}
+                        {shouldMakeSupplierOptional && (
+                          <span className="px-2 py-0.5 text-sm font-medium bg-zinc-100 text-japhub-gray-dark rounded">
+                            Opcional
+                          </span>
+                        )}
+                        <Tooltip content="Razão social completa do fornecedor ou empresa" />
+                      </span>
+                      <input
+                        type="text"
+                        className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                        placeholder="Razão social do fornecedor"
+                        {...register('supplierName', { 
+                          required: !isSupplierOptional ? 'Fornecedor é obrigatório' : false
+                        })}
+                      />
+                    </label>
+
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <label className="flex flex-col gap-1 text-sm">
+                        <span className="flex items-center gap-2">
+                          CNPJ {!isSupplierOptional && '*'}
+                          {shouldMakeSupplierOptional && (
+                            <span className="px-2 py-0.5 text-sm font-medium bg-zinc-100 text-japhub-gray-dark rounded">
+                              Opcional
+                            </span>
+                          )}
+                          <Tooltip content="CNPJ com dígitos verificadores válidos" />
+                        </span>
+                        <input
+                          type="text"
+                          className={`rounded-xl border ${cnpjError ? 'border-error-500 bg-error-50' : 'border-zinc-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1`}
+                          placeholder="00.000.000/0000-00"
+                          maxLength={18}
+                          {...register('supplierCnpj', { 
+                            required: !isSupplierOptional ? 'CNPJ é obrigatório' : false,
+                            onChange: (e) => {
+                              const maskedValue = applyCnpjMaskUtil(e.target.value);
+                              e.target.value = maskedValue;
+                              setValue('supplierCnpj', maskedValue);
+                              if (maskedValue.length === 0 && isSupplierOptional) {
+                                setCnpjError('');
+                              } else if (maskedValue.length === 18) {
+                                if (!validateCNPJ(maskedValue)) {
+                                  setCnpjError('CNPJ inválido');
+                                } else {
+                                  setCnpjError('');
+                                }
+                              } else if (maskedValue.length > 0) {
+                                setCnpjError('');
+                              }
+                            }
+                          })}
+                        />
+                        {cnpjError && (
+                          <span className="flex items-center gap-1 text-sm text-error-600">
+                            <AlertCircle className="h-3 w-3" />
+                            {cnpjError}
+                          </span>
+                        )}
+                        {shouldMakeSupplierOptional && !cnpjError && (
+                          <p className="text-sm text-japhub-gray-medium mt-1">
+                            {isDPJapura || isDPMSM
+                              ? 'Este campo é opcional para os departamentos DP Japurá e DP MSM'
+                              : isFiscalJapura || isFiscalMSM 
+                                ? 'Este campo é opcional para os departamentos Fiscal Japurá e Fiscal MSM'
+                                : 'Este campo é opcional para IMPOSTOS FEDERAIS e FGTS'}
+                          </p>
+                        )}
+                      </label>
+
+                      <label className="flex flex-col gap-1 text-sm">
+                        <span className="flex items-center gap-2">
+                          Número do documento {!isUnaccountedExpenseOther && !isDocumentOptionalForDept && '*'}
+                          {isDocumentOptionalForDept && (
+                            <span className="px-2 py-0.5 text-sm font-medium bg-zinc-100 text-japhub-gray-dark rounded">
+                              Opcional
+                            </span>
+                          )}
+                          <Tooltip content="Número da nota fiscal, contrato ou recibo" />
+                        </span>
+                        <input
+                          type="text"
+                          className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                          placeholder="NF, contrato, recibo..."
+                          {...register('documentNumber', { 
+                            required: !isUnaccountedExpenseOther && !isDocumentOptionalForDept
+                          })}
+                          disabled={isUnaccountedExpenseOther}
+                        />
+                        {isUnaccountedExpenseOther && (
+                          <p className="text-sm text-zinc-500 mt-1">Não obrigatório para despesa não contabilizada</p>
+                        )}
+                        {isDocumentOptionalForDept && !isUnaccountedExpenseOther && (
+                          <p className="text-sm text-japhub-gray-medium mt-1">Este campo é opcional para os departamentos DP Japurá e DP MSM</p>
+                        )}
+                      </label>
+                    </div>
+                  </>
+                )}
 
                 {/* Despesa não contabilizada */}
                 <div className="flex items-center gap-2">

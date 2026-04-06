@@ -105,8 +105,8 @@ export const exportToExcel = async (
           'Valor (R$)': inst.amount,
           'Data de Vencimento': formatDateWithoutTimezone(inst.dueDate),
           'Data de Pagamento': formatDateWithoutTimezone(inst.paidAt || null),
-          'Fornecedor': request.supplierName || 'N/A',
-          'CNPJ': request.supplierCnpj || 'N/A',
+          'Fornecedor': request.supplierName || request.physicalPersonName || 'N/A',
+          'CNPJ': request.supplierCnpj || request.cpf || 'N/A',
           'Centro de Custo': request.costCenter,
           'Método de Pagamento': request.paymentMethod || 'N/A',
           'Descrição': request.description || '',
@@ -122,8 +122,8 @@ export const exportToExcel = async (
         'Valor (R$)': request.grossAmount,
         'Data de Vencimento': formatDateWithoutTimezone(request.dueDate),
         'Data de Pagamento': formatDateWithoutTimezone(getPaymentDate(request)),
-        'Fornecedor': request.supplierName || 'N/A',
-        'CNPJ': request.supplierCnpj || 'N/A',
+        'Fornecedor': request.supplierName || request.physicalPersonName || 'N/A',
+        'CNPJ': request.supplierCnpj || request.cpf || 'N/A',
         'Centro de Custo': request.costCenter,
         'Método de Pagamento': request.paymentMethod || 'N/A',
         'Descrição': request.description || '',
@@ -285,7 +285,7 @@ export const exportToPDF = async (
           formatCurrencyBRL(inst.amount),
           formatDateWithoutTimezone(inst.dueDate),
           formatDateWithoutTimezone(inst.paidAt || null),
-          (request.supplierName || 'N/A').substring(0, 25),
+          (request.supplierName || request.physicalPersonName || 'N/A').substring(0, 25),
           request.costCenter,
         ]);
       });
@@ -299,7 +299,7 @@ export const exportToPDF = async (
         formatCurrencyBRL(request.grossAmount),
         formatDateWithoutTimezone(request.dueDate),
         formatDateWithoutTimezone(getPaymentDate(request)),
-        (request.supplierName || 'N/A').substring(0, 25),
+        (request.supplierName || request.physicalPersonName || 'N/A').substring(0, 25),
         request.costCenter,
       ]);
     }
@@ -521,7 +521,7 @@ function groupByCostCenter(data: PaymentRequest[]): Record<string, PaymentReques
 
 function groupBySupplier(data: PaymentRequest[]): Record<string, PaymentRequest[]> {
   return data.reduce((acc, request) => {
-    const supplier = request.supplierName || 'N/A';
+    const supplier = request.supplierName || request.physicalPersonName || 'N/A';
     if (!acc[supplier]) acc[supplier] = [];
     acc[supplier].push(request);
     return acc;

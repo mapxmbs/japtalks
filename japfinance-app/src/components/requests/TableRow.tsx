@@ -93,11 +93,16 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
       return (
         <div className="flex flex-col min-w-0">
           <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-japhub-gray-dark truncate')}>
-            {request.supplierName || 'N/A'}
+            {request.supplierName || request.physicalPersonName || 'N/A'}
           </span>
           {request.supplierCnpj && (
             <span className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium truncate')}>
               {request.supplierCnpj}
+            </span>
+          )}
+          {!request.supplierCnpj && request.cpf && (
+            <span className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium truncate')}>
+              {request.cpf}
             </span>
           )}
         </div>

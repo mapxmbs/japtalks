@@ -880,8 +880,10 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
               const isRPA = itemNormalized.includes('RPA');
               const isPensao = itemNormalized.includes('PENSAO');
+              const isGeneralPF = !isRPA && !isPensao && !currentRequest.supplierName && !!currentRequest.physicalPersonName;
               if (isRPA) return 'Dados do Autônomo (RPA)';
               if (isPensao) return 'Dados do Beneficiário (Pessoa Física)';
+              if (isGeneralPF) return 'Pessoa Física e Documentação';
               return 'Fornecedor e Documentação';
             })()}</div>
             <div class="info-grid">
@@ -890,8 +892,10 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 const isRPA = itemNormalized.includes('RPA');
                 const isPensao = itemNormalized.includes('PENSAO');
                 const isPhysicalPersonItem = isRPA || isPensao;
+                const isGeneralPF = !isPhysicalPersonItem && !currentRequest.supplierName && !!currentRequest.physicalPersonName;
+                const showPhysicalPerson = isPhysicalPersonItem || isGeneralPF;
                 
-                if (isPhysicalPersonItem) {
+                if (showPhysicalPerson) {
                   return `
                     ${currentRequest.physicalPersonName ? `
                     <div class="info-item">
@@ -903,6 +907,12 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     <div class="info-item">
                       <div class="info-label">CPF</div>
                       <div class="info-value">${formatCPF(currentRequest.cpf)}</div>
+                    </div>
+                    ` : ''}
+                    ${isGeneralPF && currentRequest.documentNumber ? `
+                    <div class="info-item">
+                      <div class="info-label">Número do Documento</div>
+                      <div class="info-value">${escapeHtml(currentRequest.documentNumber)}</div>
                     </div>
                     ` : ''}
                   `;
@@ -1408,12 +1418,16 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               const isRPA = itemNormalized.includes('RPA');
               const isPensao = itemNormalized.includes('PENSAO');
               const isPhysicalPersonItem = isRPA || isPensao;
+              const isGeneralPF = !isPhysicalPersonItem && !currentRequest.supplierName && !!currentRequest.physicalPersonName;
+              const showPhysicalPerson = isPhysicalPersonItem || isGeneralPF;
               
               const sectionTitle = isRPA
                 ? 'Dados do Autônomo (RPA)'
                 : isPensao
                   ? 'Dados do Beneficiário (Pessoa Física)'
-                  : 'Fornecedor e Documentação';
+                  : isGeneralPF
+                    ? 'Pessoa Física e Documentação'
+                    : 'Fornecedor e Documentação';
               
               return (
                 <>
@@ -1422,7 +1436,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     {sectionTitle}
                   </h3>
                   <div className="grid gap-4 md:grid-cols-3">
-                    {isPhysicalPersonItem ? (
+                    {showPhysicalPerson ? (
                       <>
                         {currentRequest.physicalPersonName && (
                           <div>
@@ -1434,6 +1448,12 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                           <div>
                             <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">CPF</p>
                             <p className="text-sm font-semibold text-japhub-text">{formatCPF(currentRequest.cpf)}</p>
+                          </div>
+                        )}
+                        {isGeneralPF && currentRequest.documentNumber && (
+                          <div>
+                            <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Número do Documento</p>
+                            <p className="text-sm font-semibold text-japhub-text">{currentRequest.documentNumber}</p>
                           </div>
                         )}
                       </>

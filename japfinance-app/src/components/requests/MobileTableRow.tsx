@@ -207,10 +207,12 @@ const MobileTableRowComponent = ({
                 {new Date(request.dueDate).toLocaleDateString('pt-BR')}
               </div>
             </div>
-            {request.supplierName && (
+            {(request.supplierName || request.physicalPersonName) && (
               <div>
-                <div className="text-sm text-japhub-gray-medium mb-1">Fornecedor</div>
-                <div className="text-sm text-japhub-text truncate">{request.supplierName}</div>
+                <div className="text-sm text-japhub-gray-medium mb-1">
+                  {request.physicalPersonName && !request.supplierName ? 'Pessoa Física' : 'Fornecedor'}
+                </div>
+                <div className="text-sm text-japhub-text truncate">{request.supplierName || request.physicalPersonName}</div>
               </div>
             )}
             {request.costCenter && (

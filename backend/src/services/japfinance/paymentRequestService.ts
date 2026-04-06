@@ -657,7 +657,8 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
       searchConditions.push(
         { item: { contains: search, mode: 'insensitive' } },
         { itemCategory: { contains: search, mode: 'insensitive' } },
-        { beneficiaryName: { contains: search, mode: 'insensitive' } }
+        { beneficiaryName: { contains: search, mode: 'insensitive' } },
+        { physicalPersonName: { contains: search, mode: 'insensitive' } }
       );
       
       // Se não for UUID nem CNPJ, também buscar no supplierCnpj como texto
@@ -1584,8 +1585,12 @@ export class JAPFinanceService {
         const isFGTSInAllowedDepts = isFGTS && (isDPJapura || isDPMSM);
         const isAluguel = itemNormalized.includes('ALUGUEL');
         
-        // Se não for nenhum dos casos especiais, fornecedor e CNPJ são obrigatórios
-        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isPhysicalPersonItem && !isISSItem && !isCardPayment && !isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts && !isAluguel) {
+        // Verificar se é pessoa física (physicalPersonName + cpf preenchidos como alternativa ao PJ)
+        const hasPhysicalPersonData = data.physicalPersonName && typeof data.physicalPersonName === 'string' && data.physicalPersonName.trim() !== ''
+          && data.cpf && typeof data.cpf === 'string' && data.cpf.trim() !== '';
+        
+        // Se não for nenhum dos casos especiais, fornecedor PJ (nome+CNPJ) ou PF (nome+CPF) são obrigatórios
+        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isPhysicalPersonItem && !isISSItem && !isCardPayment && !isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts && !isAluguel && !hasPhysicalPersonData) {
           if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
             throw new Error('Fornecedor é obrigatório no JAPPAY.');
           }
@@ -1609,14 +1614,18 @@ export class JAPFinanceService {
           const isDPMSM = departmentNormalized.includes('DP') && departmentNormalized.includes('MSM');
           const isInAllowedDepts = isDPJapura || isDPMSM;
           
-          // Se for IMPOSTOS FEDERAIS ou FGTS mas não estiver nos departamentos permitidos, CNPJ e fornecedor são obrigatórios
+          // Se for IMPOSTOS FEDERAIS ou FGTS mas não estiver nos departamentos permitidos, CNPJ e fornecedor são obrigatórios (exceto se for PF)
           if (!isInAllowedDepts) {
-            const itemName = isImpostosFederais ? 'IMPOSTOS FEDERAIS' : 'FGTS';
-            if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
-              throw new Error(`Fornecedor é obrigatório para ${itemName} fora dos departamentos DP Japurá e DP MSM.`);
-            }
-            if (!data.supplierCnpj || (typeof data.supplierCnpj === 'string' && !data.supplierCnpj.trim())) {
-              throw new Error(`CNPJ é obrigatório para ${itemName} fora dos departamentos DP Japurá e DP MSM.`);
+            const hasPhysicalPerson = data.physicalPersonName && typeof data.physicalPersonName === 'string' && data.physicalPersonName.trim() !== ''
+              && data.cpf && typeof data.cpf === 'string' && data.cpf.trim() !== '';
+            if (!hasPhysicalPerson) {
+              const itemName = isImpostosFederais ? 'IMPOSTOS FEDERAIS' : 'FGTS';
+              if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
+                throw new Error(`Fornecedor é obrigatório para ${itemName} fora dos departamentos DP Japurá e DP MSM.`);
+              }
+              if (!data.supplierCnpj || (typeof data.supplierCnpj === 'string' && !data.supplierCnpj.trim())) {
+                throw new Error(`CNPJ é obrigatório para ${itemName} fora dos departamentos DP Japurá e DP MSM.`);
+              }
             }
           }
         }
