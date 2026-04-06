@@ -160,15 +160,15 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
     <Modal isOpen={isOpen} onClose={resetAndClose} title="Importar por Nota Fiscal" size="lg">
       <div className="space-y-5">
         {/* Step indicator */}
-        <div className="flex items-center gap-2 text-xs text-neutral-400">
+        <div className="flex items-center gap-2 text-xs text-zinc-400">
           {(['upload', 'review', 'done'] as const).map((s, i) => (
             <React.Fragment key={s}>
               <span className={`font-medium ${
                 step === s || (step === 'extracting' && s === 'upload')
-                  ? 'text-gray-900'
+                  ? 'text-zinc-900'
                   : ['upload', 'extracting', 'review', 'done'].indexOf(step) > ['upload', 'review', 'done'].indexOf(s)
-                  ? 'text-green-600'
-                  : 'text-neutral-400'
+                  ? 'text-emerald-600'
+                  : 'text-zinc-400'
               }`}>
                 {i + 1}. {s === 'upload' ? 'Upload' : s === 'review' ? 'Revisão' : 'Concluído'}
               </span>
@@ -182,12 +182,12 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
           <div className="space-y-4">
             {/* Vehicle select */}
             <div>
-              <label className="block text-sm font-medium text-neutral-700 mb-1">Veículo *</label>
+              <label className="block text-sm font-medium text-zinc-700 mb-1">Veículo *</label>
               <div className="relative">
                 <select
                   value={selectedVehicleId}
                   onChange={(e) => setSelectedVehicleId(e.target.value)}
-                  className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm text-gray-800 bg-white focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark outline-none appearance-none pr-8"
+                  className="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm text-zinc-800 bg-white focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark outline-none appearance-none pr-8"
                 >
                   <option value="">Selecione o veículo...</option>
                   {vehicles.map((v) => (
@@ -196,7 +196,7 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400 pointer-events-none" />
+                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 pointer-events-none" />
               </div>
             </div>
 
@@ -207,7 +207,7 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                   ? 'border-blue-300 bg-blue-50/50'
                   : dragging
                   ? 'border-blue-400 bg-blue-50'
-                  : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 cursor-pointer'
+                  : 'border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50 cursor-pointer'
               }`}
               onClick={() => step === 'upload' && fileRef.current?.click()}
               onDragOver={(e) => { e.preventDefault(); if (step === 'upload') setDragging(true); }}
@@ -223,18 +223,18 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                 <div className="flex flex-col items-center gap-3">
                   <Loader2 className="h-8 w-8 text-blue-500 animate-spin" />
                   <div className="text-center">
-                    <p className="text-sm font-medium text-neutral-700">Extraindo dados da nota fiscal...</p>
-                    <p className="text-xs text-neutral-400 mt-1">Isso pode levar alguns segundos</p>
+                    <p className="text-sm font-medium text-zinc-700">Extraindo dados da nota fiscal...</p>
+                    <p className="text-xs text-zinc-400 mt-1">Isso pode levar alguns segundos</p>
                   </div>
                 </div>
               ) : (
                 <>
-                  <FileText className="h-10 w-10 text-neutral-300" />
+                  <FileText className="h-10 w-10 text-zinc-300" />
                   <div className="text-center">
-                    <p className="text-sm font-medium text-neutral-700">
+                    <p className="text-sm font-medium text-zinc-700">
                       Arraste a nota fiscal ou clique para selecionar
                     </p>
-                    <p className="text-xs text-neutral-400 mt-1">PDF, JPG, PNG, WebP — até 20 MB</p>
+                    <p className="text-xs text-zinc-400 mt-1">PDF, JPG, PNG, WebP — até 20 MB</p>
                   </div>
                   <Button variant="outline" size="sm" type="button">
                     <Upload className="h-4 w-4 mr-1.5" />
@@ -261,7 +261,7 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
         {step === 'review' && extracted !== null && (
           <div className="space-y-4">
             {Object.keys(extracted).length > 0 && (
-              <div className="flex items-center gap-2 text-sm text-green-700 bg-green-50 rounded-lg px-3 py-2">
+              <div className="flex items-center gap-2 text-sm text-emerald-700 bg-emerald-50 rounded-lg px-3 py-2">
                 <CheckCircle className="h-4 w-4 shrink-0" />
                 <span>Dados extraídos automaticamente. Revise e complete as informações.</span>
               </div>
@@ -274,21 +274,21 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
             )}
 
             {file && (
-              <div className="flex items-center gap-2 text-sm text-neutral-600 bg-neutral-50 border border-neutral-200 rounded-lg px-3 py-2">
-                <Paperclip className="h-4 w-4 shrink-0 text-neutral-400" />
+              <div className="flex items-center gap-2 text-sm text-zinc-600 bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-2">
+                <Paperclip className="h-4 w-4 shrink-0 text-zinc-400" />
                 <span className="truncate flex-1 text-xs">{file.name}</span>
-                <span className="text-xs text-green-600 font-medium shrink-0">será anexada</span>
+                <span className="text-xs text-emerald-600 font-medium shrink-0">será anexada</span>
               </div>
             )}
 
             <div className="grid grid-cols-2 gap-3">
               {/* Maintenance type */}
               <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">Tipo *</label>
+                <label className="block text-xs font-medium text-zinc-600 mb-1">Tipo *</label>
                 <select
                   value={form.maintenanceType}
                   onChange={(e) => setForm((f) => ({ ...f, maintenanceType: e.target.value }))}
-                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+                  className="w-full border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs text-zinc-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
                 >
                   {Object.entries(TYPE_LABELS).map(([k, v]) => (
                     <option key={k} value={k}>{v}</option>
@@ -298,43 +298,43 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
 
               {/* Date */}
               <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">Data do serviço *</label>
+                <label className="block text-xs font-medium text-zinc-600 mb-1">Data do serviço *</label>
                 <input
                   type="date"
                   value={form.completedDate}
                   max={new Date().toISOString().slice(0, 10)}
                   onChange={(e) => setForm((f) => ({ ...f, completedDate: e.target.value }))}
-                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+                  className="w-full border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs text-zinc-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
                 />
               </div>
 
               {/* Provider */}
               <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">Fornecedor</label>
+                <label className="block text-xs font-medium text-zinc-600 mb-1">Fornecedor</label>
                 <input
                   type="text"
                   value={form.serviceProvider}
                   onChange={(e) => setForm((f) => ({ ...f, serviceProvider: e.target.value }))}
                   placeholder="Nome da oficina/empresa"
-                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+                  className="w-full border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs text-zinc-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
                 />
               </div>
 
               {/* CNPJ */}
               <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">CNPJ</label>
+                <label className="block text-xs font-medium text-zinc-600 mb-1">CNPJ</label>
                 <input
                   type="text"
                   value={form.serviceProviderCnpj}
                   onChange={(e) => setForm((f) => ({ ...f, serviceProviderCnpj: e.target.value }))}
                   placeholder="XX.XXX.XXX/XXXX-XX"
-                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+                  className="w-full border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs text-zinc-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
                 />
               </div>
 
               {/* Total cost */}
               <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">Valor total (R$) *</label>
+                <label className="block text-xs font-medium text-zinc-600 mb-1">Valor total (R$) *</label>
                 <input
                   type="number"
                   min="0"
@@ -342,13 +342,13 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                   value={form.totalCost}
                   onChange={(e) => setForm((f) => ({ ...f, totalCost: e.target.value }))}
                   placeholder="0.00"
-                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+                  className="w-full border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs text-zinc-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
                 />
               </div>
 
               {/* Labor cost */}
               <div>
-                <label className="block text-xs font-medium text-neutral-600 mb-1">Mão de obra (R$)</label>
+                <label className="block text-xs font-medium text-zinc-600 mb-1">Mão de obra (R$)</label>
                 <input
                   type="number"
                   min="0"
@@ -356,19 +356,19 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                   value={form.laborCost}
                   onChange={(e) => setForm((f) => ({ ...f, laborCost: e.target.value }))}
                   placeholder="0.00"
-                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
+                  className="w-full border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs text-zinc-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
                 />
               </div>
 
               {/* Description */}
               <div className="col-span-2">
-                <label className="block text-xs font-medium text-neutral-600 mb-1">Descrição</label>
+                <label className="block text-xs font-medium text-zinc-600 mb-1">Descrição</label>
                 <textarea
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                   rows={2}
                   placeholder="Descrição do serviço realizado"
-                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark resize-none"
+                  className="w-full border border-zinc-200 rounded-lg px-2.5 py-1.5 text-xs text-zinc-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark resize-none"
                 />
               </div>
             </div>
@@ -376,7 +376,7 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
             {/* Items table */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-xs font-medium text-neutral-600">Itens / Peças</label>
+                <label className="text-xs font-medium text-zinc-600">Itens / Peças</label>
                 <button
                   type="button"
                   onClick={addItem}
@@ -386,18 +386,18 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                 </button>
               </div>
               {items.length > 0 && (
-                <div className="rounded-lg border border-neutral-200 overflow-auto">
+                <div className="rounded-lg border border-zinc-200 overflow-auto">
                   <table className="w-full text-xs">
-                    <thead className="bg-neutral-50 border-b border-neutral-200">
+                    <thead className="bg-zinc-50 border-b border-zinc-200">
                       <tr>
-                        <th className="px-2 py-1.5 text-left text-neutral-500 font-medium">Descrição</th>
-                        <th className="px-2 py-1.5 text-left text-neutral-500 font-medium w-16">Tipo</th>
-                        <th className="px-2 py-1.5 text-right text-neutral-500 font-medium w-14">Qtd</th>
-                        <th className="px-2 py-1.5 text-right text-neutral-500 font-medium w-20">Valor unit.</th>
+                        <th className="px-2 py-1.5 text-left text-zinc-500 font-medium">Descrição</th>
+                        <th className="px-2 py-1.5 text-left text-zinc-500 font-medium w-16">Tipo</th>
+                        <th className="px-2 py-1.5 text-right text-zinc-500 font-medium w-14">Qtd</th>
+                        <th className="px-2 py-1.5 text-right text-zinc-500 font-medium w-20">Valor unit.</th>
                         <th className="px-2 py-1.5 w-8" />
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-neutral-100">
+                    <tbody className="divide-y divide-zinc-100">
                       {items.map((it, idx) => (
                         <tr key={idx}>
                           <td className="px-2 py-1">
@@ -405,14 +405,14 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                               type="text"
                               value={it.name}
                               onChange={(e) => updateItem(idx, 'name', e.target.value)}
-                              className="w-full border-0 outline-none text-xs text-gray-800 bg-transparent"
+                              className="w-full border-0 outline-none text-xs text-zinc-800 bg-transparent"
                             />
                           </td>
                           <td className="px-2 py-1">
                             <select
                               value={it.itemType}
                               onChange={(e) => updateItem(idx, 'itemType', e.target.value)}
-                              className="border-0 outline-none text-xs text-gray-800 bg-transparent"
+                              className="border-0 outline-none text-xs text-zinc-800 bg-transparent"
                             >
                               <option value="service">Serv.</option>
                               <option value="part">Peça</option>
@@ -425,7 +425,7 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                               step="0.01"
                               value={it.quantity}
                               onChange={(e) => updateItem(idx, 'quantity', parseFloat(e.target.value) || 1)}
-                              className="w-full border-0 outline-none text-xs text-gray-800 bg-transparent text-right"
+                              className="w-full border-0 outline-none text-xs text-zinc-800 bg-transparent text-right"
                             />
                           </td>
                           <td className="px-2 py-1">
@@ -435,14 +435,14 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                               step="0.01"
                               value={it.unitPrice}
                               onChange={(e) => updateItem(idx, 'unitPrice', parseFloat(e.target.value) || 0)}
-                              className="w-full border-0 outline-none text-xs text-gray-800 bg-transparent text-right"
+                              className="w-full border-0 outline-none text-xs text-zinc-800 bg-transparent text-right"
                             />
                           </td>
                           <td className="px-2 py-1">
                             <button
                               type="button"
                               onClick={() => removeItem(idx)}
-                              className="text-neutral-300 hover:text-red-500"
+                              className="text-zinc-300 hover:text-red-500"
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
@@ -455,7 +455,7 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
               )}
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
+            <div className="flex justify-end gap-2 pt-2 border-t border-zinc-100">
               <Button
                 variant="outline"
                 type="button"
@@ -480,12 +480,12 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
           <div className="flex flex-col items-center gap-4 py-6">
             <CheckCircle className="h-12 w-12 text-green-500" />
             <div className="text-center">
-              <p className="text-lg font-semibold text-neutral-900">Manutenção registrada!</p>
-              <p className="text-sm text-neutral-500 mt-1">
+              <p className="text-lg font-semibold text-zinc-900">Manutenção registrada!</p>
+              <p className="text-sm text-zinc-500 mt-1">
                 A nota fiscal foi anexada automaticamente ao registro.
               </p>
             </div>
-            <div className="flex gap-2 pt-2 border-t border-neutral-100 w-full justify-end">
+            <div className="flex gap-2 pt-2 border-t border-zinc-100 w-full justify-end">
               <Button variant="outline" type="button" onClick={() => {
                 setStep('upload');
                 setFile(null);

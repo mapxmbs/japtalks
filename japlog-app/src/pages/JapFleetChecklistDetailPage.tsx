@@ -519,9 +519,9 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
           </span>
         )}
         {isPendingReview && (
-          <div className="mt-4 mb-6 p-4 rounded-lg border border-neutral-200 bg-neutral-50 space-y-3">
+          <div className="mt-4 mb-6 p-4 rounded-lg border border-zinc-200 bg-zinc-50 space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="font-medium text-neutral-900">Revisar inspeção</h4>
+              <h4 className="font-medium text-zinc-900">Revisar inspeção</h4>
               <span className="text-xs text-zinc-500">
                 {reviewEvaluatedCount}/{total} avaliados
                 {reviewEvaluatedCount > 0 && (
@@ -538,7 +538,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
               value={reviewNotes}
               onChange={(e) => setReviewNotes(e.target.value)}
               placeholder="Observações (opcional)"
-              className="w-full rounded border border-neutral-200 px-3 py-2 text-sm min-h-[80px]"
+              className="w-full rounded border border-zinc-200 px-3 py-2 text-sm min-h-[80px]"
             />
             <div className="flex gap-2">
               <Button

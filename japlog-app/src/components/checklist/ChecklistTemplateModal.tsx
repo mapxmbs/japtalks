@@ -41,7 +41,7 @@ function TogglePill({
     ? activeColor === 'blue'
       ? 'bg-blue-100 text-blue-800'
       : 'bg-amber-100 text-amber-800'
-    : 'bg-neutral-100 text-neutral-500';
+    : 'bg-zinc-100 text-zinc-500';
   return (
     <button
       type="button"
@@ -192,12 +192,12 @@ export function ChecklistTemplateModal({ isOpen, onClose, onCreated }: Checklist
         aria-hidden
       />
       <div className="absolute right-0 top-0 bottom-0 w-full max-w-lg bg-white shadow-xl flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200">
-          <h2 className="text-lg font-semibold text-neutral-900">Criar template</h2>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200">
+          <h2 className="text-lg font-semibold text-zinc-900">Criar template</h2>
           <button
             type="button"
             onClick={handleClose}
-            className="p-2 text-neutral-400 hover:text-neutral-600 rounded-lg hover:bg-neutral-100 transition-colors"
+            className="p-2 text-zinc-400 hover:text-zinc-600 rounded-lg hover:bg-zinc-100 transition-colors"
             aria-label="Fechar"
           >
             <X className="w-5 h-5" />
@@ -206,7 +206,7 @@ export function ChecklistTemplateModal({ isOpen, onClose, onCreated }: Checklist
 
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
           <div>
-            <label className="block text-sm font-medium text-neutral-700 mb-1.5">
+            <label className="block text-sm font-medium text-zinc-700 mb-1.5">
               Nome do template
             </label>
             <input
@@ -214,19 +214,19 @@ export function ChecklistTemplateModal({ isOpen, onClose, onCreated }: Checklist
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Definir nome para o template"
-              className="w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
+              className="w-full rounded-lg border border-zinc-200 px-3 py-2.5 text-sm focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
             />
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-sm font-medium text-neutral-700">Ativo</span>
+            <span className="text-sm font-medium text-zinc-700">Ativo</span>
             <button
               type="button"
               role="switch"
               aria-checked={isActive}
               onClick={() => setIsActive((v) => !v)}
               className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${
-                isActive ? 'bg-blue-600' : 'bg-neutral-200'
+                isActive ? 'bg-blue-600' : 'bg-zinc-200'
               }`}
             >
               <span
@@ -240,14 +240,14 @@ export function ChecklistTemplateModal({ isOpen, onClose, onCreated }: Checklist
 
           <div>
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-medium text-neutral-700">Seções e itens</span>
+              <span className="text-sm font-medium text-zinc-700">Seções e itens</span>
               <Button variant="outline" size="sm" onClick={addSection}>
                 <Plus className="h-4 w-4 mr-1" /> Nova seção
               </Button>
             </div>
 
             {sections.length === 0 ? (
-              <p className="text-sm text-neutral-500 py-4 text-center border border-dashed border-neutral-200 rounded-lg">
+              <p className="text-sm text-zinc-500 py-4 text-center border border-dashed border-zinc-200 rounded-lg">
                 Nenhuma seção. Adicione uma seção e depois os itens (perguntas).
               </p>
             ) : (
@@ -255,10 +255,10 @@ export function ChecklistTemplateModal({ isOpen, onClose, onCreated }: Checklist
                 {sections.map((section) => (
                   <div
                     key={section.id}
-                    className="border border-neutral-200 rounded-lg overflow-hidden"
+                    className="border border-zinc-200 rounded-lg overflow-hidden"
                   >
                     <div
-                      className="flex items-center gap-2 px-3 py-2.5 bg-neutral-50 cursor-pointer"
+                      className="flex items-center gap-2 px-3 py-2.5 bg-zinc-50 cursor-pointer"
                       onClick={() =>
                         setExpandedSectionId((id) =>
                           id === section.id ? null : section.id
@@ -274,7 +274,7 @@ export function ChecklistTemplateModal({ isOpen, onClose, onCreated }: Checklist
                         }}
                         onClick={(e) => e.stopPropagation()}
                         placeholder="Nome da seção"
-                        className="flex-1 min-w-0 bg-transparent border-0 px-0 py-0 text-sm font-medium text-neutral-900 placeholder:text-neutral-400 focus:ring-0"
+                        className="flex-1 min-w-0 bg-transparent border-0 px-0 py-0 text-sm font-medium text-zinc-900 placeholder:text-zinc-400 focus:ring-0"
                       />
                       <button
                         type="button"
@@ -282,7 +282,7 @@ export function ChecklistTemplateModal({ isOpen, onClose, onCreated }: Checklist
                           e.stopPropagation();
                           removeSection(section.id);
                         }}
-                        className="p-1 text-neutral-400 hover:text-red-500 rounded"
+                        className="p-1 text-zinc-400 hover:text-red-500 rounded"
                         aria-label="Excluir seção"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -290,13 +290,13 @@ export function ChecklistTemplateModal({ isOpen, onClose, onCreated }: Checklist
                     </div>
 
                     {expandedSectionId === section.id && (
-                      <div className="p-3 border-t border-neutral-100 space-y-2">
+                      <div className="p-3 border-t border-zinc-100 space-y-2">
                         {section.items.map((item) => (
                           <div
                             key={item.id}
-                            className="flex items-center gap-2 p-2 rounded-lg bg-white border border-neutral-100"
+                            className="flex items-center gap-2 p-2 rounded-lg bg-white border border-zinc-100"
                           >
-                            <GripVertical className="h-4 w-4 text-neutral-300 shrink-0" />
+                            <GripVertical className="h-4 w-4 text-zinc-300 shrink-0" />
                             <input
                               type="text"
                               value={item.name}
@@ -306,7 +306,7 @@ export function ChecklistTemplateModal({ isOpen, onClose, onCreated }: Checklist
                                 })
                               }
                               placeholder="Digite sua pergunta"
-                              className="flex-1 min-w-0 rounded border border-neutral-200 px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
+                              className="flex-1 min-w-0 rounded border border-zinc-200 px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
                             />
                             <div className="flex items-center gap-1.5 shrink-0">
                               <TogglePill
@@ -334,7 +334,7 @@ export function ChecklistTemplateModal({ isOpen, onClose, onCreated }: Checklist
                               <button
                                 type="button"
                                 onClick={() => removeItem(section.id, item.id)}
-                                className="p-1.5 text-neutral-400 hover:text-red-500 rounded"
+                                className="p-1.5 text-zinc-400 hover:text-red-500 rounded"
                                 aria-label="Excluir item"
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -345,7 +345,7 @@ export function ChecklistTemplateModal({ isOpen, onClose, onCreated }: Checklist
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="w-full text-neutral-500"
+                          className="w-full text-zinc-500"
                           onClick={() => addItem(section.id)}
                         >
                           <Plus className="h-4 w-4 mr-1" /> Adicionar item
@@ -359,7 +359,7 @@ export function ChecklistTemplateModal({ isOpen, onClose, onCreated }: Checklist
           </div>
         </div>
 
-        <div className="flex gap-2 justify-end px-6 py-4 border-t border-neutral-200 bg-neutral-50">
+        <div className="flex gap-2 justify-end px-6 py-4 border-t border-zinc-200 bg-zinc-50">
           <Button variant="outline" onClick={handleClose}>
             Cancelar
           </Button>

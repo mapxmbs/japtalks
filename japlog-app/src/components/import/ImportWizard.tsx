@@ -176,7 +176,7 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
     >
       <div className="space-y-5">
         {/* Step indicator */}
-        <div className="flex items-center gap-2 text-xs text-neutral-400">
+        <div className="flex items-center gap-2 text-xs text-zinc-400">
           {['upload', 'preview', 'done'].map((s, i) => (
             <React.Fragment key={s}>
               <span
@@ -185,7 +185,7 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
                     ? 'text-gray-900'
                     : ['upload', 'preview', 'done'].indexOf(step) > i
                     ? 'text-green-600'
-                    : 'text-neutral-400'
+                    : 'text-zinc-400'
                 }`}
               >
                 {i + 1}. {s === 'upload' ? 'Upload' : s === 'preview' ? 'Preview' : 'Resultado'}
@@ -198,7 +198,7 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
         {/* Step 1: Upload */}
         {step === 'upload' && (
           <div>
-            <p className="text-sm text-neutral-500 mb-4">
+            <p className="text-sm text-zinc-500 mb-4">
               Envie uma planilha Excel com os dados de <strong>{label}</strong>. Colunas esperadas:{' '}
               {columns.join(', ')}.
             </p>
@@ -206,7 +206,7 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
               className={`border-2 border-dashed rounded-xl p-8 flex flex-col items-center gap-3 cursor-pointer transition-colors ${
                 dragging
                   ? 'border-blue-400 bg-blue-50'
-                  : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50'
+                  : 'border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50'
               }`}
               onClick={() => fileRef.current?.click()}
               onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
@@ -221,16 +221,16 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
               {loading ? (
                 <div className="flex flex-col items-center gap-2">
                   <div className="h-8 w-8 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
-                  <p className="text-sm text-neutral-500">Processando planilha...</p>
+                  <p className="text-sm text-zinc-500">Processando planilha...</p>
                 </div>
               ) : (
                 <>
-                  <FileSpreadsheet className="h-10 w-10 text-neutral-300" />
+                  <FileSpreadsheet className="h-10 w-10 text-zinc-300" />
                   <div className="text-center">
-                    <p className="text-sm font-medium text-neutral-700">
+                    <p className="text-sm font-medium text-zinc-700">
                       Arraste o arquivo ou clique para selecionar
                     </p>
-                    <p className="text-xs text-neutral-400 mt-1">.xlsx ou .xls — até 20 MB</p>
+                    <p className="text-xs text-zinc-400 mt-1">.xlsx ou .xls — até 20 MB</p>
                   </div>
                   <Button variant="outline" size="sm" type="button">
                     <Upload className="h-4 w-4 mr-1.5" />
@@ -282,26 +282,26 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
 
             {/* Preview table */}
             {previewRows.length > 0 && (
-              <div className="overflow-auto max-h-52 rounded-lg border border-neutral-200">
+              <div className="overflow-auto max-h-52 rounded-lg border border-zinc-200">
                 <table className="w-full text-xs">
-                  <thead className="bg-neutral-50 border-b border-neutral-200 sticky top-0">
+                  <thead className="bg-zinc-50 border-b border-zinc-200 sticky top-0">
                     <tr>
-                      <th className="px-2 py-2 text-left text-neutral-500 font-medium">Linha</th>
+                      <th className="px-2 py-2 text-left text-zinc-500 font-medium">Linha</th>
                       {previewCols.map((c) => (
-                        <th key={c} className="px-2 py-2 text-left text-neutral-500 font-medium">{c}</th>
+                        <th key={c} className="px-2 py-2 text-left text-zinc-500 font-medium">{c}</th>
                       ))}
-                      <th className="px-2 py-2 text-left text-neutral-500 font-medium">Status</th>
+                      <th className="px-2 py-2 text-left text-zinc-500 font-medium">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-neutral-100">
+                  <tbody className="divide-y divide-zinc-100">
                     {previewRows.map((row) => (
                       <tr key={row.rowIndex} className={row.willSkip ? 'bg-amber-50/50' : ''}>
-                        <td className="px-2 py-1.5 text-neutral-400">{row.rowIndex}</td>
+                        <td className="px-2 py-1.5 text-zinc-400">{row.rowIndex}</td>
                         {previewCols.map((c) => {
                           const key = c.toLowerCase();
                           const val = row.fields[key] ?? row.fields[Object.keys(row.fields).find((k) => k.includes(key.split(' ')[0]!)) ?? ''];
                           return (
-                            <td key={c} className="px-2 py-1.5 text-neutral-700 truncate max-w-[120px]">
+                            <td key={c} className="px-2 py-1.5 text-zinc-700 truncate max-w-[120px]">
                               {val != null ? String(val) : '—'}
                             </td>
                           );
@@ -334,7 +334,7 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
               </div>
             )}
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
+            <div className="flex justify-end gap-2 pt-2 border-t border-zinc-100">
               <Button variant="outline" type="button" onClick={() => { setStep('upload'); setFile(null); setPreview(null); }}>
                 Voltar
               </Button>
@@ -359,17 +359,17 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
               {result.imported > 0 ? (
                 <CheckCircle className="h-12 w-12 text-green-500" />
               ) : (
-                <XCircle className="h-12 w-12 text-neutral-300" />
+                <XCircle className="h-12 w-12 text-zinc-300" />
               )}
               <div className="text-center">
-                <p className="text-lg font-semibold text-neutral-900">
+                <p className="text-lg font-semibold text-zinc-900">
                   {result.imported > 0
                     ? isFleet
                       ? `${result.imported} manutenção(ões) importada(s)!`
                       : `${result.imported} registro(s) importado(s)!`
                     : 'Nenhum registro importado'}
                 </p>
-                <p className="text-sm text-neutral-500 mt-1">
+                <p className="text-sm text-zinc-500 mt-1">
                   {isFleet && result._vehiclesImported != null && `${result._vehiclesImported} veículo(s) criado(s). `}
                   {result.skipped > 0 && `${result.skipped} veículo(s) já existiam. `}
                   {result.errors.length > 0 && `${result.errors.length} com erro.`}
@@ -387,7 +387,7 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
               </div>
             )}
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
+            <div className="flex justify-end gap-2 pt-2 border-t border-zinc-100">
               <Button variant="outline" type="button" onClick={() => { setStep('upload'); setFile(null); setPreview(null); setResult(null); }}>
                 Importar outro arquivo
               </Button>

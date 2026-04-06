@@ -150,7 +150,7 @@ export function GroupManager() {
     }
   };
 
-  if (loading) return <p className="text-sm text-neutral-500">Carregando grupos...</p>;
+  if (loading) return <p className="text-sm text-zinc-500">Carregando grupos...</p>;
 
   return (
     <div className="space-y-4">
@@ -162,24 +162,24 @@ export function GroupManager() {
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="Nome do grupo"
-              className="flex-1 min-w-[120px] rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+              className="flex-1 min-w-[120px] rounded-lg border border-zinc-200 px-3 py-2 text-sm"
             />
             <Button onClick={handleCreate} disabled={creating || !newName.trim()}>
               <Plus className="h-4 w-4 mr-1 inline" /> Criar
             </Button>
           </div>
-          <ul className="divide-y divide-neutral-100">
+          <ul className="divide-y divide-zinc-100">
             {groups.map((g) => (
               <li key={g.id} className="flex items-center justify-between py-2">
                 <button
                   type="button"
                   onClick={() => setSelectedGroup(selectedGroup?.id === g.id ? null : g)}
-                  className="text-left font-medium text-neutral-900"
+                  className="text-left font-medium text-zinc-900"
                 >
                   {g.name}
                 </button>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-neutral-500">
+                  <span className="text-xs text-zinc-500">
                     {g._count?.vehicleGroups ?? 0} veíc. · {g._count?.driverGroups ?? 0} mot.
                   </span>
                   <Button variant="ghost" size="sm" onClick={() => handleDelete(g.id)} aria-label="Excluir">
@@ -195,7 +195,7 @@ export function GroupManager() {
         <Card title={`Membros: ${selectedGroup.name}`}>
           <div className="p-4 space-y-4">
             <div>
-              <h4 className="text-sm font-medium text-neutral-700 mb-2">Veículos</h4>
+              <h4 className="text-sm font-medium text-zinc-700 mb-2">Veículos</h4>
               <ul className="space-y-1">
                 {groupDetail.vehicles.map((vg) => (
                   <li key={vg.vehicle.id} className="flex justify-between items-center text-sm">
@@ -211,7 +211,7 @@ export function GroupManager() {
                 ))}
               </ul>
               <select
-                className="mt-2 w-full max-w-xs rounded border border-neutral-200 px-2 py-1 text-sm"
+                className="mt-2 w-full max-w-xs rounded border border-zinc-200 px-2 py-1 text-sm"
                 onChange={(e) => {
                   const id = e.target.value;
                   if (id) handleAddVehicle(selectedGroup.id, id);
@@ -227,7 +227,7 @@ export function GroupManager() {
               </select>
             </div>
             <div>
-              <h4 className="text-sm font-medium text-neutral-700 mb-2">Motoristas</h4>
+              <h4 className="text-sm font-medium text-zinc-700 mb-2">Motoristas</h4>
               <ul className="space-y-1">
                 {groupDetail.drivers.map((dg) => (
                   <li key={dg.driver.id} className="flex justify-between items-center text-sm">
@@ -243,7 +243,7 @@ export function GroupManager() {
                 ))}
               </ul>
               <select
-                className="mt-2 w-full max-w-xs rounded border border-neutral-200 px-2 py-1 text-sm"
+                className="mt-2 w-full max-w-xs rounded border border-zinc-200 px-2 py-1 text-sm"
                 onChange={(e) => {
                   const id = e.target.value;
                   if (id) handleAddDriver(selectedGroup.id, id);

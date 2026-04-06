@@ -27,7 +27,7 @@ export const ChecklistConfig: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="border-b border-neutral-200">
+      <div className="border-b border-zinc-200">
         <div className="flex gap-1">
           {TABS.map((t) => {
             const Icon = t.icon;
@@ -199,7 +199,7 @@ function MotoristasTab() {
   const getDriversVehicles = (driverId: string) =>
     vehicleDrivers.filter((vd) => vd.driverId === driverId);
 
-  if (loading) return <p className="text-sm text-neutral-500">Carregando motoristas...</p>;
+  if (loading) return <p className="text-sm text-zinc-500">Carregando motoristas...</p>;
 
   return (
     <div className="space-y-4">
@@ -213,16 +213,16 @@ function MotoristasTab() {
       >
         <div className="p-4">
           {drivers.length === 0 ? (
-            <p className="text-sm text-neutral-500">Nenhum motorista. Crie um para vincular a veículos e designações.</p>
+            <p className="text-sm text-zinc-500">Nenhum motorista. Crie um para vincular a veículos e designações.</p>
           ) : (
-            <ul className="divide-y divide-neutral-100 space-y-0">
+            <ul className="divide-y divide-zinc-100 space-y-0">
               {drivers.map((d) => {
                 const linked = getDriversVehicles(d.id);
                 return (
                   <li key={d.id} className="py-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{d.name}</span>
-                      <span className="text-xs text-neutral-500">
+                      <span className="text-xs text-zinc-500">
                         {[d.phone, d.document, d.city ? `${d.city}${d.state ? `/${d.state}` : ''}` : ''].filter(Boolean).join(' · ')}
                       </span>
                       {d.userId && (
@@ -243,8 +243,8 @@ function MotoristasTab() {
                       </div>
                     </div>
                     {linked.length > 0 && (
-                      <div className="mt-2 pl-2 border-l-2 border-neutral-100 text-sm">
-                        <span className="text-neutral-500">Veículos: </span>
+                      <div className="mt-2 pl-2 border-l-2 border-zinc-100 text-sm">
+                        <span className="text-zinc-500">Veículos: </span>
                         {linked.map((vd) => (
                           <span key={vd.id} className="inline-flex items-center gap-1 mr-2">
                             {vd.vehicle?.plate ?? vd.vehicleId}
@@ -273,66 +273,66 @@ function MotoristasTab() {
             <h3 className="font-semibold text-lg mb-4">{editingDriver ? 'Editar motorista' : 'Novo motorista'}</h3>
             <div className="space-y-3">
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Nome *</label>
+                <label className="block text-sm font-medium text-zinc-700 mb-1">Nome *</label>
                 <input
                   type="text"
                   value={form.name}
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                  className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm"
                   placeholder="Nome completo"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Telefone</label>
+                <label className="block text-sm font-medium text-zinc-700 mb-1">Telefone</label>
                 <input
                   type="text"
                   value={form.phone}
                   onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-                  className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Documento</label>
+                <label className="block text-sm font-medium text-zinc-700 mb-1">Documento</label>
                 <input
                   type="text"
                   value={form.document}
                   onChange={(e) => setForm((f) => ({ ...f, document: e.target.value }))}
-                  className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">Estado</label>
+                  <label className="block text-sm font-medium text-zinc-700 mb-1">Estado</label>
                   <input
                     type="text"
                     value={form.state}
                     onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
-                    className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">Cidade</label>
+                  <label className="block text-sm font-medium text-zinc-700 mb-1">Cidade</label>
                   <input
                     type="text"
                     value={form.city}
                     onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
-                    className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Conta JapHub</label>
+                <label className="block text-sm font-medium text-zinc-700 mb-1">Conta JapHub</label>
                 <select
                   value={form.userId}
                   onChange={(e) => setForm((f) => ({ ...f, userId: e.target.value }))}
-                  className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm"
                 >
                   <option value="">— Sem vínculo —</option>
                   {users.map((u) => (
                     <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
                   ))}
                 </select>
-                <p className="text-xs text-neutral-400 mt-1">Vincula o motorista a uma conta para receber notificações</p>
+                <p className="text-xs text-zinc-400 mt-1">Vincula o motorista a uma conta para receber notificações</p>
               </div>
             </div>
             <div className="flex gap-2 mt-6 justify-end">
@@ -348,11 +348,11 @@ function MotoristasTab() {
           <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-md mx-4">
             <h3 className="font-semibold text-lg mb-4">Vincular veículo a {linkModalDriver.name}</h3>
             <div className="space-y-3">
-              <label className="block text-sm font-medium text-neutral-700">Veículo</label>
+              <label className="block text-sm font-medium text-zinc-700">Veículo</label>
               <select
                 value={linkVehicleId}
                 onChange={(e) => setLinkVehicleId(e.target.value)}
-                className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm"
               >
                 <option value="">Selecione...</option>
                 {vehicles
@@ -362,7 +362,7 @@ function MotoristasTab() {
                   ))}
               </select>
               {vehicles.filter((v) => !vehicleDrivers.some((vd) => vd.driverId === linkModalDriver.id && vd.vehicleId === v.id)).length === 0 && (
-                <p className="text-sm text-neutral-500">Todos os veículos já estão vinculados a este motorista.</p>
+                <p className="text-sm text-zinc-500">Todos os veículos já estão vinculados a este motorista.</p>
               )}
             </div>
             <div className="flex gap-2 mt-6 justify-end">
