@@ -150,7 +150,7 @@ const COMPLEXITY_OPTIONS: TaskComplexity[] = ['SIMPLES', 'MEDIA', 'ESTRATEGICA']
 
 export function JapDailyExecutivePanel() {
   const nav = useNav();
-  const { data: metrics, loading } = useExecutiveDashboard();
+  const { data: metrics, loading, error: execError, reload: reloadExec } = useExecutiveDashboard();
   const { data: myAlerts } = useMyAlerts();
   const [search, setSearch] = useState('');
   const [areaFilter, setAreaFilter] = useState('all');
@@ -197,6 +197,16 @@ export function JapDailyExecutivePanel() {
   const avgCls = getScoreClassification(summary.avgScore);
 
   if (loading) return <LoadingState />;
+
+  if (execError && !metrics) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 gap-4">
+        <AlertCircle className="h-10 w-10 text-red-400" />
+        <p className="text-sm text-zinc-600 text-center max-w-md">Erro ao carregar o dashboard: {execError}</p>
+        <button onClick={reloadExec} className="px-4 py-2 rounded-lg bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors">Tentar novamente</button>
+      </div>
+    );
+  }
 
   return (
     <JappayPageScaffold

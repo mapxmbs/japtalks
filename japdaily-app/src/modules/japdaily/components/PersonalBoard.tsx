@@ -262,6 +262,44 @@ function ensureCardFields(c: any): BoardCard {
   };
 }
 
+// ── Org → Local mapping helpers ──
+
+function hexToColorKey(hex: string | null | undefined): string {
+  if (!hex) return 'slate';
+  const h = hex.toLowerCase().replace(/^#/, '');
+  const match = LIST_COLORS.find(c => c.hex.replace('#', '').toLowerCase() === h);
+  if (match) return match.key;
+  const distMap: [string, number][] = LIST_COLORS.map(c => {
+    const r1 = parseInt(h.slice(0, 2) || '0', 16), g1 = parseInt(h.slice(2, 4) || '0', 16), b1 = parseInt(h.slice(4, 6) || '0', 16);
+    const ch = c.hex.replace('#', '');
+    const r2 = parseInt(ch.slice(0, 2), 16), g2 = parseInt(ch.slice(2, 4), 16), b2 = parseInt(ch.slice(4, 6), 16);
+    return [c.key, Math.abs(r1 - r2) + Math.abs(g1 - g2) + Math.abs(b1 - b2)] as [string, number];
+  });
+  distMap.sort((a, b) => a[1] - b[1]);
+  return distMap[0]?.[0] ?? 'slate';
+}
+
+function orgCardToLocal(oc: import('../../../services/japdailyApi').OrgCardData, localListId: string): BoardCard {
+  return {
+    id: uid(),
+    title: oc.title,
+    description: oc.description ?? '',
+    listId: localListId,
+    startDate: oc.startDate ?? '',
+    dueDate: oc.dueDate ?? '',
+    labels: (oc.labels ?? []).map(l => ({ id: l.label.id, name: l.label.name, color: l.label.color })),
+    attachments: [],
+    comments: [],
+    checklists: [],
+    coverImage: oc.coverImage ?? '',
+    cardColor: oc.cardColor ?? '',
+    completed: oc.completed,
+    position: oc.position,
+    assignedTo: oc.assignedTo ? { id: oc.assignedTo.id, name: oc.assignedTo.name } : null,
+    linkedOrgCardId: oc.id,
+  };
+}
+
 // ── LocalStorage ──
 
 const BOARD_STORAGE_KEY = 'japdaily-personal-board';
@@ -1460,6 +1498,50 @@ export function PersonalBoard() {
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [syncLinkedLists]);
+
+  // Auto-populate from organizer when localStorage is empty
+  const autoPopulatedRef = useRef(false);
+  useEffect(() => {
+    if (autoPopulatedRef.current) return;
+    if (board.lists.length > 0) return;
+    if (!orgBoards || orgBoards.length === 0) return;
+    autoPopulatedRef.current = true;
+    (async () => {
+      try {
+        const allLists: BoardList[] = [];
+        const allCards: BoardCard[] = [];
+        for (const ob of orgBoards) {
+          const detail = await japdailyApi.getOrganizerBoard(ob.id);
+          if (!detail.lists?.length) continue;
+          for (const orgList of detail.lists) {
+            const localListId = uid();
+            allLists.push({
+              id: localListId,
+              name: orgList.name,
+              color: hexToColorKey(orgList.color),
+              coverImage: orgList.coverImage ?? '',
+              description: orgList.description ?? '',
+              position: allLists.length,
+              linkedBoardId: ob.id,
+              linkedOrgListId: orgList.id,
+              linkedBoardName: ob.name,
+            });
+            for (const oc of orgList.cards ?? []) {
+              allCards.push(orgCardToLocal(oc, localListId));
+            }
+          }
+        }
+        if (allLists.length > 0) {
+          const next = { lists: allLists, cards: allCards };
+          setBoard(next);
+          saveBoard(next);
+          setExpandedLists(new Set(allLists.map(l => l.id)));
+        }
+      } catch {
+        // Auto-populate failed silently — user can still create lists manually
+      }
+    })();
+  }, [orgBoards, board.lists.length]);
 
   const sortedLists = useMemo(() => [...board.lists].sort((a, b) => a.position - b.position), [board.lists]);
 
