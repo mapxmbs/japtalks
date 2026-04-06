@@ -6,31 +6,12 @@ import { useJapDailyHeader } from '../../contexts/JapDailyHeaderContext';
 import { JapDailySidebar } from './JapDailySidebar';
 import { Topbar } from './Topbar';
 import { icons } from '../../config/icons';
+import { JAPDAILY_HOME_METADATA, JAPDAILY_SECTION_METADATA } from '../../config/japdailySectionMeta';
 
 interface JapDailyLayoutProps {
   children: ReactNode;
   user: any | null;
 }
-
-const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
-  '/': {
-    title: 'JapDaily',
-    subtitle: 'Tarefas, produtividade, reuniões e governança.',
-  },
-};
-
-const JAPDAILY_SECTION_METADATA: Record<string, { title: string; subtitle: string }> = {
-  executive: { title: 'Dashboard', subtitle: 'Painel executivo, áreas e indicadores.' },
-  'area-detail': { title: 'Detalhe da área', subtitle: 'Visão completa do setor: time, tarefas, alertas e logs.' },
-  team: { title: 'Time', subtitle: 'Acompanhamento do time e aprovações.' },
-  'my-day': { title: 'Minha Área de Trabalho', subtitle: 'Seu espaço pessoal: desempenho, avisos e pendências.' },
-  tasks: { title: 'Tarefas', subtitle: 'Lista e fluxo de status.' },
-  organizer: { title: 'Quadros', subtitle: 'Quadros, listas e cards do seu setor.' },
-  meetings: { title: 'Reuniões', subtitle: 'Reuniões, transcrição e atas.' },
-  board: { title: 'Área de diretoria', subtitle: 'Deliberações, votações e governança.' },
-  alerts: { title: 'Alertas', subtitle: 'Central de alertas e políticas de notificação.' },
-  settings: { title: 'Configurações', subtitle: 'Preferências e ajustes da sua conta.' },
-};
 
 export const JapDailyLayout = ({ children, user }: JapDailyLayoutProps) => {
   const location = useLocation();
@@ -51,11 +32,11 @@ export const JapDailyLayout = ({ children, user }: JapDailyLayoutProps) => {
     if (pathname === '/' || pathname === '') {
       const section = searchParams.get('section');
       if (!section) {
-        return PAGE_METADATA['/'];
+        return JAPDAILY_HOME_METADATA;
       }
-      return JAPDAILY_SECTION_METADATA[section] ?? PAGE_METADATA['/'];
+      return JAPDAILY_SECTION_METADATA[section] ?? JAPDAILY_HOME_METADATA;
     }
-    return PAGE_METADATA['/'];
+    return JAPDAILY_HOME_METADATA;
   }, [headerOverride, location.pathname, searchParams]);
 
   return (

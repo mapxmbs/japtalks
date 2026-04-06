@@ -160,14 +160,8 @@ export function RecurringTasksPanel() {
     <JappayPageScaffold
       toolbar={
         <PageToolbar
-          leadingSlot={
-            <div className="flex items-center gap-2 min-w-0 pr-2">
-              <Repeat className="h-5 w-5 text-japhub-gray-dark shrink-0" strokeWidth={2} />
-              <span className="font-sans text-sm font-semibold text-japhub-gray-dark truncate">Tarefas recorrentes</span>
-            </div>
-          }
           rightActions={
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex flex-wrap items-center justify-end gap-1">
               <button
                 type="button"
                 onClick={() => nav('organizer')}
@@ -187,13 +181,6 @@ export function RecurringTasksPanel() {
             </div>
           }
         />
-      }
-      notice={
-        <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium max-w-3xl')}>
-          Itens que entram no checklist <strong>Tarefas recorrentes</strong> quando a pessoa indicada criar um card na
-          lista (por padrão, você). Gestores do quadro/setor ou administradores podem definir regras para outros membros.
-          Cards antigos não são alterados.
-        </p>
       }
     >
       {loading ? (

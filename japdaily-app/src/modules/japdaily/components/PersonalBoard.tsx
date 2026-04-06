@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { DesignTokens, PageToolbar, JapHubSpinningMark } from '@japhub/shared';
 import { icons } from '../../../config/icons';
+import { JAPDAILY_SECTION_METADATA } from '../../../config/japdailySectionMeta';
 import { getBoardWallpaper, setBoardWallpaper } from '../boardWallpaperStorage';
 import {
   DndContext,
@@ -1299,7 +1300,8 @@ export function PersonalBoard() {
     if (immersiveKanban) {
       setHeader(null);
     } else {
-      setHeader('Minha Área de Trabalho', 'JapDaily · Minha Área de Trabalho');
+      const m = JAPDAILY_SECTION_METADATA['my-day'];
+      setHeader(m.title, m.subtitle);
     }
     return () => setHeader(null);
   }, [immersiveKanban, setHeader]);
