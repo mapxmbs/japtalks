@@ -234,11 +234,10 @@ export function JaptalksConversasPage() {
                   )}
                   <div
                     className={clsx(
-                      'inline-block rounded-2xl px-4 py-2.5 text-left',
-                      DesignTokens.typography.body,
+                      'inline-block rounded-2xl px-4 py-2.5 text-left font-sans text-base leading-relaxed',
                       m.self
-                        ? 'bg-japhub-gray-dark text-white'
-                        : 'border border-zinc-200/80 bg-japhub-gray-light/50 text-japhub-gray-dark',
+                        ? 'bg-japhub-gray-dark !text-white'
+                        : 'border border-zinc-200/80 bg-white text-japhub-gray-dark',
                     )}
                   >
                     {m.text}
