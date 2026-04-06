@@ -15,6 +15,7 @@
     "test:coverage": "jest --coverage",
     "test:watch": "jest --watch",
     "test:notifications": "ts-node scripts/test-notifications.ts",
+    "test:google-calendar": "ts-node scripts/test-google-calendar-event.ts",
     "type-check": "tsc --noEmit",
     "lint": "eslint src --ext .ts --max-warnings 0",
     "db:migrate": "npx prisma migrate dev",
