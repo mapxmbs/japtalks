@@ -99,6 +99,7 @@ model User {
   dailyAreasManagedByMe          DailyArea[]                 @relation("DailyAreaManager")
   dailyTasksAssignedToMe         DailyTask[]                 @relation("DailyTaskAssignee")
   dailyTasksCreatedByMe          DailyTask[]                 @relation("DailyTaskCreator")
+  dailyTasksCoResponsible        DailyTask[]                 @relation("DailyTaskCoResponsible")
   dailyTaskHistoryChanges        DailyTaskHistory[]          @relation("DailyTaskHistoryChanger")
   dailyAlertsPerson              DailyAlert[]                @relation("DailyAlertPerson")
   dailyAlertsCreatedByMe         DailyAlert[]                @relation("DailyAlertCreator")
@@ -106,6 +107,9 @@ model User {
   dailyScores                    DailyScore[]                @relation("DailyScoreUser")
   dailyMeetingsCreated           DailyMeeting[]              @relation("DailyMeetingCreator")
   dailyMeetingParticipations     DailyMeetingParticipant[]   @relation("DailyMeetingParticipantUser")
+  dailyDeliberationsResponsible  DailyDeliberation[]         @relation("DailyDeliberationResponsible")
+  dailyDeliberationsCreated      DailyDeliberation[]         @relation("DailyDeliberationCreator")
+  dailyVotes                     DailyVote[]                 @relation("DailyVoteVoter")
 
   // Organizer relations
   organizerBoardsCreated         OrganizerBoard[]            @relation("OrganizerBoardCreator")
@@ -2278,9 +2282,11 @@ model DailyArea {
 
   manager  User?         @relation("DailyAreaManager", fields: [managerId], references: [id])
   tasks    DailyTask[]
-  alerts   DailyAlert[]
-  scores   DailyScore[]
-  meetings DailyMeeting[]
+  tasksCoResponsibleArea DailyTask[] @relation("DailyTaskCoResponsibleArea")
+  alerts        DailyAlert[]
+  scores        DailyScore[]
+  meetings      DailyMeeting[]
+  deliberations DailyDeliberation[] @relation("DailyDeliberationArea")
   organizerBoards OrganizerBoard[] @relation("OrganizerBoardArea")
 
   @@map("daily_areas")
@@ -2301,13 +2307,20 @@ model DailyTask {
   tags           String[]  @default([])
   origin         String?   @default("Auto-registro")
   conclusionText String?   @map("conclusion_text")
-  blockReason    String?   @map("block_reason")
-  createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      DateTime  @updatedAt @map("updated_at")
+  blockReason         String?   @map("block_reason")
+  linkedTaskId        String?   @map("linked_task_id")
+  coResponsibleId     String?   @map("co_responsible_id")
+  coResponsibleAreaId String?   @map("co_responsible_area_id")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
 
-  area       DailyArea          @relation(fields: [areaId], references: [id], onDelete: Cascade)
-  assignedTo User?              @relation("DailyTaskAssignee", fields: [assignedToId], references: [id])
-  createdBy  User?              @relation("DailyTaskCreator", fields: [createdById], references: [id])
+  area            DailyArea          @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  assignedTo      User?              @relation("DailyTaskAssignee", fields: [assignedToId], references: [id])
+  createdBy       User?              @relation("DailyTaskCreator", fields: [createdById], references: [id])
+  linkedTask      DailyTask?         @relation("DailyTaskLinked", fields: [linkedTaskId], references: [id])
+  linkedFromTasks DailyTask[]        @relation("DailyTaskLinked")
+  coResponsible   User?              @relation("DailyTaskCoResponsible", fields: [coResponsibleId], references: [id])
+  coResponsibleArea DailyArea?       @relation("DailyTaskCoResponsibleArea", fields: [coResponsibleAreaId], references: [id])
   history    DailyTaskHistory[]
   alerts     DailyAlert[]       @relation("DailyAlertTask")
   meetingTasks DailyMeetingTask[]
@@ -2367,8 +2380,8 @@ model DailyScore {
   userId    String   @map("user_id")
   areaId    String   @map("area_id")
   date      DateTime @db.Date
-  score     Decimal  @db.Decimal(5, 2)
-  weekTrend Decimal? @db.Decimal(5, 2) @map("week_trend")
+  score     Int
+  weekTrend Int?     @map("week_trend")
   createdAt DateTime @default(now()) @map("created_at")
 
   user User      @relation("DailyScoreUser", fields: [userId], references: [id])
@@ -2386,7 +2399,7 @@ model DailyMeeting {
   areaId            String    @map("area_id")
   date              DateTime  @db.Date
   time              String?
-  duration          Int?
+  duration          String?
   status            String    @default("AGENDADA")
   recordingUrl      String?   @map("recording_url")
   transcriptionText String?   @map("transcription_text")
@@ -2430,6 +2443,39 @@ model DailyMeetingTask {
 
   @@unique([meetingId, taskId])
   @@map("daily_meeting_tasks")
+}
+
+model DailyDeliberation {
+  id             String    @id @default(uuid())
+  title          String
+  description    String?
+  areaId         String    @map("area_id")
+  date           DateTime  @db.Date
+  status         String    @default("PENDENTE")
+  responsibleId  String    @map("responsible_id")
+  deadline       DateTime?
+  createdById    String    @map("created_by_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  area        DailyArea @relation("DailyDeliberationArea", fields: [areaId], references: [id])
+  responsible User      @relation("DailyDeliberationResponsible", fields: [responsibleId], references: [id])
+  createdBy   User      @relation("DailyDeliberationCreator", fields: [createdById], references: [id])
+  votes       DailyVote[]
+
+  @@map("daily_deliberations")
+}
+
+model DailyVote {
+  id             String @id @default(uuid())
+  deliberationId String @map("deliberation_id")
+  voterId        String @map("voter_id")
+  vote           String
+
+  deliberation DailyDeliberation @relation(fields: [deliberationId], references: [id], onDelete: Cascade)
+  voter        User              @relation("DailyVoteVoter", fields: [voterId], references: [id])
+
+  @@map("daily_votes")
 }
 
 // ═══════════════════════════════════════════════════════════════════════
