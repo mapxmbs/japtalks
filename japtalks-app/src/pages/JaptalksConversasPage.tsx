@@ -394,8 +394,8 @@ export function JaptalksConversasPage() {
               setSettingsOpen(false);
               setChatExpanded(false);
             }}
-            title="Mostrar lista de conversas"
-            aria-label="Mostrar lista de conversas"
+            title="Sair da tela cheia"
+            aria-label="Sair da tela cheia"
           >
             <PanelLeft className="h-4 w-4" strokeWidth={2} />
           </button>
@@ -535,9 +535,9 @@ export function JaptalksConversasPage() {
   const chatColumn = (
     <section
       className={clsx(
-        'flex min-h-[420px] min-w-0 flex-1 flex-col transition-colors duration-200',
+        'flex min-w-0 flex-1 flex-col transition-colors duration-200',
         presetClasses.chatArea,
-        'lg:rounded-r-2xl',
+        chatExpanded ? 'min-h-0 h-full' : 'min-h-[420px] lg:rounded-r-2xl',
       )}
     >
       {messagesScroll}
@@ -545,22 +545,118 @@ export function JaptalksConversasPage() {
     </section>
   );
 
+  const conversasSidebar = (
+    <aside
+      className={clsx(
+        DesignTokens.card.base,
+        'flex h-full min-h-0 w-full flex-shrink-0 flex-col border-r border-zinc-200/80 lg:max-w-[340px]',
+        chatExpanded ? '' : 'lg:rounded-l-2xl lg:rounded-r-none',
+      )}
+    >
+      <div className="sidebar-nav-scroll flex min-h-0 flex-1 flex-col overflow-y-auto pt-3">
+        <ChatToolbar className={clsx('border-b border-zinc-200/60', DesignTokens.spacing.pxMedium, 'pb-2 pt-1')} />
+
+        <div className={clsx(DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
+          <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, DesignTokens.text.secondary)}>Grupos</p>
+        </div>
+        <ul className="space-y-0.5 px-2 pb-4">
+          {MOCK_GROUPS.map((g) => {
+            const active = selectedId === g.id;
+            return (
+              <li key={g.id}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(g.id)}
+                  aria-label={`${g.name}. Última mensagem: ${g.lastPreview}`}
+                  aria-current={active ? 'true' : undefined}
+                  className={clsx(
+                    'flex w-full flex-col gap-1 rounded-xl px-3 py-2.5 text-left transition-colors',
+                    DesignTokens.animation.transition,
+                    active ? 'bg-japhub-gray-light' : 'hover:bg-zinc-50',
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className={clsx(DesignTokens.typography.label, 'line-clamp-1 font-bold text-japhub-gray-dark')}>
+                      {g.name}
+                    </span>
+                    <time className={clsx(DesignTokens.typography.bodySmall, 'shrink-0 text-japhub-gray-medium')}>
+                      {g.time}
+                    </time>
+                  </div>
+                  <p className={clsx(DesignTokens.typography.bodySmall, 'line-clamp-2 text-left text-japhub-gray-medium')}>
+                    {g.lastPreview}
+                  </p>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className={clsx('border-t border-zinc-200/60', DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
+          <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, DesignTokens.text.secondary)}>Contatos</p>
+        </div>
+        <ul className="space-y-0.5 px-2 pb-4">
+          {MOCK_CONTACTS.map((c) => {
+            const active = selectedId === c.id;
+            return (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(c.id)}
+                  aria-label={`${c.name}. Última mensagem: ${c.lastPreview}`}
+                  aria-current={active ? 'true' : undefined}
+                  className={clsx(
+                    'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
+                    DesignTokens.animation.transition,
+                    active ? 'bg-japhub-gray-light' : 'hover:bg-zinc-50',
+                  )}
+                >
+                  <span
+                    className={clsx(
+                      'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+                      DesignTokens.typography.onDarkSurface,
+                      c.online ? 'bg-japhub-gray-dark' : 'bg-japhub-gray-medium',
+                    )}
+                    aria-hidden
+                  >
+                    {initials(c.name)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className={clsx(DesignTokens.typography.label, 'line-clamp-1 font-bold text-japhub-gray-dark')}>
+                        {c.name}
+                      </span>
+                      <time className={clsx(DesignTokens.typography.bodySmall, 'shrink-0 text-japhub-gray-medium')}>
+                        {c.time}
+                      </time>
+                    </div>
+                    <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 line-clamp-2 text-left text-japhub-gray-medium')}>
+                      {c.lastPreview}
+                    </p>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </aside>
+  );
+
   const expandedOverlay =
     chatExpanded && typeof document !== 'undefined'
       ? createPortal(
-          <section
-            className={clsx(
-              'fixed inset-0 z-[100] flex min-h-0 flex-col overflow-hidden pt-[env(safe-area-inset-top)] transition-colors duration-200',
-              presetClasses.chatArea,
-            )}
+          <div
+            className="fixed inset-0 z-[100] flex min-h-0 flex-col overflow-hidden bg-japhub-gray-light pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
             role="dialog"
             aria-modal="true"
-            aria-label="Conversa em tela cheia"
+            aria-label="Conversas em tela cheia"
           >
-            <ChatToolbar className={clsx('shrink-0 border-b border-zinc-200/60', DesignTokens.spacing.pxMedium, DesignTokens.spacing.py)} />
-            {messagesScroll}
-            {composerFooter}
-          </section>,
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden border border-zinc-200/80 shadow-card lg:flex-row">
+              {conversasSidebar}
+              {chatColumn}
+            </div>
+          </div>,
           document.body,
         )
       : null;
@@ -575,101 +671,7 @@ export function JaptalksConversasPage() {
               'flex min-h-[min(720px,calc(100dvh-12rem))] flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-japhub-gray-light shadow-card lg:flex-row',
             )}
           >
-            <aside
-              className={clsx(
-                DesignTokens.card.base,
-                'flex w-full flex-shrink-0 flex-col border-r border-zinc-200/80 lg:max-w-[340px] lg:rounded-l-2xl lg:rounded-r-none',
-              )}
-            >
-              <div className="sidebar-nav-scroll min-h-0 flex-1 overflow-y-auto pt-3">
-                <ChatToolbar className={clsx('border-b border-zinc-200/60', DesignTokens.spacing.pxMedium, 'pb-2 pt-1')} />
-
-                <div className={clsx(DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
-                  <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, DesignTokens.text.secondary)}>Grupos</p>
-                </div>
-                <ul className="space-y-0.5 px-2 pb-4">
-                  {MOCK_GROUPS.map((g) => {
-                    const active = selectedId === g.id;
-                    return (
-                      <li key={g.id}>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedId(g.id)}
-                          aria-label={`${g.name}. Última mensagem: ${g.lastPreview}`}
-                          aria-current={active ? 'true' : undefined}
-                          className={clsx(
-                            'flex w-full flex-col gap-1 rounded-xl px-3 py-2.5 text-left transition-colors',
-                            DesignTokens.animation.transition,
-                            active ? 'bg-japhub-gray-light' : 'hover:bg-zinc-50',
-                          )}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <span className={clsx(DesignTokens.typography.label, 'line-clamp-1 text-japhub-gray-dark')}>
-                              {g.name}
-                            </span>
-                            <time className={clsx(DesignTokens.typography.bodySmall, 'shrink-0 text-japhub-gray-medium')}>
-                              {g.time}
-                            </time>
-                          </div>
-                          <p className={clsx(DesignTokens.typography.bodySmall, 'line-clamp-2 text-left text-japhub-gray-medium')}>
-                            {g.lastPreview}
-                          </p>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-
-                <div className={clsx('border-t border-zinc-200/60', DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
-                  <p className={clsx(DesignTokens.typography.mainHeaderSubtitle, DesignTokens.text.secondary)}>Contatos</p>
-                </div>
-                <ul className="space-y-0.5 px-2 pb-4">
-                  {MOCK_CONTACTS.map((c) => {
-                    const active = selectedId === c.id;
-                    return (
-                      <li key={c.id}>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedId(c.id)}
-                          aria-label={`${c.name}. Última mensagem: ${c.lastPreview}`}
-                          aria-current={active ? 'true' : undefined}
-                          className={clsx(
-                            'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
-                            DesignTokens.animation.transition,
-                            active ? 'bg-japhub-gray-light' : 'hover:bg-zinc-50',
-                          )}
-                        >
-                          <span
-                            className={clsx(
-                              'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-                              DesignTokens.typography.onDarkSurface,
-                              c.online ? 'bg-japhub-gray-dark' : 'bg-japhub-gray-medium',
-                            )}
-                            aria-hidden
-                          >
-                            {initials(c.name)}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <div className="flex items-start justify-between gap-2">
-                              <span className={clsx(DesignTokens.typography.label, 'line-clamp-1 text-japhub-gray-dark')}>
-                                {c.name}
-                              </span>
-                              <time className={clsx(DesignTokens.typography.bodySmall, 'shrink-0 text-japhub-gray-medium')}>
-                                {c.time}
-                              </time>
-                            </div>
-                            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 line-clamp-2 text-left text-japhub-gray-medium')}>
-                              {c.lastPreview}
-                            </p>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            </aside>
-
+            {conversasSidebar}
             {chatColumn}
           </div>
         </div>
