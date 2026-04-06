@@ -7,6 +7,10 @@ import { useJapTalksHeaderOverride } from '../contexts/JapTalksHeaderContext';
 
 const CHAT_PRESET_KEY = 'japtalks-conversas-chat-preset';
 
+/** Altura padrão do painel (lista + chat). Em `lg+` a altura é fixa; a largura do chat segue `flex-1`. */
+const CONVERSAS_PANEL_HEIGHT_CLASS =
+  'min-h-[min(720px,calc(100dvh-12rem))] lg:h-[min(720px,calc(100dvh-12rem))] lg:max-h-[min(720px,calc(100dvh-12rem))]';
+
 type ThreadId = string;
 
 export type ChatColorPresetId =
@@ -534,7 +538,7 @@ export function JaptalksConversasPage() {
     </footer>
   );
 
-  /** Chat ocupa todo o espaço horizontal restante ao lado da lista (340px). */
+  /** Largura: ocupa o restante da linha. Altura: igual à do painel pai (`CONVERSAS_PANEL_HEIGHT_CLASS` em desktop). */
   const chatPanelFlex = 'w-full min-w-0 flex-1';
 
   const chatColumn = (
@@ -543,7 +547,7 @@ export function JaptalksConversasPage() {
         'flex flex-col transition-colors duration-200',
         chatPanelFlex,
         presetClasses.chatArea,
-        chatExpanded ? 'min-h-0 h-full' : 'min-h-[420px] lg:rounded-r-2xl',
+        chatExpanded ? 'min-h-0 h-full' : 'h-full min-h-0 lg:rounded-r-2xl',
       )}
     >
       {messagesScroll}
@@ -714,7 +718,7 @@ export function JaptalksConversasPage() {
             aria-modal="true"
             aria-label="Conversas em tela cheia"
           >
-            <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden border border-zinc-200/80 bg-zinc-100 shadow-card lg:flex-nowrap lg:flex-row">
+            <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden border border-zinc-200/80 bg-zinc-100 shadow-card lg:flex-nowrap lg:flex-row lg:items-stretch">
               {conversasSidebar}
               {chatColumn}
             </div>
@@ -730,7 +734,8 @@ export function JaptalksConversasPage() {
         <div className="w-full min-w-0 max-w-full">
           <div
             className={clsx(
-              'flex min-h-[min(720px,calc(100dvh-12rem))] w-full min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-zinc-200/40 shadow-card lg:flex-nowrap lg:flex-row',
+              'flex w-full min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-zinc-200/40 shadow-card lg:flex-nowrap lg:flex-row lg:items-stretch',
+              CONVERSAS_PANEL_HEIGHT_CLASS,
             )}
           >
             {conversasSidebar}
