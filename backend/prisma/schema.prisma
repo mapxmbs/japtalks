@@ -89,8 +89,10 @@ model User {
   vehiclePermission              VehicleModulePermission?
   wellnessBookings               WellnessBooking[]           @relation("WellnessBookingUser")
   phone                          String?
+  bio                            String?
   linkedinUrl                    String?                     @map("linkedin_url")
   coverImage                     String?                     @map("cover_image")
+  profileColor                   String?                     @map("profile_color")
   nickname                       String?
 
   // JapDaily relations
