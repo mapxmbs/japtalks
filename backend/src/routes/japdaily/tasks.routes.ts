@@ -1,9 +1,11 @@
 import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
+import { logger } from '../../utils/logger';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireModuleAccess } from '../../middleware/modulePermission';
 import { ModulePermissionService } from '../../services/modulePermissionService';
 import { isJapDailyFullScope, personalTaskOrFilter } from '../../services/japdaily/japdailyScope';
+import { JapDailyTaskCalendarSync } from '../../services/japdaily/japdailyTaskCalendarSync';
 import { transitionTaskStatus, DailyTaskServiceError } from '../../services/japdaily/taskService';
 type DailyTaskStatus = string;
 type DailyTaskPriority = string;
@@ -130,8 +132,22 @@ router.post('/', async (req: AuthRequest, res: Response) => {
       include: {
         area: { select: { id: true, label: true } },
         assignedTo: { select: { id: true, name: true, email: true } },
+        createdBy: { select: { id: true, name: true, email: true } },
       },
     });
+
+    if (JapDailyTaskCalendarSync.enabled() && task.dueDate) {
+      void JapDailyTaskCalendarSync.syncAfterCreate({
+        id: task.id,
+        title: task.title,
+        dueDate: task.dueDate,
+        area: { label: task.area.label },
+        createdBy: task.createdBy,
+        assignedTo: task.assignedTo,
+      }).catch((err: unknown) => {
+        logger.warn('JapDaily Calendar sync (create)', { error: err instanceof Error ? err.message : String(err) });
+      });
+    }
 
     notifyTaskAssigned({
       id: task.id,
@@ -162,14 +178,50 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
     if (assignedToId !== undefined) data.assignedToId = assignedToId;
     if (tags !== undefined) data.tags = tags;
 
+    const touchCalendar = dueDate !== undefined || assignedToId !== undefined;
+    const existing = touchCalendar && JapDailyTaskCalendarSync.enabled()
+      ? await prisma.dailyTask.findUnique({
+          where: { id },
+          include: {
+            area: { select: { label: true } },
+            assignedTo: { select: { email: true, name: true } },
+            createdBy: { select: { email: true, name: true } },
+          },
+        })
+      : null;
+
     const task = await prisma.dailyTask.update({
       where: { id },
       data,
       include: {
         area: { select: { id: true, label: true } },
         assignedTo: { select: { id: true, name: true, email: true } },
+        createdBy: { select: { id: true, name: true, email: true } },
       },
     });
+
+    if (existing && touchCalendar) {
+      void JapDailyTaskCalendarSync.resyncAfterUpdate(
+        {
+          id: existing.id,
+          title: existing.title,
+          dueDate: existing.dueDate,
+          calendarEventIdCreator: existing.calendarEventIdCreator,
+          calendarEventIdAssignee: existing.calendarEventIdAssignee,
+          createdBy: existing.createdBy,
+          assignedTo: existing.assignedTo,
+          area: existing.area,
+        },
+        {
+          id: task.id,
+          title: task.title,
+          dueDate: task.dueDate,
+          area: { label: task.area.label },
+          createdBy: task.createdBy,
+          assignedTo: task.assignedTo,
+        },
+      ).catch(() => {});
+    }
 
     res.json({ success: true, data: task });
   } catch (err: any) {
@@ -211,14 +263,51 @@ router.patch('/:id/assign', async (req: AuthRequest, res: Response) => {
       res.status(400).json({ success: false, message: 'assignedToId é obrigatório.' });
       return;
     }
+    const existing =
+      JapDailyTaskCalendarSync.enabled()
+        ? await prisma.dailyTask.findUnique({
+            where: { id },
+            include: {
+              area: { select: { label: true } },
+              assignedTo: { select: { email: true, name: true } },
+              createdBy: { select: { email: true, name: true } },
+            },
+          })
+        : null;
+
     const task = await prisma.dailyTask.update({
       where: { id },
       data: { assignedToId },
       include: {
         area: { select: { id: true, label: true } },
         assignedTo: { select: { id: true, name: true, email: true } },
+        createdBy: { select: { id: true, name: true, email: true } },
       },
     });
+
+    if (existing && JapDailyTaskCalendarSync.enabled() && (existing.dueDate || task.dueDate)) {
+      void JapDailyTaskCalendarSync.resyncAfterUpdate(
+        {
+          id: existing.id,
+          title: existing.title,
+          dueDate: existing.dueDate,
+          calendarEventIdCreator: existing.calendarEventIdCreator,
+          calendarEventIdAssignee: existing.calendarEventIdAssignee,
+          createdBy: existing.createdBy,
+          assignedTo: existing.assignedTo,
+          area: existing.area,
+        },
+        {
+          id: task.id,
+          title: task.title,
+          dueDate: task.dueDate,
+          area: { label: task.area.label },
+          createdBy: task.createdBy,
+          assignedTo: task.assignedTo,
+        },
+      ).catch(() => {});
+    }
+
     res.json({ success: true, data: task });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -266,6 +355,23 @@ router.get('/user/:userId', async (req: AuthRequest, res: Response) => {
 router.delete('/:id', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id']!;
+    if (JapDailyTaskCalendarSync.enabled()) {
+      const row = await prisma.dailyTask.findUnique({
+        where: { id },
+        include: {
+          createdBy: { select: { email: true } },
+          assignedTo: { select: { email: true } },
+        },
+      });
+      if (row) {
+        await JapDailyTaskCalendarSync.removeCalendarEvents({
+          calendarEventIdCreator: row.calendarEventIdCreator,
+          calendarEventIdAssignee: row.calendarEventIdAssignee,
+          createdBy: row.createdBy,
+          assignedTo: row.assignedTo,
+        });
+      }
+    }
     await prisma.dailyTask.delete({ where: { id } });
     res.json({ success: true, message: 'Tarefa removida.' });
   } catch (err: any) {

@@ -100,6 +100,31 @@ export class GoogleCalendarUserService {
   }
 
   /**
+   * Remove evento do calendário primary do usuário (mesmo padrão do Wellness / delegação de domínio).
+   */
+  static async deleteEvent(userEmail: string, eventId: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const auth = this.getAuthClient(userEmail);
+      const calendar = google.calendar({ version: 'v3', auth });
+      await calendar.events.delete({
+        calendarId: 'primary',
+        eventId,
+      });
+      logger.info('Google Calendar: evento removido', { userEmail, eventId });
+      return { success: true };
+    } catch (error: any) {
+      const msg = error.message || 'Erro desconhecido';
+      logger.error('Google Calendar: falha ao remover evento', {
+        userEmail,
+        eventId,
+        error: msg,
+        code: error.code,
+      });
+      return { success: false, error: msg };
+    }
+  }
+
+  /**
    * Executar integração Google Calendar no modo "user_calendar".
    * Extrai campos mapeados do formulário e cria o evento no calendário do respondente.
    */

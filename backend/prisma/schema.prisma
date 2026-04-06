@@ -3002,6 +3002,9 @@ model DailyTask {
   coResponsibleAreaId String?         @map("co_responsible_area_id")
   createdAt       DateTime            @default(now()) @map("created_at")
   updatedAt       DateTime            @updatedAt @map("updated_at")
+  // IDs de eventos no Google Calendar (primary) — Service Account + domain-wide delegation
+  calendarEventIdCreator  String? @map("calendar_event_id_creator")
+  calendarEventIdAssignee String? @map("calendar_event_id_assignee")
 
   area              DailyArea          @relation(fields: [areaId], references: [id], onDelete: Cascade)
   assignedTo        User?              @relation("DailyTaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)

@@ -34,6 +34,9 @@ export interface DailyTaskData {
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** IDs no Google Calendar (quando GOOGLE_SERVICE_ACCOUNT_KEY + delegação estão ativos) */
+  calendarEventIdCreator?: string | null;
+  calendarEventIdAssignee?: string | null;
   area: { id: string; label: string };
   assignedTo: { id: string; name: string; email: string } | null;
   createdBy: { id: string; name: string };
