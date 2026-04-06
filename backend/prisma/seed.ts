@@ -32,32 +32,46 @@ const prisma = new PrismaClient({
 async function main() {
   console.log('🌱 Iniciando seed do banco de dados...');
 
-  // Criar usuário admin
+  const adminPasswordHash = await bcrypt.hash('admin123', 10);
+  const testPasswordHash = await bcrypt.hash('teste123', 10);
+
+  // Admin padrão — update sempre redefine senha (seed reexecutável com credenciais conhecidas)
   const adminUser = await prisma.user.upsert({
     where: { email: 'admin@japura.com.br' },
-    update: {},
+    update: {
+      name: 'Administrador JAPHub',
+      role: 'admin',
+      department: 'TI',
+      passwordHash: adminPasswordHash,
+      isActive: true,
+    },
     create: {
       email: 'admin@japura.com.br',
       name: 'Administrador JAPHub',
       role: 'admin',
       department: 'TI',
-      passwordHash: await bcrypt.hash('admin123', 10),
+      passwordHash: adminPasswordHash,
       isActive: true,
     },
   });
 
-  console.log('✅ Usuário admin criado:', adminUser.email);
+  console.log('✅ Usuário admin criado/atualizado:', adminUser.email);
 
-  // Criar usuário de teste
   const testUser = await prisma.user.upsert({
     where: { email: 'teste@japura.com.br' },
-    update: {},
+    update: {
+      name: 'Usuário de Teste',
+      role: 'user',
+      department: 'RH',
+      passwordHash: testPasswordHash,
+      isActive: true,
+    },
     create: {
       email: 'teste@japura.com.br',
       name: 'Usuário de Teste',
       role: 'user',
       department: 'RH',
-      passwordHash: await bcrypt.hash('teste123', 10),
+      passwordHash: testPasswordHash,
       isActive: true,
     },
   });
