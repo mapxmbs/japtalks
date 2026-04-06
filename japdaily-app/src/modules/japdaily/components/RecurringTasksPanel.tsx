@@ -11,10 +11,11 @@ import { LoadingView } from '../../../components/ui/LoadingView';
 import {
   japdailyApi,
   type OrganizerRecurringChecklistTemplateData,
-  type OrgBoardData,
   type OrgBoardDetailData,
   type RecurringSchedulePayload,
 } from '../../../services/japdailyApi';
+
+type BoardMinimal = { id: string; name: string; areaId: string };
 
 const WEEKDAY_LABELS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
@@ -91,7 +92,7 @@ export function RecurringTasksPanel() {
   const nav = useNav();
   const [rows, setRows] = useState<OrganizerRecurringChecklistTemplateData[]>([]);
   const [loading, setLoading] = useState(true);
-  const [boards, setBoards] = useState<OrgBoardData[]>([]);
+  const [boards, setBoards] = useState<BoardMinimal[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<OrganizerRecurringChecklistTemplateData | null>(null);
   const [saving, setSaving] = useState(false);
@@ -101,7 +102,7 @@ export function RecurringTasksPanel() {
     try {
       const settled = await Promise.allSettled([
         japdailyApi.getRecurringChecklistTemplates(),
-        japdailyApi.getOrganizerBoards(),
+        japdailyApi.getOrganizerBoardsMinimal(),
       ]);
       const [templatesRes, boardsRes] = settled;
       if (templatesRes.status === 'fulfilled') {
@@ -284,7 +285,7 @@ function RecurringRuleModal({
   saving,
   setSaving,
 }: {
-  boards: OrgBoardData[];
+  boards: BoardMinimal[];
   initial: OrganizerRecurringChecklistTemplateData | null;
   onClose: () => void;
   onSaved: () => void;
@@ -321,7 +322,7 @@ function RecurringRuleModal({
     let cancelled = false;
     setListsLoading(true);
     void japdailyApi
-      .getOrganizerBoard(boardId)
+      .getOrganizerBoardSlim(boardId)
       .then((d) => {
         if (!cancelled) setBoardDetail(d);
       })

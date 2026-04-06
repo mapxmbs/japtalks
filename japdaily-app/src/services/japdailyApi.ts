@@ -613,12 +613,22 @@ export const japdailyApi = {
 
   // Organizer (Boards)
   async getOrganizerBoards(): Promise<OrgBoardData[]> {
-    const { data } = await axios.get(apiUrl.build('/japdaily/organizer/boards'), { headers: authHeaders(), timeout: 12_000 });
+    const { data } = await axios.get(apiUrl.build('/japdaily/organizer/boards'), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async getOrganizerBoardsMinimal(): Promise<{ id: string; name: string; areaId: string }[]> {
+    const { data } = await axios.get(apiUrl.build('/japdaily/organizer/boards?minimal=true'), { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
   },
 
   async getOrganizerBoard(id: string): Promise<OrgBoardDetailData> {
     const { data } = await axios.get(apiUrl.build(`/japdaily/organizer/boards/${id}`), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async getOrganizerBoardSlim(id: string): Promise<OrgBoardDetailData> {
+    const { data } = await axios.get(apiUrl.build(`/japdaily/organizer/boards/${id}?slim=true`), { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
   },
 

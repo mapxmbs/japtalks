@@ -519,44 +519,88 @@ router.get('/boards', async (req: AuthRequest, res: Response) => {
     const userId = req.user!.id;
     const admin = isAdmin(req);
 
-    const boardRows: any[] = admin
-      ? await prisma.$queryRaw`
-          SELECT b.*, a.id AS "areaId2", a.label AS "areaLabel", a.manager_id AS "areaMgrId",
-                 u.id AS "creatorId", u.name AS "creatorName",
-                 (SELECT count(*)::int FROM organizer_lists l WHERE l.board_id = b.id) AS "listCount"
-          FROM organizer_boards b
-          JOIN daily_areas a ON a.id = b.area_id
-          JOIN users u ON u.id = b.created_by_id
-          WHERE b.is_active = true
-          ORDER BY b.updated_at DESC
-        `
-      : await prisma.$queryRaw`
-          SELECT b.*, a.id AS "areaId2", a.label AS "areaLabel", a.manager_id AS "areaMgrId",
-                 u.id AS "creatorId", u.name AS "creatorName",
-                 (SELECT count(*)::int FROM organizer_lists l WHERE l.board_id = b.id) AS "listCount"
-          FROM organizer_boards b
-          JOIN daily_areas a ON a.id = b.area_id
-          JOIN users u ON u.id = b.created_by_id
-          WHERE b.is_active = true
-            AND (
-              a.manager_id = ${userId}
-              OR EXISTS (
-                SELECT 1 FROM organizer_board_members m WHERE m.board_id = b.id AND m.user_id = ${userId}
+    // Modo minimal: só id+name+areaId, sem membros nem contagens (usado em dropdowns)
+    if (req.query['minimal'] === 'true') {
+      const rows: any[] = admin
+        ? await prisma.$queryRaw`
+            SELECT id, name, area_id AS "areaId"
+            FROM organizer_boards
+            WHERE is_active = true
+            ORDER BY name ASC
+          `
+        : await prisma.$queryRaw`
+            SELECT b.id, b.name, b.area_id AS "areaId"
+            FROM organizer_boards b
+            JOIN daily_areas a ON a.id = b.area_id
+            WHERE b.is_active = true
+              AND (
+                a.manager_id = ${userId}
+                OR EXISTS (
+                  SELECT 1 FROM organizer_board_members m
+                  WHERE m.board_id = b.id AND m.user_id = ${userId}
+                )
               )
-            )
-          ORDER BY b.updated_at DESC
-        `;
+            ORDER BY b.name ASC
+          `;
+      res.json({ success: true, data: rows });
+      return;
+    }
 
-    const boardIds = boardRows.map(b => b.id);
-    const memberRows: any[] = boardIds.length > 0
-      ? await prisma.$queryRaw`
-          SELECT m.id, m.board_id AS "boardId", m.user_id AS "userId", m.role, m.added_at AS "addedAt",
-                 u.id AS "uId", u.name AS "uName", u.picture AS "uPicture"
-          FROM organizer_board_members m
-          JOIN users u ON u.id = m.user_id
-          WHERE m.board_id = ANY(${boardIds})
-        `
-      : [];
+    // Queries de boards e membros em paralelo para reduzir latência
+    const [boardRows, memberRows]: [any[], any[]] = await Promise.all([
+      admin
+        ? prisma.$queryRaw`
+            SELECT b.*, a.id AS "areaId2", a.label AS "areaLabel", a.manager_id AS "areaMgrId",
+                   u.id AS "creatorId", u.name AS "creatorName",
+                   (SELECT count(*)::int FROM organizer_lists l WHERE l.board_id = b.id) AS "listCount"
+            FROM organizer_boards b
+            JOIN daily_areas a ON a.id = b.area_id
+            JOIN users u ON u.id = b.created_by_id
+            WHERE b.is_active = true
+            ORDER BY b.updated_at DESC
+          `
+        : prisma.$queryRaw`
+            SELECT b.*, a.id AS "areaId2", a.label AS "areaLabel", a.manager_id AS "areaMgrId",
+                   u.id AS "creatorId", u.name AS "creatorName",
+                   (SELECT count(*)::int FROM organizer_lists l WHERE l.board_id = b.id) AS "listCount"
+            FROM organizer_boards b
+            JOIN daily_areas a ON a.id = b.area_id
+            JOIN users u ON u.id = b.created_by_id
+            WHERE b.is_active = true
+              AND (
+                a.manager_id = ${userId}
+                OR EXISTS (
+                  SELECT 1 FROM organizer_board_members m WHERE m.board_id = b.id AND m.user_id = ${userId}
+                )
+              )
+            ORDER BY b.updated_at DESC
+          `,
+      admin
+        ? prisma.$queryRaw`
+            SELECT m.id, m.board_id AS "boardId", m.user_id AS "userId", m.role, m.added_at AS "addedAt",
+                   u.id AS "uId", u.name AS "uName", u.picture AS "uPicture"
+            FROM organizer_board_members m
+            JOIN users u ON u.id = m.user_id
+            WHERE m.board_id IN (SELECT id FROM organizer_boards WHERE is_active = true)
+          `
+        : prisma.$queryRaw`
+            SELECT m.id, m.board_id AS "boardId", m.user_id AS "userId", m.role, m.added_at AS "addedAt",
+                   u.id AS "uId", u.name AS "uName", u.picture AS "uPicture"
+            FROM organizer_board_members m
+            JOIN users u ON u.id = m.user_id
+            WHERE m.board_id IN (
+              SELECT b.id FROM organizer_boards b
+              JOIN daily_areas a ON a.id = b.area_id
+              WHERE b.is_active = true
+                AND (
+                  a.manager_id = ${userId}
+                  OR EXISTS (
+                    SELECT 1 FROM organizer_board_members m2 WHERE m2.board_id = b.id AND m2.user_id = ${userId}
+                  )
+                )
+            )
+          `,
+    ]);
 
     const membersByBoard = new Map<string, any[]>();
     for (const m of memberRows) {
@@ -626,13 +670,40 @@ router.post('/boards', async (req: AuthRequest, res: Response): Promise<void> =>
 router.get('/boards/:id', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const boardId = req.params['id']!;
+    const userId = req.user!.id;
+    const isAppAdmin = isAdmin(req);
+
+    // Modo slim: lista+membros+área sem cards — usado em modais de seleção (ex: Tarefas recorrentes)
+    if (req.query['slim'] === 'true') {
+      const slim = await prisma.organizerBoard.findUnique({
+        where: { id: boardId },
+        include: {
+          area: { select: { id: true, label: true, managerId: true } },
+          members: {
+            include: { user: { select: { id: true, name: true, email: true, picture: true } } },
+            orderBy: { addedAt: 'asc' as const },
+          },
+          lists: {
+            orderBy: { position: 'asc' as const },
+            select: { id: true, name: true, position: true },
+          },
+        },
+      });
+      if (!slim) { res.status(404).json({ success: false, message: 'Board not found.' }); return; }
+      const memberEntry = slim.members.find(m => m.userId === userId);
+      const isAreaManager = slim.area?.managerId === userId;
+      if (!isAppAdmin && !memberEntry && !isAreaManager) {
+        res.status(403).json({ success: false, message: 'Access denied.' }); return;
+      }
+      res.json({ success: true, data: slim });
+      return;
+    }
+
     const board = await findBoardDetailLightForResponse({ id: boardId });
     if (!board) { res.status(404).json({ success: false, message: 'Board not found.' }); return; }
 
-    const userId = req.user!.id;
     const memberEntry = board.members.find(m => m.userId === userId);
     const isAreaManager = board.area?.managerId === userId;
-    const isAppAdmin = isAdmin(req);
 
     if (!isAppAdmin && !memberEntry && !isAreaManager) {
       res.status(403).json({ success: false, message: 'Access denied.' }); return;
