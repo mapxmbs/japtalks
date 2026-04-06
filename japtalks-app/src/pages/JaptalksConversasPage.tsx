@@ -95,6 +95,31 @@ const MOCK_GROUPS: MockGroup[] = [
   { id: 'g1', name: 'Equipe Comercial — Sul', members: 24, lastPreview: 'Marina: fechamos a meta da semana.', time: '14:32' },
   { id: 'g2', name: 'Projetos Japurá 2026', members: 18, lastPreview: 'Ricardo enviou o cronograma revisado.', time: 'Ontem' },
   { id: 'g3', name: 'RH · Comunicados', members: 312, lastPreview: 'Novo material do programa de saúde.', time: 'Seg' },
+  { id: 'g4', name: 'Lojas · Operações Norte', members: 41, lastPreview: 'Estoque crítico na filial Manaus — precisamos realocar.', time: '13:58' },
+  { id: 'g5', name: 'Marketing & Conteúdo', members: 15, lastPreview: 'Brief da campanha de abril está no Figma.', time: '13:20' },
+  { id: 'g6', name: 'Financeiro · Fechamento', members: 22, lastPreview: 'Lucas: conciliação do cartão fechada até 18h.', time: '12:44' },
+  { id: 'g7', name: 'Suporte N1 — Chat', members: 56, lastPreview: 'Plantão noturno: protocolo atualizado no wiki.', time: '12:10' },
+  { id: 'g8', name: 'Compras & Fornecedores', members: 19, lastPreview: 'Cotação papel A4: três propostas na pasta.', time: '11:55' },
+  { id: 'g9', name: 'TI · Infraestrutura', members: 33, lastPreview: 'Manutenção programada domingo 02h–04h.', time: '11:30' },
+  { id: 'g10', name: 'Jurídico & Compliance', members: 11, lastPreview: 'Revisão de contratos modelo 2026 disponível.', time: '10:48' },
+  { id: 'g11', name: 'Expansão · Novas unidades', members: 27, lastPreview: 'Visita técnica Recife confirmada para terça.', time: '10:15' },
+  { id: 'g12', name: 'Produto & UX', members: 14, lastPreview: 'Teste A/B do checkout: primeiros números.', time: '09:52' },
+  { id: 'g13', name: 'Data & BI', members: 20, lastPreview: 'Dashboard semanal atualizado no Looker.', time: '09:30' },
+  { id: 'g14', name: 'Treinamento · Vendas', members: 38, lastPreview: 'Gravação do módulo 3 já está no drive.', time: 'Ontem' },
+  { id: 'g15', name: 'Qualidade & Processos', members: 16, lastPreview: 'Checklist ISO: pendências na planilha compartilhada.', time: 'Ontem' },
+  { id: 'g16', name: 'Sustentabilidade', members: 9, lastPreview: 'Relatório de pegada de carbono — rascunho.', time: 'Ontem' },
+  { id: 'g17', name: 'Eventos & Patrocínios', members: 12, lastPreview: 'Stand na feira regional: orçamento aprovado.', time: 'Seg' },
+  { id: 'g18', name: 'Franquias — Rede', members: 64, lastPreview: 'Circular: novo manual de identidade visual.', time: 'Seg' },
+  { id: 'g19', name: 'CD · São Paulo', members: 45, lastPreview: 'Romaneio 8841 despachado — rastreio no portal.', time: 'Seg' },
+  { id: 'g20', name: 'CD · Curitiba', members: 31, lastPreview: 'Conferência de carga extra na doca 2.', time: 'Sex' },
+  { id: 'g21', name: 'Inovação & Labs', members: 13, lastPreview: 'POC do assistente: demo na sexta.', time: 'Sex' },
+  { id: 'g22', name: 'Segurança do trabalho', members: 28, lastPreview: 'Treinamento NR-35 remarcado para quarta.', time: 'Sex' },
+  { id: 'g23', name: 'Atendimento B2B', members: 52, lastPreview: 'Cliente MacroPedidos: SLA dentro do prazo.', time: '15/03' },
+  { id: 'g24', name: 'Comunicação interna', members: 210, lastPreview: 'Informativo Japurá Hoje — edição 142.', time: '15/03' },
+  { id: 'g25', name: 'Planejamento estratégico', members: 17, lastPreview: 'Offsite Q3: pesquisa de preferências de datas.', time: '14/03' },
+  { id: 'g26', name: 'Auditoria interna', members: 8, lastPreview: 'Amostra lojas Região Centro — concluída.', time: '14/03' },
+  { id: 'g27', name: 'Parcerias educacionais', members: 6, lastPreview: 'Universidade X: renovação do convênio.', time: '13/03' },
+  { id: 'g28', name: 'Clubes de leitura — Líderes', members: 24, lastPreview: 'Próximo livro: “Hábitos atômicos”.', time: '12/03' },
 ];
 
 const MOCK_CONTACTS: MockContact[] = [
@@ -102,6 +127,37 @@ const MOCK_CONTACTS: MockContact[] = [
   { id: 'c2', name: 'Carlos Mendes', role: 'Logística', online: false, lastPreview: 'Ok, aguardo o retorno do CD.', time: '09:41' },
   { id: 'c3', name: 'Juliana Costa', role: 'Diretoria', online: true, lastPreview: 'Podemos adiantar para quinta?', time: '08:12' },
   { id: 'c4', name: 'Roberto Nunes', role: 'TI', online: false, lastPreview: 'Acesso liberado ao sistema.', time: 'Sex' },
+  { id: 'c5', name: 'Fernanda Ribeiro', role: 'Compras', online: true, lastPreview: 'Pedido 7721 aprovado pelo fornecedor.', time: '14:40' },
+  { id: 'c6', name: 'Pedro Henrique Almeida', role: 'Regional Sudeste', online: false, lastPreview: 'Visita à filial Campinas na próxima terça.', time: '14:18' },
+  { id: 'c7', name: 'Mariana Lopes', role: 'RH — Recrutamento', online: true, lastPreview: 'Candidato da vaga sênior aceitou a proposta.', time: '13:55' },
+  { id: 'c8', name: 'Lucas Barreto', role: 'Financeiro', online: false, lastPreview: 'NF pendente do fornecedor XYZ.', time: '13:22' },
+  { id: 'c9', name: 'Camila Duarte', role: 'Marketing digital', online: true, lastPreview: 'Criativos para Stories prontos.', time: '12:50' },
+  { id: 'c10', name: 'Rafael Oliveira', role: 'Suporte técnico', online: true, lastPreview: 'Ticket #4412 resolvido.', time: '12:33' },
+  { id: 'c11', name: 'Beatriz Martins', role: 'Jurídico', online: false, lastPreview: 'Minuta revisada — favor assinar.', time: '12:05' },
+  { id: 'c12', name: 'Gustavo Pires', role: 'Operações CD', online: true, lastPreview: 'Doca 4 liberada para coleta.', time: '11:48' },
+  { id: 'c13', name: 'Larissa Freitas', role: 'Produto', online: false, lastPreview: 'PR do bug do carrinho mergeado.', time: '11:20' },
+  { id: 'c14', name: 'Thiago Monteiro', role: 'Data engineer', online: true, lastPreview: 'Pipeline de vendas sem falhas hoje.', time: '10:58' },
+  { id: 'c15', name: 'Isabela Cardoso', role: 'Qualidade', online: false, lastPreview: 'Auditoria loja 12: sem não conformidades.', time: '10:30' },
+  { id: 'c16', name: 'Bruno Azevedo', role: 'Vendas corporativas', online: true, lastPreview: 'Proposta enviada ao cliente Delta.', time: '10:02' },
+  { id: 'c17', name: 'Patrícia Nogueira', role: 'Comunicação', online: false, lastPreview: 'Release para imprensa — versão final.', time: '09:40' },
+  { id: 'c18', name: 'Felipe Correa', role: 'Franqueado — BH', online: true, lastPreview: 'Treinamento da equipe concluído.', time: '09:15' },
+  { id: 'c19', name: 'Renata Cavalcanti', role: 'Sustentabilidade', online: false, lastPreview: 'Meta de reciclagem: 92% no mês.', time: 'Ontem' },
+  { id: 'c20', name: 'Diego Farias', role: 'TI — segurança', online: true, lastPreview: 'Phishing simulado: taxa de clique caiu.', time: 'Ontem' },
+  { id: 'c21', name: 'Amanda Souza', role: 'Eventos', online: false, lastPreview: 'Fornecedor de som confirmado.', time: 'Ontem' },
+  { id: 'c22', name: 'Vinícius Ramos', role: 'Expansão', online: true, lastPreview: 'Imóvel em análise — fotos no álbum.', time: 'Ontem' },
+  { id: 'c23', name: 'Helena Dias', role: 'Treinamento', online: false, lastPreview: 'Lista de presença módulo 2.', time: 'Seg' },
+  { id: 'c24', name: 'Rodrigo Peixoto', role: 'Auditoria', online: true, lastPreview: 'Amostra aleatória: sem achados críticos.', time: 'Seg' },
+  { id: 'c25', name: 'Cláudia Moura', role: 'Atendimento B2B', online: true, lastPreview: 'Cliente pediu extensão de prazo — ok?', time: 'Seg' },
+  { id: 'c26', name: 'Eduardo Gomes', role: 'Engenharia de dados', online: false, lastPreview: 'Dicionário de dados atualizado.', time: 'Seg' },
+  { id: 'c27', name: 'Natália Rocha', role: 'UX research', online: true, lastPreview: 'Entrevistas da semana transcritas.', time: 'Sex' },
+  { id: 'c28', name: 'André Luiz Silva', role: 'Manutenção predial', online: false, lastPreview: 'Ar condicionado loja 8 revisado.', time: 'Sex' },
+  { id: 'c29', name: 'Priscila Antunes', role: 'Compras internacionais', online: false, lastPreview: 'Cotação dólar fechada ontem.', time: '15/03' },
+  { id: 'c30', name: 'Marcelo Teixeira', role: 'Diretor de loja', online: true, lastPreview: 'Metas do trimestre batidas 🎯', time: '15/03' },
+  { id: 'c31', name: 'Vanessa Lima', role: 'People & Cultura', online: true, lastPreview: 'Pesquisa de clima aberta até sexta.', time: '14/03' },
+  { id: 'c32', name: 'Igor Santana', role: 'DevOps', online: false, lastPreview: 'Deploy canary sem incidentes.', time: '14/03' },
+  { id: 'c33', name: 'Luiza Fernandes', role: 'Design', online: true, lastPreview: 'Ícones do app no pacote v3.', time: '13/03' },
+  { id: 'c34', name: 'Henrique Bastos', role: 'Parcerias', online: false, lastPreview: 'Reunião com ONG adiada.', time: '12/03' },
+  { id: 'c35', name: 'Cristina Melo', role: 'Franqueada — Salvador', online: true, lastPreview: 'Black Friday local: ideias no doc.', time: '12/03' },
 ];
 
 const MOCK_MESSAGES: Record<ThreadId, { author: string; self?: boolean; text: string; time: string }[]> = {
@@ -129,6 +185,10 @@ const MOCK_MESSAGES: Record<ThreadId, { author: string; self?: boolean; text: st
     { author: 'Roberto Nunes', text: 'Seu acesso ao sistema foi liberado. Qualquer coisa chama no ramal.', time: 'Sex 17:20' },
   ],
 };
+
+const EMPTY_THREAD_FALLBACK: { author: string; text: string; time: string }[] = [
+  { author: 'Sistema', text: 'Nenhum histórico detalhado neste protótipo — use a lista para navegar entre conversas.', time: '' },
+];
 
 function initials(name: string): string {
   const p = name.trim().split(/\s+/);
@@ -186,12 +246,12 @@ export function JaptalksConversasPage() {
     return () => setHeaderOverride(null);
   }, [setHeaderOverride]);
 
-  const messages = MOCK_MESSAGES[selectedId] ?? [
-    { author: 'Sistema', text: 'Selecione um grupo ou contato à esquerda.', time: '' },
-  ];
+  const messages =
+    MOCK_MESSAGES[selectedId] ??
+    (selectedId ? EMPTY_THREAD_FALLBACK : [{ author: 'Sistema', text: 'Selecione um grupo ou contato à esquerda.', time: '' }]);
 
   const ChatToolbar = ({ className }: { className?: string }) => (
-    <div className={clsx('relative flex items-center justify-end gap-0.5', className)}>
+    <div className={clsx('relative flex items-center justify-end gap-1', className)}>
       {!chatExpanded ? (
         <button
           type="button"
@@ -267,6 +327,14 @@ export function JaptalksConversasPage() {
           </div>
         ) : null}
       </div>
+      <span
+        className={clsx(
+          DesignTokens.typography.label,
+          'ml-1 select-none tracking-[0.12em] text-japhub-gray-medium',
+        )}
+      >
+        JAPTALKS
+      </span>
     </div>
   );
 
