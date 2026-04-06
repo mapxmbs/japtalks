@@ -2,9 +2,29 @@ import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireModuleAccess } from '../../middleware/modulePermission';
+import {
+  isMissingRecurringChecklistTableError,
+  RECURRING_CHECKLIST_MIGRATION_HINT,
+} from '../../services/japdaily/recurringChecklistErrors';
 import { RecurringScheduleSchema } from '../../services/japdaily/recurringScheduleSchema';
+import { logger } from '../../utils/logger';
 
 const router = Router();
+
+function sendRecurringRouteError(res: Response, err: unknown): void {
+  if (isMissingRecurringChecklistTableError(err)) {
+    res.status(503).json({
+      success: false,
+      code: 'MIGRATION_REQUIRED',
+      message: 'Tabela de tarefas recorrentes ainda não existe neste banco. Aplique a migração.',
+      hint: RECURRING_CHECKLIST_MIGRATION_HINT,
+    });
+    return;
+  }
+  const msg = err instanceof Error ? err.message : String(err);
+  logger.error('recurringChecklist.routes', { error: msg });
+  res.status(500).json({ success: false, message: msg });
+}
 router.use(authenticateToken);
 router.use(requireModuleAccess('japdaily'));
 
@@ -47,8 +67,7 @@ router.get('/', async (req: AuthRequest, res: Response): Promise<void> => {
     });
     res.json({ success: true, data: rows });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    res.status(500).json({ success: false, message: msg });
+    sendRecurringRouteError(res, err);
   }
 });
 
@@ -94,8 +113,7 @@ router.post('/', async (req: AuthRequest, res: Response): Promise<void> => {
     });
     res.status(201).json({ success: true, data: row });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    res.status(500).json({ success: false, message: msg });
+    sendRecurringRouteError(res, err);
   }
 });
 
@@ -159,8 +177,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
     });
     res.json({ success: true, data: row });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    res.status(500).json({ success: false, message: msg });
+    sendRecurringRouteError(res, err);
   }
 });
 
@@ -180,8 +197,7 @@ router.delete('/:id', async (req: AuthRequest, res: Response): Promise<void> => 
     await prisma.organizerRecurringChecklistTemplate.delete({ where: { id } });
     res.json({ success: true });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    res.status(500).json({ success: false, message: msg });
+    sendRecurringRouteError(res, err);
   }
 });
 

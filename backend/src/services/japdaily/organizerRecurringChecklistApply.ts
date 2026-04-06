@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { logger } from '../../utils/logger';
+import { isMissingRecurringChecklistTableError } from './recurringChecklistErrors';
 import { matchesSchedule, parseRecurringSchedule } from './recurringScheduleSchema';
 
 const CHECKLIST_TITLE = 'Tarefas recorrentes';
@@ -27,10 +28,19 @@ export async function applyRecurringChecklistTemplatesOnCardCreate(
     if (!msg.includes('organizer_card_delegations') && !msg.includes('does not exist')) throw err;
   }
 
-  const templates = await tx.organizerRecurringChecklistTemplate.findMany({
-    where: { userId: createdById, listId, isActive: true },
-    orderBy: { createdAt: 'asc' },
-  });
+  let templates: Awaited<ReturnType<typeof tx.organizerRecurringChecklistTemplate.findMany>>;
+  try {
+    templates = await tx.organizerRecurringChecklistTemplate.findMany({
+      where: { userId: createdById, listId, isActive: true },
+      orderBy: { createdAt: 'asc' },
+    });
+  } catch (err: unknown) {
+    if (isMissingRecurringChecklistTableError(err)) {
+      logger.warn('JapDaily recurring: tabela não existe; migração pendente — card criado sem checklist recorrente.');
+      return;
+    }
+    throw err;
+  }
 
   const matching = templates.filter((t) => {
     const s = parseRecurringSchedule(t.schedule);

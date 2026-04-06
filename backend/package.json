@@ -32,6 +32,8 @@
     "db:japdaily-organizer-bootstrap": "prisma db execute --file prisma/sql/japdaily_organizer_bootstrap_safe.sql --schema prisma/schema.prisma",
     "db:japdaily-organizer-delegations": "prisma db execute --file prisma/sql/japdaily_organizer_delegations_minimal.sql --schema prisma/schema.prisma",
     "db:japdaily-organizer-permissions-productivity": "prisma db execute --file prisma/sql/japdaily_organizer_permissions_and_productivity.sql --schema prisma/schema.prisma",
+    "db:japdaily-recurring-templates": "prisma db execute --file prisma/migrations/20260407120000_organizer_recurring_checklist_templates/migration.sql --schema prisma/schema.prisma",
+    "db:japdaily-recurring-templates-safe": "prisma db execute --file prisma/sql/japdaily_recurring_checklist_templates_safe.sql --schema prisma/schema.prisma",
     "db:generate-sql": "powershell -ExecutionPolicy Bypass -File ./scripts/generate-migration-sql.ps1",
     "db:generate-sql:full": "powershell -ExecutionPolicy Bypass -File ./scripts/generate-migration-sql.ps1 -FromEmpty"
   },

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
+import axios from 'axios';
 import { DesignTokens, PageToolbar } from '@japhub/shared';
 import toast from 'react-hot-toast';
 import { LayoutDashboard, Loader2, Pencil, Plus, Power, Repeat, Trash2, X } from 'lucide-react';
@@ -16,6 +17,19 @@ import {
 } from '../../../services/japdailyApi';
 
 const WEEKDAY_LABELS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+function apiErrorMessage(e: unknown): string {
+  if (axios.isAxiosError(e)) {
+    const data = e.response?.data as { message?: string; hint?: string } | undefined;
+    const parts = [data?.message, data?.hint].filter(Boolean);
+    if (parts.length) return parts.join('\n');
+    if (e.response?.status === 503) {
+      return 'Serviço indisponível: migração do banco pode estar pendente.';
+    }
+    return e.message;
+  }
+  return e instanceof Error ? e.message : String(e);
+}
 
 function scheduleSummary(s: RecurringSchedulePayload): string {
   switch (s.kind) {
@@ -58,8 +72,7 @@ export function RecurringTasksPanel() {
       setRows(list);
       setBoards(b);
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Erro ao carregar';
-      toast.error(msg);
+      toast.error(apiErrorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -84,8 +97,8 @@ export function RecurringTasksPanel() {
       await japdailyApi.updateRecurringChecklistTemplate(r.id, { isActive: !r.isActive });
       toast.success(r.isActive ? 'Regra desativada.' : 'Regra ativada.');
       void load();
-    } catch {
-      toast.error('Não foi possível alterar.');
+    } catch (e: unknown) {
+      toast.error(apiErrorMessage(e));
     }
   };
 
@@ -95,8 +108,8 @@ export function RecurringTasksPanel() {
       await japdailyApi.deleteRecurringChecklistTemplate(r.id);
       toast.success('Excluída.');
       void load();
-    } catch {
-      toast.error('Não foi possível excluir.');
+    } catch (e: unknown) {
+      toast.error(apiErrorMessage(e));
     }
   };
 
@@ -354,8 +367,7 @@ function RecurringRuleModal({
       }
       onSaved();
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Erro ao salvar';
-      toast.error(msg);
+      toast.error(apiErrorMessage(e));
     } finally {
       setSaving(false);
     }
