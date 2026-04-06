@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import toast from 'react-hot-toast';
 import clsx from 'clsx';
 import {
   AtSign,
@@ -326,6 +327,131 @@ const EMPTY_THREAD_FALLBACK: { author: string; text: string; time: string }[] = 
   { author: 'Sistema', text: 'Nenhum histórico detalhado neste protótipo — use a lista para navegar entre conversas.', time: '' },
 ];
 
+const COMPOSER_EMOJI_GRID = [
+  '😀',
+  '😂',
+  '😊',
+  '❤️',
+  '👍',
+  '👎',
+  '🔥',
+  '✅',
+  '🎉',
+  '🙏',
+  '👀',
+  '💬',
+  '📎',
+  '✨',
+  '🚀',
+  '⚠️',
+  '❓',
+  '⭐',
+  '🙌',
+  '👏',
+  '🤝',
+  '💡',
+  '📌',
+  '🎯',
+  '🙈',
+];
+
+function composeWrap(
+  draft: string,
+  setDraft: (v: string) => void,
+  ta: HTMLTextAreaElement | null,
+  before: string,
+  after: string = before,
+) {
+  if (!ta) return;
+  const start = ta.selectionStart;
+  const end = ta.selectionEnd;
+  const selected = draft.slice(start, end);
+  const wrapped = before + (selected || '') + after;
+  const newDraft = draft.slice(0, start) + wrapped + draft.slice(end);
+  setDraft(newDraft);
+  const pos = selected.length ? start + wrapped.length : start + before.length;
+  requestAnimationFrame(() => {
+    ta.focus();
+    ta.setSelectionRange(pos, pos);
+  });
+}
+
+function composeInsert(
+  draft: string,
+  setDraft: (v: string) => void,
+  ta: HTMLTextAreaElement | null,
+  text: string,
+) {
+  if (!ta) return;
+  const start = ta.selectionStart;
+  const end = ta.selectionEnd;
+  const newDraft = draft.slice(0, start) + text + draft.slice(end);
+  setDraft(newDraft);
+  const pos = start + text.length;
+  requestAnimationFrame(() => {
+    ta.focus();
+    ta.setSelectionRange(pos, pos);
+  });
+}
+
+function composeLink(
+  draft: string,
+  setDraft: (v: string) => void,
+  ta: HTMLTextAreaElement | null,
+) {
+  if (!ta) return;
+  const url = window.prompt('URL do link (integração com pré-visualização em breve):', 'https://');
+  if (url === null) return;
+  const u = url.trim() || 'https://';
+  const start = ta.selectionStart;
+  const end = ta.selectionEnd;
+  const selected = draft.slice(start, end);
+  const label = selected || 'texto';
+  const md = `[${label}](${u})`;
+  const newDraft = draft.slice(0, start) + md + draft.slice(end);
+  setDraft(newDraft);
+  const pos = start + md.length;
+  requestAnimationFrame(() => {
+    ta.focus();
+    ta.setSelectionRange(pos, pos);
+  });
+}
+
+function composeLinePrefix(
+  draft: string,
+  setDraft: (v: string) => void,
+  ta: HTMLTextAreaElement | null,
+  prefix: string,
+) {
+  if (!ta) return;
+  const start = ta.selectionStart;
+  const lineStart = draft.lastIndexOf('\n', start - 1) + 1;
+  const newDraft = draft.slice(0, lineStart) + prefix + draft.slice(lineStart);
+  setDraft(newDraft);
+  const pos = start + prefix.length;
+  requestAnimationFrame(() => {
+    ta.focus();
+    ta.setSelectionRange(pos, pos);
+  });
+}
+
+function composeCodeBlock(draft: string, setDraft: (v: string) => void, ta: HTMLTextAreaElement | null) {
+  if (!ta) return;
+  const start = ta.selectionStart;
+  const end = ta.selectionEnd;
+  const selected = draft.slice(start, end);
+  const block = selected
+    ? `\n\`\`\`\n${selected}\n\`\`\`\n`
+    : `\n\`\`\`\n\n\`\`\`\n`;
+  const newDraft = draft.slice(0, start) + block + draft.slice(end);
+  setDraft(newDraft);
+  const pos = selected ? start + block.length : start + 5;
+  requestAnimationFrame(() => {
+    ta.focus();
+    ta.setSelectionRange(pos, pos);
+  });
+}
+
 function initials(name: string): string {
   const p = name.trim().split(/\s+/);
   const a = p[0]?.[0] ?? '';
@@ -353,7 +479,15 @@ export function JaptalksConversasPage() {
   const [contactsOpen, setContactsOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [colorPreset, setColorPreset] = useState<ChatColorPresetId>(() => readStoredPreset());
+  const [showFormatToolbar, setShowFormatToolbar] = useState(true);
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+  const [sendOptionsOpen, setSendOptionsOpen] = useState(false);
+  const [composerAttachments, setComposerAttachments] = useState<{ id: string; name: string; size: number }[]>([]);
   const settingsRef = useRef<HTMLDivElement>(null);
+  const composerTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const emojiPopoverRef = useRef<HTMLDivElement>(null);
+  const sendMenuRef = useRef<HTMLDivElement>(null);
 
   const presetClasses = CHAT_COLOR_PRESETS.find((p) => p.id === colorPreset) ?? CHAT_COLOR_PRESETS[0];
 
@@ -375,6 +509,21 @@ export function JaptalksConversasPage() {
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, [settingsOpen]);
+
+  useEffect(() => {
+    if (!emojiPickerOpen && !sendOptionsOpen) return;
+    const close = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (emojiPickerOpen && emojiPopoverRef.current && !emojiPopoverRef.current.contains(t)) {
+        setEmojiPickerOpen(false);
+      }
+      if (sendOptionsOpen && sendMenuRef.current && !sendMenuRef.current.contains(t)) {
+        setSendOptionsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [emojiPickerOpen, sendOptionsOpen]);
 
   const selectedGroup = MOCK_GROUPS.find((g) => g.id === selectedId);
   const selectedContact = MOCK_CONTACTS.find((c) => c.id === selectedId);
@@ -538,11 +687,57 @@ export function JaptalksConversasPage() {
     </div>
   );
 
-  const canSend = draft.trim().length > 0;
+  const canSend = draft.trim().length > 0 || composerAttachments.length > 0;
   const composerPlaceholder = `Enviar mensagem para ${selectedGroup ? '🔒 ' : ''}${headerTitle}`;
+
+  const triggerFilePicker = (accept: string) => {
+    const input = fileInputRef.current;
+    if (!input) return;
+    input.accept = accept;
+    input.multiple = true;
+    input.click();
+  };
+
+  const onComposerFiles = (e: ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files?.length) return;
+    const next = Array.from(files).map((f, i) => ({
+      id: `${Date.now()}-${i}-${f.name}`,
+      name: f.name,
+      size: f.size,
+    }));
+    setComposerAttachments((prev) => [...prev, ...next]);
+    toast.success(`${next.length} arquivo(s) na fila de envio`);
+    e.target.value = '';
+  };
+
+  const removeComposerAttachment = (id: string) => {
+    setComposerAttachments((p) => p.filter((a) => a.id !== id));
+  };
+
+  const insertEmoji = (emoji: string) => {
+    composeInsert(draft, setDraft, composerTextareaRef.current, emoji);
+    setEmojiPickerOpen(false);
+  };
+
+  const handleSendMessage = () => {
+    if (!draft.trim() && composerAttachments.length === 0) return;
+    toast.success('Mensagem enviada (demo)');
+    setDraft('');
+    setComposerAttachments([]);
+  };
 
   const composerFooter = (
     <footer className={clsx('flex-shrink-0', presetClasses.composerBar, DesignTokens.spacing.pMedium)}>
+      <input
+        ref={fileInputRef}
+        type="file"
+        className="sr-only"
+        tabIndex={-1}
+        multiple
+        aria-hidden
+        onChange={onComposerFiles}
+      />
       <label htmlFor="conversas-composer" className="sr-only">
         Mensagem
       </label>
@@ -552,49 +747,133 @@ export function JaptalksConversasPage() {
           DesignTokens.typography.body,
         )}
       >
-        {/* Barra de formatação (estilo Slack) */}
-        <div
-          className="flex flex-wrap items-center gap-0.5 border-b border-zinc-200/80 bg-zinc-50/95 px-1.5 py-1"
-          role="toolbar"
-          aria-label="Formatação de texto"
-        >
-          <button type="button" className={composerFmtBtn} title="Negrito" aria-label="Negrito">
-            <Bold className="h-4 w-4" strokeWidth={2} />
-          </button>
-          <button type="button" className={composerFmtBtn} title="Itálico" aria-label="Itálico">
-            <Italic className="h-4 w-4" strokeWidth={2} />
-          </button>
-          <button type="button" className={composerFmtBtn} title="Sublinhado" aria-label="Sublinhado">
-            <Underline className="h-4 w-4" strokeWidth={2} />
-          </button>
-          <button type="button" className={composerFmtBtn} title="Tachado" aria-label="Tachado">
-            <Strikethrough className="h-4 w-4" strokeWidth={2} />
-          </button>
-          <span className={composerToolbarDivider} aria-hidden />
-          <button type="button" className={composerFmtBtn} title="Link" aria-label="Inserir link">
-            <Link2 className="h-4 w-4" strokeWidth={2} />
-          </button>
-          <span className={composerToolbarDivider} aria-hidden />
-          <button type="button" className={composerFmtBtn} title="Lista numerada" aria-label="Lista numerada">
-            <ListOrdered className="h-4 w-4" strokeWidth={2} />
-          </button>
-          <button type="button" className={composerFmtBtn} title="Lista com marcadores" aria-label="Lista com marcadores">
-            <List className="h-4 w-4" strokeWidth={2} />
-          </button>
-          <span className={composerToolbarDivider} aria-hidden />
-          <button type="button" className={composerFmtBtn} title="Citação" aria-label="Citação">
-            <Quote className="h-4 w-4" strokeWidth={2} />
-          </button>
-          <span className={composerToolbarDivider} aria-hidden />
-          <button type="button" className={composerFmtBtn} title="Código inline" aria-label="Código inline">
-            <Code className="h-4 w-4" strokeWidth={2} />
-          </button>
-          <button type="button" className={composerFmtBtn} title="Bloco de código" aria-label="Bloco de código">
-            <Braces className="h-4 w-4" strokeWidth={2} />
-          </button>
-        </div>
+        {showFormatToolbar ? (
+          <div
+            className="flex flex-wrap items-center gap-0.5 border-b border-zinc-200/80 bg-zinc-50/95 px-1.5 py-1"
+            role="toolbar"
+            aria-label="Formatação de texto"
+          >
+            <button
+              type="button"
+              className={composerFmtBtn}
+              title="Negrito (**)"
+              aria-label="Negrito"
+              onClick={() => composeWrap(draft, setDraft, composerTextareaRef.current, '**', '**')}
+            >
+              <Bold className="h-4 w-4" strokeWidth={2} />
+            </button>
+            <button
+              type="button"
+              className={composerFmtBtn}
+              title="Itálico (*)"
+              aria-label="Itálico"
+              onClick={() => composeWrap(draft, setDraft, composerTextareaRef.current, '*', '*')}
+            >
+              <Italic className="h-4 w-4" strokeWidth={2} />
+            </button>
+            <button
+              type="button"
+              className={composerFmtBtn}
+              title="Sublinhado (__)"
+              aria-label="Sublinhado"
+              onClick={() => composeWrap(draft, setDraft, composerTextareaRef.current, '__', '__')}
+            >
+              <Underline className="h-4 w-4" strokeWidth={2} />
+            </button>
+            <button
+              type="button"
+              className={composerFmtBtn}
+              title="Tachado (~~)"
+              aria-label="Tachado"
+              onClick={() => composeWrap(draft, setDraft, composerTextareaRef.current, '~~', '~~')}
+            >
+              <Strikethrough className="h-4 w-4" strokeWidth={2} />
+            </button>
+            <span className={composerToolbarDivider} aria-hidden />
+            <button
+              type="button"
+              className={composerFmtBtn}
+              title="Link (Markdown)"
+              aria-label="Inserir link"
+              onClick={() => composeLink(draft, setDraft, composerTextareaRef.current)}
+            >
+              <Link2 className="h-4 w-4" strokeWidth={2} />
+            </button>
+            <span className={composerToolbarDivider} aria-hidden />
+            <button
+              type="button"
+              className={composerFmtBtn}
+              title="Lista numerada"
+              aria-label="Lista numerada"
+              onClick={() => composeLinePrefix(draft, setDraft, composerTextareaRef.current, '1. ')}
+            >
+              <ListOrdered className="h-4 w-4" strokeWidth={2} />
+            </button>
+            <button
+              type="button"
+              className={composerFmtBtn}
+              title="Lista com marcadores"
+              aria-label="Lista com marcadores"
+              onClick={() => composeLinePrefix(draft, setDraft, composerTextareaRef.current, '- ')}
+            >
+              <List className="h-4 w-4" strokeWidth={2} />
+            </button>
+            <span className={composerToolbarDivider} aria-hidden />
+            <button
+              type="button"
+              className={composerFmtBtn}
+              title="Citação"
+              aria-label="Citação"
+              onClick={() => composeLinePrefix(draft, setDraft, composerTextareaRef.current, '> ')}
+            >
+              <Quote className="h-4 w-4" strokeWidth={2} />
+            </button>
+            <span className={composerToolbarDivider} aria-hidden />
+            <button
+              type="button"
+              className={composerFmtBtn}
+              title="Código inline"
+              aria-label="Código inline"
+              onClick={() => composeWrap(draft, setDraft, composerTextareaRef.current, '`', '`')}
+            >
+              <Code className="h-4 w-4" strokeWidth={2} />
+            </button>
+            <button
+              type="button"
+              className={composerFmtBtn}
+              title="Bloco de código"
+              aria-label="Bloco de código"
+              onClick={() => composeCodeBlock(draft, setDraft, composerTextareaRef.current)}
+            >
+              <Braces className="h-4 w-4" strokeWidth={2} />
+            </button>
+          </div>
+        ) : null}
+
+        {composerAttachments.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5 border-b border-zinc-100 bg-zinc-50/50 px-3 py-2">
+            {composerAttachments.map((a) => (
+              <span
+                key={a.id}
+                className="inline-flex max-w-full items-center gap-1 rounded-lg border border-zinc-200/90 bg-white px-2 py-1 text-xs text-zinc-700"
+              >
+                <span className="truncate">{a.name}</span>
+                <span className="shrink-0 text-zinc-500">({(a.size / 1024).toFixed(1)} KB)</span>
+                <button
+                  type="button"
+                  className="text-zinc-500 hover:text-zinc-900"
+                  aria-label={`Remover ${a.name}`}
+                  onClick={() => removeComposerAttachment(a.id)}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : null}
 
         <textarea
+          ref={composerTextareaRef}
           id="conversas-composer"
           rows={3}
           value={draft}
@@ -610,31 +889,101 @@ export function JaptalksConversasPage() {
 
         <div className="flex items-center justify-between gap-2 border-t border-zinc-100 bg-white px-1 py-1">
           <div className="flex min-w-0 flex-wrap items-center gap-0.5" role="toolbar" aria-label="Anexos e ferramentas">
-            <button type="button" className={composerBottomBtn} title="Anexar" aria-label="Anexar">
+            <button
+              type="button"
+              className={composerBottomBtn}
+              title="Anexar arquivos"
+              aria-label="Anexar arquivos"
+              onClick={() => triggerFilePicker('*/*')}
+            >
               <Plus className="h-5 w-5" strokeWidth={2} />
             </button>
-            <button type="button" className={composerBottomBtn} title="Formatação" aria-label="Mostrar formatação">
+            <button
+              type="button"
+              className={clsx(composerBottomBtn, showFormatToolbar && 'bg-zinc-200/50 text-zinc-700')}
+              title={showFormatToolbar ? 'Ocultar barra de formatação' : 'Mostrar barra de formatação'}
+              aria-label="Alternar barra de formatação"
+              aria-pressed={showFormatToolbar}
+              onClick={() => setShowFormatToolbar((v) => !v)}
+            >
               <Type className="h-5 w-5" strokeWidth={2} />
             </button>
             <span className={composerToolbarDivider} aria-hidden />
-            <button type="button" className={composerBottomBtn} title="Emoji" aria-label="Emoji">
-              <Smile className="h-5 w-5" strokeWidth={2} />
-            </button>
+            <div className="relative" ref={emojiPopoverRef}>
+              <button
+                type="button"
+                className={clsx(composerBottomBtn, emojiPickerOpen && 'bg-zinc-200/50')}
+                title="Emoji"
+                aria-label="Inserir emoji"
+                aria-expanded={emojiPickerOpen}
+                aria-haspopup="dialog"
+                onClick={() => setEmojiPickerOpen((o) => !o)}
+              >
+                <Smile className="h-5 w-5" strokeWidth={2} />
+              </button>
+              {emojiPickerOpen ? (
+                <div
+                  className={clsx(
+                    'absolute bottom-full left-0 z-[80] mb-1 w-[min(calc(100vw-2rem),17rem)] rounded-xl border border-zinc-200/80 bg-white p-2 shadow-card',
+                    DesignTokens.layer.dropdown,
+                  )}
+                  role="dialog"
+                  aria-label="Escolher emoji"
+                >
+                  <div className="grid grid-cols-6 gap-1">
+                    {COMPOSER_EMOJI_GRID.map((em) => (
+                      <button
+                        key={em}
+                        type="button"
+                        className="flex h-9 w-9 items-center justify-center rounded-lg text-lg hover:bg-zinc-100"
+                        onClick={() => insertEmoji(em)}
+                      >
+                        {em}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
             <span className={composerToolbarDivider} aria-hidden />
-            <button type="button" className={composerBottomBtn} title="Mencionar" aria-label="Mencionar">
+            <button
+              type="button"
+              className={composerBottomBtn}
+              title="Mencionar"
+              aria-label="Inserir menção"
+              onClick={() => composeInsert(draft, setDraft, composerTextareaRef.current, '@')}
+            >
               <AtSign className="h-5 w-5" strokeWidth={2} />
             </button>
-            <button type="button" className={composerBottomBtn} title="Vídeo" aria-label="Vídeo">
+            <button
+              type="button"
+              className={composerBottomBtn}
+              title="Anexar vídeo"
+              aria-label="Anexar vídeo"
+              onClick={() => triggerFilePicker('video/*')}
+            >
               <Video className="h-5 w-5" strokeWidth={2} />
             </button>
-            <button type="button" className={composerBottomBtn} title="Áudio" aria-label="Áudio">
+            <button
+              type="button"
+              className={composerBottomBtn}
+              title="Anexar áudio"
+              aria-label="Anexar áudio"
+              onClick={() => triggerFilePicker('audio/*')}
+            >
               <Mic className="h-5 w-5" strokeWidth={2} />
             </button>
-            <button type="button" className={composerBottomBtn} title="Documento" aria-label="Documento">
+            <button
+              type="button"
+              className={composerBottomBtn}
+              title="Anexar documento"
+              aria-label="Anexar documento"
+              onClick={() => triggerFilePicker('.pdf,.doc,.docx,.txt,.md,application/pdf')}
+            >
               <FileText className="h-5 w-5" strokeWidth={2} />
             </button>
           </div>
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className="relative flex shrink-0 items-center gap-0.5" ref={sendMenuRef}>
             <button
               type="button"
               disabled={!canSend}
@@ -645,17 +994,64 @@ export function JaptalksConversasPage() {
               )}
               title="Enviar"
               aria-label="Enviar mensagem"
+              onClick={handleSendMessage}
             >
               <Send className="h-5 w-5" strokeWidth={2} />
             </button>
             <button
               type="button"
-              className={clsx(composerBottomBtn, 'rounded-lg')}
+              className={clsx(composerBottomBtn, 'rounded-lg', sendOptionsOpen && 'bg-zinc-200/50')}
               title="Opções de envio"
               aria-label="Opções de envio"
+              aria-expanded={sendOptionsOpen}
+              aria-haspopup="menu"
+              onClick={() => setSendOptionsOpen((o) => !o)}
             >
               <ChevronDown className="h-4 w-4" strokeWidth={2} />
             </button>
+            {sendOptionsOpen ? (
+              <div
+                className={clsx(
+                  'absolute bottom-full right-0 z-[80] mb-1 min-w-[8.5rem] rounded border border-zinc-200/80 bg-white py-1 shadow-card',
+                  DesignTokens.layer.dropdown,
+                )}
+                role="menu"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="w-full px-3 py-2 text-left text-sm text-zinc-700 hover:bg-zinc-50"
+                  onClick={() => {
+                    setSendOptionsOpen(false);
+                    handleSendMessage();
+                  }}
+                >
+                  Enviar agora
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="w-full px-3 py-2 text-left text-sm text-zinc-500 hover:bg-zinc-50"
+                  onClick={() => {
+                    setSendOptionsOpen(false);
+                    toast('Agendamento de envio em breve', { icon: '⏳' });
+                  }}
+                >
+                  Agendar (em breve)
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="w-full px-3 py-2 text-left text-sm text-zinc-500 hover:bg-zinc-50"
+                  onClick={() => {
+                    setSendOptionsOpen(false);
+                    toast('Rascunhos em breve', { icon: '📝' });
+                  }}
+                >
+                  Salvar rascunho (em breve)
+                </button>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
