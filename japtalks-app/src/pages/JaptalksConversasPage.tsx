@@ -1,4 +1,4 @@
-import { type ChangeEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { DesignTokens } from '@japhub/shared';
 import { useJapTalksHeaderOverride } from '../contexts/JapTalksHeaderContext';
+import { fetchJaptalkMessages, postJaptalkMessage, type JaptalksApiMessage } from '../services/japtalksApi';
 
 const CHAT_PRESET_KEY = 'japtalks-conversas-chat-preset';
 
@@ -327,6 +328,31 @@ const EMPTY_THREAD_FALLBACK: { author: string; text: string; time: string }[] = 
   { author: 'Sistema', text: 'Nenhum histórico detalhado neste protótipo — use a lista para navegar entre conversas.', time: '' },
 ];
 
+function formatRemoteMessageTime(iso: string): string {
+  try {
+    const d = new Date(iso);
+    return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+}
+
+function mapApiMessageToLine(m: JaptalksApiMessage): {
+  id: string;
+  author: string;
+  self?: boolean;
+  text: string;
+  time: string;
+} {
+  return {
+    id: m.id,
+    author: m.isSelf ? 'Você' : m.authorName,
+    self: m.isSelf,
+    text: m.body,
+    time: formatRemoteMessageTime(m.createdAt),
+  };
+}
+
 const COMPOSER_EMOJI_GRID = [
   '😀',
   '😂',
@@ -483,6 +509,11 @@ export function JaptalksConversasPage() {
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
   const [sendOptionsOpen, setSendOptionsOpen] = useState(false);
   const [composerAttachments, setComposerAttachments] = useState<{ id: string; name: string; size: number }[]>([]);
+  const [remoteByThread, setRemoteByThread] = useState<
+    Record<string, { id: string; author: string; self?: boolean; text: string; time: string }[]>
+  >({});
+  const [remoteLoading, setRemoteLoading] = useState(false);
+  const [sending, setSending] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
   const composerTextareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -550,9 +581,51 @@ export function JaptalksConversasPage() {
     };
   }, [chatExpanded]);
 
-  const messages =
-    MOCK_MESSAGES[selectedId] ??
-    (selectedId ? EMPTY_THREAD_FALLBACK : [{ author: 'Sistema', text: 'Selecione um grupo ou contato à esquerda.', time: '' }]);
+  useEffect(() => {
+    if (!selectedId) return;
+    let cancelled = false;
+    setRemoteLoading(true);
+    fetchJaptalkMessages(selectedId)
+      .then((list) => {
+        if (!cancelled) {
+          setRemoteByThread((prev) => ({
+            ...prev,
+            [selectedId]: list.map(mapApiMessageToLine),
+          }));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          toast.error('Não foi possível carregar mensagens do servidor.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setRemoteLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId]);
+
+  const messages = useMemo(() => {
+    const base =
+      MOCK_MESSAGES[selectedId] ??
+      (selectedId
+        ? EMPTY_THREAD_FALLBACK
+        : [{ author: 'Sistema', text: 'Selecione um grupo ou contato à esquerda.', time: '' }]);
+    const mockPart = base.map((m, i) => ({
+      ...m,
+      rowKey: `mock-${selectedId}-${i}`,
+    }));
+    const remotePart = (remoteByThread[selectedId] ?? []).map((r) => ({
+      author: r.author,
+      self: r.self,
+      text: r.text,
+      time: r.time,
+      rowKey: r.id,
+    }));
+    return [...mockPart, ...remotePart];
+  }, [selectedId, remoteByThread]);
 
   const ChatToolbar = ({ className }: { className?: string }) => (
     <div className={clsx('relative flex w-full min-w-0 items-center justify-between gap-2', className)}>
@@ -641,8 +714,11 @@ export function JaptalksConversasPage() {
 
   const messagesScroll = (
     <div className="main-scroll-clean min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
-      {messages.map((m, i) => (
-        <div key={`${selectedId}-${i}`} className={clsx('flex gap-3', m.self && 'flex-row-reverse')}>
+      {remoteLoading ? (
+        <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500')}>Carregando mensagens…</p>
+      ) : null}
+      {messages.map((m) => (
+        <div key={m.rowKey} className={clsx('flex gap-3', m.self && 'flex-row-reverse')}>
           {!m.self ? (
             <span
               className={clsx(
@@ -687,7 +763,7 @@ export function JaptalksConversasPage() {
     </div>
   );
 
-  const canSend = draft.trim().length > 0 || composerAttachments.length > 0;
+  const canSend = (draft.trim().length > 0 || composerAttachments.length > 0) && !sending;
   const composerPlaceholder = `Enviar mensagem para ${selectedGroup ? '🔒 ' : ''}${headerTitle}`;
 
   const triggerFilePicker = (accept: string) => {
@@ -720,11 +796,31 @@ export function JaptalksConversasPage() {
     setEmojiPickerOpen(false);
   };
 
-  const handleSendMessage = () => {
-    if (!draft.trim() && composerAttachments.length === 0) return;
-    toast.success('Mensagem enviada (demo)');
-    setDraft('');
-    setComposerAttachments([]);
+  const handleSendMessage = async () => {
+    const text = draft.trim();
+    const hasAttachments = composerAttachments.length > 0;
+    if (!text && !hasAttachments) return;
+    if (!text && hasAttachments) {
+      toast.success('Anexos em fila (upload ao servidor em breve)');
+      setComposerAttachments([]);
+      return;
+    }
+    if (!selectedId) return;
+    setSending(true);
+    try {
+      const created = await postJaptalkMessage(selectedId, text);
+      setRemoteByThread((prev) => ({
+        ...prev,
+        [selectedId]: [...(prev[selectedId] ?? []), mapApiMessageToLine(created)],
+      }));
+      setDraft('');
+      setComposerAttachments([]);
+      toast.success('Mensagem enviada');
+    } catch {
+      toast.error('Não foi possível enviar a mensagem. Verifique a conexão e tente de novo.');
+    } finally {
+      setSending(false);
+    }
   };
 
   const composerFooter = (

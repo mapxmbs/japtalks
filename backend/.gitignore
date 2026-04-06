@@ -88,6 +88,9 @@ prisma/migrations/**
 # JapDaily — link da reunião, anexos (URLs) e IDs de eventos no calendário
 !prisma/migrations/20260408120000_daily_meeting_link_attachments_calendar/
 !prisma/migrations/20260408120000_daily_meeting_link_attachments_calendar/migration.sql
+# JapTalks — mensagens por thread
+!prisma/migrations/20260406130000_japtalk_messages/
+!prisma/migrations/20260406130000_japtalk_messages/migration.sql
 
 # Debug dumps (JotForm raw JSON)
 debug/

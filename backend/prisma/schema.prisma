@@ -136,6 +136,7 @@ model User {
   organizerChecklistItemAttachments  OrganizerChecklistItemAttachment[] @relation("OrgChecklistItemAttachmentUploader")
   productivityConfigsUpdated         OrganizerBoardProductivityConfig[] @relation("ProductivityConfigUpdater")
   organizerRecurringChecklistTemplates OrganizerRecurringChecklistTemplate[] @relation("OrgRecurringChecklistOwner")
+  japTalkMessages                    JapTalkMessage[]
 
   @@map("users")
 }
@@ -3635,4 +3636,18 @@ model OrganizerBoardProductivityConfig {
 
   @@index([boardId])
   @@map("organizer_board_productivity_configs")
+}
+
+/// Mensagens de chat JapTalks (por thread, ex.: g1, c2)
+model JapTalkMessage {
+  id        String   @id @default(uuid())
+  threadId  String   @map("thread_id")
+  body      String   @db.Text
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
+  @@map("japtalk_messages")
 }

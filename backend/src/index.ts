@@ -58,6 +58,7 @@ import { finesRoutes } from './routes/fines';
 import { routeRoutes } from './routes/routes';
 import { tyreRoutes } from './routes/tyres';
 import homeContactRoutes from './routes/homeContact';
+import japtalksRoutes from './routes/japtalks';
 import wellnessRoutes from './routes/wellness';
 import { japDailyRoutes } from './routes/japdaily';
 import { recalculateAllScores } from './services/japdaily/scoreService';
@@ -291,6 +292,7 @@ app.use('/api/fines', impersonationReadOnly, finesRoutes); // JapFleet - Multas 
 app.use('/api/routes', impersonationReadOnly, routeRoutes); // JapFleet - Gestão de rotas e entregas
 app.use('/api/tyres', impersonationReadOnly, tyreRoutes);   // JapFleet - Controle de pneus
 app.use('/api/home', homeContactRoutes); // Feedback e Suporte da home
+app.use('/api/japtalks', japtalksRoutes); // JapTalks (mensagens por thread)
 app.use('/api/wellness', wellnessRoutes); // Agendamento Espaço Bem Estar
 app.use('/api/japdaily', japDailyRoutes); // JapDaily (tarefas, reuniões, diretoria)
 
