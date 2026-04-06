@@ -3,6 +3,7 @@ import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireModuleAccess } from '../../middleware/modulePermission';
 import { ModulePermissionService } from '../../services/modulePermissionService';
+import { getAreaBroadcastRecipientIds } from '../../services/japdaily/japdailyScope';
 
 const router = Router();
 router.use(authenticateToken);
@@ -117,33 +118,33 @@ router.post('/', async (req: AuthRequest, res: Response): Promise<void> => {
     const created: any[] = [];
 
     if (targetType === 'AREA') {
-      const tasks = await prisma.dailyTask.findMany({
-        where: { areaId, assignedToId: { not: null } },
-        select: { assignedToId: true },
-        distinct: ['assignedToId'],
-      });
-      const uniqueIds = [...new Set(tasks.map(t => t.assignedToId!).filter(Boolean))];
-
-      if (uniqueIds.length > 0) {
-        await prisma.dailyAlert.createMany({
-          data: uniqueIds.map(pid => ({
-            type: 'MANUAL' as const,
-            severity: validSeverity,
-            title,
-            description: description || null,
-            personId: pid,
-            areaId,
-            targetType: 'AREA' as const,
-            createdById: userId,
-          })),
+      const uniqueIds = await getAreaBroadcastRecipientIds(areaId);
+      if (uniqueIds.length === 0) {
+        res.status(400).json({
+          success: false,
+          message:
+            'Nenhum destinatário no setor. É necessário haver gestor, ou pessoas em tarefas (responsável/co-responsável), ou membros de quadros do organizer nesta área.',
         });
-        const recent = await prisma.dailyAlert.findMany({
-          where: { areaId, createdById: userId, targetType: 'AREA', title },
-          orderBy: { createdAt: 'desc' },
-          take: uniqueIds.length,
-        });
-        created.push(...recent);
+        return;
       }
+      await prisma.dailyAlert.createMany({
+        data: uniqueIds.map(pid => ({
+          type: 'MANUAL' as const,
+          severity: validSeverity,
+          title,
+          description: description || null,
+          personId: pid,
+          areaId,
+          targetType: 'AREA' as const,
+          createdById: userId,
+        })),
+      });
+      const recent = await prisma.dailyAlert.findMany({
+        where: { areaId, createdById: userId, targetType: 'AREA', title },
+        orderBy: { createdAt: 'desc' },
+        take: uniqueIds.length,
+      });
+      created.push(...recent);
     } else if (targetUserIds?.length) {
       await prisma.dailyAlert.createMany({
         data: targetUserIds.map((pid: string) => ({

@@ -131,7 +131,7 @@ export function MemberDetailModal({ member, onClose, canViewPerformance }: { mem
             <ProfileInfoRow icon={<Phone className="h-3.5 w-3.5" />} label="Telefone" value={member.phone || 'Não informado'} empty={!member.phone} />
             <ProfileInfoRow icon={<Smile className="h-3.5 w-3.5" />} label="Apelido" value={member.apelido || 'Não informado'} empty={!member.apelido} />
             {member.linkedinUrl ? (
-              <a href={member.linkedinUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-4 py-2.5 hover:bg-zinc-100 transition-colors group/link">
+              <a href={member.linkedinUrl.startsWith('http') ? member.linkedinUrl : `https://${member.linkedinUrl}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-4 py-2.5 hover:bg-zinc-100 transition-colors group/link">
                 <Linkedin className="h-3.5 w-3.5 text-[#0A66C2] shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-[10px] text-zinc-400 uppercase tracking-wide leading-none mb-0.5">LinkedIn</p>

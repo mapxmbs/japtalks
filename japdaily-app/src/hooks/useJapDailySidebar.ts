@@ -21,8 +21,15 @@ const JAPDAILY_MODULE: Module = {
   id: 'japdaily',
   label: 'Navegação',
   routes: [
-    { to: '/?section=executive', label: 'Dashboard', description: 'Painel executivo, áreas e indicadores.', icon: 'BarChart3', requiredPermission: 'canAccessJapDailyExecutive' },
+    { to: '/?section=executive', label: 'Dashboard', description: 'Indicadores do seu setor ou visão consolidada (gestores/diretoria).', icon: 'BarChart3' },
     { to: '/?section=my-day', label: 'Minhas listas', description: 'Delegações (atribuídos a mim / minhas atribuições) e listas locais.', icon: 'Sun' },
+    { to: '/?section=tasks', label: 'Tarefas', description: 'Lista e Kanban das tarefas JapDaily por setor.', icon: 'ClipboardList' },
+    {
+      to: '/?section=recurring-tasks',
+      label: 'Tarefas recorrentes',
+      description: 'Regras de checklist que entram ao criar cards nas listas dos quadros.',
+      icon: 'Repeat',
+    },
     { to: '/?section=organizer', label: 'Quadros', description: 'Quadros de tarefas por setor e equipe.', icon: 'LayoutDashboard' },
     { to: '/?section=team', label: 'Time', description: 'Acompanhamento do time e aprovações.', icon: 'Users', requiredPermission: 'canAccessJapDailyTeam' },
     { to: '/?section=meetings', label: 'Reuniões', description: 'Reuniões, transcrição e atas.', icon: 'Mic', requiredPermission: 'canAccessJapDailyMeetings' },

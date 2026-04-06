@@ -135,6 +135,7 @@ model User {
   organizerChecklistItemComments     OrganizerChecklistItemComment[]    @relation("OrgChecklistItemCommentAuthor")
   organizerChecklistItemAttachments  OrganizerChecklistItemAttachment[] @relation("OrgChecklistItemAttachmentUploader")
   productivityConfigsUpdated         OrganizerBoardProductivityConfig[] @relation("ProductivityConfigUpdater")
+  organizerRecurringChecklistTemplates OrganizerRecurringChecklistTemplate[] @relation("OrgRecurringChecklistOwner")
 
   @@map("users")
 }
@@ -3002,6 +3003,9 @@ model DailyTask {
   coResponsibleAreaId String?         @map("co_responsible_area_id")
   createdAt       DateTime            @default(now()) @map("created_at")
   updatedAt       DateTime            @updatedAt @map("updated_at")
+  // IDs de eventos no Google Calendar (primary) — Service Account + domain-wide delegation
+  calendarEventIdCreator  String? @map("calendar_event_id_creator")
+  calendarEventIdAssignee String? @map("calendar_event_id_assignee")
 
   area              DailyArea          @relation(fields: [areaId], references: [id], onDelete: Cascade)
   assignedTo        User?              @relation("DailyTaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
@@ -3059,6 +3063,12 @@ model DailyMeeting {
   time              String
   duration          String
   status            String @default("AGENDADA")
+  /// Link da videoconferência (Meet, Teams, etc.) até integração nativa
+  meetingLink       String?            @map("meeting_link")
+  /// Materiais externos: ata, notas Gemini, gravação (label, url, kind opcional)
+  attachmentsJson   Json?              @map("attachments_json")
+  /// IDs de eventos Google Calendar por usuário (delegação)
+  calendarEventsJson Json?             @map("calendar_events_json")
   recordingUrl      String?            @map("recording_url")
   transcriptionText String?            @map("transcription_text")
   ataContent        String?            @map("ata_content")
@@ -3210,6 +3220,7 @@ model OrganizerBoard {
   joinRequests OrganizerBoardJoinRequest[]
   delegationsToTarget OrganizerCardDelegation[] @relation("DelegationTargetBoard")
   productivityConfig  OrganizerBoardProductivityConfig?
+  recurringChecklistTemplates OrganizerRecurringChecklistTemplate[]
 
   @@index([areaId])
   @@index([createdById])
@@ -3269,9 +3280,30 @@ model OrganizerList {
 
   board OrganizerBoard @relation(fields: [boardId], references: [id], onDelete: Cascade)
   cards OrganizerCard[]
+  recurringChecklistTemplates OrganizerRecurringChecklistTemplate[]
 
   @@index([boardId])
   @@map("organizer_lists")
+}
+
+/// Regras de checklist recorrente (JapDaily): aplicadas ao criar card na lista, se o criador for o dono da regra e o dia casar com o agendamento.
+model OrganizerRecurringChecklistTemplate {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  boardId   String   @map("board_id")
+  listId    String   @map("list_id")
+  title     String
+  isActive  Boolean  @default(true) @map("is_active")
+  schedule  Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user  User           @relation("OrgRecurringChecklistOwner", fields: [userId], references: [id], onDelete: Cascade)
+  board OrganizerBoard @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  list  OrganizerList  @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@index([userId, listId])
+  @@map("organizer_recurring_checklist_templates")
 }
 
 model OrganizerCard {

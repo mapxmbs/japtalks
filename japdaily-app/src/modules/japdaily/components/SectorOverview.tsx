@@ -1,8 +1,10 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import clsx from 'clsx';
 import { DesignTokens, PageToolbar } from '@japhub/shared';
 import {
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
   BarChart3,
   ChevronLeft,
   TrendingDown,
@@ -72,6 +74,19 @@ export function SectorOverview({
 }: SectorOverviewProps) {
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<string>(chartMetric);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+
+  useEffect(() => {
+    setSortBy(chartMetric);
+    setSortDirection('desc');
+  }, [chartMetric]);
+
+  const sortOptions = useMemo(
+    () => [{ key: chartMetric, label: chartLabel }, ...columns.filter(c => c.key !== chartMetric).map(c => ({ key: c.key, label: c.label }))],
+    [chartMetric, chartLabel, columns],
+  );
+
+  const sortLabel = useMemo(() => sortOptions.find(o => o.key === sortBy)?.label ?? chartLabel, [sortOptions, sortBy, chartLabel]);
 
   const filtered = useMemo(() => {
     let arr = [...sectors];
@@ -79,13 +94,31 @@ export function SectorOverview({
       const q = search.toLowerCase();
       arr = arr.filter(s => s.label.toLowerCase().includes(q));
     }
-    arr.sort((a, b) => (b.metrics[sortBy] ?? 0) - (a.metrics[sortBy] ?? 0));
+    arr.sort((a, b) => {
+      const va = a.metrics[sortBy] ?? 0;
+      const vb = b.metrics[sortBy] ?? 0;
+      const cmp = vb - va;
+      if (cmp !== 0) return sortDirection === 'desc' ? cmp : -cmp;
+      return a.label.localeCompare(b.label, 'pt');
+    });
     return arr;
-  }, [sectors, search, sortBy]);
+  }, [sectors, search, sortBy, sortDirection]);
 
-  const maxChartValue = useMemo(() => Math.max(...sectors.map(s => s.metrics[chartMetric] ?? 0), 1), [sectors, chartMetric]);
+  const maxChartValue = useMemo(() => {
+    const vals = filtered.map(s => s.metrics[sortBy] ?? 0);
+    const m = vals.length ? Math.max(...vals) : 0;
+    return Math.max(m, 1);
+  }, [filtered, sortBy]);
 
-  const sortOptions = [{ key: chartMetric, label: chartLabel }, ...columns.filter(c => c.key !== chartMetric).map(c => ({ key: c.key, label: c.label }))];
+  const barColorClass = columns.find(c => c.key === sortBy)?.barColor ?? columns[0]?.barColor ?? 'bg-info-500';
+
+  function handleSortPillClick(key: string) {
+    if (key === sortBy) setSortDirection(d => (d === 'desc' ? 'asc' : 'desc'));
+    else {
+      setSortBy(key);
+      setSortDirection('desc');
+    }
+  }
 
   return (
     <JappayPageScaffold
@@ -109,8 +142,15 @@ export function SectorOverview({
           <BarChart3 className="h-3.5 w-3.5 text-zinc-400" />
           <span className="text-xs text-zinc-500 font-medium">Ordenar por:</span>
           {sortOptions.map(opt => (
-            <button key={opt.key} onClick={() => setSortBy(opt.key)} className={clsx(DesignTokens.projectTab.pill, '!h-8 !text-xs !px-3', sortBy === opt.key ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive)}>
+            <button
+              key={opt.key}
+              type="button"
+              title={sortBy === opt.key ? (sortDirection === 'desc' ? 'Ordem decrescente — clique para crescente' : 'Ordem crescente — clique para decrescente') : `Ordenar por ${opt.label}`}
+              onClick={() => handleSortPillClick(opt.key)}
+              className={clsx(DesignTokens.projectTab.pill, 'inline-flex items-center gap-0.5', '!h-8 !text-xs !px-3', sortBy === opt.key ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive)}
+            >
               {opt.label}
+              {sortBy === opt.key && (sortDirection === 'desc' ? <ArrowDown className="h-3 w-3 shrink-0 opacity-90" aria-hidden /> : <ArrowUp className="h-3 w-3 shrink-0 opacity-90" aria-hidden />)}
             </button>
           ))}
         </div>
@@ -120,15 +160,15 @@ export function SectorOverview({
       <div className="grid gap-4 lg:grid-cols-5">
         {/* Bar chart */}
         <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4 lg:col-span-2')}>
-          <h3 className={clsx(DesignTokens.typography.sectionSubtitle, '!text-japhub-gray-medium mb-3')}>{chartLabel} por setor</h3>
+          <h3 className={clsx(DesignTokens.typography.sectionSubtitle, '!text-japhub-gray-medium mb-3')}>{sortLabel} por setor</h3>
           <div className="space-y-2.5">
             {filtered.map(sector => (
               <button key={sector.id} onClick={() => onSelectSector(sector.id)} className="w-full text-left group hover:bg-japhub-gray-light/30 rounded-lg px-2 py-1.5 -mx-2 transition-colors">
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-medium text-japhub-gray-dark truncate group-hover:text-info-700 transition-colors">{sector.label}</span>
-                  <span className="text-xs font-bold text-japhub-gray-dark tabular-nums ml-2">{sector.metrics[chartMetric] ?? 0}</span>
+                  <span className="text-xs font-bold text-japhub-gray-dark tabular-nums ml-2">{sector.metrics[sortBy] ?? 0}</span>
                 </div>
-                <HorizontalBar value={sector.metrics[chartMetric] ?? 0} max={maxChartValue} color={columns.find(c => c.key === chartMetric)?.barColor ?? 'bg-info-500'} />
+                <HorizontalBar value={sector.metrics[sortBy] ?? 0} max={maxChartValue} color={barColorClass} />
               </button>
             ))}
           </div>

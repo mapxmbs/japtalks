@@ -79,6 +79,15 @@ prisma/migrations/**
 # JapDaily organizer — checklist item assignments (versionado para deploy)
 !prisma/migrations/20260403140000_organizer_checklist_item_assignments/
 !prisma/migrations/20260403140000_organizer_checklist_item_assignments/migration.sql
+# JapDaily — IDs de eventos no Google Calendar (versionado para deploy)
+!prisma/migrations/20260406120000_japdaily_task_calendar_events/
+!prisma/migrations/20260406120000_japdaily_task_calendar_events/migration.sql
+# JapDaily organizer — templates de checklist recorrente
+!prisma/migrations/20260407120000_organizer_recurring_checklist_templates/
+!prisma/migrations/20260407120000_organizer_recurring_checklist_templates/migration.sql
+# JapDaily — link da reunião, anexos (URLs) e IDs de eventos no calendário
+!prisma/migrations/20260408120000_daily_meeting_link_attachments_calendar/
+!prisma/migrations/20260408120000_daily_meeting_link_attachments_calendar/migration.sql
 
 # Debug dumps (JotForm raw JSON)
 debug/

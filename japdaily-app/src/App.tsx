@@ -1,5 +1,6 @@
 import { useEffect, lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { JapHubLoadingView } from '@japhub/shared';
 import { JapDailyHeaderProvider } from './contexts/JapDailyHeaderContext';
 import { JapDailyLayout } from './components/layout/JapDailyLayout';
 import { useAuthGuard } from './hooks/useAuthGuard';
@@ -10,14 +11,7 @@ const JapDailyLandingPage = lazy(() =>
 );
 
 function InlineLoading() {
-  return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-neutral-100 px-6 font-sans" role="status" aria-label="Carregando">
-      <div className="text-center">
-        <img src={icons.logoJaphub} alt="" className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin" aria-hidden />
-        <p className="text-sm font-medium text-zinc-600">Carregando...</p>
-      </div>
-    </div>
-  );
+  return <JapHubLoadingView variant="fullscreen" message="Carregando..." logoSrc={icons.logoJaphub} />;
 }
 
 function InlineError({ message }: { message: string }) {

@@ -34,6 +34,9 @@ export interface DailyTaskData {
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** IDs no Google Calendar (quando GOOGLE_SERVICE_ACCOUNT_KEY + delegação estão ativos) */
+  calendarEventIdCreator?: string | null;
+  calendarEventIdAssignee?: string | null;
   area: { id: string; label: string };
   assignedTo: { id: string; name: string; email: string } | null;
   createdBy: { id: string; name: string };
@@ -51,6 +54,12 @@ export interface AreaMetricsData {
   inProgress: number;
   alertCount: number;
   topAlert: string;
+}
+
+/** Resposta de GET /japdaily/dashboard/executive */
+export interface ExecutiveDashboardResponse {
+  metrics: AreaMetricsData[];
+  scope: 'full' | 'personal';
 }
 
 export interface TeamMemberData {
@@ -83,6 +92,12 @@ export interface TeamDashboardResponse {
   managedAreaIds: string[];
 }
 
+export interface MeetingAttachmentItem {
+  label: string;
+  url: string;
+  kind?: string;
+}
+
 export interface MeetingData {
   id: string;
   title: string;
@@ -91,6 +106,8 @@ export interface MeetingData {
   time: string;
   duration: string;
   status: string;
+  meetingLink: string | null;
+  attachmentsJson: MeetingAttachmentItem[] | null;
   recordingUrl: string | null;
   transcriptionText: string | null;
   ataContent: string | null;
@@ -380,6 +397,30 @@ export interface OrgBoardDetailData extends OrgBoardData {
   joinRequests?: OrgJoinRequestData[];
 }
 
+/** Alinhado ao backend `RecurringScheduleSchema` (0=dom … 6=sáb). */
+export type RecurringSchedulePayload =
+  | { kind: 'DAILY' }
+  | { kind: 'WEEKLY'; weekdays: number[] }
+  | { kind: 'MONTHLY_ONCE'; dayOfMonth: number }
+  | { kind: 'MONTHLY_DATES'; daysOfMonth: number[] }
+  | { kind: 'YEARLY_DATES'; dates: { month: number; day: number }[] };
+
+export interface OrganizerRecurringChecklistTemplateData {
+  id: string;
+  userId: string;
+  boardId: string;
+  listId: string;
+  title: string;
+  isActive: boolean;
+  schedule: RecurringSchedulePayload;
+  createdAt: string;
+  updatedAt: string;
+  board: { id: string; name: string };
+  list: { id: string; name: string; boardId: string };
+  /** Dono da regra (quem cria o card para a qual a regra se aplica) */
+  user?: { id: string; name: string; email?: string };
+}
+
 // ── API ──────────────────────────────────────────────────────────────────────
 
 export const japdailyApi = {
@@ -472,9 +513,12 @@ export const japdailyApi = {
   },
 
   // Dashboard
-  async getExecutiveDashboard(): Promise<AreaMetricsData[]> {
+  async getExecutiveDashboard(): Promise<ExecutiveDashboardResponse> {
     const { data } = await axios.get(apiUrl.build('/japdaily/dashboard/executive'), { headers: authHeaders(), timeout: TIMEOUT });
-    return data.data;
+    return {
+      metrics: Array.isArray(data.data) ? data.data : [],
+      scope: data.scope === 'personal' ? 'personal' : 'full',
+    };
   },
 
   async getAreaDetail(areaId: string): Promise<AreaDetailData> {
@@ -512,6 +556,8 @@ export const japdailyApi = {
     time: string;
     duration: string;
     participantIds?: string[];
+    meetingLink?: string;
+    attachmentsJson?: MeetingAttachmentItem[];
   }): Promise<MeetingData> {
     const { data } = await axios.post(apiUrl.build('/japdaily/meetings'), body, { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
@@ -814,6 +860,44 @@ export const japdailyApi = {
   }> {
     const { data } = await axios.get(apiUrl.build(`/japdaily/organizer/boards/${boardId}/productivity-metrics`), { headers: authHeaders(), timeout: TIMEOUT });
     return data.data;
+  },
+
+  // Checklists recorrentes (templates aplicados ao criar card na lista)
+  async getRecurringChecklistTemplates(): Promise<OrganizerRecurringChecklistTemplateData[]> {
+    const { data } = await axios.get(apiUrl.build('/japdaily/organizer/recurring-checklists'), { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async createRecurringChecklistTemplate(body: {
+    boardId: string;
+    listId: string;
+    title: string;
+    schedule: RecurringSchedulePayload;
+    isActive?: boolean;
+    /** Só gestor/admin do quadro ou app admin pode definir outro usuário */
+    ownerUserId?: string;
+  }): Promise<OrganizerRecurringChecklistTemplateData> {
+    const { data } = await axios.post(apiUrl.build('/japdaily/organizer/recurring-checklists'), body, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async updateRecurringChecklistTemplate(
+    id: string,
+    body: Partial<{
+      boardId: string;
+      listId: string;
+      title: string;
+      schedule: RecurringSchedulePayload;
+      isActive: boolean;
+      ownerUserId: string;
+    }>,
+  ): Promise<OrganizerRecurringChecklistTemplateData> {
+    const { data } = await axios.patch(apiUrl.build(`/japdaily/organizer/recurring-checklists/${id}`), body, { headers: authHeaders(), timeout: TIMEOUT });
+    return data.data;
+  },
+
+  async deleteRecurringChecklistTemplate(id: string): Promise<void> {
+    await axios.delete(apiUrl.build(`/japdaily/organizer/recurring-checklists/${id}`), { headers: authHeaders(), timeout: TIMEOUT });
   },
 
   // Users (for autocomplete)

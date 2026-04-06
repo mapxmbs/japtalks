@@ -3,10 +3,12 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   Bell,
+  ClipboardList,
   FileText,
   Gavel,
   LayoutDashboard,
   Mic,
+  Repeat,
   Settings,
   Sun,
   Users,
@@ -30,6 +32,8 @@ import { isSidebarRouteActive } from '../../utils/sidebarRoutes';
 const SIDEBAR_ICONS: Record<string, LucideIcon> = {
   BarChart3,
   Sun,
+  ClipboardList,
+  Repeat,
   LayoutDashboard,
   Users,
   Gavel,
@@ -72,7 +76,13 @@ export const JapDailySidebarContent = ({
   const params = new URLSearchParams(search);
   const sectionParam = params.get('section');
   const hasBoardId = params.has('boardId');
-  const showBackButton = hasBoardId || (!!sectionParam && sectionParam !== 'executive' && sectionParam !== 'my-day');
+  const showBackButton =
+    hasBoardId ||
+    (!!sectionParam &&
+      sectionParam !== 'executive' &&
+      sectionParam !== 'my-day' &&
+      sectionParam !== 'tasks' &&
+      sectionParam !== 'recurring-tasks');
 
   const handleBack = useCallback(() => {
     navigate(-1);

@@ -33,7 +33,9 @@ import {
   X,
   Settings2,
 } from 'lucide-react';
-import { DesignTokens, PageToolbar } from '@japhub/shared';
+import { DesignTokens, PageToolbar, JapHubSpinningMark } from '@japhub/shared';
+import { icons } from '../../../config/icons';
+import { JAPDAILY_SECTION_METADATA } from '../../../config/japdailySectionMeta';
 import { getBoardWallpaper, setBoardWallpaper } from '../boardWallpaperStorage';
 import {
   DndContext,
@@ -367,8 +369,8 @@ function InlineAddCard({ listId, isAdding, onStartAdd, onAdd, onCancel }: {
         className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400"
       />
       <div className="flex items-center gap-2">
-        <button onClick={() => { if (title.trim()) { onAdd(title.trim()); setTitle(''); } }} disabled={!title.trim()} className="rounded-lg bg-zinc-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors">Adicionar</button>
-        <button onClick={onCancel} className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 hover:bg-zinc-100 transition-colors">Cancelar</button>
+        <button type="button" onClick={() => { if (title.trim()) { onAdd(title.trim()); setTitle(''); } }} disabled={!title.trim()} className={DesignTokens.japhub.button.primarySm}>Adicionar</button>
+        <button type="button" onClick={onCancel} className={DesignTokens.japhub.button.ghostSm}>Cancelar</button>
       </div>
     </div>
   );
@@ -514,7 +516,7 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrgan
                 <div className="flex gap-1.5">{LABEL_COLORS.map(lc => (
                   <button key={lc.color} onClick={() => setNewLabelColor(lc.color)} className={clsx('h-6 w-6 rounded-full transition-transform', lc.color, newLabelColor === lc.color ? 'ring-2 ring-offset-2 ring-zinc-500 scale-110' : 'hover:scale-110')} />
                 ))}</div>
-                <button onClick={handleAddLabel} disabled={!newLabelName.trim()} className="rounded-lg bg-zinc-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors">Adicionar</button>
+                <button type="button" onClick={handleAddLabel} disabled={!newLabelName.trim()} className={DesignTokens.japhub.button.primarySm}>Adicionar</button>
               </div>
             )}
           </div>
@@ -783,8 +785,10 @@ function CardDetailModal({ card, lists, onClose, onUpdate, onDelete, onOpenOrgan
 
         {/* Footer */}
         <div className="flex items-center justify-between border-t border-zinc-200 px-6 py-4">
-          <button onClick={() => { onDelete(card.id); onClose(); }} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold text-red-600 hover:bg-red-50 transition-colors"><Trash2 className="h-3.5 w-3.5" /> Excluir card</button>
-          <button onClick={handleSave} className="rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 transition-all">Salvar alterações</button>
+          <button type="button" onClick={() => { onDelete(card.id); onClose(); }} className={clsx(DesignTokens.button.danger, 'text-xs min-h-0 px-3 py-2 gap-1.5')}>
+            <Trash2 className="h-3.5 w-3.5" /> Excluir card
+          </button>
+          <button type="button" onClick={handleSave} className={clsx(DesignTokens.button.primary, 'px-5')}>Salvar alterações</button>
         </div>
       </div>
     </div>
@@ -962,8 +966,8 @@ function NewListDialog({ onClose, onCreate, boards }: {
           )}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-zinc-200 px-6 py-4">
-          <button onClick={onClose} className="rounded-xl px-4 py-2.5 text-[13px] font-medium text-zinc-600 hover:bg-zinc-100 transition-colors">Cancelar</button>
-          <button onClick={() => { if (name.trim()) { onCreate(name.trim(), color, description, boardId || undefined); onClose(); } }} disabled={!name.trim()} className="rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 transition-all disabled:opacity-40">Criar lista</button>
+          <button type="button" onClick={onClose} className={DesignTokens.japhub.button.ghost}>Cancelar</button>
+          <button type="button" onClick={() => { if (name.trim()) { onCreate(name.trim(), color, description, boardId || undefined); onClose(); } }} disabled={!name.trim()} className={clsx(DesignTokens.button.primary, 'px-5 disabled:opacity-40')}>Criar lista</button>
         </div>
       </div>
     </div>
@@ -1059,8 +1063,9 @@ const WorkspaceView = memo(function WorkspaceView({ alerts }: { alerts: AlertDat
 
   if (loadingDay) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-800" />
+      <div className="flex flex-col items-center justify-center gap-3 py-20">
+        <JapHubSpinningMark size="md" logoSrc={icons.logoJaphub} />
+        <p className="text-sm font-medium text-zinc-600">Carregando...</p>
       </div>
     );
   }
@@ -1217,7 +1222,7 @@ const WorkspaceView = memo(function WorkspaceView({ alerts }: { alerts: AlertDat
 
           {pendingTab === 'delegations' && (
             loadingDel ? (
-              <div className="py-8 text-center"><div className="h-5 w-5 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-800 mx-auto" /></div>
+              <div className="py-8 flex justify-center"><JapHubSpinningMark size="sm" logoSrc={icons.logoJaphub} /></div>
             ) : pendingDelegations.length === 0 ? (
               <div className="py-8 text-center"><p className="text-[13px] text-zinc-400">Nenhuma delegação pendente</p></div>
             ) : (
@@ -1295,7 +1300,8 @@ export function PersonalBoard() {
     if (immersiveKanban) {
       setHeader(null);
     } else {
-      setHeader('Minha Área de Trabalho', 'JapDaily · Minha Área de Trabalho');
+      const m = JAPDAILY_SECTION_METADATA['my-day'];
+      setHeader(m.title, m.subtitle);
     }
     return () => setHeader(null);
   }, [immersiveKanban, setHeader]);
@@ -2020,7 +2026,7 @@ export function PersonalBoard() {
           <div className="w-16 h-16 rounded-2xl bg-zinc-100 flex items-center justify-center mb-4"><KanbanSquare className="h-8 w-8 text-zinc-300" strokeWidth={1.5} /></div>
           <h3 className="text-base font-bold text-zinc-700 mb-1">Nenhuma lista criada</h3>
           <p className="text-[13px] text-zinc-500 mb-4 max-w-sm">Crie listas como "Backlog", "Semana 30", "Sprint 1" e organize seus cards dentro delas.</p>
-          <button onClick={() => setShowNewList(true)} className="flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/15 transition-all"><Plus className="h-4 w-4" /> Criar primeira lista</button>
+          <button type="button" onClick={() => setShowNewList(true)} className={clsx(DesignTokens.button.primary, 'gap-2 px-5')}><Plus className="h-4 w-4" /> Criar primeira lista</button>
         </div>
       )}
 
@@ -2204,7 +2210,7 @@ export function PersonalBoard() {
             <div className={clsx(DesignTokens.modal.body, 'space-y-2 max-h-64 overflow-y-auto')}>
               {sharing ? (
                 <div className="flex flex-col items-center gap-3 py-10">
-                  <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-zinc-200 border-t-zinc-700" />
+                  <JapHubSpinningMark size="lg" logoSrc={icons.logoJaphub} />
                   <p className="text-[13px] font-medium text-zinc-600">Enviando lista e cards...</p>
                 </div>
               ) : (!orgBoards || orgBoards.length === 0) ? (

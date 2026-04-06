@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import clsx from 'clsx';
 import { DesignTokens, PageToolbar, getUser } from '@japhub/shared';
 import { useSearchParams } from 'react-router-dom';
@@ -47,6 +47,7 @@ import {
   Users,
   Linkedin,
   ExternalLink,
+  Link2,
   X,
   XCircle,
 } from 'lucide-react';
@@ -55,7 +56,6 @@ import { jappayMetricGrid4, jappayMetricCardClass, jappayToolbarIconClass } from
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { LoadingView } from '../../../components/ui/LoadingView';
 import {
-  JAPDAILY_AREAS,
   STATUS_CONFIG,
   PRIORITY_CONFIG,
   COMPLEXITY_CONFIG,
@@ -67,7 +67,7 @@ import {
   type TaskPriority,
   type TaskComplexity,
 } from '../constants';
-import { japdailyApi, type AreaMetricsData, type DailyTaskData, type AlertData } from '../../../services/japdailyApi';
+import { japdailyApi, type AreaMetricsData, type DailyTaskData, type AlertData, type MeetingAttachmentItem } from '../../../services/japdailyApi';
 import {
   useExecutiveDashboard,
   useAreaDetail,
@@ -137,10 +137,28 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 function useNav() {
   const [, setSearchParams] = useSearchParams();
-  return (section: string, extra?: Record<string, string>) => setSearchParams({ section, ...extra }, { replace: false });
+  return useCallback(
+    (section: string, extra?: Record<string, string>) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set('section', section);
+          if (extra) {
+            for (const [k, v] of Object.entries(extra)) {
+              if (v != null && String(v) !== '') next.set(k, String(v));
+              else next.delete(k);
+            }
+          }
+          if (section !== 'area-detail') next.delete('areaId');
+          return next;
+        },
+        { replace: false },
+      );
+    },
+    [setSearchParams],
+  );
 }
 
-const AREA_OPTIONS = JAPDAILY_AREAS.map(a => a.label);
 const PRIORITY_OPTIONS: TaskPriority[] = ['BAIXA', 'NORMAL', 'ALTA', 'URGENTE'];
 const COMPLEXITY_OPTIONS: TaskComplexity[] = ['SIMPLES', 'MEDIA', 'ESTRATEGICA'];
 
@@ -149,8 +167,9 @@ const COMPLEXITY_OPTIONS: TaskComplexity[] = ['SIMPLES', 'MEDIA', 'ESTRATEGICA']
 // ---------------------------------------------------------------------------
 
 export function JapDailyExecutivePanel() {
-  const nav = useNav();
-  const { data: metrics, loading, error: execError, reload: reloadExec } = useExecutiveDashboard();
+  const { data: execDash, loading, error: execError, reload: reloadExec } = useExecutiveDashboard();
+  const metrics = execDash?.metrics ?? [];
+  const scope = execDash?.scope ?? 'full';
   const { data: myAlerts } = useMyAlerts();
   const [search, setSearch] = useState('');
   const [areaFilter, setAreaFilter] = useState('all');
@@ -198,12 +217,12 @@ export function JapDailyExecutivePanel() {
 
   if (loading) return <LoadingState />;
 
-  if (execError && !metrics) {
+  if (execError && !execDash) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4">
         <AlertCircle className="h-10 w-10 text-red-400" />
         <p className="text-sm text-zinc-600 text-center max-w-md">Erro ao carregar o dashboard: {execError}</p>
-        <button onClick={reloadExec} className="px-4 py-2 rounded-lg bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors">Tentar novamente</button>
+        <button type="button" onClick={reloadExec} className={DesignTokens.japhub.button.primary}>Tentar novamente</button>
       </div>
     );
   }
@@ -221,13 +240,20 @@ export function JapDailyExecutivePanel() {
           rightActions={undefined}
         />
       }
+      notice={
+        scope === 'personal' ? (
+          <p className="text-xs text-zinc-600 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
+            Visão das suas tarefas (atribuídas ou co-responsável) e dos seus alertas nos setores em que participa — incluindo avisos pessoais e avisos gerais do setor enviados pelo gestor ou admin. Gestores e diretoria veem o consolidado de todas as áreas.
+          </p>
+        ) : undefined
+      }
       metrics={
         <section className="grid items-stretch gap-3 grid-cols-2 lg:grid-cols-5">
-          <MetricCard icon={BarChart3} title="Score médio" value={String(summary.avgScore)} variant={summary.avgScore >= 70 ? 'success' : summary.avgScore >= 50 ? 'warning' : 'danger'} caption={avgCls.text} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('team')} />
-          <MetricCard icon={CheckCircle2} title="Concluídas" value={`${summary.totalCompleted}/${summary.totalTasks}`} variant="success" caption={`${Math.round((summary.totalCompleted / Math.max(summary.totalTasks, 1)) * 100)}% de conclusão`} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('organizer')} />
-          <MetricCard icon={AlertCircle} title="Vencidas" value={String(summary.totalOverdue)} variant="warning" caption={summary.totalOverdue > 0 ? 'Requerem atenção imediata' : 'Tudo em dia'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('organizer')} />
-          <MetricCard icon={Pause} title="Bloqueadas" value={String(summary.totalBlocked)} variant="danger" caption={summary.totalBlocked > 0 ? 'Aguardando desbloqueio' : 'Nenhum impedimento'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('organizer')} />
-          <MetricCard icon={Bell} title="Alertas ativos" value={String(summary.totalAlerts)} variant="info" caption={`${summary.areasAttention} área(s) em atenção`} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('alerts')} />
+          <MetricCard icon={BarChart3} title="Score médio" value={String(summary.avgScore)} variant={summary.avgScore >= 70 ? 'success' : summary.avgScore >= 50 ? 'warning' : 'danger'} caption={avgCls.text} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={CheckCircle2} title="Concluídas" value={`${summary.totalCompleted}/${summary.totalTasks}`} variant="success" caption={`${Math.round((summary.totalCompleted / Math.max(summary.totalTasks, 1)) * 100)}% de conclusão`} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={AlertCircle} title="Vencidas" value={String(summary.totalOverdue)} variant="warning" caption={summary.totalOverdue > 0 ? 'Requerem atenção imediata' : 'Tudo em dia'} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={Pause} title="Bloqueadas" value={String(summary.totalBlocked)} variant="danger" caption={summary.totalBlocked > 0 ? 'Aguardando desbloqueio' : 'Nenhum impedimento'} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={Bell} title="Alertas ativos" value={String(summary.totalAlerts)} variant="info" caption={`${summary.areasAttention} área(s) em atenção`} layout="compact" className={jappayMetricCardClass} />
         </section>
       }
       secondaryBar={
@@ -243,19 +269,15 @@ export function JapDailyExecutivePanel() {
       }
     >
       {(myAlerts?.length ?? 0) > 0 && (
-        <button
-          onClick={() => nav('my-day')}
-          className="w-full flex items-center gap-3 rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-3 mb-4 hover:bg-zinc-100 transition-colors text-left"
-        >
+        <div className="w-full flex items-center gap-3 rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-3 mb-4 text-left">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-zinc-900 text-white shrink-0">
             <Bell className="h-5 w-5" />
           </div>
           <div className="flex-1">
             <p className="text-sm font-bold text-zinc-800">Você tem {myAlerts!.length} alerta{myAlerts!.length > 1 ? 's' : ''} pendente{myAlerts!.length > 1 ? 's' : ''}</p>
-            <p className="text-xs text-zinc-500">Clique para ver no My Day</p>
+            <p className="text-xs text-zinc-500">Veja em Minhas listas ou em Alertas na barra lateral.</p>
           </div>
-          <ArrowRight className="h-4 w-4 text-zinc-400" />
-        </button>
+        </div>
       )}
 
       <section className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
@@ -274,8 +296,8 @@ export function JapDailyExecutivePanel() {
               ) : sorted.map((row: AreaMetricsData) => {
                 const cls = getScoreClassification(row.score);
                 return (
-                  <tr key={row.areaId} onClick={() => nav('area-detail', { areaId: row.areaId })} className="border-b border-japhub-gray-medium/8 hover:bg-japhub-gray-light/30 transition-colors cursor-pointer group">
-                    <td className="px-4 py-3"><span className={clsx(DesignTokens.typography.label, '!text-japhub-black whitespace-nowrap group-hover:text-info-700 transition-colors')}>{row.area}<ArrowRight className="inline h-3 w-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" /></span></td>
+                  <tr key={row.areaId} className="border-b border-japhub-gray-medium/8">
+                    <td className="px-4 py-3"><span className={clsx(DesignTokens.typography.label, '!text-japhub-black whitespace-nowrap')}>{row.area}</span></td>
                     <td className="px-4 py-3"><div className="flex items-center gap-2.5"><span className={clsx('text-sm font-bold tabular-nums w-8 text-right', cls.tone)}>{row.score}</span><div className="flex-1 min-w-[80px]"><ScoreBar score={row.score} /></div></div></td>
                     <td className="px-4 py-3 text-center"><TrendBadge value={row.weekTrend} /></td>
                     <td className="px-4 py-3"><span className={clsx('inline-flex items-center gap-1.5 text-sm font-medium', cls.tone)}><span className={clsx('h-2 w-2 rounded-full shrink-0', cls.dot)} />{cls.text}</span></td>
@@ -333,7 +355,8 @@ export { MemberDetailModal } from './MemberDetailModal';
 export function JapDailyTeamPanel() {
   const nav = useNav();
   const { data: teamData, loading, reload: refetchTeam } = useTeamDashboard();
-  const { data: execMetrics } = useExecutiveDashboard();
+  const { data: execDash } = useExecutiveDashboard();
+  const execMetrics = execDash?.metrics;
   const { data: areasData } = useAreas();
   const { users: allSystemUsers } = useUsers();
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
@@ -780,22 +803,22 @@ export function JapDailyTeamPanel() {
                   const selected = addMemberSelected.has(user.id);
                   const role = addMemberRoles.get(user.id) ?? 'member';
                   return (
-                    <div key={user.id} className={clsx('rounded-xl px-3 py-2.5 transition-colors', selected ? 'bg-indigo-50 ring-1 ring-indigo-300' : 'hover:bg-zinc-50')}>
+                    <div key={user.id} className={clsx('rounded-xl px-3 py-2.5 transition-colors', selected ? 'bg-zinc-50 ring-1 ring-zinc-300' : 'hover:bg-zinc-50')}>
                       <button type="button" onClick={() => toggleUser(user.id)} className="w-full flex items-center gap-3 text-left">
                         <div className={clsx('flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold shrink-0',
-                          selected ? 'bg-indigo-600 text-white' : 'bg-zinc-200 text-zinc-600')}>
+                          selected ? 'bg-japhub-gray-dark text-white' : 'bg-zinc-200 text-zinc-600')}>
                           {(user.name ?? '?').charAt(0).toUpperCase()}
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-zinc-800 truncate">{user.name}</p>
                           <p className="text-[11px] text-zinc-400 truncate">{user.email}</p>
                         </div>
-                        {selected && <CheckCircle2 className="h-4 w-4 text-indigo-600 shrink-0" />}
+                        {selected && <CheckCircle2 className="h-4 w-4 text-japhub-gray-dark shrink-0" />}
                       </button>
                       {selected && isAppAdmin && (
                         <div className="flex items-center gap-2 mt-2 ml-12">
                           <button type="button" onClick={() => setAddMemberRoles(prev => { const n = new Map(prev); n.set(user.id, 'member'); return n; })}
-                            className={clsx('text-[10px] font-semibold px-2.5 py-1 rounded-full transition-colors', role === 'member' ? 'bg-indigo-600 text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200')}>
+                            className={clsx('text-[10px] font-semibold px-2.5 py-1 rounded-full transition-colors', role === 'member' ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200')}>
                             Membro
                           </button>
                           <button type="button" onClick={() => setAddMemberRoles(prev => { const n = new Map(prev); n.set(user.id, 'manager'); return n; })}
@@ -813,8 +836,8 @@ export function JapDailyTeamPanel() {
                 <span className="text-xs text-zinc-400">{addMemberSelected.size} selecionado(s)</span>
                 <div className="flex gap-2">
                   <button onClick={() => setShowAddMemberModal(false)} className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive, 'text-xs')}>Cancelar</button>
-                  <button onClick={handleConfirm} disabled={addMemberSelected.size === 0 || addingMembers}
-                    className={clsx(DesignTokens.projectTab.pill, 'text-xs bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed')}>
+                  <button type="button" onClick={handleConfirm} disabled={addMemberSelected.size === 0 || addingMembers}
+                    className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillActive, 'text-xs hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed')}>
                     {addingMembers ? 'Adicionando...' : 'Adicionar'}
                   </button>
                 </div>
@@ -942,21 +965,55 @@ function TaskDetailModal({ task, onClose, onStatusChange, onDelete }: { task: Da
 }
 
 
+const TASK_STATUS_FILTER_IDS = ['EM_ANDAMENTO', 'ABERTA', 'BLOQUEADA', 'AGUARDANDO_APROVACAO', 'CONCLUIDA'] as const;
+
+function initialTaskAreaFromSearch(sp: URLSearchParams): string | null {
+  const tf = sp.get('taskFilter');
+  const ts = sp.get('taskStatus');
+  if (tf === 'overdue') return '__all__';
+  if (ts && (TASK_STATUS_FILTER_IDS as readonly string[]).includes(ts)) return '__all__';
+  return null;
+}
+
+function initialTaskStatusFromSearch(sp: URLSearchParams): string {
+  if (sp.get('taskFilter') === 'overdue') return 'OVERDUE';
+  const ts = sp.get('taskStatus');
+  if (ts && (TASK_STATUS_FILTER_IDS as readonly string[]).includes(ts)) return ts;
+  return 'ALL';
+}
+
 export function JapDailyTasksPanel() {
   const nav = useNav();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [statusFilter, setStatusFilter] = useState<string>(() => initialTaskStatusFromSearch(searchParams));
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
   const [showNewTask, setShowNewTask] = useState(false);
   const [selectedTask, setSelectedTask] = useState<DailyTaskData | null>(null);
-  const [selectedArea, setSelectedArea] = useState<string | null>(null);
+  const [selectedArea, setSelectedArea] = useState<string | null>(() => initialTaskAreaFromSearch(searchParams));
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
   const [showFilters, setShowFilters] = useState(false);
   const { data: areas } = useAreas();
-  const { data: execMetrics } = useExecutiveDashboard();
+  const { data: execDash } = useExecutiveDashboard();
+  const execMetrics = execDash?.metrics;
+
+  useEffect(() => {
+    const tf = searchParams.get('taskFilter');
+    const ts = searchParams.get('taskStatus');
+    if (tf === 'overdue') {
+      setSelectedArea('__all__');
+      setStatusFilter('OVERDUE');
+      return;
+    }
+    if (ts && (TASK_STATUS_FILTER_IDS as readonly string[]).includes(ts)) {
+      setSelectedArea('__all__');
+      setStatusFilter(ts);
+    }
+  }, [searchParams]);
+
   const params = useMemo(() => {
     const p: Record<string, string> = {};
-    if (statusFilter !== 'ALL') p.status = statusFilter;
+    if (statusFilter !== 'ALL' && statusFilter !== 'OVERDUE') p.status = statusFilter;
     if (search) p.search = search;
     return p;
   }, [statusFilter, search]);
@@ -965,10 +1022,13 @@ export function JapDailyTasksPanel() {
 
   const tasks = useMemo(() => {
     let arr = allTasks;
-    if (selectedArea) arr = arr.filter(t => t.area?.id === selectedArea || t.area?.label === selectedArea);
+    if (selectedArea && selectedArea !== '__all__') arr = arr.filter(t => t.area?.id === selectedArea || t.area?.label === selectedArea);
     if (priorityFilter !== 'ALL') arr = arr.filter(t => t.priority === priorityFilter);
+    if (statusFilter === 'OVERDUE') {
+      arr = arr.filter(t => t.dueDate && new Date(t.dueDate) < new Date() && !['CONCLUIDA', 'CANCELADA'].includes(t.status));
+    }
     return arr;
-  }, [allTasks, selectedArea, priorityFilter]);
+  }, [allTasks, selectedArea, priorityFilter, statusFilter]);
 
   const taskSectorRows: SectorRow[] = useMemo(() => {
     if (!execMetrics) return [];
@@ -1003,6 +1063,7 @@ export function JapDailyTasksPanel() {
     { id: 'BLOQUEADA', label: 'Bloqueadas' },
     { id: 'AGUARDANDO_APROVACAO', label: 'Aprovação' },
     { id: 'CONCLUIDA', label: 'Concluídas' },
+    { id: 'OVERDUE', label: 'Vencidas' },
   ], [result]);
 
   const taskMetrics = useMemo(() => ({
@@ -1086,7 +1147,20 @@ export function JapDailyTasksPanel() {
     }
   }
 
-  const selectedAreaLabel = useMemo(() => taskSectorRows.find(s => s.id === selectedArea)?.label ?? '', [taskSectorRows, selectedArea]);
+  const selectedAreaLabel = useMemo(() => {
+    if (selectedArea === '__all__') return 'Todas as áreas';
+    return taskSectorRows.find(s => s.id === selectedArea)?.label ?? '';
+  }, [taskSectorRows, selectedArea]);
+
+  function goTasksOverview() {
+    setSelectedArea(null);
+    setSearchParams({ section: 'tasks' }, { replace: true });
+  }
+
+  function handleSelectSector(id: string) {
+    setSelectedArea(id);
+    setSearchParams({ section: 'tasks' }, { replace: true });
+  }
 
   const [memberFilter, setMemberFilter] = useState<string>('all');
 
@@ -1141,7 +1215,7 @@ export function JapDailyTasksPanel() {
         ]}
         chartMetric="total"
         chartLabel="Tarefas"
-        onSelectSector={setSelectedArea}
+        onSelectSector={handleSelectSector}
         showScore
         toolbarRightActions={
           <div className="flex items-center gap-1">
@@ -1195,12 +1269,12 @@ export function JapDailyTasksPanel() {
           <MetricCard icon={Users} title="Membros" value={String(sectorMetrics.members)} variant="info" caption={`${sectorMetrics.total} tarefas no setor`} layout="compact" className={jappayMetricCardClass} />
           <MetricCard icon={Play} title="Em andamento" value={String(sectorMetrics.inProgress)} variant="info" caption="Sendo executadas" layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('EM_ANDAMENTO')} />
           <MetricCard icon={CheckCircle2} title="Concluídas" value={String(sectorMetrics.completed)} variant="success" caption={`${Math.round((sectorMetrics.completed / Math.max(sectorMetrics.total, 1)) * 100)}% do total`} layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('CONCLUIDA')} />
-          <MetricCard icon={AlertCircle} title="Vencidas" value={String(sectorMetrics.overdue)} variant="warning" caption={sectorMetrics.overdue > 0 ? 'Fora do prazo' : 'Tudo no prazo'} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={AlertCircle} title="Vencidas" value={String(sectorMetrics.overdue)} variant="warning" caption={sectorMetrics.overdue > 0 ? 'Fora do prazo' : 'Tudo no prazo'} layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('OVERDUE')} />
           <MetricCard icon={Pause} title="Bloqueadas" value={String(sectorMetrics.blocked)} variant="danger" caption={sectorMetrics.blocked > 0 ? 'Com impedimento' : 'Sem bloqueios'} layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('BLOQUEADA')} />
         </section>
       }
     >
-      <SectorBackButton label="visão por setores" onClick={() => setSelectedArea(null)} />
+      <SectorBackButton label="visão por setores" onClick={goTasksOverview} />
       <h2 className="text-lg font-bold text-japhub-gray-dark mb-1">{selectedAreaLabel}</h2>
       <p className={clsx(DesignTokens.typography.bodySmall, 'mb-4')}>{sectorMetrics.members} membro(s) · {sectorMetrics.total} tarefa(s) · Visão integrada do time</p>
 
@@ -1325,6 +1399,24 @@ function formatMeetingDate(d: string) {
   return date.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' });
 }
 
+function parseMeetingAttachmentLines(text: string): MeetingAttachmentItem[] {
+  if (!text.trim()) return [];
+  return text
+    .split('\n')
+    .map(l => l.trim())
+    .filter(Boolean)
+    .map(line => {
+      const pipe = line.indexOf('|');
+      if (pipe > 0) {
+        const label = line.slice(0, pipe).trim();
+        const url = line.slice(pipe + 1).trim();
+        return { label: label || 'Link', url };
+      }
+      return { label: 'Link', url: line };
+    })
+    .filter(a => /^https?:\/\//i.test(a.url));
+}
+
 export function JapDailyMeetingsPanel() {
   const nav = useNav();
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -1333,7 +1425,16 @@ export function JapDailyMeetingsPanel() {
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const [showNewMeeting, setShowNewMeeting] = useState(false);
   const { data: areas } = useAreas();
-  const [newMeeting, setNewMeeting] = useState({ title: '', areaId: '', date: '', time: '', duration: '30min', participantIds: [] as string[] });
+  const [newMeeting, setNewMeeting] = useState({
+    title: '',
+    areaId: '',
+    date: '',
+    time: '',
+    duration: '30min',
+    participantIds: [] as string[],
+    meetingLink: '',
+    attachmentLines: '',
+  });
   const { users: allUsers } = useUsers();
   const [participantSearch, setParticipantSearch] = useState('');
 
@@ -1379,9 +1480,28 @@ export function JapDailyMeetingsPanel() {
   async function handleCreateMeeting() {
     if (!newMeeting.title || !newMeeting.areaId || !newMeeting.date || !newMeeting.time) return;
     try {
-      await japdailyApi.createMeeting({ title: newMeeting.title, areaId: newMeeting.areaId, date: newMeeting.date, time: newMeeting.time, duration: newMeeting.duration, participantIds: newMeeting.participantIds });
+      const attachmentsJson = parseMeetingAttachmentLines(newMeeting.attachmentLines);
+      await japdailyApi.createMeeting({
+        title: newMeeting.title,
+        areaId: newMeeting.areaId,
+        date: newMeeting.date,
+        time: newMeeting.time,
+        duration: newMeeting.duration,
+        participantIds: newMeeting.participantIds,
+        meetingLink: newMeeting.meetingLink.trim() || undefined,
+        attachmentsJson: attachmentsJson.length ? attachmentsJson : undefined,
+      });
       toast.success('Reunião criada!');
-      setNewMeeting({ title: '', areaId: '', date: '', time: '', duration: '30min', participantIds: [] });
+      setNewMeeting({
+        title: '',
+        areaId: '',
+        date: '',
+        time: '',
+        duration: '30min',
+        participantIds: [],
+        meetingLink: '',
+        attachmentLines: '',
+      });
       setShowNewMeeting(false);
       reload();
     } catch (err: any) { toast.error(err?.response?.data?.message || 'Erro ao criar reunião.'); }
@@ -1576,6 +1696,7 @@ function MeetingCard({ m, isExpanded, onToggle, onStatusChange, onDelete }: { m:
             <div className="flex items-center gap-2 flex-wrap">
               <span className={DesignTokens.typography.bodySmall}>{formatMeetingDate(m.date)} · {m.time} · {m.duration}</span>
               <span className="rounded bg-japhub-gray-light px-1.5 py-0.5 text-[10px] font-medium text-japhub-gray-dark">{m.area?.label ?? '—'}</span>
+              {m.meetingLink && <span className="inline-flex items-center gap-0.5 rounded bg-info-50 px-1.5 py-0.5 text-[10px] font-medium text-info-700"><Link2 className="h-3 w-3" />Link</span>}
               {m.ataContent && <span className="rounded bg-success-50 px-1.5 py-0.5 text-[10px] font-medium text-success-700">Ata</span>}
               {(m.tasks?.length ?? 0) > 0 && <span className="rounded bg-info-50 px-1.5 py-0.5 text-[10px] font-medium text-info-700">{m.tasks.length} tarefa(s)</span>}
             </div>
@@ -1608,6 +1729,38 @@ function MeetingDetailExpanded({ meeting: m, statusColors, onStatusChange, onDel
 }) {
   return (
     <div className="border-t border-japhub-gray-medium/10 bg-japhub-gray-light/30 px-5 py-4 space-y-4">
+      {(m.meetingLink || (m.attachmentsJson && m.attachmentsJson.length > 0)) && (
+        <div className="rounded-lg border border-japhub-gray-medium/15 bg-white p-3 space-y-2">
+          {m.meetingLink && (
+            <a
+              href={m.meetingLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-info-700 hover:underline"
+            >
+              <Link2 className="h-4 w-4 shrink-0" />
+              Abrir link da reunião (Meet, Teams…)
+              <ExternalLink className="h-3.5 w-3.5 opacity-70" />
+            </a>
+          )}
+          {m.attachmentsJson && m.attachmentsJson.length > 0 && (
+            <div>
+              <p className={clsx(DesignTokens.typography.sectionSubtitle, '!text-japhub-gray-medium !text-[11px] mb-1.5')}>Materiais e anexos (URLs)</p>
+              <ul className="space-y-1">
+                {m.attachmentsJson.map((item: MeetingAttachmentItem, i: number) => (
+                  <li key={`${item.url}-${i}`}>
+                    <a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs text-japhub-gray-dark hover:text-info-700">
+                      <Paperclip className="h-3 w-3 shrink-0 text-japhub-gray-medium" />
+                      <span className="font-medium">{item.label}</span>
+                      <ExternalLink className="h-3 w-3 opacity-60" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
       {/* Pipeline */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {[
@@ -1692,8 +1845,26 @@ function MeetingDetailExpanded({ meeting: m, statusColors, onStatusChange, onDel
 
 function NewMeetingForm({ areas, newMeeting, setNewMeeting, participantSearch, setParticipantSearch, filteredSearchUsers, allUsers, onClose, onCreate }: {
   areas: { id: string; label: string }[];
-  newMeeting: { title: string; areaId: string; date: string; time: string; duration: string; participantIds: string[] };
-  setNewMeeting: React.Dispatch<React.SetStateAction<{ title: string; areaId: string; date: string; time: string; duration: string; participantIds: string[] }>>;
+  newMeeting: {
+    title: string;
+    areaId: string;
+    date: string;
+    time: string;
+    duration: string;
+    participantIds: string[];
+    meetingLink: string;
+    attachmentLines: string;
+  };
+  setNewMeeting: React.Dispatch<React.SetStateAction<{
+    title: string;
+    areaId: string;
+    date: string;
+    time: string;
+    duration: string;
+    participantIds: string[];
+    meetingLink: string;
+    attachmentLines: string;
+  }>>;
   participantSearch: string;
   setParticipantSearch: (v: string) => void;
   filteredSearchUsers: { id: string; name: string; email: string }[];
@@ -1712,6 +1883,17 @@ function NewMeetingForm({ areas, newMeeting, setNewMeeting, participantSearch, s
         <div className="sm:col-span-2 lg:col-span-3">
           <label className="block text-xs font-semibold text-japhub-gray-medium mb-1">Título *</label>
           <input type="text" value={newMeeting.title} onChange={e => setNewMeeting(p => ({ ...p, title: e.target.value }))} placeholder="Ex: Sprint Planning Q2" className={DesignTokens.form.controlSm} />
+        </div>
+        <div className="sm:col-span-2 lg:col-span-3">
+          <label className="block text-xs font-semibold text-japhub-gray-medium mb-1">Link da reunião (opcional)</label>
+          <input
+            type="url"
+            value={newMeeting.meetingLink}
+            onChange={e => setNewMeeting(p => ({ ...p, meetingLink: e.target.value }))}
+            placeholder="https://meet.google.com/… ou Teams, Zoom…"
+            className={DesignTokens.form.controlSm}
+          />
+          <p className="text-[11px] text-japhub-gray-medium mt-1">Enquanto não houver integração com Meet, use o link manual para os participantes entrarem.</p>
         </div>
         <div>
           <label className="block text-xs font-semibold text-japhub-gray-medium mb-1">Setor *</label>
@@ -1762,6 +1944,18 @@ function NewMeetingForm({ areas, newMeeting, setNewMeeting, participantSearch, s
               ))}
             </div>
           )}
+          <p className="text-[11px] text-japhub-gray-medium mt-2">Os participantes recebem o evento no Google Calendar (com delegação de domínio configurada).</p>
+        </div>
+        <div className="sm:col-span-2 lg:col-span-3">
+          <label className="block text-xs font-semibold text-japhub-gray-medium mb-1">Materiais (URLs, opcional)</label>
+          <textarea
+            value={newMeeting.attachmentLines}
+            onChange={e => setNewMeeting(p => ({ ...p, attachmentLines: e.target.value }))}
+            placeholder={'Uma URL por linha. Ex.: https://docs.google.com/…\nAta da reunião|https://…\nNotas Gemini|https://…'}
+            rows={4}
+            className={clsx(DesignTokens.form.controlSm, 'min-h-[88px] font-mono text-xs')}
+          />
+          <p className="text-[11px] text-japhub-gray-medium mt-1">Ata, anotações (Gemini), gravação, etc. Use <span className="font-medium">rótulo|url</span> por linha ou só a URL.</p>
         </div>
       </div>
       <div className="flex justify-end gap-2 mt-4">
@@ -2584,8 +2778,8 @@ export function JapDailySettingsPanel() {
                 <label className="text-xs font-medium text-japhub-gray-medium mb-1 block">Nome completo</label>
                 <div className="flex gap-2">
                   <input type="text" value={editableName} onChange={e => setEditableName(e.target.value)} placeholder="Seu nome..." className={clsx(DesignTokens.japhub.form.control, 'flex-1')} />
-                  <button onClick={handleSaveName} disabled={savingName || !editableName.trim() || editableName.trim() === (authUser?.name ?? '')}
-                    className={clsx(DesignTokens.projectTab.pill, 'text-xs px-3 bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed shrink-0')}>
+                  <button type="button" onClick={handleSaveName} disabled={savingName || !editableName.trim() || editableName.trim() === (authUser?.name ?? '')}
+                    className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillActive, 'text-xs px-3 hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed shrink-0')}>
                     {savingName ? '...' : 'Salvar'}
                   </button>
                 </div>
@@ -2778,7 +2972,7 @@ export function JapDailyAreasReference() {
   const { data: myDay, loading } = useMyDay();
   const { data: myAlerts } = useMyAlerts();
 
-  if (loading) return null;
+  if (loading) return <LoadingState />;
 
   const allCards = myDay?.tasks ?? [];
   const overdue = allCards.filter(t => t.dueDate && new Date(t.dueDate) < new Date() && t.status !== 'CONCLUIDA');

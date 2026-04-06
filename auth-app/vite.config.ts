@@ -93,7 +93,7 @@ export default defineConfig({
         ws: true
       },
       '/japdaily': {
-        target: 'http://localhost:5180',
+        target: 'http://localhost:5175',
         changeOrigin: true,
         ws: true
       }

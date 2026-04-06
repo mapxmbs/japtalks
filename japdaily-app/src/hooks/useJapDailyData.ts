@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   japdailyApi,
   type DailyTaskData,
-  type AreaMetricsData,
+  type ExecutiveDashboardResponse,
   type AreaDetailData,
   type TeamMemberData,
   type TeamDashboardResponse,
@@ -26,6 +26,12 @@ function getCached<T>(key: string, ttl: number): T | undefined {
   return undefined;
 }
 
+/** Dados em cache mesmo após expirar o TTL (stale-while-revalidate). */
+function peekCached<T>(key: string): T | undefined {
+  const entry = apiCache.get(key);
+  return entry ? (entry.data as T) : undefined;
+}
+
 function setCache(key: string, data: unknown) {
   apiCache.set(key, { data, ts: Date.now() });
 }
@@ -37,6 +43,22 @@ export function invalidateCache(prefix?: string) {
   }
 }
 
+/**
+ * Pré-carrega endpoints usados em várias abas para reduzir espera ao trocar de seção.
+ * Não bloqueia a UI; falhas são ignoradas.
+ */
+export function warmJapDailySessionCache(opts: { canAccess: boolean; canAccessExecutive?: boolean }) {
+  if (!opts.canAccess) return;
+  const tasks: Promise<unknown>[] = [];
+  if (!apiCache.has('areas')) tasks.push(japdailyApi.getAreas().then(d => { setCache('areas', d); }));
+  if (!apiCache.has('my-day')) tasks.push(japdailyApi.getMyDay().then(d => { setCache('my-day', d); }));
+  if (opts.canAccessExecutive && !apiCache.has('exec-dash-v2')) {
+    tasks.push(japdailyApi.getExecutiveDashboard().then(d => { setCache('exec-dash-v2', d); }));
+  }
+  if (tasks.length === 0) return;
+  void Promise.allSettled(tasks);
+}
+
 function useApiData<T>(
   fetcher: () => Promise<T>,
   deps: unknown[] = [],
@@ -44,15 +66,15 @@ function useApiData<T>(
 ) {
   const cacheKey = options?.cacheKey;
   const ttl = options?.ttl ?? DEFAULT_TTL;
-  const cached = cacheKey ? getCached<T>(cacheKey, ttl) : undefined;
 
-  const [data, setData] = useState<T | null>(cached ?? null);
-  const [loading, setLoading] = useState(!cached);
+  const [data, setData] = useState<T | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const fetcherRef = useRef(fetcher);
   fetcherRef.current = fetcher;
   const cacheKeyRef = useRef(cacheKey);
   cacheKeyRef.current = cacheKey;
+  const dataRef = useRef<T | null>(null);
   /** Evita mostrar dados do recurso anterior ao trocar de id (ex.: outro quadro). */
   const lastDataKeyRef = useRef<string | undefined>(undefined);
 
@@ -63,6 +85,7 @@ function useApiData<T>(
       try {
         const result = await inflight.get(key) as T;
         setData(result);
+        dataRef.current = result;
         setLoading(false);
         lastDataKeyRef.current = key;
       } catch {
@@ -71,11 +94,15 @@ function useApiData<T>(
       return;
     }
 
-    if (key !== lastDataKeyRef.current) {
+    const keyChanged = key !== undefined && key !== lastDataKeyRef.current;
+    if (keyChanged) {
       setData(null);
+      dataRef.current = null;
+      setLoading(true);
+    } else if (dataRef.current == null) {
+      setLoading(true);
     }
 
-    setLoading(true);
     setError(null);
     const promise = fetcherRef.current();
     if (key) inflight.set(key, promise);
@@ -83,6 +110,7 @@ function useApiData<T>(
     try {
       const result = await promise;
       setData(result);
+      dataRef.current = result;
       if (key) {
         setCache(key, result);
         lastDataKeyRef.current = key;
@@ -90,6 +118,7 @@ function useApiData<T>(
     } catch (err: any) {
       setError(err?.response?.data?.message || err?.message || 'Erro ao carregar dados.');
       setData(null);
+      dataRef.current = null;
       if (key) lastDataKeyRef.current = undefined;
     } finally {
       setLoading(false);
@@ -99,15 +128,33 @@ function useApiData<T>(
   }, deps);
 
   useEffect(() => {
-    if (cached) {
-      setData(cached);
-      setLoading(false);
-      if (cacheKey) lastDataKeyRef.current = cacheKey;
+    if (!cacheKey) {
+      void reload();
       return;
     }
-    reload();
+
+    const fresh = getCached<T>(cacheKey, ttl);
+    const stale = peekCached<T>(cacheKey);
+    const next = fresh ?? stale ?? null;
+
+    setData(next);
+    dataRef.current = next;
+    setLoading(!next);
+    setError(null);
+
+    if (next) {
+      lastDataKeyRef.current = cacheKey;
+    } else {
+      lastDataKeyRef.current = undefined;
+    }
+
+    if (fresh) {
+      return;
+    }
+
+    void reload();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reload]);
+  }, [cacheKey, ttl, reload]);
 
   return { data, loading, error, reload, setData };
 }
@@ -119,7 +166,7 @@ export function useAreas() {
 }
 
 export function useExecutiveDashboard() {
-  return useApiData<AreaMetricsData[]>(() => japdailyApi.getExecutiveDashboard(), [], { cacheKey: 'exec-dash', ttl: 180_000 });
+  return useApiData<ExecutiveDashboardResponse>(() => japdailyApi.getExecutiveDashboard(), [], { cacheKey: 'exec-dash-v2', ttl: 180_000 });
 }
 
 export function useAreaDetail(areaId: string) {
@@ -164,7 +211,7 @@ export function useOrganizerBoards() {
 
 export function useOrganizerBoardDetail(boardId: string | null) {
   return useApiData<OrgBoardDetailData>(
-    () => boardId ? japdailyApi.getOrganizerBoard(boardId) : Promise.reject('no boardId'),
+    () => boardId ? japdailyApi.getOrganizerBoard(boardId) : Promise.reject(new Error('no boardId')),
     [boardId],
     { cacheKey: boardId ? `org-board-${boardId}` : undefined, ttl: 120_000 },
   );

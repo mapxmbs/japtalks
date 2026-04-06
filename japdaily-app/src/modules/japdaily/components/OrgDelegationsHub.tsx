@@ -25,7 +25,7 @@ import {
   type OrgChecklistItemCommentData,
   type OrgDelegationHubRow,
 } from '../../../services/japdailyApi';
-import { getUser } from '@japhub/shared';
+import { DesignTokens, getUser } from '@japhub/shared';
 import { useDelegationsIncoming, useDelegationsOutgoing, useOrganizerBoards } from '../../../hooks/useJapDailyData';
 
 /** Mesmas opções do Kanban pessoal — cores persistidas em localStorage */
@@ -247,7 +247,7 @@ function CardDelegationRow({
               type="button"
               disabled={loading}
               onClick={complete}
-              className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+              className={clsx(DesignTokens.japhub.button.primarySm, 'gap-1')}
             >
               {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
               Concluir
@@ -484,7 +484,7 @@ function ChecklistItemDelegationRow({
               type="button"
               disabled={loading}
               onClick={complete}
-              className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+              className={clsx(DesignTokens.japhub.button.primarySm, 'gap-1')}
             >
               {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
               Concluir
@@ -888,7 +888,7 @@ function OutgoingDelegateModal({
               !tgtBoardDetail?.lists?.length
             }
             onClick={() => void submit()}
-            className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            className={clsx(DesignTokens.button.primary, 'w-full disabled:opacity-50')}
           >
             {loading ? 'Criando…' : 'Criar delegação'}
           </button>
@@ -1129,7 +1129,7 @@ export function OrgDelegationsHub() {
                             email: first.assignee.email,
                           })
                         }
-                        className="shrink-0 rounded-lg bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-zinc-800"
+                        className={clsx(DesignTokens.japhub.button.primarySm, 'shrink-0')}
                       >
                         + Delegar card
                       </button>

@@ -2,7 +2,8 @@ import { useState, useCallback, useMemo, useRef, useEffect, Suspense, memo } fro
 import { createPortal } from 'react-dom';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
-import { DesignTokens, PageToolbar, getUser } from '@japhub/shared';
+import { DesignTokens, PageToolbar, getUser, JapHubSpinningMark } from '@japhub/shared';
+import { icons } from '../../../config/icons';
 import toast from 'react-hot-toast';
 import {
   DndContext,
@@ -213,7 +214,6 @@ function CreateBoardModal({ areas, onClose, onCreate }: {
   );
 
   const handleSubmit = async () => {
-    if (saving) return;
     if (!name.trim()) return toast.error('Nome é obrigatório.');
     setSaving(true);
     try {
@@ -365,8 +365,8 @@ function CreateBoardModal({ areas, onClose, onCreate }: {
         </div>
 
         <div className="flex items-center justify-end gap-2 border-t border-zinc-200 px-6 py-4">
-          <button onClick={onClose} className="rounded-xl px-4 py-2.5 text-[13px] font-medium text-zinc-600 hover:bg-zinc-100 transition-colors">Cancelar</button>
-          <button onClick={handleSubmit} disabled={saving || !name.trim()} className="rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 transition-all disabled:opacity-40">
+          <button type="button" onClick={onClose} className={DesignTokens.japhub.button.ghost}>Cancelar</button>
+          <button type="button" onClick={handleSubmit} disabled={saving || !name.trim()} className={clsx(DesignTokens.button.primary, 'px-5 disabled:opacity-40')}>
             {saving ? 'Criando...' : 'Criar Quadro'}
           </button>
         </div>
@@ -547,12 +547,11 @@ function OrgListContextMenu({ listColor, onRename, onChangeColor, onDelete, isOp
   );
 }
 
-function OrgInlineAddCard({ isAdding, onStartAdd, onAdd, onCancel, isSubmitting }: {
+function OrgInlineAddCard({ isAdding, onStartAdd, onAdd, onCancel }: {
   isAdding: boolean;
   onStartAdd: () => void;
-  onAdd: (title: string) => void | Promise<void>;
+  onAdd: (title: string) => void;
   onCancel: () => void;
-  isSubmitting?: boolean;
 }) {
   const [title, setTitle] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -569,43 +568,23 @@ function OrgInlineAddCard({ isAdding, onStartAdd, onAdd, onCancel, isSubmitting 
     );
   }
 
-  const busy = !!isSubmitting;
-
   return (
     <div className="rounded-xl bg-white border border-zinc-200 shadow-lg p-3 space-y-2 animate-fade-in">
       <input ref={inputRef} type="text" value={title} onChange={e => setTitle(e.target.value)}
-        onKeyDown={e => {
-          if (e.key === 'Enter' && title.trim() && !busy) {
-            e.preventDefault();
-            void Promise.resolve(onAdd(title.trim())).then(() => setTitle(''));
-          }
-          if (e.key === 'Escape' && !busy) onCancel();
-        }}
-        disabled={busy}
-        placeholder="Título do card..." className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400 disabled:opacity-50" />
+        onKeyDown={e => { if (e.key === 'Enter' && title.trim()) { onAdd(title.trim()); setTitle(''); } if (e.key === 'Escape') onCancel(); }}
+        placeholder="Título do card..." className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-[13px] text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400" />
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            if (!title.trim() || busy) return;
-            void Promise.resolve(onAdd(title.trim())).then(() => setTitle(''));
-          }}
-          disabled={!title.trim() || busy}
-          className="rounded-lg bg-zinc-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors inline-flex items-center gap-1.5"
-        >
-          {busy && <Loader2 className="h-3 w-3 animate-spin" />}
-          {busy ? 'Adicionando…' : 'Adicionar'}
-        </button>
-        <button type="button" onClick={onCancel} disabled={busy} className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 hover:bg-zinc-100 transition-colors disabled:opacity-40">Cancelar</button>
+        <button type="button" onClick={() => { if (title.trim()) { onAdd(title.trim()); setTitle(''); } }} disabled={!title.trim()} className={DesignTokens.japhub.button.primarySm}>Adicionar</button>
+        <button type="button" onClick={onCancel} className={DesignTokens.japhub.button.ghostSm}>Cancelar</button>
       </div>
     </div>
   );
 }
 
-function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteList, onRenameList, onChangeListColor, onToggleComplete, isAdding, onStartAdd, onCancelAdd, isSubmittingCard }: {
+function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteList, onRenameList, onChangeListColor, onToggleComplete, isAdding, onStartAdd, onCancelAdd }: {
   list: OrgListData;
   onCardClick: (card: OrgCardData) => void;
-  onAddCard: (listId: string, title: string) => void | Promise<void>;
+  onAddCard: (listId: string, title: string) => void;
   onDuplicateCard?: (card: OrgCardData) => void;
   onDeleteList?: (listId: string) => void;
   onRenameList?: (listId: string, name: string) => void;
@@ -614,7 +593,6 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
   isAdding: boolean;
   onStartAdd: () => void;
   onCancelAdd: () => void;
-  isSubmittingCard?: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -664,7 +642,7 @@ function KanbanColumn({ list, onCardClick, onAddCard, onDuplicateCard, onDeleteL
             </div>
           )}
         </SortableContext>
-        <OrgInlineAddCard isAdding={isAdding} onStartAdd={onStartAdd} onAdd={title => onAddCard(list.id, title)} onCancel={onCancelAdd} isSubmitting={isSubmittingCard} />
+        <OrgInlineAddCard isAdding={isAdding} onStartAdd={onStartAdd} onAdd={title => onAddCard(list.id, title)} onCancel={onCancelAdd} />
       </div>
     </div>
   );
@@ -702,8 +680,6 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, canDeleg
   const [newComment, setNewComment] = useState('');
   const [saving, setSaving] = useState(false);
   const [newChecklistTitle, setNewChecklistTitle] = useState('');
-  const [creatingChecklist, setCreatingChecklist] = useState(false);
-  const creatingChecklistLockRef = useRef(false);
   const [delBoardId, setDelBoardId] = useState('');
   const [delListId, setDelListId] = useState('');
   const [delAssigneeId, setDelAssigneeId] = useState('');
@@ -837,18 +813,12 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, canDeleg
   };
 
   const handleAddChecklist = async () => {
-    if (!newChecklistTitle.trim() || creatingChecklist || creatingChecklistLockRef.current) return;
-    creatingChecklistLockRef.current = true;
-    setCreatingChecklist(true);
+    if (!newChecklistTitle.trim()) return;
     try {
       const cl = await japdailyApi.createOrganizerChecklist(card.id, newChecklistTitle.trim());
       setChecklists(prev => [...prev, cl]);
       setNewChecklistTitle('');
     } catch { toast.error('Erro ao criar checklist.'); }
-    finally {
-      creatingChecklistLockRef.current = false;
-      setCreatingChecklist(false);
-    }
   };
 
   const handleDeleteChecklist = async (clId: string) => {
@@ -975,7 +945,6 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, canDeleg
 
   const handleAddItem = async (checklistIdx: number, text: string, complexity: import('../../../services/japdailyApi').ItemComplexity = 'MEDIUM') => {
     const cl = checklists[checklistIdx];
-    if (!cl) return;
     try {
       const item = await japdailyApi.addChecklistItem(cl.id, text, complexity);
       setChecklists(prev => prev.map((c, ci) => ci !== checklistIdx ? c : { ...c, items: [...c.items, item] }));
@@ -1149,7 +1118,7 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, canDeleg
                   type="button"
                   disabled={mirrorActionLoading || completed}
                   onClick={() => void handleMirrorComplete()}
-                  className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+                  className={clsx(DesignTokens.japhub.button.primarySm, 'gap-1')}
                 >
                   {mirrorActionLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
                   Concluir delegação
@@ -1192,7 +1161,7 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, canDeleg
           )}
 
           {canDelegate && !cardDelegationAsSource && !isMirror && (
-            <div className="rounded-xl border border-dashed border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
+            <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/80 p-4 space-y-3">
               <h4 className={sectionTitle}><GitBranch className="h-3.5 w-3.5" /> Delegar a outro quadro</h4>
               <p className="text-xs text-zinc-600">
                 Cria um card espelho no quadro escolhido (ex.: Financeiro) com prazo e responsável. Quem recebe conclui por lá; este card também é marcado como feito.
@@ -1240,7 +1209,7 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, canDeleg
                         type="button"
                         disabled={delLoading || !delListId || !delAssigneeId}
                         onClick={() => void handleCreateDelegation()}
-                        className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                        className={clsx(DesignTokens.button.primary, 'w-full disabled:opacity-50')}
                       >
                         {delLoading ? 'Criando…' : 'Criar delegação'}
                       </button>
@@ -1347,16 +1316,15 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, canDeleg
                   value={newChecklistTitle}
                   onChange={e => setNewChecklistTitle(e.target.value)}
                   onKeyDown={e => {
-                    if (e.key === 'Enter' && !creatingChecklist) {
+                    if (e.key === 'Enter') {
                       e.preventDefault();
                       void handleAddChecklist();
                     }
                   }}
-                  disabled={creatingChecklist}
                   placeholder="Nome do checklist..."
-                  className={clsx(inputBase, 'w-full placeholder:text-zinc-400', creatingChecklist && 'opacity-50')}
+                  className={clsx(inputBase, 'w-full placeholder:text-zinc-400')}
                 />
-                <p className="text-[10px] text-zinc-400">{creatingChecklist ? 'Criando…' : 'Enter para criar o checklist'}</p>
+                <p className="text-[10px] text-zinc-400">Enter para criar o checklist</p>
               </div>
             </div>
           )}
@@ -1464,14 +1432,16 @@ function OrgCardDetailModal({ card, boardId, boardLabels, boardMembers, canDeleg
         {/* Footer */}
         <div className={clsx('flex items-center border-t border-zinc-200 px-6 py-4', isMirror ? 'justify-end' : 'justify-between')}>
           {!isMirror && (
-            <button onClick={async () => { await onDelete(card.id); onClose(); }} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold text-red-600 hover:bg-red-50 transition-colors"><Trash2 className="h-3.5 w-3.5" /> Excluir card</button>
+            <button type="button" onClick={async () => { await onDelete(card.id); onClose(); }} className={clsx(DesignTokens.button.danger, 'text-xs min-h-0 px-3 py-2 gap-1.5')}>
+              <Trash2 className="h-3.5 w-3.5" /> Excluir card
+            </button>
           )}
           {!isMirror ? (
-            <button onClick={handleSave} disabled={saving} className="rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 disabled:opacity-50 transition-all">
+            <button type="button" onClick={handleSave} disabled={saving} className={clsx(DesignTokens.button.primary, 'px-5 disabled:opacity-50')}>
               {saving ? 'Salvando...' : 'Salvar alterações'}
             </button>
           ) : (
-            <button type="button" onClick={onClose} className="rounded-xl bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 transition-all">
+            <button type="button" onClick={onClose} className={DesignTokens.button.primary}>
               Fechar
             </button>
           )}
@@ -1506,7 +1476,7 @@ function OrgChecklistSection({
   checklist: OrgChecklistData;
   boardMembers: { id: string; name: string }[];
   onToggle: (idx: number) => void;
-  onAddItem: (text: string, complexity: ItemComplexity) => void | Promise<void>;
+  onAddItem: (text: string, complexity: ItemComplexity) => void;
   onUpdateItem: (itemId: string, body: Record<string, unknown>) => Promise<void>;
   onDelete: () => void;
   onDeleteItem: (itemId: string) => Promise<void>;
@@ -1519,8 +1489,6 @@ function OrgChecklistSection({
 }) {
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState('');
-  const [itemSubmitting, setItemSubmitting] = useState(false);
-  const itemSubmitLockRef = useRef(false);
   const [newComplexity, setNewComplexity] = useState<ItemComplexity>('MEDIUM');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [commentDraft, setCommentDraft] = useState<Record<string, string>>({});
@@ -1529,19 +1497,12 @@ function OrgChecklistSection({
   const total = checklist.items.length;
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
-  const submitNewItem = async () => {
+  const submitNewItem = () => {
     const t = text.trim();
-    if (!t || itemSubmitting || itemSubmitLockRef.current) return;
-    itemSubmitLockRef.current = true;
-    setItemSubmitting(true);
-    try {
-      await Promise.resolve(onAddItem(t, newComplexity));
-      setText('');
-      setNewComplexity('MEDIUM');
-    } finally {
-      itemSubmitLockRef.current = false;
-      setItemSubmitting(false);
-    }
+    if (!t) return;
+    onAddItem(t, newComplexity);
+    setText('');
+    setNewComplexity('MEDIUM');
   };
 
   return (
@@ -1724,15 +1685,14 @@ function OrgChecklistSection({
                 value={text}
                 onChange={e => setText(e.target.value)}
                 onKeyDown={e => {
-                  if (e.key === 'Enter' && !itemSubmitting) { e.preventDefault(); void submitNewItem(); }
-                  if (e.key === 'Escape' && !itemSubmitting) { setAdding(false); setText(''); }
+                  if (e.key === 'Enter') { e.preventDefault(); submitNewItem(); }
+                  if (e.key === 'Escape') { setAdding(false); setText(''); }
                 }}
-                disabled={itemSubmitting}
                 placeholder="Novo item..."
-                className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-[13px] outline-none focus:ring-2 focus:ring-zinc-300 disabled:opacity-50"
+                className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-[13px] outline-none focus:ring-2 focus:ring-zinc-300"
                 autoFocus
               />
-              <button type="button" onClick={() => { if (!itemSubmitting) { setAdding(false); setText(''); } }} className="shrink-0 text-[11px] text-zinc-500 hover:text-zinc-700" title="Cancelar">
+              <button type="button" onClick={() => { setAdding(false); setText(''); }} className="shrink-0 text-[11px] text-zinc-500 hover:text-zinc-700" title="Cancelar">
                 ✕
               </button>
             </div>
@@ -1753,10 +1713,10 @@ function OrgChecklistSection({
                 );
               })}
             </div>
-            <p className="text-[10px] text-zinc-400">{itemSubmitting ? 'Salvando…' : 'Enter para adicionar'}</p>
+            <p className="text-[10px] text-zinc-400">Enter para adicionar</p>
           </div>
         ) : (
-          <button type="button" onClick={() => { setAdding(true); setText(''); }} className="flex items-center gap-1.5 text-[11px] text-zinc-400 hover:text-zinc-600 py-1 transition-colors"><Plus className="h-3 w-3" /> Adicionar item</button>
+          <button onClick={() => { setAdding(true); setText(''); }} className="flex items-center gap-1.5 text-[11px] text-zinc-400 hover:text-zinc-600 py-1 transition-colors"><Plus className="h-3 w-3" /> Adicionar item</button>
         )}
       </div>
     </div>
@@ -1810,8 +1770,8 @@ function AddMemberModal({ currentMemberIds, onClose, onAdd }: {
           {filtered.length === 0 && <p className="text-xs text-zinc-400 text-center py-4">Nenhum usuário encontrado.</p>}
         </div>
         <div className="flex justify-end gap-2 mt-4">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-zinc-600 hover:bg-zinc-100 rounded-lg">Cancelar</button>
-          <button onClick={handleAdd} disabled={saving || !selected.length} className="px-4 py-2 text-sm font-bold text-white bg-zinc-900 hover:bg-zinc-800 rounded-lg disabled:opacity-50">
+          <button type="button" onClick={onClose} className={DesignTokens.japhub.button.ghost}>Cancelar</button>
+          <button type="button" onClick={handleAdd} disabled={saving || !selected.length} className={clsx(DesignTokens.japhub.button.primary, 'disabled:opacity-50')}>
             {saving ? 'Adicionando...' : `Adicionar (${selected.length})`}
           </button>
         </div>
@@ -1853,7 +1813,12 @@ function ProductivityConfigTab({ boardId }: { boardId: string }) {
     finally { setSaving(false); }
   };
 
-  if (loading) return <div className={clsx(DesignTokens.modal.body, 'flex items-center justify-center py-10')}><Loader2 className="h-5 w-5 animate-spin text-zinc-400" /></div>;
+  if (loading) return (
+    <div className={clsx(DesignTokens.modal.body, 'flex flex-col items-center justify-center gap-2 py-10')}>
+      <JapHubSpinningMark size="md" logoSrc={icons.logoJaphub} />
+      <p className="text-sm text-zinc-600">Carregando...</p>
+    </div>
+  );
 
   const blocks: { key: 'low' | 'medium' | 'high'; label: string; color: string }[] = [
     { key: 'low', label: 'Baixa complexidade', color: 'bg-emerald-50 border-emerald-200 text-emerald-800' },
@@ -1895,7 +1860,7 @@ function ProductivityConfigTab({ boardId }: { boardId: string }) {
         type="button"
         onClick={handleSave}
         disabled={saving}
-        className={clsx('w-full rounded-xl py-3 text-sm font-bold transition', saving ? 'bg-zinc-300 text-zinc-500 cursor-not-allowed' : 'bg-zinc-900 text-white hover:bg-zinc-800 shadow-sm')}
+        className={clsx(DesignTokens.button.primary, 'w-full disabled:opacity-50')}
       >
         {saving ? 'Salvando...' : 'Salvar tempos'}
       </button>
@@ -1917,7 +1882,12 @@ function ProductivityMetricsTab({ boardId }: { boardId: string }) {
     return () => { cancelled = true; };
   }, [boardId]);
 
-  if (loading) return <div className={clsx(DesignTokens.modal.body, 'flex items-center justify-center py-10')}><Loader2 className="h-5 w-5 animate-spin text-zinc-400" /></div>;
+  if (loading) return (
+    <div className={clsx(DesignTokens.modal.body, 'flex flex-col items-center justify-center gap-2 py-10')}>
+      <JapHubSpinningMark size="md" logoSrc={icons.logoJaphub} />
+      <p className="text-sm text-zinc-600">Carregando...</p>
+    </div>
+  );
   if (!data || data.metrics.length === 0) return <div className={clsx(DesignTokens.modal.body, 'text-center py-10 text-sm text-zinc-500')}>Nenhuma tarefa concluída com rastreamento de tempo ainda.</div>;
 
   const sorted = [...data.metrics].sort((a, b) => b.productivityPct - a.productivityPct);
@@ -1962,11 +1932,6 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   const [addingList, setAddingList] = useState(false);
   const [newListName, setNewListName] = useState('');
   const [newListColor, setNewListColor] = useState('#6366f1');
-  const [savingNewList, setSavingNewList] = useState(false);
-  const savingNewListLockRef = useRef(false);
-  const [cardSubmittingListId, setCardSubmittingListId] = useState<string | null>(null);
-  const cardCreateLockRef = useRef<Set<string>>(new Set());
-  const duplicateCardLockRef = useRef(false);
   const [memberModal, setMemberModal] = useState(false);
   const [memberFilter, setMemberFilter] = useState('');
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -2251,27 +2216,17 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   }, [wallpaper, setHideFooter, setHideTopbar]);
 
   const handleAddCard = async (listId: string, title: string) => {
-    if (cardCreateLockRef.current.has(listId)) return;
-    cardCreateLockRef.current.add(listId);
-    setCardSubmittingListId(listId);
     try {
       const newCard = await japdailyApi.createOrganizerCard(listId, { title });
       setBoard(prev => {
         if (!prev) return prev;
         return { ...prev, lists: prev.lists.map(l => l.id === listId ? { ...l, cards: [...(l.cards ?? []), newCard] } : l) };
       });
-      setAddingCardToList(null);
     } catch { toast.error('Erro ao criar card.'); }
-    finally {
-      cardCreateLockRef.current.delete(listId);
-      setCardSubmittingListId(prev => (prev === listId ? null : prev));
-    }
   };
 
   const handleAddList = async () => {
-    if (!newListName.trim() || !board || savingNewList || savingNewListLockRef.current) return;
-    savingNewListLockRef.current = true;
-    setSavingNewList(true);
+    if (!newListName.trim() || !board) return;
     try {
       const newList = await japdailyApi.createOrganizerList(board.id, { name: newListName.trim(), color: newListColor });
       setBoard(prev => prev ? { ...prev, lists: [...prev.lists, newList] } : prev);
@@ -2279,10 +2234,6 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
       setAddingList(false);
       setTimeout(() => listEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
     } catch { toast.error('Erro ao criar lista.'); }
-    finally {
-      savingNewListLockRef.current = false;
-      setSavingNewList(false);
-    }
   };
 
   const handleUpdateCard = async (id: string, data: Record<string, unknown>) => {
@@ -2302,10 +2253,8 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
   };
 
   const handleDuplicateCard = async (card: OrgCardData) => {
-    if (duplicateCardLockRef.current) return;
     const listId = board?.lists?.find(l => l.cards.some(c => c.id === card.id))?.id;
     if (!listId) return;
-    duplicateCardLockRef.current = true;
     try {
       const newCard = await japdailyApi.createOrganizerCard(listId, {
         title: `${card.title} (cópia)`,
@@ -2320,9 +2269,6 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
       });
       toast.success('Card duplicado!');
     } catch { toast.error('Erro ao duplicar card.'); }
-    finally {
-      duplicateCardLockRef.current = false;
-    }
   };
 
   const handleAddMembers = async (userIds: string[]) => {
@@ -2451,18 +2397,10 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
           {boardLoadError ?? 'Não foi possível carregar este quadro.'}
         </p>
         <div className="flex flex-wrap justify-center gap-2">
-          <button
-            type="button"
-            onClick={onBack}
-            className="rounded-xl border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 shadow-sm transition hover:bg-zinc-50"
-          >
+          <button type="button" onClick={onBack} className={DesignTokens.japhub.button.secondary}>
             Voltar
           </button>
-          <button
-            type="button"
-            onClick={() => void reload()}
-            className="rounded-xl bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-zinc-800"
-          >
+          <button type="button" onClick={() => void reload()} className={DesignTokens.japhub.button.primary}>
             Tentar novamente
           </button>
         </div>
@@ -2539,14 +2477,14 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
 
       {/* Join requests badge */}
       {canManageBoard && (board.joinRequests?.length ?? 0) > 0 && (
-        <button onClick={() => setShowJoinRequests(true)} className="relative flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-zinc-900 rounded-lg hover:bg-zinc-800">
+        <button type="button" onClick={() => setShowJoinRequests(true)} className={clsx(DesignTokens.japhub.button.primarySm, 'relative gap-1')}>
           <Bell className="h-3.5 w-3.5" />
           <span className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">{board.joinRequests?.length}</span>
         </button>
       )}
 
       {!isMember && !userIsAdmin && (
-        <button onClick={handleRequestJoin} className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-zinc-900 rounded-lg hover:bg-zinc-800">
+        <button type="button" onClick={handleRequestJoin} className={clsx(DesignTokens.japhub.button.primarySm, 'gap-1')}>
           <LogIn className="h-3.5 w-3.5" /> Acesso
         </button>
       )}
@@ -2636,7 +2574,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
           <SortableContext items={filteredLists.map(l => `list-${l.id}`)} strategy={horizontalListSortingStrategy}>
           {filteredLists.map(list => (
             <KanbanColumn key={list.id} list={list} onCardClick={setSelectedCard} onAddCard={handleAddCard} onDuplicateCard={handleDuplicateCard} onDeleteList={handleDeleteList} onRenameList={handleRenameList} onChangeListColor={handleChangeListColor} onToggleComplete={handleToggleComplete}
-              isAdding={addingCardToList === list.id} onStartAdd={() => setAddingCardToList(list.id)} onCancelAdd={() => setAddingCardToList(null)} isSubmittingCard={cardSubmittingListId === list.id} />
+              isAdding={addingCardToList === list.id} onStartAdd={() => setAddingCardToList(list.id)} onCancelAdd={() => setAddingCardToList(null)} />
           ))}
           </SortableContext>
 
@@ -2644,12 +2582,8 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
             <div className="w-[264px] shrink-0 rounded-2xl bg-white border border-zinc-200 shadow-xl p-4 space-y-3">
               <h3 className="text-[13px] font-bold text-zinc-800">Nova lista</h3>
               <input value={newListName} onChange={e => setNewListName(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' && newListName.trim() && !savingNewList) void handleAddList();
-                  if (e.key === 'Escape' && !savingNewList) { setAddingList(false); setNewListName(''); }
-                }}
-                disabled={savingNewList}
-                placeholder="Nome da lista... (Enter para criar)" className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-[13px] outline-none focus:ring-2 focus:ring-zinc-300/70 placeholder:text-zinc-400 disabled:opacity-50" autoFocus />
+                onKeyDown={e => { if (e.key === 'Enter' && newListName.trim()) handleAddList(); if (e.key === 'Escape') { setAddingList(false); setNewListName(''); } }}
+                placeholder="Nome da lista... (Enter para criar)" className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-[13px] outline-none focus:ring-2 focus:ring-zinc-300/70 placeholder:text-zinc-400" autoFocus />
               <div>
                 <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-wider mb-1.5">Cor</p>
                 <div className="flex gap-1.5 flex-wrap">
@@ -2659,11 +2593,8 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                 </div>
               </div>
               <div className="flex gap-2 pt-1">
-                <button type="button" onClick={() => void handleAddList()} disabled={savingNewList} className="px-4 py-2 text-[13px] font-bold text-white bg-zinc-900 rounded-xl hover:bg-zinc-800 shadow-lg shadow-zinc-900/20 disabled:opacity-50 inline-flex items-center gap-2">
-                  {savingNewList && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  {savingNewList ? 'Criando…' : 'Criar'}
-                </button>
-                <button type="button" onClick={() => { if (!savingNewList) { setAddingList(false); setNewListName(''); } }} disabled={savingNewList} className="px-3 py-2 text-[13px] text-zinc-500 hover:text-zinc-700 disabled:opacity-40"><X className="h-4 w-4" /></button>
+                <button type="button" onClick={handleAddList} className={clsx(DesignTokens.japhub.button.primary, 'min-h-0 py-2 text-[13px]')}>Criar</button>
+                <button type="button" onClick={() => { setAddingList(false); setNewListName(''); }} className={clsx(DesignTokens.japhub.button.ghostSm, 'px-2')} aria-label="Cancelar"><X className="h-4 w-4" /></button>
               </div>
             </div>
           ) : (
@@ -2719,7 +2650,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                           toast.error(e?.response?.data?.message || 'Erro.');
                         }
                       }}
-                      className="shrink-0 rounded-lg bg-zinc-900 px-3 py-1 text-[11px] font-semibold text-white hover:bg-zinc-800"
+                      className={clsx(DesignTokens.japhub.button.primarySm, 'shrink-0')}
                     >
                       Concluir
                     </button>
@@ -2727,7 +2658,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                 ) : (
                   <>
                     <span className="text-zinc-800 font-medium truncate min-w-0">
-                      <span className="text-[10px] font-semibold text-indigo-600 uppercase">Checklist</span>
+                      <span className="text-[10px] font-semibold text-japhub-gray-dark uppercase">Checklist</span>
                       <span className="block">{row.checklistItem.text}</span>
                       <span className="block text-[11px] font-normal text-zinc-500">
                         Card: {row.checklistItem.checklist.card.title}
@@ -2745,7 +2676,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                           toast.error(e?.response?.data?.message || 'Erro.');
                         }
                       }}
-                      className="shrink-0 rounded-lg bg-zinc-900 px-3 py-1 text-[11px] font-semibold text-white hover:bg-zinc-800"
+                      className={clsx(DesignTokens.japhub.button.primarySm, 'shrink-0')}
                     >
                       Concluir
                     </button>
@@ -2806,7 +2737,7 @@ function BoardDetail({ boardId, onBack }: { boardId: string; onBack: () => void 
                     <p className="text-xs text-zinc-400 truncate">{m.user?.email ?? ''}</p>
                   </div>
                   {loadingProfile === m.userId ? (
-                    <Loader2 className="h-4 w-4 text-zinc-400 animate-spin shrink-0" />
+                    <JapHubSpinningMark size="sm" logoSrc={icons.logoJaphub} className="shrink-0" />
                   ) : (
                     <span className={clsx('text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full', m.role === 'ADMIN' ? 'bg-amber-100 text-amber-700' : 'bg-zinc-100 text-zinc-500')}>
                       {m.role === 'ADMIN' ? 'Admin' : 'Membro'}
@@ -3321,7 +3252,6 @@ function DeskSettingsModal({ areas, boards, onClose, onReload }: {
   );
 
   const handleCreateSector = async () => {
-    if (saving) return;
     if (!newSectorName.trim()) return toast.error('Nome do setor é obrigatório.');
     setSaving(true);
     try {
@@ -3361,11 +3291,11 @@ function DeskSettingsModal({ areas, boards, onClose, onReload }: {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 px-6 mb-4">
-          <button onClick={() => setTab('sectors')} className={clsx('px-4 py-2 rounded-lg text-sm font-semibold transition-colors', tab === 'sectors' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-100')}>
+        <div className={clsx(DesignTokens.projectTab.viewSegment, 'mx-6 mb-4')}>
+          <button type="button" onClick={() => setTab('sectors')} className={clsx(DesignTokens.projectTab.viewSegmentBtn, tab === 'sectors' ? DesignTokens.projectTab.viewSegmentBtnActive : DesignTokens.projectTab.viewSegmentBtnIdle, 'text-sm font-semibold')}>
             Setores
           </button>
-          <button onClick={() => setTab('users')} className={clsx('px-4 py-2 rounded-lg text-sm font-semibold transition-colors', tab === 'users' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-100')}>
+          <button type="button" onClick={() => setTab('users')} className={clsx(DesignTokens.projectTab.viewSegmentBtn, tab === 'users' ? DesignTokens.projectTab.viewSegmentBtnActive : DesignTokens.projectTab.viewSegmentBtnIdle, 'text-sm font-semibold')}>
             Convidar Usuários
           </button>
         </div>
@@ -3379,7 +3309,7 @@ function DeskSettingsModal({ areas, boards, onClose, onReload }: {
                   <input value={newSectorName} onChange={e => setNewSectorName(e.target.value)} placeholder="Nome do setor..."
                     className="flex-1 h-10 rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-900 outline-none focus:ring-2 focus:ring-zinc-300 placeholder:text-zinc-400"
                     onKeyDown={e => e.key === 'Enter' && handleCreateSector()} />
-                  <button onClick={handleCreateSector} disabled={saving} className="h-10 px-4 rounded-xl bg-zinc-900 text-sm font-bold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors">
+                  <button type="button" onClick={handleCreateSector} disabled={saving} className={clsx(DesignTokens.japhub.button.primary, 'h-10 min-h-0 shrink-0 px-4 disabled:opacity-40')}>
                     {saving ? '...' : 'Criar'}
                   </button>
                 </div>
@@ -3454,8 +3384,8 @@ function DeskSettingsModal({ areas, boards, onClose, onReload }: {
                       </label>
                     ))}
                   </div>
-                  <button onClick={handleInviteUsers} disabled={saving}
-                    className="mt-3 w-full h-10 rounded-xl bg-zinc-900 text-sm font-bold text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors">
+                  <button type="button" onClick={handleInviteUsers} disabled={saving}
+                    className={clsx(DesignTokens.button.primary, 'mt-3 w-full h-10 min-h-0 disabled:opacity-40')}>
                     {saving ? 'Adicionando...' : 'Adicionar aos quadros selecionados'}
                   </button>
                 </div>
