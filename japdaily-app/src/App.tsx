@@ -3,29 +3,18 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { JapDailyHeaderProvider } from './contexts/JapDailyHeaderContext';
 import { JapDailyLayout } from './components/layout/JapDailyLayout';
 import { useAuthGuard } from './hooks/useAuthGuard';
+import { icons } from './config/icons';
 
 const JapDailyLandingPage = lazy(() =>
   import('./modules/japdaily/pages/JapDailyLandingPage').then(m => ({ default: m.JapDailyLandingPage }))
 );
 
-const baseStyle: React.CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  minHeight: '100vh',
-  fontFamily: 'Inter, system-ui, sans-serif',
-  background: '#F0EFEE',
-  padding: '24px',
-};
-
 function InlineLoading() {
   return (
-    <div style={baseStyle}>
-      <div style={{ textAlign: 'center' }}>
-        <div style={{ width: 32, height: 32, margin: '0 auto 16px', border: '3px solid #d4d4d8', borderTopColor: '#202121', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
-        <p style={{ fontSize: 14, color: '#52525b', fontWeight: 500 }}>Carregando…</p>
-        <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
+    <div className="flex flex-col items-center justify-center min-h-screen bg-neutral-100 px-6 font-sans" role="status" aria-label="Carregando">
+      <div className="text-center">
+        <img src={icons.logoJaphub} alt="" className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin" aria-hidden />
+        <p className="text-sm font-medium text-zinc-600">Carregando...</p>
       </div>
     </div>
   );
@@ -33,14 +22,14 @@ function InlineLoading() {
 
 function InlineError({ message }: { message: string }) {
   return (
-    <div style={baseStyle}>
-      <div style={{ maxWidth: 400, textAlign: 'center', background: '#fff', borderRadius: 16, padding: '36px 28px', boxShadow: '0 2px 12px rgba(0,0,0,.06)', border: '1px solid #e5e7eb' }}>
-        <div style={{ fontSize: 28, marginBottom: 12 }}>🔒</div>
-        <h2 style={{ fontSize: 17, fontWeight: 700, color: '#202121', marginBottom: 8 }}>Acesso ao JapDaily</h2>
-        <p style={{ fontSize: 13, color: '#71717a', marginBottom: 20, lineHeight: 1.5 }}>{message}</p>
+    <div className="flex flex-col items-center justify-center min-h-screen bg-neutral-100 px-6 font-sans">
+      <div className="max-w-[400px] text-center bg-white rounded-2xl py-9 px-7 shadow-sm border border-zinc-200">
+        <div className="text-[28px] mb-3">🔒</div>
+        <h2 className="text-[17px] font-bold text-zinc-900 mb-2">Acesso ao JapDaily</h2>
+        <p className="text-[13px] text-zinc-500 mb-5 leading-relaxed">{message}</p>
         <button
           onClick={() => { window.location.href = window.location.origin + '/apps'; }}
-          style={{ padding: '10px 24px', borderRadius: 10, background: '#202121', color: '#fff', fontWeight: 600, fontSize: 13, border: 'none', cursor: 'pointer' }}
+          className="px-6 py-2.5 rounded-xl bg-zinc-900 text-white font-semibold text-[13px] border-none cursor-pointer hover:bg-zinc-800 transition-colors"
         >
           Ir para o JAPHub
         </button>

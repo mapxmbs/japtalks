@@ -637,7 +637,7 @@ router.get('/boards/:id', async (req: AuthRequest, res: Response): Promise<void>
       res.status(403).json({ success: false, message: 'Access denied.' }); return;
     }
 
-    const canSeeAllLists = isAppAdmin || isAreaManager || !!memberEntry;
+    const canSeeAllLists = isAppAdmin || isAreaManager || memberEntry?.role === 'ADMIN';
 
     if (!canSeeAllLists && board.lists) {
       (board as any).lists = board.lists.filter((l: any) =>
