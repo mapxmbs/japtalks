@@ -41,7 +41,8 @@ async function runInitialize(): Promise<void> {
   const clearT = () => { if (authTimeout) { clearTimeout(authTimeout); authTimeout = null; } };
 
   try {
-    const authParam = new URLSearchParams(window.location.search).get('auth');
+    const authParam = (window as any).__JAPHUB_SSO_AUTH__ as string | undefined
+      || new URLSearchParams(window.location.search).get('auth');
     if (authParam) {
       let urlToken: string | null = null;
       let urlUser: string | null = null;
@@ -72,7 +73,10 @@ async function runInitialize(): Promise<void> {
         localStorage.setItem('japhub_token', urlToken);
         localStorage.setItem('japhub_user', urlUser);
         if (urlRefreshToken) localStorage.setItem('japhub_refresh_token', urlRefreshToken);
-        window.history.replaceState({}, document.title, window.location.pathname);
+        delete (window as any).__JAPHUB_SSO_AUTH__;
+        if (window.location.search.includes('auth=')) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
       }
     }
 

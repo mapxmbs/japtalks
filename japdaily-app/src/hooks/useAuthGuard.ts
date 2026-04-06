@@ -55,8 +55,9 @@ export const useAuthGuard = (): AuthGuardState => {
 
     const run = async () => {
       try {
-        // Processar SSO da URL
-        const authParam = new URLSearchParams(window.location.search).get('auth');
+        // SSO: ler do global (index.html já extraiu ?auth= antes do Vite carregar) ou da URL
+        const authParam = (window as any).__JAPHUB_SSO_AUTH__ as string | undefined
+          || new URLSearchParams(window.location.search).get('auth');
         if (authParam) {
           try {
             let urlToken: string | null = null;
@@ -81,7 +82,11 @@ export const useAuthGuard = (): AuthGuardState => {
               localStorage.setItem('japhub_token', urlToken);
               localStorage.setItem('japhub_user', urlUser);
               if (urlRefreshToken) localStorage.setItem('japhub_refresh_token', urlRefreshToken);
-              window.history.replaceState({}, document.title, window.location.pathname);
+              delete (window as any).__JAPHUB_SSO_AUTH__;
+              // Limpar URL caso index.html não tenha feito (acesso direto via query param)
+              if (window.location.search.includes('auth=')) {
+                window.history.replaceState({}, document.title, window.location.pathname);
+              }
             }
           } catch { /* ignore */ }
         }
