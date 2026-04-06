@@ -23,7 +23,7 @@ router.get('/executive', async (req: AuthRequest, res: Response) => {
     const lastWeek = new Date(now);
     lastWeek.setDate(lastWeek.getDate() - 7);
 
-    const [areas, allTasks, alertCounts, topAlerts, reworkCounts, lastScores] = await Promise.all([
+    const [areas, allTasks, alertCounts, topAlerts, lastScores] = await Promise.all([
       prisma.dailyArea.findMany({ where: { isActive: true }, orderBy: { label: 'asc' } }),
       prisma.dailyTask.findMany({ select: { id: true, areaId: true, status: true, dueDate: true, completedAt: true } }),
       prisma.dailyAlert.groupBy({ by: ['areaId'], where: { status: 'ATIVO' }, _count: true }),
@@ -32,11 +32,6 @@ router.get('/executive', async (req: AuthRequest, res: Response) => {
         orderBy: { createdAt: 'desc' },
         distinct: ['areaId' as any],
         select: { areaId: true, title: true },
-      }),
-      prisma.dailyTaskHistory.groupBy({
-        by: ['taskId'],
-        where: { toStatus: 'DEVOLVIDA' },
-        _count: true,
       }),
       prisma.dailyScore.findMany({
         where: { date: { gte: lastWeek } },
@@ -57,8 +52,6 @@ router.get('/executive', async (req: AuthRequest, res: Response) => {
     const topAlertMap = new Map(topAlerts.map(r => [r.areaId, r.title]));
     const lastScoreMap = new Map(lastScores.map(r => [r.areaId, Number(r.score)]));
 
-    const reworkTaskIds = new Set(reworkCounts.map(r => r.taskId));
-
     const metrics = areas.map(area => {
       const tasks = tasksByArea.get(area.id) ?? [];
       const totalTasks = tasks.length;
@@ -68,33 +61,17 @@ router.get('/executive', async (req: AuthRequest, res: Response) => {
       const inProgress = tasks.filter(t => t.status === 'EM_ANDAMENTO').length;
 
       const withDeadline = tasks.filter(t => t.dueDate && t.status !== 'CANCELADA');
-      const onTime = withDeadline.filter(t => t.status === 'CONCLUIDA' && t.completedAt && t.dueDate && t.completedAt <= t.dueDate).length;
-      const overdueDeadline = withDeadline.filter(t => {
-        if (t.status === 'CONCLUIDA' && t.completedAt && t.dueDate) return t.completedAt > t.dueDate;
-        if (t.dueDate && t.dueDate < now && t.status !== 'CONCLUIDA') return true;
-        return false;
-      }).length;
-      const execRate = withDeadline.length > 0 ? onTime / withDeadline.length : 0;
-      const execPenalty = withDeadline.length > 0 ? (overdueDeadline / withDeadline.length) * 0.3 : 0;
-      const compA = Math.max(0, Math.round((execRate - execPenalty) * 50));
-
-      const active = tasks.filter(t => t.status !== 'CANCELADA');
-      let compB = 0;
-      if (active.length > 0) {
-        const moving = active.filter(t => ['EM_ANDAMENTO', 'CONCLUIDA', 'AGUARDANDO_APROVACAO', 'APROVADA'].includes(t.status)).length;
-        const stuck = active.filter(t => ['BLOQUEADA', 'DEVOLVIDA'].includes(t.status)).length;
-        const pending = active.filter(t => t.status === 'ABERTA').length;
-        compB = Math.max(0, Math.round((moving / active.length - (stuck / active.length) * 0.5 - (pending / active.length) * 0.2) * 30));
+      let score = 100;
+      if (withDeadline.length > 0) {
+        const overdueCount = withDeadline.filter(t => {
+          if (t.status === 'CONCLUIDA' && t.completedAt && t.dueDate) return t.completedAt > t.dueDate;
+          if (t.dueDate && t.dueDate < now && t.status !== 'CONCLUIDA') return true;
+          return false;
+        }).length;
+        if (overdueCount > 0) {
+          score = Math.max(0, Math.round((1 - overdueCount / withDeadline.length) * 100));
+        }
       }
-
-      let compC = 0;
-      if (totalTasks > 0) {
-        const areaReworkCount = tasks.filter(t => reworkTaskIds.has(t.id)).length;
-        const reworkRate = Math.min(areaReworkCount / totalTasks, 1);
-        compC = Math.max(0, Math.round((1 - reworkRate) * 20));
-      }
-
-      const score = Math.min(100, Math.max(0, compA + compB + compC));
       const lastScoreVal = lastScoreMap.get(area.id);
       const weekTrend = lastScoreVal != null ? score - lastScoreVal : 0;
 
@@ -217,9 +194,8 @@ router.get('/area/:areaId', async (req: AuthRequest, res: Response) => {
       if (t.dueDate && t.dueDate < now && !['CONCLUIDA', 'CANCELADA'].includes(t.status)) m.overdue++;
     }
     const members = [...memberMap.values()].map(m => {
-      if (m.completed === 0) return { ...m, score: 0 };
       const total = m.totalTasks || 1;
-      const memberScore = Math.min(100, Math.max(0, Math.round((m.completed / total) * 70 + (1 - m.overdue / total) * 30)));
+      const memberScore = m.overdue > 0 ? Math.max(0, Math.round((1 - m.overdue / total) * 100)) : 100;
       return { ...m, score: memberScore };
     });
     members.sort((a, b) => a.score - b.score);
@@ -312,11 +288,8 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
     }
 
     const members = [...memberMap.values()].map(m => {
-      if (m.completed === 0) return { ...m, score: 0, weekTrend: 0 };
       const total = m.totalTasks || 1;
-      const completionRate = m.completed / total;
-      const overdueRate = m.overdue / total;
-      const score = Math.min(100, Math.max(0, Math.round(completionRate * 70 + (1 - overdueRate) * 30)));
+      const score = m.overdue > 0 ? Math.max(0, Math.round((1 - m.overdue / total) * 100)) : 100;
       return { ...m, score, weekTrend: 0 };
     });
 

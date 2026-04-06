@@ -38,29 +38,16 @@ router.get('/my-day', async (req: AuthRequest, res: Response) => {
     const lastWeek = new Date(today);
     lastWeek.setDate(lastWeek.getDate() - 7);
 
-    const [tasks, reworkEvents, lastWeekScore] = await Promise.all([
+    const [tasks, lastWeekScore] = await Promise.all([
       prisma.dailyTask.findMany({
         where: { assignedToId: userId },
         include: { area: { select: { id: true, label: true } } },
-      }),
-      prisma.dailyTaskHistory.findMany({
-        where: {
-          task: { assignedToId: userId },
-          toStatus: { in: ['DEVOLVIDA', 'EM_ANDAMENTO'] },
-          fromStatus: { in: ['AGUARDANDO_APROVACAO', 'APROVADA', 'DEVOLVIDA'] },
-        },
-        select: { taskId: true },
       }),
       prisma.dailyScore.findFirst({
         where: { userId, date: { gte: lastWeek, lt: today } },
         orderBy: { date: 'desc' },
       }),
     ]);
-
-    const reworkByTask = new Map<string, number>();
-    for (const r of reworkEvents) {
-      reworkByTask.set(r.taskId, (reworkByTask.get(r.taskId) ?? 0) + 1);
-    }
 
     const tasksByArea = new Map<string, typeof tasks>();
     for (const t of tasks) {
@@ -74,32 +61,18 @@ router.get('/my-day', async (req: AuthRequest, res: Response) => {
     const now = new Date();
 
     for (const [areaId, areaTasks] of tasksByArea) {
-      const active = areaTasks.filter(t => t.status !== 'CANCELADA');
       const withDeadline = areaTasks.filter(t => t.dueDate && t.status !== 'CANCELADA');
-      const onTime = withDeadline.filter(t => t.status === 'CONCLUIDA' && t.completedAt && t.dueDate && t.completedAt <= t.dueDate).length;
-      const overdl = withDeadline.filter(t => {
-        if (t.status === 'CONCLUIDA' && t.completedAt && t.dueDate) return t.completedAt > t.dueDate;
-        if (t.dueDate && t.dueDate < now && t.status !== 'CONCLUIDA') return true;
-        return false;
-      }).length;
-      const execRate = withDeadline.length > 0 ? onTime / withDeadline.length : 0;
-      const execPen = withDeadline.length > 0 ? (overdl / withDeadline.length) * 0.3 : 0;
-      const compA = Math.max(0, Math.round((execRate - execPen) * 50));
-
-      let compB = 30;
-      if (active.length > 0) {
-        const moving = active.filter(t => ['EM_ANDAMENTO', 'CONCLUIDA', 'AGUARDANDO_APROVACAO', 'APROVADA'].includes(t.status)).length;
-        const stuck = active.filter(t => ['BLOQUEADA', 'DEVOLVIDA'].includes(t.status)).length;
-        const pending = active.filter(t => t.status === 'ABERTA').length;
-        compB = Math.max(0, Math.round((moving / active.length - (stuck / active.length) * 0.5 - (pending / active.length) * 0.2) * 30));
+      let score = 100;
+      if (withDeadline.length > 0) {
+        const overdueCount = withDeadline.filter(t => {
+          if (t.status === 'CONCLUIDA' && t.completedAt && t.dueDate) return t.completedAt > t.dueDate;
+          if (t.dueDate && t.dueDate < now && t.status !== 'CONCLUIDA') return true;
+          return false;
+        }).length;
+        if (overdueCount > 0) {
+          score = Math.max(0, Math.round((1 - overdueCount / withDeadline.length) * 100));
+        }
       }
-
-      const areaTaskIds = areaTasks.filter(t => t.status !== 'CANCELADA').map(t => t.id);
-      const reworkCount = areaTaskIds.reduce((s, id) => s + (reworkByTask.get(id) ?? 0), 0);
-      const reworkRate = areaTaskIds.length > 0 ? Math.min(reworkCount / areaTaskIds.length, 1) : 0;
-      const compC = Math.max(0, Math.round((1 - reworkRate) * 20));
-
-      const score = Math.min(100, Math.max(0, compA + compB + compC));
       const label = areaTasks[0]?.area?.label ?? '';
       areaScores.push({ areaId, areaLabel: label, score });
       totalScore += score;
