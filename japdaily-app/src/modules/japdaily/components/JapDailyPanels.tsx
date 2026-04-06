@@ -324,6 +324,7 @@ export function JapDailyTeamPanel() {
   const nav = useNav();
   const { data: teamData, loading, reload: refetchTeam } = useTeamDashboard();
   const { data: execMetrics } = useExecutiveDashboard();
+  const { data: areasData } = useAreas();
   const { users: allSystemUsers } = useUsers();
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -349,11 +350,14 @@ export function JapDailyTeamPanel() {
     if (!members.length) return [];
     const areaMap = new Map<string, string>();
     execMetrics?.forEach(a => areaMap.set(a.areaId, a.area));
+    if (!areaMap.size && areasData) {
+      areasData.forEach(a => areaMap.set(a.id, a.label));
+    }
     return members.map((m, i) => {
       const areaId = (m as any).areaId || '';
       return enrichMember(m, areaMap.get(areaId) ?? (m as any).area ?? 'Geral', i);
     });
-  }, [members, execMetrics]);
+  }, [members, execMetrics, areasData]);
 
   const teamSummary = useMemo(() => {
     if (!enrichedMembers.length) return { avg: 0, totalOverdue: 0, totalBlocked: 0, completionRate: 0, attention: 0, highlight: 0, total: 0, managers: 0 };
@@ -365,7 +369,6 @@ export function JapDailyTeamPanel() {
   }, [enrichedMembers]);
 
   const sectorRows: SectorRow[] = useMemo(() => {
-    if (!execMetrics) return [];
     const areaMembers = new Map<string, TeamMemberProfile[]>();
     enrichedMembers.forEach(m => {
       const key = m.areaId || m.area;
@@ -373,20 +376,40 @@ export function JapDailyTeamPanel() {
       areaMembers.get(key)!.push(m);
     });
 
-    return execMetrics.map(a => {
-      const ms = areaMembers.get(a.areaId) ?? areaMembers.get(a.area) ?? [];
-      const avgScore = ms.length ? Math.round(ms.reduce((s, m) => s + m.score, 0) / ms.length) : 0;
-      return {
-        id: a.areaId,
-        label: a.area,
-        score: canViewPerformance ? avgScore : 0,
-        trend: canViewPerformance ? a.weekTrend : 0,
-        metrics: canViewPerformance
-          ? { membros: ms.length, destaques: ms.filter(m => m.score >= 80).length, atencao: ms.filter(m => m.score < 60).length, concluidas: ms.reduce((s, m) => s + m.completed, 0) }
-          : { membros: ms.length, destaques: 0, atencao: 0, concluidas: 0 },
-      };
-    });
-  }, [execMetrics, enrichedMembers]);
+    if (execMetrics && execMetrics.length > 0) {
+      return execMetrics.map(a => {
+        const ms = areaMembers.get(a.areaId) ?? areaMembers.get(a.area) ?? [];
+        const avgScore = ms.length ? Math.round(ms.reduce((s, m) => s + m.score, 0) / ms.length) : 0;
+        return {
+          id: a.areaId,
+          label: a.area,
+          score: canViewPerformance ? avgScore : 0,
+          trend: canViewPerformance ? a.weekTrend : 0,
+          metrics: canViewPerformance
+            ? { membros: ms.length, destaques: ms.filter(m => m.score >= 80).length, atencao: ms.filter(m => m.score < 60).length, concluidas: ms.reduce((s, m) => s + m.completed, 0) }
+            : { membros: ms.length, destaques: 0, atencao: 0, concluidas: 0 },
+        };
+      });
+    }
+
+    if (areasData && areasData.length > 0) {
+      return areasData.map(a => {
+        const ms = areaMembers.get(a.id) ?? areaMembers.get(a.label) ?? [];
+        const avgScore = ms.length ? Math.round(ms.reduce((s, m) => s + m.score, 0) / ms.length) : 0;
+        return {
+          id: a.id,
+          label: a.label,
+          score: canViewPerformance ? avgScore : 0,
+          trend: 0,
+          metrics: canViewPerformance
+            ? { membros: ms.length, destaques: ms.filter(m => m.score >= 80).length, atencao: ms.filter(m => m.score < 60).length, concluidas: ms.reduce((s, m) => s + m.completed, 0) }
+            : { membros: ms.length, destaques: 0, atencao: 0, concluidas: 0 },
+        };
+      });
+    }
+
+    return [];
+  }, [execMetrics, areasData, enrichedMembers, canViewPerformance]);
 
   const sectorColumns: SectorMetric[] = canViewPerformance ? [
     { key: 'membros', label: 'Membros', color: 'text-zinc-800', bg: 'bg-zinc-100', barColor: 'bg-zinc-700' },
