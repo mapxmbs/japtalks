@@ -871,8 +871,13 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                 return null;
               }
               
-              // Para itens de pessoa física (RPA, PENSÃO ALIMENTÍCIA): mostrar campos de pessoa física e CPF
-              if (isPhysicalPersonItem) {
+              // Detectar se é PF geral (não é RPA/PENSÃO, mas tem physicalPersonName sem supplierName)
+              const currentPhysicalPersonName = watch('physicalPersonName' as any);
+              const currentSupplierName = watch('supplierName');
+              const isGeneralPF = !isPhysicalPersonItem && !!currentPhysicalPersonName && !currentSupplierName;
+
+              // Para itens de pessoa física (RPA, PENSÃO ALIMENTÍCIA) ou PF geral: mostrar campos de pessoa física e CPF
+              if (isPhysicalPersonItem || isGeneralPF) {
                 return (
                   <div className="grid gap-3 md:grid-cols-2">
                     <label className="flex flex-col gap-1 text-sm">

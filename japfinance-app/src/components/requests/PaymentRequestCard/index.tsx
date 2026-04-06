@@ -109,12 +109,7 @@ const PaymentRequestCardComponent = ({
     || display.title
     || 'Solicitação de pagamento';
 
-  const isPhysicalPerson = (() => {
-    const itemNormalized = request.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-    return itemNormalized.includes('RPA') || itemNormalized.includes('PENSAO');
-  })();
-
-  const supplierLabel = isPhysicalPerson && request.physicalPersonName
+  const supplierLabel = request.physicalPersonName
     ? request.physicalPersonName
     : request.supplierName || null;
 

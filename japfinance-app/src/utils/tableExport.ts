@@ -41,8 +41,8 @@ const convertToCSV = (data: PaymentRequest[]): string => {
     request.status,
     request.grossAmount.toString(),
     format(new Date(request.dueDate), 'dd/MM/yyyy', { locale: ptBR }),
-    request.supplierName || 'N/A',
-    request.supplierCnpj || 'N/A',
+    request.supplierName || request.physicalPersonName || 'N/A',
+    request.supplierCnpj || request.cpf || 'N/A',
     request.costCenter,
     request.description || '',
   ]);
@@ -83,8 +83,8 @@ export const exportToExcel = async (data: PaymentRequest[], filename: string = '
     request.status,
     formatCurrencyBRL(request.grossAmount),
     format(new Date(request.dueDate), 'dd/MM/yyyy', { locale: ptBR }),
-    request.supplierName || 'N/A',
-    request.supplierCnpj || 'N/A',
+    request.supplierName || request.physicalPersonName || 'N/A',
+    request.supplierCnpj || request.cpf || 'N/A',
     request.costCenter,
     request.description || '',
   ]);

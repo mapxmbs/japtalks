@@ -40,12 +40,7 @@ export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBod
     ? PAYMENT_METHOD_LABELS[request.paymentMethod] || request.paymentMethod
     : null;
 
-  const isPhysicalPerson = (() => {
-    const itemNormalized = request.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-    return itemNormalized.includes('RPA') || itemNormalized.includes('PENSAO');
-  })();
-
-  const personOrSupplier = isPhysicalPerson && request.physicalPersonName
+  const personOrSupplier = request.physicalPersonName
     ? request.physicalPersonName
     : request.supplierName || null;
 

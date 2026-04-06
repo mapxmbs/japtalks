@@ -944,10 +944,10 @@ export const CardExpensesPage = () => {
                                                     <Calendar className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                                                     {formatShortDate(request.createdAt)}
                                                   </span>
-                                                  {request.supplierName && (
+                                                  {(request.supplierName || request.physicalPersonName) && (
                                                     <span className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
-                                                      <span className="text-japhub-gray-medium">Fornecedor </span>
-                                                      <span className="font-medium text-japhub-gray-dark">{request.supplierName}</span>
+                                                      <span className="text-japhub-gray-medium">{request.physicalPersonName && !request.supplierName ? 'Pessoa Física ' : 'Fornecedor '}</span>
+                                                      <span className="font-medium text-japhub-gray-dark">{request.supplierName || request.physicalPersonName}</span>
                                                     </span>
                                                   )}
                                                   {request.costCenter && (

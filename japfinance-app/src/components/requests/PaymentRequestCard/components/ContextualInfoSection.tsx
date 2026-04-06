@@ -25,7 +25,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
   if (viewContext === 'compliance') {
     const lastCompliance = request.complianceReviews?.[0];
     const attachmentsCount = request.attachments?.length || 0;
-    const hasBasicInfo = request.supplierName || request.supplierCnpj || request.documentNumber || 
+    const hasBasicInfo = request.supplierName || request.supplierCnpj || request.physicalPersonName || request.cpf || request.documentNumber || 
                          request.expenseType || request.itemCategory || request.paymentMethod;
     
     return (
@@ -55,6 +55,20 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
               <div>
                 <span className="text-japhub-gray-medium">CNPJ: </span>
                 <span className="font-medium text-japhub-text">{request.supplierCnpj}</span>
+              </div>
+            )}
+
+            {!request.supplierName && request.physicalPersonName && (
+              <div>
+                <span className="text-japhub-gray-medium">Pessoa Física: </span>
+                <span className="font-medium text-japhub-text">{request.physicalPersonName}</span>
+              </div>
+            )}
+            
+            {!request.supplierCnpj && request.cpf && (
+              <div>
+                <span className="text-japhub-gray-medium">CPF: </span>
+                <span className="font-medium text-japhub-text">{request.cpf}</span>
               </div>
             )}
             
@@ -422,10 +436,12 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
           )}
         </div>
         
-        {/* Dados do Fornecedor */}
-        {(request.supplierName || request.supplierCnpj) && (
+        {/* Dados do Fornecedor / Pessoa Física */}
+        {(request.supplierName || request.supplierCnpj || request.physicalPersonName || request.cpf) && (
           <div className="mt-2 pt-2 border-t border-japhub-gray-light">
-            <div className="text-sm font-semibold text-japhub-gray-medium mb-1.5">Fornecedor:</div>
+            <div className="text-sm font-semibold text-japhub-gray-medium mb-1.5">
+              {request.physicalPersonName && !request.supplierName ? 'Pessoa Física:' : 'Fornecedor:'}
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
               {request.supplierName && (
                 <div>
@@ -437,6 +453,18 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
                 <div>
                   <span className="text-japhub-gray-medium">CNPJ: </span>
                   <span className="font-medium text-japhub-text">{request.supplierCnpj}</span>
+                </div>
+              )}
+              {!request.supplierName && request.physicalPersonName && (
+                <div>
+                  <span className="text-japhub-gray-medium">Nome: </span>
+                  <span className="font-medium text-japhub-text">{request.physicalPersonName}</span>
+                </div>
+              )}
+              {!request.supplierCnpj && request.cpf && (
+                <div>
+                  <span className="text-japhub-gray-medium">CPF: </span>
+                  <span className="font-medium text-japhub-text">{request.cpf}</span>
                 </div>
               )}
             </div>

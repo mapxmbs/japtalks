@@ -617,10 +617,10 @@ export const ComplianceReviewPage = () => {
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
                 <div className="min-w-0">
                   <dt className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
-                    CNPJ
+                    {selectedRequest.cpf && !selectedRequest.supplierCnpj ? 'CPF' : 'CNPJ'}
                   </dt>
                   <dd className="mt-0.5 font-medium text-japhub-gray-dark">
-                    {selectedRequest.supplierCnpj ?? 'Não informado'}
+                    {selectedRequest.supplierCnpj ?? selectedRequest.cpf ?? 'Não informado'}
                   </dd>
                 </div>
                 <div className="min-w-0">

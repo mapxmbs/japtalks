@@ -239,8 +239,9 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       );
 
     case 'supplierName':
-      const supplierTooltip = req.supplierName
-        ? `${req.supplierName}${req.supplierCnpj ? `\nCNPJ: ${req.supplierCnpj}` : ''}`
+      const displayName = req.supplierName || req.physicalPersonName;
+      const supplierTooltip = displayName
+        ? `${displayName}${req.supplierCnpj ? `\nCNPJ: ${req.supplierCnpj}` : ''}${!req.supplierCnpj && req.cpf ? `\nCPF: ${req.cpf}` : ''}`
         : 'N/A';
       const isStickySupplier = !!(column.pinned && column.id === 'supplierName');
       const stickySupplierClasses = isStickySupplier 
@@ -254,7 +255,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
         <td key={column.id} className={`px-3 py-1 ${stickySupplierClasses} ${borderSupplierClass}`} style={stickySupplierStyle}>
           <Tooltip content={supplierTooltip} position="top">
             <div className="text-sm text-japhub-text truncate min-w-[180px] max-w-[250px] font-medium">
-              {req.supplierName || 'N/A'}
+              {displayName || 'N/A'}
             </div>
           </Tooltip>
         </td>

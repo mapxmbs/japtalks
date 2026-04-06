@@ -235,14 +235,14 @@ export const PaymentRequestCardContent = ({ request }: PaymentRequestCardContent
             
             {/* Informações Secundárias */}
             <div className="space-y-2">
-              {request.supplierName && (
+              {(request.supplierName || request.physicalPersonName) && (
                 <div className="flex items-center justify-between rounded-lg bg-white/60 px-2 py-1 md:px-2.5 md:py-1.5">
                   <dt className="flex items-center gap-1 text-sm font-medium text-japhub-gray-medium md:gap-1.5">
                     <Building2 className="h-3 w-3 md:h-3.5 md:w-3.5" aria-hidden="true" />
-                    Fornecedor
+                    {request.physicalPersonName && !request.supplierName ? 'Pessoa Física' : 'Fornecedor'}
                   </dt>
-                  <dd className="text-sm font-semibold text-japhub-text truncate max-w-[100px] md:max-w-[120px]" title={request.supplierName}>
-                    {request.supplierName}
+                  <dd className="text-sm font-semibold text-japhub-text truncate max-w-[100px] md:max-w-[120px]" title={request.supplierName || request.physicalPersonName || ''}>
+                    {request.supplierName || request.physicalPersonName}
                   </dd>
                 </div>
               )}

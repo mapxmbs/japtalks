@@ -41,7 +41,7 @@ export function CollapsibleRequestCard({
     request.itemCategory ||
     request.expenseType ||
     'Solicitação de pagamento';
-  const supplierName = request.supplierName;
+  const supplierName = request.supplierName || request.physicalPersonName;
   const displayStatus = getDisplayStatus(request);
   const statusStyle = getStatusStyle(displayStatus);
   const borderColor = BORDER_BY_TONE[statusStyle.tone] || BORDER_BY_TONE.neutral;
