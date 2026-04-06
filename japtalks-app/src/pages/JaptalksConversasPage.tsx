@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import clsx from 'clsx';
-import { Search, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
 import { DesignTokens } from '@japhub/shared';
 import { useJapTalksHeaderOverride } from '../contexts/JapTalksHeaderContext';
 
@@ -108,29 +108,7 @@ export function JaptalksConversasPage() {
             'flex w-full flex-shrink-0 flex-col border-r border-zinc-200/80 lg:max-w-[340px] lg:rounded-l-2xl lg:rounded-r-none',
           )}
         >
-          <div className={clsx('border-b border-zinc-200/70', DesignTokens.spacing.pMedium)}>
-            <p className={clsx(DesignTokens.typography.label, 'text-japhub-gray-dark')}>Conversas</p>
-            <div className="relative mt-3">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-japhub-gray-medium"
-                strokeWidth={2}
-                aria-hidden
-              />
-              <input
-                type="search"
-                placeholder="Buscar…"
-                className={clsx(
-                  'w-full rounded-xl border border-zinc-200/80 py-2 pl-9 pr-3',
-                  DesignTokens.typography.bodySmall,
-                  'text-japhub-gray-dark placeholder:text-japhub-gray-medium',
-                  'focus:border-japhub-gray-dark/25 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/10',
-                )}
-                aria-label="Buscar conversas"
-              />
-            </div>
-          </div>
-
-          <div className="sidebar-nav-scroll min-h-0 flex-1 overflow-y-auto">
+          <div className="sidebar-nav-scroll min-h-0 flex-1 overflow-y-auto pt-3">
             <div className={clsx(DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'pb-2')}>
               <p className={clsx(DesignTokens.typography.bodySmall, 'font-semibold uppercase tracking-wider text-japhub-gray-medium')}>
                 Grupos
