@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   japdailyApi,
   type DailyTaskData,
-  type AreaMetricsData,
+  type ExecutiveDashboardResponse,
   type AreaDetailData,
   type TeamMemberData,
   type TeamDashboardResponse,
@@ -119,7 +119,7 @@ export function useAreas() {
 }
 
 export function useExecutiveDashboard() {
-  return useApiData<AreaMetricsData[]>(() => japdailyApi.getExecutiveDashboard(), [], { cacheKey: 'exec-dash', ttl: 180_000 });
+  return useApiData<ExecutiveDashboardResponse>(() => japdailyApi.getExecutiveDashboard(), [], { cacheKey: 'exec-dash-v2', ttl: 180_000 });
 }
 
 export function useAreaDetail(areaId: string) {

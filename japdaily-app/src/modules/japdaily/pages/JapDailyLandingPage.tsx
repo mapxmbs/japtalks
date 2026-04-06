@@ -44,7 +44,10 @@ export function JapDailyLandingPage() {
     if (isAdmin) return SECTION_ORDER as unknown as SectionId[];
     if (!japdaily?.canAccess) return [] as SectionId[];
     const ids: SectionId[] = [];
-    if (japdaily.canAccessJapDailyExecutive) { ids.push('executive'); ids.push('area-detail'); }
+    if (japdaily.canAccess) {
+      ids.push('executive');
+      ids.push('area-detail');
+    }
     if (japdaily.canAccessJapDailyTeam) ids.push('team');
     ids.push('my-day');
     ids.push('tasks');

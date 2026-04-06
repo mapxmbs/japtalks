@@ -53,6 +53,12 @@ export interface AreaMetricsData {
   topAlert: string;
 }
 
+/** Resposta de GET /japdaily/dashboard/executive */
+export interface ExecutiveDashboardResponse {
+  metrics: AreaMetricsData[];
+  scope: 'full' | 'personal';
+}
+
 export interface TeamMemberData {
   id: string;
   name: string;
@@ -472,9 +478,12 @@ export const japdailyApi = {
   },
 
   // Dashboard
-  async getExecutiveDashboard(): Promise<AreaMetricsData[]> {
+  async getExecutiveDashboard(): Promise<ExecutiveDashboardResponse> {
     const { data } = await axios.get(apiUrl.build('/japdaily/dashboard/executive'), { headers: authHeaders(), timeout: TIMEOUT });
-    return data.data;
+    return {
+      metrics: Array.isArray(data.data) ? data.data : [],
+      scope: data.scope === 'personal' ? 'personal' : 'full',
+    };
   },
 
   async getAreaDetail(areaId: string): Promise<AreaDetailData> {

@@ -150,7 +150,9 @@ const COMPLEXITY_OPTIONS: TaskComplexity[] = ['SIMPLES', 'MEDIA', 'ESTRATEGICA']
 
 export function JapDailyExecutivePanel() {
   const nav = useNav();
-  const { data: metrics, loading, error: execError, reload: reloadExec } = useExecutiveDashboard();
+  const { data: execDash, loading, error: execError, reload: reloadExec } = useExecutiveDashboard();
+  const metrics = execDash?.metrics ?? [];
+  const scope = execDash?.scope ?? 'full';
   const { data: myAlerts } = useMyAlerts();
   const [search, setSearch] = useState('');
   const [areaFilter, setAreaFilter] = useState('all');
@@ -198,7 +200,7 @@ export function JapDailyExecutivePanel() {
 
   if (loading) return <LoadingState />;
 
-  if (execError && !metrics) {
+  if (execError && !execDash) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4">
         <AlertCircle className="h-10 w-10 text-red-400" />
@@ -221,9 +223,16 @@ export function JapDailyExecutivePanel() {
           rightActions={undefined}
         />
       }
+      notice={
+        scope === 'personal' ? (
+          <p className="text-xs text-zinc-600 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
+            Visão das suas tarefas (atribuídas ou co-responsável) e alertas nos setores em que você participa. Gestores de área e diretoria veem o consolidado de todas as áreas.
+          </p>
+        ) : undefined
+      }
       metrics={
         <section className="grid items-stretch gap-3 grid-cols-2 lg:grid-cols-5">
-          <MetricCard icon={BarChart3} title="Score médio" value={String(summary.avgScore)} variant={summary.avgScore >= 70 ? 'success' : summary.avgScore >= 50 ? 'warning' : 'danger'} caption={avgCls.text} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('team')} />
+          <MetricCard icon={BarChart3} title="Score médio" value={String(summary.avgScore)} variant={summary.avgScore >= 70 ? 'success' : summary.avgScore >= 50 ? 'warning' : 'danger'} caption={avgCls.text} layout="compact" className={jappayMetricCardClass} onActivate={() => nav(scope === 'personal' ? 'my-day' : 'team')} />
           <MetricCard icon={CheckCircle2} title="Concluídas" value={`${summary.totalCompleted}/${summary.totalTasks}`} variant="success" caption={`${Math.round((summary.totalCompleted / Math.max(summary.totalTasks, 1)) * 100)}% de conclusão`} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks', { taskStatus: 'CONCLUIDA' })} />
           <MetricCard icon={AlertCircle} title="Vencidas" value={String(summary.totalOverdue)} variant="warning" caption={summary.totalOverdue > 0 ? 'Requerem atenção imediata' : 'Tudo em dia'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks', { taskFilter: 'overdue' })} />
           <MetricCard icon={Pause} title="Bloqueadas" value={String(summary.totalBlocked)} variant="danger" caption={summary.totalBlocked > 0 ? 'Aguardando desbloqueio' : 'Nenhum impedimento'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks', { taskStatus: 'BLOQUEADA' })} />
@@ -333,7 +342,8 @@ export { MemberDetailModal } from './MemberDetailModal';
 export function JapDailyTeamPanel() {
   const nav = useNav();
   const { data: teamData, loading, reload: refetchTeam } = useTeamDashboard();
-  const { data: execMetrics } = useExecutiveDashboard();
+  const { data: execDash } = useExecutiveDashboard();
+  const execMetrics = execDash?.metrics;
   const { data: areasData } = useAreas();
   const { users: allSystemUsers } = useUsers();
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
@@ -971,7 +981,8 @@ export function JapDailyTasksPanel() {
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
   const [showFilters, setShowFilters] = useState(false);
   const { data: areas } = useAreas();
-  const { data: execMetrics } = useExecutiveDashboard();
+  const { data: execDash } = useExecutiveDashboard();
+  const execMetrics = execDash?.metrics;
 
   useEffect(() => {
     const tf = searchParams.get('taskFilter');

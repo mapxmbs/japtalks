@@ -4,44 +4,140 @@ import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireModuleAccess } from '../../middleware/modulePermission';
 import { ModulePermissionService } from '../../services/modulePermissionService';
 import { calculateAreaScore } from '../../services/japdaily/scoreService';
+import { getPersonalDailyAreaIds, isJapDailyFullScope, personalTaskOrFilter } from '../../services/japdaily/japdailyScope';
 
 const router = Router();
 router.use(authenticateToken);
 router.use(requireModuleAccess('japdaily'));
 
-router.get('/executive', async (req: AuthRequest, res: Response) => {
-  const isAdmin = req.user!.role === 'admin';
-  if (!isAdmin) {
-    const perm = await ModulePermissionService.getUserModulePermissions(req.user!.id, 'japdaily');
-    if (!perm?.canAccessJapDailyExecutive) {
-      res.status(403).json({ success: false, message: 'Acesso restrito à diretoria.' });
-      return;
+type TaskLite = { id: string; areaId: string; status: string; dueDate: Date | null; completedAt: Date | null };
+
+function buildExecutiveMetricsForAreas(
+  areas: { id: string; label: string }[],
+  tasksByArea: Map<string, TaskLite[]>,
+  alertCountMap: Map<string, number>,
+  topAlertMap: Map<string, string>,
+  lastScoreMap: Map<string, number>,
+  now: Date,
+) {
+  return areas.map(area => {
+    const tasks = tasksByArea.get(area.id) ?? [];
+    const totalTasks = tasks.length;
+    const completed = tasks.filter(t => t.status === 'CONCLUIDA').length;
+    const overdue = tasks.filter(t => t.dueDate && t.dueDate < now && !['CONCLUIDA', 'CANCELADA'].includes(t.status)).length;
+    const blocked = tasks.filter(t => t.status === 'BLOQUEADA').length;
+    const inProgress = tasks.filter(t => t.status === 'EM_ANDAMENTO').length;
+
+    const withDeadline = tasks.filter(t => t.dueDate && t.status !== 'CANCELADA');
+    let score = 100;
+    if (withDeadline.length > 0) {
+      const overdueCount = withDeadline.filter(t => {
+        if (t.status === 'CONCLUIDA' && t.completedAt && t.dueDate) return t.completedAt > t.dueDate;
+        if (t.dueDate && t.dueDate < now && t.status !== 'CONCLUIDA') return true;
+        return false;
+      }).length;
+      if (overdueCount > 0) {
+        score = Math.max(0, Math.round((1 - overdueCount / withDeadline.length) * 100));
+      }
     }
-  }
+    const lastScoreVal = lastScoreMap.get(area.id);
+    const weekTrend = lastScoreVal != null ? score - lastScoreVal : 0;
+
+    return {
+      area: area.label,
+      areaId: area.id,
+      score,
+      weekTrend,
+      totalTasks,
+      completed,
+      overdue,
+      blocked,
+      inProgress,
+      alertCount: alertCountMap.get(area.id) ?? 0,
+      topAlert: topAlertMap.get(area.id) ?? '—',
+    };
+  });
+}
+
+router.get('/executive', async (req: AuthRequest, res: Response) => {
+  const userId = req.user!.id;
   try {
+    const perm = await ModulePermissionService.getUserModulePermissions(userId, 'japdaily');
+    const fullScope = await isJapDailyFullScope(userId, req.user!.role, perm);
+
     const now = new Date();
     const lastWeek = new Date(now);
     lastWeek.setDate(lastWeek.getDate() - 7);
 
+    if (fullScope) {
+      const [areas, allTasks, alertCounts, topAlerts, lastScores] = await Promise.all([
+        prisma.dailyArea.findMany({ where: { isActive: true }, orderBy: { label: 'asc' } }),
+        prisma.dailyTask.findMany({ select: { id: true, areaId: true, status: true, dueDate: true, completedAt: true } }),
+        prisma.dailyAlert.groupBy({ by: ['areaId'], where: { status: 'ATIVO' }, _count: true }),
+        prisma.dailyAlert.findMany({
+          where: { status: 'ATIVO' },
+          orderBy: { createdAt: 'desc' },
+          distinct: ['areaId' as any],
+          select: { areaId: true, title: true },
+        }),
+        prisma.dailyScore.findMany({
+          where: { date: { gte: lastWeek } },
+          orderBy: { date: 'desc' },
+          distinct: ['areaId' as any],
+          select: { areaId: true, score: true },
+        }),
+      ]);
+
+      const tasksByArea = new Map<string, TaskLite[]>();
+      for (const t of allTasks) {
+        const arr = tasksByArea.get(t.areaId) ?? [];
+        arr.push(t);
+        tasksByArea.set(t.areaId, arr);
+      }
+
+      const alertCountMap = new Map(alertCounts.map(r => [r.areaId, r._count]));
+      const topAlertMap = new Map(topAlerts.map(r => [r.areaId, r.title]));
+      const lastScoreMap = new Map(lastScores.map(r => [r.areaId, Number(r.score)]));
+
+      const metrics = buildExecutiveMetricsForAreas(areas, tasksByArea, alertCountMap, topAlertMap, lastScoreMap, now);
+      res.json({ success: true, data: metrics, scope: 'full' });
+      return;
+    }
+
+    const personalAreaIds = await getPersonalDailyAreaIds(userId);
+    if (personalAreaIds.length === 0) {
+      res.json({ success: true, data: [], scope: 'personal' });
+      return;
+    }
+
     const [areas, allTasks, alertCounts, topAlerts, lastScores] = await Promise.all([
-      prisma.dailyArea.findMany({ where: { isActive: true }, orderBy: { label: 'asc' } }),
-      prisma.dailyTask.findMany({ select: { id: true, areaId: true, status: true, dueDate: true, completedAt: true } }),
-      prisma.dailyAlert.groupBy({ by: ['areaId'], where: { status: 'ATIVO' }, _count: true }),
+      prisma.dailyArea.findMany({ where: { isActive: true, id: { in: personalAreaIds } }, orderBy: { label: 'asc' } }),
+      prisma.dailyTask.findMany({
+        where: {
+          AND: [{ areaId: { in: personalAreaIds } }, personalTaskOrFilter(userId)],
+        },
+        select: { id: true, areaId: true, status: true, dueDate: true, completedAt: true },
+      }),
+      prisma.dailyAlert.groupBy({
+        by: ['areaId'],
+        where: { status: 'ATIVO', personId: userId },
+        _count: true,
+      }),
       prisma.dailyAlert.findMany({
-        where: { status: 'ATIVO' },
+        where: { status: 'ATIVO', personId: userId },
         orderBy: { createdAt: 'desc' },
         distinct: ['areaId' as any],
         select: { areaId: true, title: true },
       }),
       prisma.dailyScore.findMany({
-        where: { date: { gte: lastWeek } },
+        where: { userId, date: { gte: lastWeek } },
         orderBy: { date: 'desc' },
         distinct: ['areaId' as any],
         select: { areaId: true, score: true },
       }),
     ]);
 
-    const tasksByArea = new Map<string, typeof allTasks>();
+    const tasksByArea = new Map<string, TaskLite[]>();
     for (const t of allTasks) {
       const arr = tasksByArea.get(t.areaId) ?? [];
       arr.push(t);
@@ -52,45 +148,8 @@ router.get('/executive', async (req: AuthRequest, res: Response) => {
     const topAlertMap = new Map(topAlerts.map(r => [r.areaId, r.title]));
     const lastScoreMap = new Map(lastScores.map(r => [r.areaId, Number(r.score)]));
 
-    const metrics = areas.map(area => {
-      const tasks = tasksByArea.get(area.id) ?? [];
-      const totalTasks = tasks.length;
-      const completed = tasks.filter(t => t.status === 'CONCLUIDA').length;
-      const overdue = tasks.filter(t => t.dueDate && t.dueDate < now && !['CONCLUIDA', 'CANCELADA'].includes(t.status)).length;
-      const blocked = tasks.filter(t => t.status === 'BLOQUEADA').length;
-      const inProgress = tasks.filter(t => t.status === 'EM_ANDAMENTO').length;
-
-      const withDeadline = tasks.filter(t => t.dueDate && t.status !== 'CANCELADA');
-      let score = 100;
-      if (withDeadline.length > 0) {
-        const overdueCount = withDeadline.filter(t => {
-          if (t.status === 'CONCLUIDA' && t.completedAt && t.dueDate) return t.completedAt > t.dueDate;
-          if (t.dueDate && t.dueDate < now && t.status !== 'CONCLUIDA') return true;
-          return false;
-        }).length;
-        if (overdueCount > 0) {
-          score = Math.max(0, Math.round((1 - overdueCount / withDeadline.length) * 100));
-        }
-      }
-      const lastScoreVal = lastScoreMap.get(area.id);
-      const weekTrend = lastScoreVal != null ? score - lastScoreVal : 0;
-
-      return {
-        area: area.label,
-        areaId: area.id,
-        score,
-        weekTrend,
-        totalTasks,
-        completed,
-        overdue,
-        blocked,
-        inProgress,
-        alertCount: alertCountMap.get(area.id) ?? 0,
-        topAlert: topAlertMap.get(area.id) ?? '—',
-      };
-    });
-
-    res.json({ success: true, data: metrics });
+    const metrics = buildExecutiveMetricsForAreas(areas, tasksByArea, alertCountMap, topAlertMap, lastScoreMap, now);
+    res.json({ success: true, data: metrics, scope: 'personal' });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -98,16 +157,19 @@ router.get('/executive', async (req: AuthRequest, res: Response) => {
 
 router.get('/area/:areaId', async (req: AuthRequest, res: Response) => {
   try {
-    const isAdminArea = req.user!.role === 'admin';
-    if (!isAdminArea) {
-      const perm = await ModulePermissionService.getUserModulePermissions(req.user!.id, 'japdaily');
-      if (!perm?.canAccessJapDailyExecutive && !perm?.canAccessJapDailyTeam) {
-        res.status(403).json({ success: false, message: 'Acesso restrito a gestores e diretoria.' });
+    const userId = req.user!.id;
+    const perm = await ModulePermissionService.getUserModulePermissions(userId, 'japdaily');
+    const fullScope = await isJapDailyFullScope(userId, req.user!.role, perm);
+
+    const areaId = req.params['areaId']!;
+    if (!fullScope) {
+      const allowed = await getPersonalDailyAreaIds(userId);
+      if (!allowed.includes(areaId)) {
+        res.status(403).json({ success: false, message: 'Você só pode ver detalhes das áreas onde possui tarefas ou quadros.' });
         return;
       }
     }
 
-    const areaId = req.params['areaId']!;
     const area = await prisma.dailyArea.findUnique({
       where: { id: areaId },
       include: { manager: { select: { id: true, name: true, email: true } } },
@@ -121,9 +183,13 @@ router.get('/area/:areaId', async (req: AuthRequest, res: Response) => {
     const lastWeek = new Date(now);
     lastWeek.setDate(lastWeek.getDate() - 7);
 
-    const [tasks, score, lastScore, alerts, recentHistory, meetings] = await Promise.all([
+    const taskWhere = fullScope
+      ? { areaId }
+      : { AND: [{ areaId }, personalTaskOrFilter(userId)] };
+
+    const [tasks, scoreFull, lastScore, alerts, recentHistory, meetings] = await Promise.all([
       prisma.dailyTask.findMany({
-        where: { areaId },
+        where: taskWhere,
         include: {
           area: { select: { id: true, label: true } },
           assignedTo: { select: { id: true, name: true, email: true } },
@@ -131,13 +197,18 @@ router.get('/area/:areaId', async (req: AuthRequest, res: Response) => {
         },
         orderBy: [{ dueDate: 'asc' }, { priority: 'desc' }, { createdAt: 'desc' }],
       }),
-      calculateAreaScore(areaId),
-      prisma.dailyScore.findFirst({
-        where: { areaId, date: { gte: lastWeek } },
-        orderBy: { date: 'desc' },
-      }),
+      fullScope ? calculateAreaScore(areaId) : Promise.resolve(0),
+      fullScope
+        ? prisma.dailyScore.findFirst({
+            where: { areaId, date: { gte: lastWeek } },
+            orderBy: { date: 'desc' },
+          })
+        : prisma.dailyScore.findFirst({
+            where: { userId, areaId, date: { gte: lastWeek } },
+            orderBy: { date: 'desc' },
+          }),
       prisma.dailyAlert.findMany({
-        where: { areaId, status: 'ATIVO' },
+        where: fullScope ? { areaId, status: 'ATIVO' } : { areaId, status: 'ATIVO', personId: userId },
         include: {
           person: { select: { id: true, name: true } },
           area: { select: { id: true, label: true } },
@@ -146,7 +217,9 @@ router.get('/area/:areaId', async (req: AuthRequest, res: Response) => {
         take: 50,
       }),
       prisma.dailyTaskHistory.findMany({
-        where: { task: { areaId } },
+        where: fullScope
+          ? { task: { areaId } }
+          : { task: { AND: [{ areaId }, personalTaskOrFilter(userId)] } },
         include: {
           task: { select: { id: true, title: true } },
           changedBy: { select: { id: true, name: true } },
@@ -155,7 +228,15 @@ router.get('/area/:areaId', async (req: AuthRequest, res: Response) => {
         take: 20,
       }),
       prisma.dailyMeeting.findMany({
-        where: { areaId },
+        where: fullScope
+          ? { areaId }
+          : {
+              areaId,
+              OR: [
+                { createdById: userId },
+                { participants: { some: { userId } } },
+              ],
+            },
         include: {
           area: { select: { id: true, label: true } },
           participants: { include: { user: { select: { id: true, name: true } } } },
@@ -164,6 +245,23 @@ router.get('/area/:areaId', async (req: AuthRequest, res: Response) => {
         take: 5,
       }),
     ]);
+
+    const taskLites: TaskLite[] = tasks.map(t => ({
+      id: t.id,
+      areaId: t.areaId,
+      status: t.status,
+      dueDate: t.dueDate,
+      completedAt: t.completedAt,
+    }));
+    const metricsSlice = buildExecutiveMetricsForAreas(
+      [{ id: area.id, label: area.label }],
+      new Map([[area.id, taskLites]]),
+      new Map([[area.id, alerts.length]]),
+      new Map(),
+      new Map(lastScore ? [[area.id, Number(lastScore.score)]] : []),
+      now,
+    );
+    const score = fullScope ? scoreFull : metricsSlice[0]?.score ?? 100;
 
     const totalTasks = tasks.length;
     const completed = tasks.filter(t => t.status === 'CONCLUIDA').length;

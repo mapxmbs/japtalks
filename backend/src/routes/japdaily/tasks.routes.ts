@@ -2,6 +2,8 @@ import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireModuleAccess } from '../../middleware/modulePermission';
+import { ModulePermissionService } from '../../services/modulePermissionService';
+import { isJapDailyFullScope, personalTaskOrFilter } from '../../services/japdaily/japdailyScope';
 import { transitionTaskStatus, DailyTaskServiceError } from '../../services/japdaily/taskService';
 type DailyTaskStatus = string;
 type DailyTaskPriority = string;
@@ -29,6 +31,19 @@ router.get('/', async (req: AuthRequest, res: Response) => {
         { title: { contains: search, mode: 'insensitive' } },
         { description: { contains: search, mode: 'insensitive' } },
       ];
+    }
+
+    const perm = await ModulePermissionService.getUserModulePermissions(req.user!.id, 'japdaily');
+    const fullScope = await isJapDailyFullScope(req.user!.id, req.user!.role, perm);
+    if (!fullScope) {
+      const personal = personalTaskOrFilter(req.user!.id);
+      const copy = { ...where };
+      Object.keys(where).forEach(k => delete (where as Record<string, unknown>)[k]);
+      if (Object.keys(copy).length === 0) {
+        Object.assign(where, personal);
+      } else {
+        where.AND = [copy, personal];
+      }
     }
 
     const [tasks, total] = await Promise.all([
@@ -70,6 +85,16 @@ router.get('/:id', async (req: AuthRequest, res: Response) => {
     if (!task) {
       res.status(404).json({ success: false, message: 'Tarefa não encontrada.' });
       return;
+    }
+    const perm = await ModulePermissionService.getUserModulePermissions(req.user!.id, 'japdaily');
+    const fullScope = await isJapDailyFullScope(req.user!.id, req.user!.role, perm);
+    if (!fullScope) {
+      const uid = req.user!.id;
+      const ok = task.assignedToId === uid || task.coResponsibleId === uid;
+      if (!ok) {
+        res.status(403).json({ success: false, message: 'Você só pode ver tarefas atribuídas a você ou em que é co-responsável.' });
+        return;
+      }
     }
     res.json({ success: true, data: task });
   } catch (err: any) {
