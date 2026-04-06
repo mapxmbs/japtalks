@@ -637,7 +637,7 @@ router.get('/boards/:id', async (req: AuthRequest, res: Response): Promise<void>
       res.status(403).json({ success: false, message: 'Access denied.' }); return;
     }
 
-    const canSeeAllLists = isAppAdmin || isAreaManager || memberEntry?.role === 'ADMIN';
+    const canSeeAllLists = isAppAdmin || isAreaManager || !!memberEntry;
 
     if (!canSeeAllLists && board.lists) {
       (board as any).lists = board.lists.filter((l: any) =>
@@ -852,15 +852,7 @@ router.post('/boards/:boardId/share-personal-list', async (req: AuthRequest, res
       select: { id: true, name: true, areaId: true },
     });
     if (!board) { res.status(404).json({ success: false, message: 'Quadro não encontrado.' }); return; }
-
-    const existingMember = await prisma.organizerBoardMember.findUnique({
-      where: { boardId_userId: { boardId, userId } },
-    });
-    if (!existingMember && !isAdmin(req)) {
-      await prisma.organizerBoardMember.create({
-        data: { boardId, userId, role: 'MEMBER' },
-      });
-    }
+    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
 
     const { name, color, description, cards } = req.body as {
       name: string;
@@ -981,14 +973,7 @@ router.patch('/lists/:id', async (req: AuthRequest, res: Response): Promise<void
     const listId = req.params['id']!;
     const boardId = await getBoardIdFromList(listId);
     if (!boardId) { res.status(404).json({ success: false, message: 'List not found.' }); return; }
-
-    const userId = req.user!.id;
-    if (!isAdmin(req)) {
-      const existing = await prisma.organizerBoardMember.findUnique({ where: { boardId_userId: { boardId, userId } } });
-      if (!existing) {
-        await prisma.organizerBoardMember.create({ data: { boardId, userId, role: 'MEMBER' } });
-      }
-    }
+    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
 
     const { name, color, description, coverImage, position } = req.body;
     const list = await prisma.organizerList.update({
@@ -1100,14 +1085,7 @@ router.patch('/cards/:id', async (req: AuthRequest, res: Response): Promise<void
     const cardId = req.params['id']!;
     const boardId = await getBoardIdFromCard(cardId);
     if (!boardId) { res.status(404).json({ success: false, message: 'Card not found.' }); return; }
-
-    const userId = req.user!.id;
-    if (!isAdmin(req)) {
-      const existing = await prisma.organizerBoardMember.findUnique({ where: { boardId_userId: { boardId, userId } } });
-      if (!existing) {
-        await prisma.organizerBoardMember.create({ data: { boardId, userId, role: 'MEMBER' } });
-      }
-    }
+    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
 
     const mirrorDel = await getMirrorDelegationByMirrorCardId(cardId);
     if (mirrorDel) {
