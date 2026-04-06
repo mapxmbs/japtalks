@@ -920,24 +920,31 @@ router.post('/boards/:boardId/lists', async (req: AuthRequest, res: Response): P
     const boardId = req.params['boardId']!;
     const userId = req.user!.id;
 
-    const board = await prisma.organizerBoard.findUnique({ where: { id: boardId }, select: { id: true } });
-    if (!board) { res.status(404).json({ success: false, message: 'Quadro não encontrado.' }); return; }
-
-    if (!isAdmin(req)) {
-      const existing = await prisma.organizerBoardMember.findUnique({ where: { boardId_userId: { boardId, userId } } });
-      if (!existing) {
-        await prisma.organizerBoardMember.create({ data: { boardId, userId, role: 'MEMBER' } });
-      }
-    }
-
     const { name, color, description } = req.body;
     if (!name) { res.status(400).json({ success: false, message: 'name required.' }); return; }
 
-    const maxPos = await prisma.organizerList.aggregate({ where: { boardId }, _max: { position: true } });
-    const list = await prisma.organizerList.create({
-      data: { boardId, name, color: color || '#6366f1', description: description || null, position: (maxPos._max.position ?? -1) + 1 },
-      include: { cards: true },
+    const list = await prisma.$transaction(async (tx) => {
+      const board = await tx.organizerBoard.findUnique({ where: { id: boardId }, select: { id: true } });
+      if (!board) return null;
+
+      if (!isAdmin(req)) {
+        const existing = await tx.organizerBoardMember.findUnique({ where: { boardId_userId: { boardId, userId } } });
+        if (!existing) {
+          await tx.organizerBoardMember.create({ data: { boardId, userId, role: 'MEMBER' } });
+        }
+      }
+
+      const maxPos = await tx.organizerList.aggregate({ where: { boardId }, _max: { position: true } });
+      return tx.organizerList.create({
+        data: { boardId, name, color: color || '#6366f1', description: description || null, position: (maxPos._max.position ?? -1) + 1 },
+        include: { cards: true },
+      });
     });
+
+    if (!list) {
+      res.status(404).json({ success: false, message: 'Quadro não encontrado.' });
+      return;
+    }
     res.status(201).json({ success: true, data: list });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -1015,35 +1022,44 @@ router.delete('/lists/:id', async (req: AuthRequest, res: Response): Promise<voi
 router.post('/lists/:listId/cards', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const listId = req.params['listId']!;
-    const boardId = await getBoardIdFromList(listId);
-    if (!boardId) { res.status(404).json({ success: false, message: 'List not found.' }); return; }
-
     const userId = req.user!.id;
-    if (!isAdmin(req)) {
-      const existing = await prisma.organizerBoardMember.findUnique({ where: { boardId_userId: { boardId, userId } } });
-      if (!existing) {
-        await prisma.organizerBoardMember.create({ data: { boardId, userId, role: 'MEMBER' } });
-      }
-    }
 
     const { title, description, cardColor, assignedToId, dueDate, startDate } = req.body;
     if (!title) { res.status(400).json({ success: false, message: 'title required.' }); return; }
 
-    const maxPos = await prisma.organizerCard.aggregate({ where: { listId }, _max: { position: true } });
-    const card = await prisma.organizerCard.create({
-      data: {
-        listId,
-        title,
-        description: description || null,
-        cardColor: cardColor || null,
-        assignedToId: assignedToId || null,
-        dueDate: dueDate ? new Date(dueDate) : null,
-        startDate: startDate ? new Date(startDate) : null,
-        createdById: req.user!.id,
-        position: (maxPos._max.position ?? -1) + 1,
-      },
-      include: CARD_INCLUDE_LIGHT,
+    const card = await prisma.$transaction(async (tx) => {
+      const list = await tx.organizerList.findUnique({ where: { id: listId }, select: { boardId: true } });
+      if (!list?.boardId) return null;
+      const boardId = list.boardId;
+
+      if (!isAdmin(req)) {
+        const existing = await tx.organizerBoardMember.findUnique({ where: { boardId_userId: { boardId, userId } } });
+        if (!existing) {
+          await tx.organizerBoardMember.create({ data: { boardId, userId, role: 'MEMBER' } });
+        }
+      }
+
+      const maxPos = await tx.organizerCard.aggregate({ where: { listId }, _max: { position: true } });
+      return tx.organizerCard.create({
+        data: {
+          listId,
+          title,
+          description: description || null,
+          cardColor: cardColor || null,
+          assignedToId: assignedToId || null,
+          dueDate: dueDate ? new Date(dueDate) : null,
+          startDate: startDate ? new Date(startDate) : null,
+          createdById: userId,
+          position: (maxPos._max.position ?? -1) + 1,
+        },
+        include: CARD_INCLUDE_LIGHT,
+      });
     });
+
+    if (!card) {
+      res.status(404).json({ success: false, message: 'List not found.' });
+      return;
+    }
     res.status(201).json({ success: true, data: card });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
