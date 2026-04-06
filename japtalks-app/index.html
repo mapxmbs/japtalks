@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JapTalks • JAPHub</title>
+    <meta
+      name="description"
+      content="Comunicação interna, canais e mensagens — JapTalks (JAPHub)"
+    />
+    <link rel="icon" type="image/svg+xml" href="/icons/LOGO%20JAPHUB%20SVG.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body class="bg-[#F0EFEE]">
+    <div id="root"></div>
+    <script>
+      (function(){
+        var p = new URLSearchParams(window.location.search);
+        var a = p.get('auth');
+        if (a) {
+          window.__JAPHUB_SSO_AUTH__ = a;
+          p.delete('auth');
+          var clean = window.location.pathname + (p.toString() ? '?' + p.toString() : '');
+          window.history.replaceState({}, document.title, clean);
+        }
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

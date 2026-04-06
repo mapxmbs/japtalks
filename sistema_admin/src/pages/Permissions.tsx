@@ -27,6 +27,7 @@ interface AppAccess {
   vehicle: boolean;
   japstation: boolean;
   japdaily: boolean;
+  japtalks: boolean;
 }
 
 
@@ -210,6 +211,7 @@ export const Permissions: React.FC = () => {
             vehicle: false,
             japstation: false,
             japdaily: false,
+            japtalks: false,
           },
         });
         setLoadPermissionsError('Não foi possível carregar permissões de apps. Usando valores padrão.');
@@ -719,6 +721,7 @@ export const Permissions: React.FC = () => {
       vehicle: 'JAPLog',
       japstation: 'JapStation',
       japdaily: 'JapDaily',
+      japtalks: 'JapTalks',
     };
     return names[appName] || appName;
   };

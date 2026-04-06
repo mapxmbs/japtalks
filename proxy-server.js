@@ -112,7 +112,7 @@ app.use('/japfinance', createProxyMiddleware({
 
 // Vite base exige trailing slash — redirecionar /modulo → /modulo/ para evitar 404
 app.use((req, res, next) => {
-  const noSlash = ['/japlog', '/japfinance', '/japdaily', '/japstation', '/dashboard', '/submission'];
+  const noSlash = ['/japlog', '/japfinance', '/japdaily', '/japtalks', '/japstation', '/dashboard', '/submission'];
   const path = req.path;
   if (noSlash.includes(path)) {
     const q = req.originalUrl.indexOf('?');
@@ -139,6 +139,14 @@ app.use('/japdaily', createProxyMiddleware({
   onError: proxyErrorHandler('JapDaily (japdaily-app)', 5180, 'Rode: cd japdaily-app && npm run dev'),
 }));
 
+// JapTalks — comunicação interna (5181, base /japtalks/)
+app.use('/japtalks', createProxyMiddleware({
+  target: `http://${HOST}:5181`,
+  changeOrigin: true,
+  ws: true,
+  onError: proxyErrorHandler('JapTalks (japtalks-app)', 5181, 'Rode: cd japtalks-app && npm run dev'),
+}));
+
 // JapStation - gestão de projetos (5179, base /japstation/)
 app.use('/japstation', createProxyMiddleware({
   target: `http://${HOST}:5179`,
@@ -159,5 +167,5 @@ const server = http.createServer({ maxHeaderSize: MAX_HTTP_HEADER_SIZE }, app);
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`\n✅ Proxy JAPHub na porta ${PORT} (entrada única)`);
   console.log(`   → http://127.0.0.1:${PORT}  ou  http://localhost:${PORT}`);
-  console.log('   Login na raiz; JAPFinance em /japfinance/; JAPLog em /japlog/; JapDaily em /japdaily/; API em /api\n');
+  console.log('   Login na raiz; JAPFinance em /japfinance/; JAPLog em /japlog/; JapDaily em /japdaily/; JapTalks em /japtalks/; API em /api\n');
 });

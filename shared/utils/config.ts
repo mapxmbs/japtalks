@@ -74,6 +74,7 @@ const getDefaultApiBase = (): string => {
         url.port === '5178' ||
         url.port === '5179' ||
         url.port === '5180' ||
+        url.port === '5181' ||
         url.port === '5173' ||
         url.port === '5174'
       ) {
@@ -152,7 +153,7 @@ export function resolveAuthBaseUrl(): string {
       if (port === '5177') {
         return `${window.location.protocol}//${window.location.host}`.replace(/\/$/, '');
       }
-      const useGateway = ['5173', '5174', '5176', '5178', '5179', '5180', '3000'].includes(port);
+      const useGateway = ['5173', '5174', '5176', '5178', '5179', '5180', '5181', '3000'].includes(port);
       if (useGateway) {
         return localGatewayBaseUrl();
       }
@@ -278,6 +279,12 @@ export const APP_CONFIG = {
     'http://127.0.0.1:5175/japdaily/',
     'https://japdaily-app.vercel.app',
   ),
+  JAPTALKS_URL: getServiceUrl(
+    'VITE_JAPTALKS_URL',
+    'REACT_APP_JAPTALKS_URL',
+    'http://127.0.0.1:5175/japtalks/',
+    'https://japtalks-app.vercel.app',
+  ),
 
   // Ambiente
   ENVIRONMENT: detectEnv(),
@@ -387,6 +394,10 @@ export const redirectTo = {
 
   japdaily: (): void => {
     window.location.href = APP_CONFIG.JAPDAILY_URL;
+  },
+
+  japtalks: (): void => {
+    window.location.href = APP_CONFIG.JAPTALKS_URL;
   },
 };
 
@@ -675,6 +686,7 @@ if (APP_CONFIG.IS_DEVELOPMENT) {
     vehicleUrl: APP_CONFIG.VEHICLE_URL,
     japstationUrl: APP_CONFIG.JAPSTATION_URL,
     japdailyUrl: APP_CONFIG.JAPDAILY_URL,
+    japtalksUrl: APP_CONFIG.JAPTALKS_URL,
   });
 }
 

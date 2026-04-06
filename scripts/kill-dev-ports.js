@@ -5,7 +5,7 @@
  */
 const { execSync } = require('child_process');
 
-const ports = [3000, 3001, 5173, 5174, 5175, 5176, 5177, 5178, 5179, 5180];
+const ports = [3000, 3001, 5173, 5174, 5175, 5176, 5177, 5178, 5179, 5180, 5181];
 
 if (process.platform === 'win32') {
   process.exit(0);

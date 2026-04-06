@@ -115,6 +115,7 @@ router.get('/user/:userId/apps', authenticateToken, async (req: Request, res: Re
         vehicle: true,
         japstation: true,
         japdaily: true,
+        japtalks: true,
       };
       setCachedApps(userIdString, access);
       logger.info('✅ [BACKEND] Usuário admin detectado, concedendo acesso total');
@@ -138,6 +139,7 @@ router.get('/user/:userId/apps', authenticateToken, async (req: Request, res: Re
       vehicle: accessMap.has('vehicle'),
       japstation: accessMap.has('japstation'),
       japdaily: accessMap.has('japdaily'),
+      japtalks: accessMap.has('japtalks'),
     };
     
     setCachedApps(userIdString, access);
@@ -194,6 +196,7 @@ router.get('/user/:userId/details', authenticateToken, requireRole(['admin']), a
             vehicle: true,
             japstation: true,
             japdaily: true,
+            japtalks: true,
           }
         }
       });
@@ -209,6 +212,7 @@ router.get('/user/:userId/details', authenticateToken, requireRole(['admin']), a
       vehicle: appAccess.some((a: any) => a.appName === 'vehicle' && a.hasAccess),
       japstation: appAccess.some((a: any) => a.appName === 'japstation' && a.hasAccess),
       japdaily: appAccess.some((a: any) => a.appName === 'japdaily' && a.hasAccess),
+      japtalks: appAccess.some((a: any) => a.appName === 'japtalks' && a.hasAccess),
     };
     
     return res.json({
@@ -247,6 +251,7 @@ router.post('/batch', authenticateToken, requireRole(['admin']), async (req: Req
         vehicle: Boolean(apps.vehicle),
         japstation: Boolean(apps.japstation),
         japdaily: Boolean(apps.japdaily),
+        japtalks: Boolean(apps.japtalks),
       });
       appsCache.delete(userId);
     }
