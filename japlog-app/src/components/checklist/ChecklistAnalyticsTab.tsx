@@ -11,7 +11,7 @@ interface ChecklistAnalyticsTabProps {
   vehicles: Vehicle[];
 }
 
-const SKELETON = <div className="h-4 bg-gray-100 animate-pulse rounded w-full" />;
+const SKELETON = <div className="h-4 bg-zinc-100 animate-pulse rounded w-full" />;
 
 export const ChecklistAnalyticsTab: React.FC<ChecklistAnalyticsTabProps> = ({ vehicles }) => {
   const [data, setData] = useState<Awaited<ReturnType<typeof vehicleApi.getChecklistAnalytics>> | null>(null);
@@ -29,7 +29,7 @@ export const ChecklistAnalyticsTab: React.FC<ChecklistAnalyticsTabProps> = ({ ve
   }, [days, vehicleId]);
 
   const selectClass =
-    'border border-gray-200 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 cursor-pointer';
+    'border border-zinc-200 rounded-lg bg-white text-zinc-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 cursor-pointer';
 
   const ov = data?.overview;
 
@@ -53,38 +53,38 @@ export const ChecklistAnalyticsTab: React.FC<ChecklistAnalyticsTabProps> = ({ ve
 
       {/* KPI cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-card">
+        <div className="bg-white rounded-xl border border-zinc-200 p-4 shadow-card">
           <div className="flex items-center gap-2 mb-1">
-            <TrendingUp className="w-4 h-4 text-gray-500" />
-            <span className="text-xs text-gray-500">Total realizadas</span>
+            <TrendingUp className="w-4 h-4 text-zinc-500" />
+            <span className="text-xs text-zinc-500">Total realizadas</span>
           </div>
-          {loading ? SKELETON : <p className="text-2xl font-bold text-gray-900">{ov?.total ?? 0}</p>}
-          <p className="text-xs text-gray-400 mt-0.5">no período</p>
+          {loading ? SKELETON : <p className="text-2xl font-bold text-zinc-900">{ov?.total ?? 0}</p>}
+          <p className="text-xs text-zinc-400 mt-0.5">no período</p>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-card">
+        <div className="bg-white rounded-xl border border-zinc-200 p-4 shadow-card">
           <div className="flex items-center gap-2 mb-1">
             <CheckCircle className="w-4 h-4 text-green-600" />
-            <span className="text-xs text-gray-500">Aprovadas</span>
+            <span className="text-xs text-zinc-500">Aprovadas</span>
           </div>
           {loading ? SKELETON : <p className="text-2xl font-bold text-green-700">{ov?.approved ?? 0}</p>}
           {!loading && ov && ov.total > 0 && (
-            <p className="text-xs text-gray-400 mt-0.5">{Math.round((ov.approved / ov.total) * 100)}% do total</p>
+            <p className="text-xs text-zinc-400 mt-0.5">{Math.round((ov.approved / ov.total) * 100)}% do total</p>
           )}
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-card">
+        <div className="bg-white rounded-xl border border-zinc-200 p-4 shadow-card">
           <div className="flex items-center gap-2 mb-1">
             <XCircle className="w-4 h-4 text-red-500" />
-            <span className="text-xs text-gray-500">Reprovadas</span>
+            <span className="text-xs text-zinc-500">Reprovadas</span>
           </div>
           {loading ? SKELETON : <p className="text-2xl font-bold text-red-600">{ov?.rejected ?? 0}</p>}
           {!loading && ov && ov.total > 0 && (
-            <p className="text-xs text-gray-400 mt-0.5">{Math.round((ov.rejected / ov.total) * 100)}% do total</p>
+            <p className="text-xs text-zinc-400 mt-0.5">{Math.round((ov.rejected / ov.total) * 100)}% do total</p>
           )}
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-card">
+        <div className="bg-white rounded-xl border border-zinc-200 p-4 shadow-card">
           <div className="flex items-center gap-2 mb-1">
             <Clock className="w-4 h-4 text-yellow-500" />
-            <span className="text-xs text-gray-500">Pendentes revisão</span>
+            <span className="text-xs text-zinc-500">Pendentes revisão</span>
           </div>
           {loading ? SKELETON : <p className="text-2xl font-bold text-yellow-600">{ov?.pendingReview ?? 0}</p>}
         </div>
@@ -92,18 +92,18 @@ export const ChecklistAnalyticsTab: React.FC<ChecklistAnalyticsTabProps> = ({ ve
 
       {/* Compliance + Score row */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-card">
-          <p className="text-sm font-semibold text-gray-700 mb-1">Score médio</p>
+        <div className="bg-white rounded-xl border border-zinc-200 p-4 shadow-card">
+          <p className="text-sm font-semibold text-zinc-700 mb-1">Score médio</p>
           {loading ? (
-            <div className="h-6 bg-gray-100 animate-pulse rounded w-20" />
+            <div className="h-6 bg-zinc-100 animate-pulse rounded w-20" />
           ) : (
             <div className="flex items-end gap-2">
-              <span className="text-3xl font-bold text-gray-900">{ov?.avgScore ?? 0}</span>
-              <span className="text-sm text-gray-500 mb-0.5">/ 100</span>
+              <span className="text-3xl font-bold text-zinc-900">{ov?.avgScore ?? 0}</span>
+              <span className="text-sm text-zinc-500 mb-0.5">/ 100</span>
             </div>
           )}
           {!loading && ov && (
-            <div className="mt-2 h-2 bg-gray-100 rounded-full overflow-hidden">
+            <div className="mt-2 h-2 bg-zinc-100 rounded-full overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all ${(ov.avgScore ?? 0) >= 80 ? 'bg-green-500' : (ov.avgScore ?? 0) >= 60 ? 'bg-yellow-400' : 'bg-red-500'}`}
                 style={{ width: `${ov.avgScore ?? 0}%` }}
@@ -111,20 +111,20 @@ export const ChecklistAnalyticsTab: React.FC<ChecklistAnalyticsTabProps> = ({ ve
             </div>
           )}
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-card">
-          <p className="text-sm font-semibold text-gray-700 mb-1">Taxa de cumprimento de atribuições</p>
+        <div className="bg-white rounded-xl border border-zinc-200 p-4 shadow-card">
+          <p className="text-sm font-semibold text-zinc-700 mb-1">Taxa de cumprimento de atribuições</p>
           {loading ? (
-            <div className="h-6 bg-gray-100 animate-pulse rounded w-20" />
+            <div className="h-6 bg-zinc-100 animate-pulse rounded w-20" />
           ) : ov?.assignmentComplianceRate !== null && ov?.assignmentComplianceRate !== undefined ? (
             <div className="flex items-end gap-2">
-              <span className="text-3xl font-bold text-gray-900">{ov.assignmentComplianceRate}</span>
-              <span className="text-sm text-gray-500 mb-0.5">%</span>
+              <span className="text-3xl font-bold text-zinc-900">{ov.assignmentComplianceRate}</span>
+              <span className="text-sm text-zinc-500 mb-0.5">%</span>
             </div>
           ) : (
-            <p className="text-sm text-gray-400 mt-1">Sem atribuições no período</p>
+            <p className="text-sm text-zinc-400 mt-1">Sem atribuições no período</p>
           )}
           {!loading && ov?.assignmentComplianceRate !== null && ov?.assignmentComplianceRate !== undefined && (
-            <div className="mt-2 h-2 bg-gray-100 rounded-full overflow-hidden">
+            <div className="mt-2 h-2 bg-zinc-100 rounded-full overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all ${ov.assignmentComplianceRate >= 80 ? 'bg-green-500' : ov.assignmentComplianceRate >= 50 ? 'bg-yellow-400' : 'bg-red-500'}`}
                 style={{ width: `${ov.assignmentComplianceRate}%` }}
@@ -135,10 +135,10 @@ export const ChecklistAnalyticsTab: React.FC<ChecklistAnalyticsTabProps> = ({ ve
       </div>
 
       {/* Daily trend chart */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-card">
-        <p className="text-sm font-semibold text-gray-700 mb-4">Inspeções realizadas por dia</p>
+      <div className="bg-white rounded-xl border border-zinc-200 p-5 shadow-card">
+        <p className="text-sm font-semibold text-zinc-700 mb-4">Inspeções realizadas por dia</p>
         {loading ? (
-          <div className="h-48 bg-gray-50 animate-pulse rounded-lg" />
+          <div className="h-48 bg-zinc-50 animate-pulse rounded-lg" />
         ) : (
           <ResponsiveContainer width="100%" height={180}>
             <LineChart data={data?.dailyTrend ?? []} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
@@ -169,21 +169,21 @@ export const ChecklistAnalyticsTab: React.FC<ChecklistAnalyticsTabProps> = ({ ve
       {/* Bottom row: by-template + top failed items */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* By template */}
-        <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-card">
-          <p className="text-sm font-semibold text-gray-700 mb-4">Compliance por template</p>
+        <div className="bg-white rounded-xl border border-zinc-200 p-5 shadow-card">
+          <p className="text-sm font-semibold text-zinc-700 mb-4">Compliance por template</p>
           {loading ? (
-            <div className="space-y-2">{[...Array(4)].map((_, i) => <div key={i} className="h-8 bg-gray-100 animate-pulse rounded" />)}</div>
+            <div className="space-y-2">{[...Array(4)].map((_, i) => <div key={i} className="h-8 bg-zinc-100 animate-pulse rounded" />)}</div>
           ) : !data?.byTemplate.length ? (
-            <p className="text-sm text-gray-400">Sem dados no período</p>
+            <p className="text-sm text-zinc-400">Sem dados no período</p>
           ) : (
             <div className="space-y-3">
               {data.byTemplate.map((t) => (
                 <div key={t.templateId ?? '_'}>
                   <div className="flex justify-between text-xs mb-0.5">
-                    <span className="font-medium text-gray-700 truncate max-w-[60%]">{t.templateName}</span>
-                    <span className="text-gray-500">{t.complianceRate}% — {t.total} execuções</span>
+                    <span className="font-medium text-zinc-700 truncate max-w-[60%]">{t.templateName}</span>
+                    <span className="text-zinc-500">{t.complianceRate}% — {t.total} execuções</span>
                   </div>
-                  <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="h-1.5 bg-zinc-100 rounded-full overflow-hidden">
                     <div
                       className={`h-full rounded-full ${t.complianceRate >= 80 ? 'bg-green-500' : t.complianceRate >= 50 ? 'bg-yellow-400' : 'bg-red-500'}`}
                       style={{ width: `${t.complianceRate}%` }}
@@ -196,15 +196,15 @@ export const ChecklistAnalyticsTab: React.FC<ChecklistAnalyticsTabProps> = ({ ve
         </div>
 
         {/* Top failed items */}
-        <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-card">
+        <div className="bg-white rounded-xl border border-zinc-200 p-5 shadow-card">
           <div className="flex items-center gap-2 mb-4">
             <AlertTriangle className="w-4 h-4 text-red-500" />
-            <p className="text-sm font-semibold text-gray-700">Top itens reprovados</p>
+            <p className="text-sm font-semibold text-zinc-700">Top itens reprovados</p>
           </div>
           {loading ? (
-            <div className="space-y-2">{[...Array(5)].map((_, i) => <div key={i} className="h-7 bg-gray-100 animate-pulse rounded" />)}</div>
+            <div className="space-y-2">{[...Array(5)].map((_, i) => <div key={i} className="h-7 bg-zinc-100 animate-pulse rounded" />)}</div>
           ) : !data?.topFailedItems.length ? (
-            <p className="text-sm text-gray-400">Nenhuma reprovação no período 🎉</p>
+            <p className="text-sm text-zinc-400">Nenhuma reprovação no período 🎉</p>
           ) : (
             <ResponsiveContainer width="100%" height={200}>
               <BarChart

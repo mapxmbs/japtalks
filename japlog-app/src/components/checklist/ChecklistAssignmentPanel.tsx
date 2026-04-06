@@ -303,7 +303,7 @@ export function ChecklistAssignmentPanel() {
                     { value: 'recurring' as const, label: 'Recorrente' },
                     { value: 'now' as const, label: 'Agora' },
                   ] as const).map((opt) => (
-                    <label key={opt.value} className={`flex-1 text-center px-3 py-2 rounded-lg border text-sm cursor-pointer transition-colors ${form.recurrenceType === opt.value ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50'}`}>
+                    <label key={opt.value} className={`flex-1 text-center px-3 py-2 rounded-lg border text-sm cursor-pointer transition-colors ${form.recurrenceType === opt.value ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50'}`}>
                       <input
                         type="radio"
                         name="recurrenceType"
@@ -331,7 +331,7 @@ export function ChecklistAssignmentPanel() {
                         key={opt.value}
                         type="button"
                         onClick={() => setForm((f) => ({ ...f, recurrenceDays: opt.value }))}
-                        className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${form.recurrenceDays === opt.value ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50'}`}
+                        className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${form.recurrenceDays === opt.value ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50'}`}
                       >
                         {opt.label}
                       </button>
