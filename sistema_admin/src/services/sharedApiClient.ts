@@ -27,14 +27,4 @@ export const sharedApiClient = new ApiClient({
   retryDelay: 1000
 });
 
-// Log da configuração para debug
-console.log('🔧 [sharedApiClient] Configuração:', {
-  baseURL: getApiBaseURL(),
-  environment: process.env.NODE_ENV
-});
-
-
-
-
-
 

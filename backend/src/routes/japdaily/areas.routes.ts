@@ -58,7 +58,7 @@ router.get('/:id/metrics', async (req: AuthRequest, res: Response) => {
     const overdue = tasks.filter(t => t.dueDate && t.dueDate < now && !['CONCLUIDA', 'CANCELADA'].includes(t.status)).length;
     const blocked = tasks.filter(t => t.status === 'BLOQUEADA').length;
     const inProgress = tasks.filter(t => t.status === 'EM_ANDAMENTO').length;
-    const weekTrend = lastScore ? score - lastScore.score : 0;
+    const weekTrend = lastScore ? score - Number(lastScore.score) : 0;
 
     res.json({
       success: true,

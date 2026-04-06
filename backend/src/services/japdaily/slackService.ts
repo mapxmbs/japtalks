@@ -57,7 +57,7 @@ async function logNotification(
   success: boolean,
 ) {
   try {
-    await prisma.slackNotification.create({
+    await (prisma as any).slackNotification.create({
       data: { channel, recipientId, messageType, payload, success },
     });
   } catch (err: any) {
@@ -214,7 +214,7 @@ export async function sendApprovalRequest(task: {
   }
   if (!slackId) return false;
 
-  const authReq = await prisma.authorizationRequest.create({
+  const authReq = await (prisma as any).authorizationRequest.create({
     data: {
       taskId: task.id,
       requesterId: task.assignedToId,

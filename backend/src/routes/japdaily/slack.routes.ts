@@ -119,7 +119,7 @@ router.post('/webhook', async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const authReq = await prisma.authorizationRequest.findUnique({ where: { id: authReqId } });
+    const authReq = await (prisma as any).authorizationRequest.findUnique({ where: { id: authReqId } });
     if (!authReq || authReq.status !== 'PENDENTE') {
       res.json({ success: true, message: 'Já processado' });
       return;
@@ -143,7 +143,7 @@ router.post('/webhook', async (req: Request, res: Response): Promise<void> => {
 
     if (actionId === 'approve_task') {
       await prisma.$transaction([
-        prisma.authorizationRequest.update({
+        (prisma as any).authorizationRequest.update({
           where: { id: authReqId },
           data: { status: 'APROVADO', decidedAt: new Date() },
         }),
@@ -159,7 +159,7 @@ router.post('/webhook', async (req: Request, res: Response): Promise<void> => {
       logger.info('[Slack/webhook] Tarefa aprovada via Slack', { taskId, approver: approver.name });
     } else if (actionId === 'return_task') {
       await prisma.$transaction([
-        prisma.authorizationRequest.update({
+        (prisma as any).authorizationRequest.update({
           where: { id: authReqId },
           data: { status: 'RECUSADO', decidedAt: new Date() },
         }),

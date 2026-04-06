@@ -4,6 +4,8 @@ import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
+import { existsSync } from 'fs';
+import { resolve } from 'path';
 import { logger } from './utils/logger';
 import { errorHandler } from './middleware/errorHandler';
 import { getAllowedOrigins, isOriginAllowed, securityConfig } from './config/security';
@@ -12,7 +14,6 @@ import { formRoutes } from './routes/forms';
 import { submissionRoutes } from './routes/submissions';
 import { usersRoutes } from './routes/users';
 import sectorRoutes from './routes/sectors';
-// import { adminRoutes } from './routes/admin';
 import publicRoutes from './routes/public';
 import dashboardRoutes from './routes/dashboard';
 import googleAuthRoutes from './routes/googleAuth';
@@ -65,7 +66,13 @@ import { prisma } from './lib/prisma';
 import { runReguaJobDiario, runReguaJobContinuo, runReguaCarteiraSemanal } from './services/japreceive/reguaJobs';
 
 // Carregar variáveis de ambiente
-dotenv.config();
+// .env local tem prioridade; se não existir, usa .env.production (banco real)
+const envLocal = resolve(process.cwd(), '.env');
+if (existsSync(envLocal)) {
+  dotenv.config();
+} else {
+  dotenv.config({ path: resolve(process.cwd(), '.env.production') });
+}
 
 const app = express();
 const PORT = Number(process.env['PORT']) || 3001;
@@ -211,56 +218,17 @@ app.options('*', (req, res) => {
   res.sendStatus(200);
 });
 
-// Middleware para parsing (limit 100mb para batch de títulos JAPReceive / integrações)
-app.use(express.json({ 
-  limit: '100mb',
-  verify: (_req, res, buf) => {
-    // Verificar se o JSON é válido apenas se houver conteúdo
-    if (buf.length === 0) {
-      return; // Body vazio é permitido
-    }
-    try {
-      JSON.parse(buf.toString());
-    } catch (e) {
-      res.statusCode = 400;
-      res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({
-        success: false,
-        error: {
-          type: 'VALIDATION_ERROR',
-          message: 'JSON inválido',
-          userMessage: 'JSON inválido',
-          statusCode: 400
-        }
-      }));
-      return;
-    }
-  }
-}));
+app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '100mb' }));
 
-// Middleware de logging
 app.use((req, res, next) => {
   const start = Date.now();
-  
   res.on('finish', () => {
     const duration = Date.now() - start;
-    const logData = {
-      method: req.method,
-      path: req.path,
-      ip: req.ip,
-      userAgent: req.get('User-Agent'),
-      statusCode: res.statusCode,
-      duration: `${duration}ms`
-    };
-    
-    if (res.statusCode >= 400) {
-      logger.error('Request completed with error:', logData);
-    } else {
-      logger.info('Request completed:', logData);
+    if (res.statusCode >= 400 || duration > 3000) {
+      logger.warn('Slow/error request:', { method: req.method, path: req.path, statusCode: res.statusCode, duration: `${duration}ms` });
     }
   });
-  
   next();
 });
 
@@ -285,7 +253,6 @@ app.use('/api/permissions', permissionsRoutes);
 app.use('/api/module-permissions', modulePermissionsRoutes);
 
 // Novas rotas para as aplicações
-// app.use('/api/admin', adminRoutes);
 app.use('/api/public', publicRoutes); // App de Submissão
 app.use('/api/dashboard', dashboardRoutes); // Dashboard Administrativo
 app.use('/api/japfinance', japFinanceRoutes); // JAPFinance
@@ -360,39 +327,8 @@ app.get('/', (_req, res) => {
   });
 });
 
-// Rota de fallback para requisições não encontradas (antes do errorHandler)
-app.all('*', (req, res) => {
-  logger.warn('⚠️ [Backend] Rota não encontrada:', {
-    method: req.method,
-    path: req.path,
-    url: req.url,
-    originalUrl: req.originalUrl,
-    headers: {
-      authorization: req.headers.authorization ? 'Present' : 'Missing',
-      'content-type': req.headers['content-type'],
-      origin: req.headers.origin
-    }
-  });
-  
-  res.status(404).json({
-    success: false,
-    message: 'Rota não encontrada',
-    path: req.path,
-    method: req.method,
-    availableRoutes: [
-      '/api/health',
-      '/api/auth',
-      '/api/forms',
-      '/api/submissions',
-      '/api/dashboard',
-      '/api/public',
-      '/api/japfinance',
-      '/api/japstation',
-      '/api/japreceive',
-      '/api/cost-centers',
-      '/api/governance'
-    ]
-  });
+app.all('*', (_req, res) => {
+  res.status(404).json({ success: false, message: 'Rota não encontrada' });
 });
 
 // Middleware de tratamento de erros
@@ -459,6 +395,40 @@ async function runVeloeSyncCron() {
   }
 }
 
+// ── Cron: sync posições Rastron/eTrac (roda a cada 1min) ─────────────────────
+const RASTRON_POSITION_INTERVAL_MS = 1 * 60 * 1000;
+async function runRastronPositionCron() {
+  try {
+    const { RastronAuthManager } = await import('./services/vehicle/rastronAuthManager');
+    if (!RastronAuthManager.isConfigured()) return;
+
+    const { RastronIntegration } = await import('./services/vehicle/rastronIntegration');
+    const result = await RastronIntegration.syncLatestPositions();
+    if (result.synced > 0) {
+      logger.info(`rastronPositionCron: ${result.synced} posições sincronizadas`);
+    }
+  } catch (err) {
+    logger.warn('rastronPositionCron: erro ao sincronizar posições:', err);
+  }
+}
+
+// ── Cron: sync viagens Rastron/eTrac (roda a cada 30min) ─────────────────────
+const RASTRON_TRIPS_INTERVAL_MS = 30 * 60 * 1000;
+async function runRastronTripsCron() {
+  try {
+    const { RastronAuthManager } = await import('./services/vehicle/rastronAuthManager');
+    if (!RastronAuthManager.isConfigured()) return;
+
+    const { RastronIntegration } = await import('./services/vehicle/rastronIntegration');
+    const result = await RastronIntegration.syncTripSummaries();
+    if (result.synced > 0) {
+      logger.info(`rastronTripsCron: ${result.synced} viagens sincronizadas`);
+    }
+  } catch (err) {
+    logger.warn('rastronTripsCron: erro ao sincronizar viagens:', err);
+  }
+}
+
 // Inicializar servidor
 async function startServer() {
   try {
@@ -469,6 +439,7 @@ async function startServer() {
     // Garantir colunas de perfil na tabela users (safe, idempotent)
     const pendingUserColumns: { col: string; type: string }[] = [
       { col: 'phone', type: 'TEXT' },
+      { col: 'linkedin_url', type: 'TEXT' },
     ];
     try {
       for (const { col, type } of pendingUserColumns) {
@@ -539,6 +510,16 @@ async function startServer() {
       setInterval(runVeloeSyncCron, VELOE_SYNC_INTERVAL_MS);
       setTimeout(() => runVeloeSyncCron().catch(() => {}), 30_000);
       logger.info('⏰ Cron de sync Veloe iniciado (intervalo: 30min)');
+
+      // Cron: Rastron/eTrac position sync (1min)
+      setInterval(runRastronPositionCron, RASTRON_POSITION_INTERVAL_MS);
+      setTimeout(() => runRastronPositionCron().catch(() => {}), 45_000);
+      logger.info('⏰ Cron de posições Rastron iniciado (intervalo: 1min)');
+
+      // Cron: Rastron/eTrac trip sync (30min)
+      setInterval(runRastronTripsCron, RASTRON_TRIPS_INTERVAL_MS);
+      setTimeout(() => runRastronTripsCron().catch(() => {}), 60_000);
+      logger.info('⏰ Cron de viagens Rastron iniciado (intervalo: 30min)');
 
       // Régua de cobrança JAPReceive — só inicia se as tabelas existirem
       void (async () => {

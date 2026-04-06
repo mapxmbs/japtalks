@@ -1,7 +1,7 @@
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, lazy, Suspense } from 'react'
-import { AuthProvider } from './contexts/AuthContext'
+import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { PermissionProvider } from './contexts/PermissionContext'
 import { DashboardProvider } from './contexts/DashboardContext'
 import { Loading } from './components/ui/Loading'
@@ -27,6 +27,32 @@ const StatsTodayPage = lazy(() => import('./pages/stats/StatsTodayPage').then(m 
 const StatsPendingPage = lazy(() => import('./pages/stats/StatsPendingPage').then(m => ({ default: m.StatsPendingPage })))
 const WellnessAdmin = lazy(() => import('./pages/WellnessAdmin').then(m => ({ default: m.WellnessAdmin })))
 const TablesPage = lazy(() => import('./pages/TablesPage').then(m => ({ default: m.TablesPage })))
+
+function AuthGate({ children }: { children: React.ReactNode }) {
+  const { isLoading, isAuthenticated, error } = useAuth()
+
+  if (isLoading) return <Loading />
+
+  if (!isAuthenticated && error) {
+    return (
+      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center font-sans">
+        <div className="text-center space-y-4">
+          <p className="text-zinc-600 text-base">{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 bg-zinc-900 text-white rounded-xl text-sm font-medium hover:bg-zinc-800 transition-colors"
+          >
+            Tentar novamente
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!isAuthenticated) return <Loading />
+
+  return <>{children}</>
+}
 
 function AnimatedRoutes() {
   const location = useLocation()
@@ -97,9 +123,11 @@ function App() {
       <AuthProvider>
         <PermissionProvider>
           <DashboardProvider>
-            <div className="relative flex min-h-screen min-h-0 w-full flex-1 flex-col bg-japhub-gray-light">
-              <AnimatedRoutes />
-            </div>
+            <AuthGate>
+              <div className="relative flex min-h-screen min-h-0 w-full flex-1 flex-col bg-japhub-gray-light">
+                <AnimatedRoutes />
+              </div>
+            </AuthGate>
           </DashboardProvider>
         </PermissionProvider>
       </AuthProvider>

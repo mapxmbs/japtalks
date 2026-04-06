@@ -29,17 +29,12 @@ export const useAuthGuard = (): AuthGuardState => {
   });
 
   useEffect(() => {
-    console.log('🔐 [useAuthGuard] useEffect iniciado', { timestamp: new Date().toISOString() });
-    
     let mounted = true;
     let authTimeout: NodeJS.Timeout | null = null;
 
     // Timeout de segurança: garantir que sempre define isReady após 15 segundos
     authTimeout = setTimeout(() => {
       if (mounted && !state.isReady) {
-        console.error('⏱️ [useAuthGuard] TIMEOUT de 15s - forçando isReady = true com erro', {
-          timestamp: new Date().toISOString()
-        });
         setState({
           isReady: true, // Definir como true para não travar
           user: getUser(), // Tentar pegar usuário do localStorage
@@ -49,15 +44,11 @@ export const useAuthGuard = (): AuthGuardState => {
     }, 15000);
 
     const initialize = async () => {
-      const startTime = Date.now();
-      console.log('🔐 [useAuthGuard] initialize() iniciado', { timestamp: new Date().toISOString() });
-      
       try {
         const urlParams = new URLSearchParams(window.location.search);
         const authParam = urlParams.get('auth');
 
         if (authParam) {
-          console.log('🔐 [useAuthGuard] Processando authParam da URL');
           let urlToken: string | null = null;
           let urlUser: string | null = null;
           let urlRefreshToken: string | null = null;
@@ -87,7 +78,6 @@ export const useAuthGuard = (): AuthGuardState => {
           }
 
           if (urlToken && urlUser) {
-            console.log('🔐 [useAuthGuard] Salvando credenciais do URL');
             localStorage.setItem('japhub_token', urlToken);
             localStorage.setItem('japhub_user', urlUser);
             if (urlRefreshToken) {
@@ -106,7 +96,6 @@ export const useAuthGuard = (): AuthGuardState => {
         }
 
         if (isTokenExpired(token)) {
-          console.log('[useAuthGuard] Token expirado, tentando renovar...');
           try {
             const newToken = await ensureValidToken();
             if (!newToken) {
@@ -125,7 +114,6 @@ export const useAuthGuard = (): AuthGuardState => {
         let requestTimeoutId: NodeJS.Timeout | null = null;
         const timeoutPromise = new Promise<never>((_, reject) => {
           requestTimeoutId = setTimeout(() => {
-            console.error('⏱️ [useAuthGuard] Timeout de 8s na requisição de permissões');
             reject(new Error('Timeout ao verificar permissões'));
           }, 8000);
         });

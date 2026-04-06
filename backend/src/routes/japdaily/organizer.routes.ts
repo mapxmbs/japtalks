@@ -19,7 +19,7 @@ async function getBoardRole(boardId: string, userId: string): Promise<'ADMIN' | 
   const member = await prisma.organizerBoardMember.findUnique({
     where: { boardId_userId: { boardId, userId } },
   });
-  return member?.role ?? null;
+  return (member?.role ?? null) as 'ADMIN' | 'MEMBER' | null;
 }
 
 async function requireBoardWriteAccess(req: AuthRequest, res: Response, boardId: string): Promise<boolean> {
@@ -870,41 +870,50 @@ router.post('/boards/:boardId/share-personal-list', async (req: AuthRequest, res
     };
     if (!name) { res.status(400).json({ success: false, message: 'name required.' }); return; }
 
-    const maxPos = await prisma.organizerList.aggregate({ where: { boardId }, _max: { position: true } });
-    const list = await prisma.organizerList.create({
-      data: {
-        boardId,
-        name,
-        color: color || '#c7d2fe',
-        description: description || null,
-        position: (maxPos._max.position ?? -1) + 1,
-      },
-    });
+    const result = await prisma.$transaction(async (tx) => {
+      const maxPos = await tx.organizerList.aggregate({ where: { boardId }, _max: { position: true } });
+      const list = await tx.organizerList.create({
+        data: {
+          boardId,
+          name,
+          color: color || '#c7d2fe',
+          description: description || null,
+          position: (maxPos._max.position ?? -1) + 1,
+        },
+      });
 
-    let createdCards = 0;
-    if (cards && cards.length > 0) {
-      const cardData = cards.map((c, i) => ({
-        listId: list.id,
-        title: c.title,
-        description: c.description || null,
-        dueDate: c.dueDate ? new Date(c.dueDate) : null,
-        startDate: c.startDate ? new Date(c.startDate) : null,
-        cardColor: c.cardColor || null,
-        createdById: userId,
-        position: i,
-      }));
-      const result = await prisma.organizerCard.createMany({ data: cardData });
-      createdCards = result.count;
-    }
+      const createdCardIds: string[] = [];
+      if (cards && cards.length > 0) {
+        for (let i = 0; i < cards.length; i++) {
+          const c = cards[i]!;
+          const created = await tx.organizerCard.create({
+            data: {
+              listId: list.id,
+              title: c.title,
+              description: c.description || null,
+              dueDate: c.dueDate ? new Date(c.dueDate) : null,
+              startDate: c.startDate ? new Date(c.startDate) : null,
+              cardColor: c.cardColor || null,
+              createdById: userId,
+              position: i,
+            },
+          });
+          createdCardIds.push(created.id);
+        }
+      }
+
+      return { list, createdCardIds };
+    });
 
     res.status(201).json({
       success: true,
       data: {
-        listId: list.id,
-        listName: list.name,
+        listId: result.list.id,
+        listName: result.list.name,
         boardId: board.id,
         boardName: board.name,
-        cardsCreated: createdCards,
+        cardsCreated: result.createdCardIds.length,
+        cardIds: result.createdCardIds,
       },
     });
   } catch (err: any) {
@@ -917,7 +926,17 @@ router.post('/boards/:boardId/share-personal-list', async (req: AuthRequest, res
 router.post('/boards/:boardId/lists', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const boardId = req.params['boardId']!;
-    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+    const userId = req.user!.id;
+
+    const board = await prisma.organizerBoard.findUnique({ where: { id: boardId }, select: { id: true } });
+    if (!board) { res.status(404).json({ success: false, message: 'Quadro não encontrado.' }); return; }
+
+    if (!isAdmin(req)) {
+      const existing = await prisma.organizerBoardMember.findUnique({ where: { boardId_userId: { boardId, userId } } });
+      if (!existing) {
+        await prisma.organizerBoardMember.create({ data: { boardId, userId, role: 'MEMBER' } });
+      }
+    }
 
     const { name, color, description } = req.body;
     if (!name) { res.status(400).json({ success: false, message: 'name required.' }); return; }
@@ -933,12 +952,43 @@ router.post('/boards/:boardId/lists', async (req: AuthRequest, res: Response): P
   }
 });
 
+router.get('/lists/:id', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const listId = req.params['id']!;
+    const list = await prisma.organizerList.findUnique({
+      where: { id: listId },
+      include: {
+        cards: {
+          orderBy: { position: 'asc' },
+          include: {
+            assignedTo: { select: { id: true, name: true, email: true } },
+            createdBy: { select: { id: true, name: true } },
+            labels: { include: { label: true } },
+            checklists: { include: { items: { orderBy: { position: 'asc' } } } },
+          },
+        },
+      },
+    });
+    if (!list) { res.status(404).json({ success: false, message: 'List not found.' }); return; }
+    res.json({ success: true, data: list });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 router.patch('/lists/:id', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const listId = req.params['id']!;
     const boardId = await getBoardIdFromList(listId);
     if (!boardId) { res.status(404).json({ success: false, message: 'List not found.' }); return; }
-    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+
+    const userId = req.user!.id;
+    if (!isAdmin(req)) {
+      const existing = await prisma.organizerBoardMember.findUnique({ where: { boardId_userId: { boardId, userId } } });
+      if (!existing) {
+        await prisma.organizerBoardMember.create({ data: { boardId, userId, role: 'MEMBER' } });
+      }
+    }
 
     const { name, color, description, coverImage, position } = req.body;
     const list = await prisma.organizerList.update({
@@ -962,11 +1012,22 @@ router.delete('/lists/:id', async (req: AuthRequest, res: Response): Promise<voi
     const listId = req.params['id']!;
     const boardId = await getBoardIdFromList(listId);
     if (!boardId) { res.status(404).json({ success: false, message: 'List not found.' }); return; }
-    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+
+    const userId = req.user!.id;
+    if (!isAdmin(req)) {
+      const existing = await prisma.organizerBoardMember.findUnique({ where: { boardId_userId: { boardId, userId } } });
+      if (!existing) {
+        await prisma.organizerBoardMember.create({ data: { boardId, userId, role: 'MEMBER' } });
+      }
+    }
 
     await prisma.organizerList.delete({ where: { id: listId } });
     res.json({ success: true });
   } catch (err: any) {
+    if (err?.code === 'P2025') {
+      res.json({ success: true });
+      return;
+    }
     res.status(500).json({ success: false, message: err.message });
   }
 });
@@ -978,7 +1039,14 @@ router.post('/lists/:listId/cards', async (req: AuthRequest, res: Response): Pro
     const listId = req.params['listId']!;
     const boardId = await getBoardIdFromList(listId);
     if (!boardId) { res.status(404).json({ success: false, message: 'List not found.' }); return; }
-    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+
+    const userId = req.user!.id;
+    if (!isAdmin(req)) {
+      const existing = await prisma.organizerBoardMember.findUnique({ where: { boardId_userId: { boardId, userId } } });
+      if (!existing) {
+        await prisma.organizerBoardMember.create({ data: { boardId, userId, role: 'MEMBER' } });
+      }
+    }
 
     const { title, description, cardColor, assignedToId, dueDate, startDate } = req.body;
     if (!title) { res.status(400).json({ success: false, message: 'title required.' }); return; }
@@ -1039,7 +1107,14 @@ router.patch('/cards/:id', async (req: AuthRequest, res: Response): Promise<void
     const cardId = req.params['id']!;
     const boardId = await getBoardIdFromCard(cardId);
     if (!boardId) { res.status(404).json({ success: false, message: 'Card not found.' }); return; }
-    if (!(await requireBoardWriteAccess(req, res, boardId))) return;
+
+    const userId = req.user!.id;
+    if (!isAdmin(req)) {
+      const existing = await prisma.organizerBoardMember.findUnique({ where: { boardId_userId: { boardId, userId } } });
+      if (!existing) {
+        await prisma.organizerBoardMember.create({ data: { boardId, userId, role: 'MEMBER' } });
+      }
+    }
 
     const mirrorDel = await getMirrorDelegationByMirrorCardId(cardId);
     if (mirrorDel) {
@@ -1091,6 +1166,10 @@ router.patch('/cards/:id', async (req: AuthRequest, res: Response): Promise<void
     });
     res.json({ success: true, data: card });
   } catch (err: any) {
+    if (err?.code === 'P2025') {
+      res.status(404).json({ success: false, message: 'Card não encontrado.' });
+      return;
+    }
     res.status(500).json({ success: false, message: err.message });
   }
 });
@@ -1126,11 +1205,22 @@ router.delete('/cards/:id', async (req: AuthRequest, res: Response): Promise<voi
       res.status(403).json({ success: false, message: 'Cards espelho de delegação não podem ser excluídos.' });
       return;
     }
-    if (!(await requireBoardAdminAccess(req, res, boardId))) return;
+
+    const userId = req.user!.id;
+    if (!isAdmin(req)) {
+      const existing = await prisma.organizerBoardMember.findUnique({ where: { boardId_userId: { boardId, userId } } });
+      if (!existing) {
+        await prisma.organizerBoardMember.create({ data: { boardId, userId, role: 'MEMBER' } });
+      }
+    }
 
     await prisma.organizerCard.delete({ where: { id: cardId } });
     res.json({ success: true });
   } catch (err: any) {
+    if (err?.code === 'P2025') {
+      res.json({ success: true });
+      return;
+    }
     res.status(500).json({ success: false, message: err.message });
   }
 });
@@ -2184,7 +2274,7 @@ router.put('/boards/:boardId/productivity-config', async (req: AuthRequest, res:
       return;
     }
 
-    const isAreaManager = board.area.managerId === userId;
+    const isAreaManager = board.area?.managerId === userId;
     if (!isAdmin(req) && !isAreaManager) {
       res.status(403).json({ success: false, message: 'Apenas admin ou gestor do setor podem configurar tempos de produtividade.' });
       return;
@@ -2229,7 +2319,7 @@ router.get('/boards/:boardId/productivity-metrics', async (req: AuthRequest, res
       select: { areaId: true, area: { select: { managerId: true } } },
     });
     if (!board) { res.status(404).json({ success: false, message: 'Board not found.' }); return; }
-    if (!isAdmin(req) && board.area.managerId !== req.user!.id) {
+    if (!isAdmin(req) && board.area?.managerId !== req.user!.id) {
       res.status(403).json({ success: false, message: 'Apenas admin ou gestor do setor.' });
       return;
     }

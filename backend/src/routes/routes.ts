@@ -469,7 +469,7 @@ router.get('/:id/geometry', requirePermission('vehicle.routes.view'), async (req
     return res.json(result);
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Erro ao calcular geometria';
-    return res.status(500).json({ error: msg });
+    return res.status(500).json({ success: false, message: msg });
   }
 });
 

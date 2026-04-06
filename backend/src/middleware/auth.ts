@@ -7,15 +7,15 @@ import { logger } from '../utils/logger';
 const userCache = new Map<string, { data: any; timestamp: number }>();
 const USER_CACHE_TTL = 2 * 60 * 1000; // 2 minutos
 
-// Limpar cache expirado periodicamente
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, value] of userCache.entries()) {
-    if (now - value.timestamp > USER_CACHE_TTL) {
-      userCache.delete(key);
-    }
+function getCachedUser(userId: string) {
+  const cached = userCache.get(userId);
+  if (!cached) return null;
+  if (Date.now() - cached.timestamp > USER_CACHE_TTL) {
+    userCache.delete(userId);
+    return null;
   }
-}, 60 * 1000); // Limpar a cada 1 minuto
+  return cached.data;
+}
 
 export interface AuthRequest extends Request {
   user?: {
@@ -61,15 +61,6 @@ export enum Permission {
   BACKUP_DATA = 'backup_data',
 }
 
-// Mapeamento de roles para permissões
-// NOTA: Permissões agora são configuradas nas páginas de Permissões
-// Este mapeamento é apenas para compatibilidade com código legado
-// Admin não recebe permissões automáticas - deve ser configurado manualmente
-const ROLE_PERMISSIONS: Record<string, Permission[]> = {
-  admin: [], // Admin não recebe permissões automáticas
-  user: []   // Usuário não recebe permissões automáticas
-};
-
 export const authenticateToken = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     // Verificar todas as variações possíveis do header Authorization
@@ -77,13 +68,6 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
     const authHeaderRaw = req.headers['authorization'] || req.headers['Authorization'] || req.headers['AUTHORIZATION'];
     const authHeader = Array.isArray(authHeaderRaw) ? authHeaderRaw[0] : authHeaderRaw;
     const token = authHeader?.split(' ')[1];
-    
-    logger.info('🔍 [Auth Middleware] Verificando token:', {
-      hasAuthHeader: !!authHeader,
-      tokenLength: token?.length,
-      endpoint: req.path,
-      method: req.method
-    });
     
     if (!token) {
       logger.warn('❌ [Auth Middleware] Token não fornecido', {
@@ -156,15 +140,9 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
     // ✅ VERIFICAR USUÁRIO NO BANCO DE DADOS (Supabase/Prisma)
     // OTIMIZAÇÃO: Usar cache para evitar queries repetidas
     try {
-      // Verificar cache primeiro
-      const cached = userCache.get(userId);
-      let user;
+      let user = getCachedUser(userId);
       
-      if (cached && Date.now() - cached.timestamp < USER_CACHE_TTL) {
-        // Usar dados do cache
-        user = cached.data;
-      } else {
-        // Buscar do banco
+      if (!user) {
         user = await prisma.user.findUnique({
           where: { id: userId },
           select: { 
@@ -212,13 +190,6 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
         permissions: [] // Permissões devem ser configuradas manualmente
       };
       
-      logger.info('✅ [Auth Middleware] Usuário autenticado com sucesso:', {
-        id: user.id,
-        email: user.email,
-        role: user.role,
-        endpoint: req.path
-      });
-      
       next();
     } catch (dbError) {
       logger.error('❌ [Auth Middleware] Erro ao verificar usuário no banco:', dbError);
@@ -260,91 +231,3 @@ export const requireRole = (roles: string[]) => {
   };
 };
 
-// Middleware para verificar permissões específicas
-export const requirePermission = (permission: Permission) => {
-  return (req: AuthRequest, res: Response, next: NextFunction) => {
-    if (!req.user) {
-      return res.status(401).json({
-        success: false,
-        message: 'Usuário não autenticado'
-      });
-    }
-
-    const userPermissions = ROLE_PERMISSIONS[req.user.role] || [];
-    
-    if (!userPermissions.includes(permission)) {
-      return res.status(403).json({
-        success: false,
-        message: 'Acesso negado. Permissão insuficiente.',
-        requiredPermission: permission
-      });
-    }
-
-    return next();
-  };
-};
-
-// Middleware para verificar múltiplas permissões (qualquer uma)
-export const requireAnyPermission = (permissions: Permission[]) => {
-  return (req: AuthRequest, res: Response, next: NextFunction) => {
-    if (!req.user) {
-      return res.status(401).json({
-        success: false,
-        message: 'Usuário não autenticado'
-      });
-    }
-
-    const userPermissions = ROLE_PERMISSIONS[req.user.role] || [];
-    const hasPermission = permissions.some(permission => 
-      userPermissions.includes(permission)
-    );
-    
-    if (!hasPermission) {
-      return res.status(403).json({
-        success: false,
-        message: 'Acesso negado. Permissão insuficiente.',
-        requiredPermissions: permissions
-      });
-    }
-
-    return next();
-  };
-};
-
-// Middleware para verificar múltiplas permissões (todas)
-export const requireAllPermissions = (permissions: Permission[]) => {
-  return (req: AuthRequest, res: Response, next: NextFunction) => {
-    if (!req.user) {
-      return res.status(401).json({
-        success: false,
-        message: 'Usuário não autenticado'
-      });
-    }
-
-    const userPermissions = ROLE_PERMISSIONS[req.user.role] || [];
-    const hasAllPermissions = permissions.every(permission => 
-      userPermissions.includes(permission)
-    );
-    
-    if (!hasAllPermissions) {
-      return res.status(403).json({
-        success: false,
-        message: 'Acesso negado. Permissão insuficiente.',
-        requiredPermissions: permissions
-      });
-    }
-
-    return next();
-  };
-};
-
-// Função para verificar se usuário tem permissão
-export const hasPermission = (userRole: string, permission: Permission): boolean => {
-  const userPermissions = ROLE_PERMISSIONS[userRole] || [];
-  return userPermissions.includes(permission);
-};
-
-// Função para obter permissões do usuário
-export const getUserPermissions = (userRole: string): Permission[] => {
-  return ROLE_PERMISSIONS[userRole] || [];
-};

@@ -8,6 +8,7 @@ import { AlertService } from '../services/vehicle/alertService';
 import { CreateFuelEntrySchema, ListFuelEntriesSchema } from '../validation/vehicleSchemas';
 import { logCreation } from '../utils/activityLog';
 import { prisma } from '../lib/prisma';
+import { metricsCache, withCache } from '../utils/cache';
 
 const router = express.Router();
 
@@ -613,8 +614,8 @@ router.get('/veloe/cards-summary', requirePermission('vehicle.fuel.view'), async
  */
 router.get('/veloe/cards-detail', requirePermission('vehicle.fuel.view'), async (_req: Request, res: Response) => {
   try {
-    // 1. Fetch ALL cards from Veloe API (the contract may have cards not linked to local vehicles)
-    const veloeResult = await VeloeIntegration.getCardStatus();
+    // 1. Fetch ALL cards from Veloe API (cached 5min to avoid slow external calls)
+    const veloeResult = await withCache(metricsCache, 'veloe:cards-status', () => VeloeIntegration.getCardStatus(), { ttl: 300 });
     const apiCards = veloeResult.cards ?? [];
 
     // 2. Fetch local vehicles that have a veloe card
@@ -774,7 +775,7 @@ router.post('/veloe/backfill', requirePermission('vehicle.fuel.edit'), async (_r
  * POST /api/fuel/veloe/import-vehicles
  * Importa veículos da Veloe e vincula por placa aos veículos do JapFleet.
  */
-router.post('/veloe/import-vehicles', requirePermission('vehicle.fuel.edit'), async (_req: Request, res: Response) => {
+router.post('/veloe/import-vehicles', requirePermission('vehicle.veloe.import'), async (_req: Request, res: Response) => {
   try {
     const result = await VeloeIntegration.importVehiclesFromVeloe();
     return res.json({ success: result.status !== 'error', data: result });

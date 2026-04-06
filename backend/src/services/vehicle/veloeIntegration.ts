@@ -114,7 +114,22 @@ export class VeloeIntegration {
     }
 
     const now    = new Date();
-    const from   = options.fromDate ?? new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+    let from: Date;
+    if (options.fromDate) {
+      from = options.fromDate;
+    } else {
+      // Sync incremental: buscar desde a última entry Veloe (margem de 3 dias)
+      const lastEntry = await prisma.fuelEntry.findFirst({
+        where: { source: 'veloe' },
+        orderBy: { refuelDate: 'desc' },
+        select: { refuelDate: true },
+      });
+      if (lastEntry) {
+        from = new Date(lastEntry.refuelDate.getTime() - 3 * 24 * 60 * 60 * 1000);
+      } else {
+        from = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+      }
+    }
     const to     = options.toDate   ?? now;
     const contract = VeloeTokenManager.contract;
 

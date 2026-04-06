@@ -2,7 +2,6 @@ import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess } from './japstationAuth';
-
 const router = Router();
 
 router.use(authenticateToken);
@@ -80,7 +79,7 @@ router.get('/engagement', async (_req: AuthRequest, res: Response) => {
       },
     });
 
-    const realizados = blocks.filter((b) => b.status === 'REALIZADO');
+    const realizados = blocks.filter((b: any) => b.status === 'REALIZADO');
     const treinadosSet = new Set<string>();
     const porUsuario: Record<string, { name: string; presencas: number; faltas: number; convites: number }> = {};
     const porLoja: Record<string, { presencas: number; convites: number }> = {};
@@ -101,7 +100,7 @@ router.get('/engagement', async (_req: AuthRequest, res: Response) => {
         }
       }
 
-      const presentes = b.participantes.filter((p) => p.presente === true).length;
+      const presentes = b.participantes.filter((p: any) => p.presente === true).length;
       const convites = b.participantes.length;
 
       for (const loja of (Array.isArray(b.lojas) ? b.lojas : []) as string[]) {
@@ -120,9 +119,9 @@ router.get('/engagement', async (_req: AuthRequest, res: Response) => {
     let somaTaxa = 0;
     let nTaxa = 0;
     for (const b of realizados) {
-      const marcados = b.participantes.filter((p) => p.presente !== null);
+      const marcados = b.participantes.filter((p: any) => p.presente !== null);
       if (marcados.length === 0) continue;
-      somaTaxa += marcados.filter((p) => p.presente).length / marcados.length;
+      somaTaxa += marcados.filter((p: any) => p.presente).length / marcados.length;
       nTaxa += 1;
     }
 
@@ -132,7 +131,7 @@ router.get('/engagement', async (_req: AuthRequest, res: Response) => {
         kpis: {
           usuariosTreinados: treinadosSet.size,
           taxaMediaPresenca: nTaxa ? Math.round((somaTaxa / nTaxa) * 100) : 0,
-          totalBlocosAtivos: blocks.filter((b) => b.status === 'AGENDADO').length,
+          totalBlocosAtivos: blocks.filter((b: any) => b.status === 'AGENDADO').length,
           totalRealizados: realizados.length,
         },
         topParticipantes: Object.entries(porUsuario)

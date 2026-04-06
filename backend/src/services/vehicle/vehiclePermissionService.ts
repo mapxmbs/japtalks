@@ -26,6 +26,7 @@ export interface VehiclePermissionData {
   canViewAudit: boolean;
   canViewRoutes: boolean;
   canManageRoutes: boolean;
+  canImportVeloe: boolean;
 }
 
 /** Flags padrão para cada perfil */
@@ -51,6 +52,7 @@ const PROFILE_FLAGS: Record<VehicleProfile, Omit<VehiclePermissionData, 'userId'
     canViewAudit: false,
     canViewRoutes: false,
     canManageRoutes: false,
+    canImportVeloe: false,
   },
   mecanico: {
     canViewFleet: true,
@@ -73,6 +75,7 @@ const PROFILE_FLAGS: Record<VehicleProfile, Omit<VehiclePermissionData, 'userId'
     canViewAudit: false,
     canViewRoutes: false,
     canManageRoutes: false,
+    canImportVeloe: false,
   },
   gestor: {
     canViewFleet: true,
@@ -95,6 +98,7 @@ const PROFILE_FLAGS: Record<VehicleProfile, Omit<VehiclePermissionData, 'userId'
     canViewAudit: false,
     canViewRoutes: true,
     canManageRoutes: true,
+    canImportVeloe: false,
   },
   admin: {
     canViewFleet: true,
@@ -117,6 +121,7 @@ const PROFILE_FLAGS: Record<VehicleProfile, Omit<VehiclePermissionData, 'userId'
     canViewAudit: true,
     canViewRoutes: true,
     canManageRoutes: true,
+    canImportVeloe: false,
   },
 };
 
@@ -142,7 +147,15 @@ export class VehiclePermissionService {
 
   /** Busca permissões do usuário. Cria registro padrão (gestor) se não existir. */
   static async getPermissions(userId: string, userRole: string): Promise<VehiclePermissionData> {
-    if (this.isAdmin(userRole)) return this.fullAccess(userId);
+    if (this.isAdmin(userRole)) {
+      const full = this.fullAccess(userId);
+      // canImportVeloe é oculto por padrão mesmo para admins — ler do DB
+      try {
+        const record = await prisma.vehicleModulePermission.findUnique({ where: { userId } });
+        if (record) full.canImportVeloe = record.canImportVeloe;
+      } catch { /* mantém false */ }
+      return full;
+    }
 
     const cached = cache.get(userId);
     if (cached && cached.expiresAt > Date.now()) return cached.data;
@@ -180,6 +193,7 @@ export class VehiclePermissionService {
         canViewAudit: record.canViewAudit,
         canViewRoutes: record.canViewRoutes,
         canManageRoutes: record.canManageRoutes,
+        canImportVeloe: record.canImportVeloe,
       };
       cache.set(userId, { data, expiresAt: Date.now() + CACHE_TTL_MS });
       return data;
@@ -229,6 +243,7 @@ export class VehiclePermissionService {
       canManageRoutes: record.canManageRoutes,
       canPerformChecklist: record.canPerformChecklist,
       canViewChecklistHistory: record.canViewChecklistHistory,
+      canImportVeloe: record.canImportVeloe,
     };
   }
 

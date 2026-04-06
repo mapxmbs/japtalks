@@ -218,24 +218,24 @@ export async function generateAlerts(): Promise<number> {
 
     for (const [_userId, scores] of scoresByUser) {
       const sorted = scores.sort((a, b) => b.date.getTime() - a.date.getTime());
-      const lowDays = sorted.filter(s => s.score < 60);
+      const lowDays = sorted.filter(s => Number(s.score) < 60);
 
       if (lowDays.length >= 3 && sorted[0]?.area?.managerId) {
         notifyLowScoreManager(
           sorted[0].area.managerId,
           sorted[0].user?.name ?? '—',
-          sorted[0].score,
+          Number(sorted[0].score),
           lowDays.length,
         ).catch(() => {});
       }
 
-      const criticalDays = sorted.filter(s => s.score < 40);
+      const criticalDays = sorted.filter(s => Number(s.score) < 40);
       if (criticalDays.length >= 2 && cooId) {
         notifyLowScoreCOO(
           cooId,
           sorted[0]?.user?.name ?? '—',
           sorted[0]?.area?.label ?? '—',
-          sorted[0]?.score ?? 0,
+          Number(sorted[0]?.score ?? 0),
         ).catch(() => {});
       }
     }

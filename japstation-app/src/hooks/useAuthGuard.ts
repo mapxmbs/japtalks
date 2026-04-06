@@ -7,6 +7,7 @@ import {
   getUser,
   isTokenExpired,
   redirectTo,
+  ensureValidToken,
 } from '@japhub/shared';
 
 export interface AuthGuardState {
@@ -17,7 +18,6 @@ export interface AuthGuardState {
 
 const PERMISSION_KEY = 'japstation';
 
-/** Estado compartilhado — evita nova requisição e “Carregando…” a cada tela que usa o hook */
 let authCache: AuthGuardState | null = null;
 let initPromise: Promise<void> | null = null;
 const subscribers = new Set<(s: AuthGuardState) => void>();
@@ -27,7 +27,6 @@ function publish(next: AuthGuardState) {
   subscribers.forEach((fn) => fn(next));
 }
 
-/** Para testes ou logout global (opcional) */
 export function resetAuthGuardCache() {
   authCache = null;
   initPromise = null;
@@ -36,24 +35,14 @@ export function resetAuthGuardCache() {
 async function runInitialize(): Promise<void> {
   let authTimeout: ReturnType<typeof setTimeout> | null = setTimeout(() => {
     if (authCache?.isReady && authCache.user) return;
-    publish({
-      isReady: true,
-      user: getUser(),
-      error: 'Timeout ao validar acesso. Continuando com sessão local…',
-    });
-  }, 12000);
+    publish({ isReady: true, user: getUser(), error: 'Timeout. Continuando com sessão local…' });
+  }, 8_000);
 
-  const clearAuthTimeout = () => {
-    if (authTimeout) {
-      clearTimeout(authTimeout);
-      authTimeout = null;
-    }
-  };
+  const clearT = () => { if (authTimeout) { clearTimeout(authTimeout); authTimeout = null; } };
 
   try {
-    const urlParams = new URLSearchParams(window.location.search);
-    const authParam = urlParams.get('auth');
-
+    const authParam = (window as any).__JAPHUB_SSO_AUTH__ as string | undefined
+      || new URLSearchParams(window.location.search).get('auth');
     if (authParam) {
       let urlToken: string | null = null;
       let urlUser: string | null = null;
@@ -64,110 +53,92 @@ async function runInitialize(): Promise<void> {
           try {
             const payload = JSON.parse(decodeURIComponent(escape(atob(decoded))));
             urlToken = payload.token ?? null;
-            urlUser =
-              typeof payload.user === 'string'
-                ? payload.user
-                : payload.user
-                  ? JSON.stringify(payload.user)
-                  : null;
+            urlUser = typeof payload.user === 'string' ? payload.user : payload.user ? JSON.stringify(payload.user) : null;
             urlRefreshToken = payload.refreshToken ?? null;
-          } catch {
-            //
-          }
+          } catch { /* ignore */ }
         }
         if (!urlToken || !urlUser) {
-          const authData = new URLSearchParams(decoded);
-          urlToken = authData.get('token');
-          urlUser = authData.get('user');
-          urlRefreshToken = authData.get('refreshToken');
+          const q = new URLSearchParams(decoded);
+          urlToken = q.get('token');
+          urlUser = q.get('user');
+          urlRefreshToken = q.get('refreshToken');
         }
       } catch {
-        const authData = new URLSearchParams(decodeURIComponent(authParam));
-        urlToken = authData.get('token');
-        urlUser = authData.get('user');
-        urlRefreshToken = authData.get('refreshToken');
+        const q = new URLSearchParams(decodeURIComponent(authParam));
+        urlToken = q.get('token');
+        urlUser = q.get('user');
+        urlRefreshToken = q.get('refreshToken');
       }
-
       if (urlToken && urlUser) {
         localStorage.setItem('japhub_token', urlToken);
         localStorage.setItem('japhub_user', urlUser);
         if (urlRefreshToken) localStorage.setItem('japhub_refresh_token', urlRefreshToken);
-        window.history.replaceState({}, document.title, window.location.pathname);
+        delete (window as any).__JAPHUB_SSO_AUTH__;
+        if (window.location.search.includes('auth=')) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
       }
     }
 
     const token = getToken();
     const user = getUser();
 
-    if (!token || !user) {
-      clearAuthTimeout();
-      redirectTo.login();
-      return;
-    }
+    if (!token || !user) { clearT(); redirectTo.login(); return; }
 
     if (isTokenExpired(token)) {
-      clearAuthTimeout();
-      clearAuth();
-      redirectTo.login({ endSession: true });
+      try {
+        const fresh = await ensureValidToken();
+        if (!fresh) { clearT(); clearAuth(); redirectTo.login({ endSession: true }); return; }
+      } catch {
+        clearT(); clearAuth(); redirectTo.login({ endSession: true }); return;
+      }
+    }
+
+    // Admin: acesso imediato
+    if (String(user?.role || '').toLowerCase() === 'admin') {
+      clearT();
+      publish({ isReady: true, user, error: null });
       return;
     }
 
-    // UI imediata: token válido localmente; permissão é confirmada em seguida
+    // UI imediata enquanto verifica permissão
     publish({ isReady: true, user, error: null });
 
     const { data } = await axios.get(apiUrl.permissions.userApps(user.id), {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${getToken() || token}` },
+      timeout: 6_000,
     });
 
-    const hasPermission = Boolean(data?.data?.[PERMISSION_KEY]);
-
-    if (!hasPermission) {
-      clearAuthTimeout();
-      publish({
-        isReady: true,
-        user: null,
-        error: 'Você não possui acesso ao JapStation.',
-      });
-      setTimeout(() => redirectTo.apps('japstation'), 2000);
+    if (!data?.data?.[PERMISSION_KEY]) {
+      clearT();
+      publish({ isReady: true, user: null, error: 'Você não possui acesso ao JapStation.' });
+      setTimeout(() => redirectTo.apps('japstation'), 1500);
       return;
     }
 
-    clearAuthTimeout();
+    clearT();
     publish({ isReady: true, user, error: null });
   } catch (error: unknown) {
-    clearAuthTimeout();
-    clearAuth();
-    const err = error as { response?: { data?: { message?: string } } };
-    publish({
-      isReady: true,
-      user: getUser(),
-      error: err?.response?.data?.message || 'Erro ao validar acesso.',
-    });
+    clearT();
+    const err = error as { response?: { status?: number; data?: { message?: string } } };
+    if (err?.response?.status === 401) { clearAuth(); redirectTo.login({ endSession: true }); return; }
+    publish({ isReady: true, user: getUser(), error: null });
   }
 }
 
 export const useAuthGuard = (): AuthGuardState => {
   const [state, setState] = useState<AuthGuardState>(
-    () => authCache ?? { isReady: false, user: null, error: null }
+    () => authCache ?? { isReady: false, user: null, error: null },
   );
 
   useEffect(() => {
     const listener = (s: AuthGuardState) => setState(s);
     subscribers.add(listener);
-
-    if (authCache) {
-      setState(authCache);
-    }
-
+    if (authCache) setState(authCache);
     if (!initPromise) {
-      initPromise = runInitialize().finally(() => {
-        initPromise = null;
-      });
+      initPromise = runInitialize().finally(() => { initPromise = null; });
     }
-
-    return () => {
-      subscribers.delete(listener);
-    };
+    return () => { subscribers.delete(listener); };
   }, []);
 
   return state;

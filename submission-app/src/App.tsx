@@ -1,5 +1,5 @@
 import { Routes, Route } from 'react-router-dom'
-import { AuthProvider } from './contexts/AuthContext'
+import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { SectorProvider } from './contexts/SectorContext'
 import { Loading } from './components/layout/Loading'
 import { ErrorBoundary } from '@japhub/shared'
@@ -11,6 +11,13 @@ const Success = lazy(() => import('./pages/Success').then(m => ({ default: m.Suc
 const SubmissionHistory = lazy(() => import('./pages/SubmissionHistory').then(m => ({ default: m.SubmissionHistory })))
 const MyTablesPage = lazy(() => import('./pages/MyTablesPage').then(m => ({ default: m.MyTablesPage })))
 const WellnessBooking = lazy(() => import('./pages/WellnessBooking').then(m => ({ default: m.WellnessBooking })))
+
+function AuthGate({ children }: { children: React.ReactNode }) {
+  const { isLoading, isAuthenticated } = useAuth()
+  if (isLoading) return <Loading />
+  if (!isAuthenticated) return <Loading />
+  return <>{children}</>
+}
 
 function AppContent() {
   return (
@@ -34,7 +41,9 @@ function App() {
       <AuthProvider>
         <SectorProvider>
         <div className="min-h-screen bg-japhub-gray-light">
-          <AppContent />
+          <AuthGate>
+            <AppContent />
+          </AuthGate>
         </div>
         </SectorProvider>
       </AuthProvider>

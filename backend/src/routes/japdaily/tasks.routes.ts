@@ -3,7 +3,9 @@ import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireModuleAccess } from '../../middleware/modulePermission';
 import { transitionTaskStatus, DailyTaskServiceError } from '../../services/japdaily/taskService';
-import type { DailyTaskStatus, DailyTaskPriority, DailyTaskComplexity } from '@prisma/client';
+type DailyTaskStatus = string;
+type DailyTaskPriority = string;
+type DailyTaskComplexity = string;
 import { notifyTaskAssigned, notifyTaskStatusChanged } from '../../services/japdaily/slackService';
 
 const router = Router();
@@ -162,7 +164,7 @@ router.patch('/:id/status', async (req: AuthRequest, res: Response) => {
 
     const changer = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { name: true } });
     notifyTaskStatusChanged(
-      { id: task.id, title: task.title, status: task.status, assignedToId: task.assignedToId, createdById: task.createdById },
+      { id: task.id, title: task.title, status: task.status, assignedToId: task.assignedToId, createdById: task.createdById ?? '' },
       changer?.name ?? 'Sistema',
     ).catch(() => {});
 

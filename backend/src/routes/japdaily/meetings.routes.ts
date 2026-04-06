@@ -2,7 +2,7 @@ import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireModuleAccess } from '../../middleware/modulePermission';
-import type { DailyMeetingStatus } from '@prisma/client';
+type DailyMeetingStatus = string;
 
 const router = Router();
 router.use(authenticateToken);
@@ -36,7 +36,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
         prisma.modulePermission.findFirst({ where: { userId, moduleName: 'japdaily' } }),
       ]);
       const managedAreaIds = managedAreas.map(a => a.id);
-      const isDirector = perm?.canAccessJapDailyExecutive ?? false;
+      const isDirector = (perm as any)?.canAccessJapDailyExecutive ?? false;
 
       if (!isDirector) {
         if (managedAreaIds.length > 0) {

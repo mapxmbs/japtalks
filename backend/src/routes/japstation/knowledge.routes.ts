@@ -3,7 +3,6 @@ import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess, requireJapStationElevated } from './japstationAuth';
 import { isJapStationTableMissingError } from '../../utils/japstationDb';
-
 const router = Router();
 
 router.use(authenticateToken);

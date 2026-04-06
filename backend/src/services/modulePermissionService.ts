@@ -6,15 +6,15 @@ import { logger } from '../utils/logger';
 const permissionCache = new Map<string, { data: any; timestamp: number }>();
 const CACHE_TTL = 1 * 60 * 1000; // 1 minuto — após admin alterar permissões, o usuário vê a mudança ao recarregar em até 1 min
 
-// Limpar cache expirado periodicamente
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, value] of permissionCache.entries()) {
-    if (now - value.timestamp > CACHE_TTL) {
-      permissionCache.delete(key);
-    }
+function getCachedPermission(key: string) {
+  const cached = permissionCache.get(key);
+  if (!cached) return undefined;
+  if (Date.now() - cached.timestamp > CACHE_TTL) {
+    permissionCache.delete(key);
+    return undefined;
   }
-}, 60 * 1000); // Limpar a cada 1 minuto
+  return cached.data;
+}
 
 export interface ModulePermissionData {
   userId: string;
@@ -72,30 +72,12 @@ export class ModulePermissionService {
       return null;
     }
     const cacheKey = `${userId}:${moduleName}`;
-    const cached = permissionCache.get(cacheKey);
-    
-    // Retornar do cache se ainda válido
-    if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-      logger.info('📦 DEBUG: Retornando do cache', { userId, moduleName, permission: cached.data });
-      return cached.data;
-    }
+    const cachedData = getCachedPermission(cacheKey);
+    if (cachedData !== undefined) return cachedData;
 
     try {
-      logger.info('🔎 DEBUG: Buscando permissão no banco', { userId, moduleName });
       const permission = await prisma.modulePermission.findUnique({
-        where: {
-          userId_moduleName: {
-            userId,
-            moduleName,
-          },
-        },
-      });
-
-      logger.info('💾 DEBUG: Permissão encontrada no banco', { 
-        userId, 
-        moduleName, 
-        permission,
-        hasPermission: !!permission 
+        where: { userId_moduleName: { userId, moduleName } },
       });
 
       // Armazenar no cache
@@ -386,11 +368,6 @@ export class ModulePermissionService {
         // Isso permite controle granular: se admin configurou departamentos específicos, usar apenas esses
         const permissionDepartmentIds = permission?.departmentIds ?? [];
         if (permissionDepartmentIds.length > 0) {
-          logger.info('🔍 [DEBUG] Usando apenas departmentIds da permissão (não combinando com gestor/membro)', {
-            userId,
-            moduleName,
-            permissionDepartmentIds,
-          });
           return permissionDepartmentIds;
         }
 
@@ -450,11 +427,6 @@ export class ModulePermissionService {
       // Isso permite controle granular: se admin configurou departamentos específicos, usar apenas esses
       const permissionDepartmentIds = permissionData?.departmentIds ?? [];
       if (permissionDepartmentIds.length > 0) {
-        logger.info('🔍 [DEBUG] Usando apenas departmentIds da permissão (não combinando com gestor/membro)', {
-          userId,
-          moduleName,
-          permissionDepartmentIds,
-        });
         return permissionDepartmentIds;
       }
 

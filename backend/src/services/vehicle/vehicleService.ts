@@ -79,6 +79,10 @@ export class VehicleService {
     } catch (error: any) {
       logger.error('Erro ao criar veículo:', error);
       if (error.code === 'P2002') {
+        const target = error.meta?.target as string[] | undefined;
+        if (target?.includes('plate')) throw new Error('Já existe um veículo com esta placa');
+        if (target?.includes('chassis_number')) throw new Error('Já existe um veículo com este chassi');
+        if (target?.includes('renavam')) throw new Error('Já existe um veículo com este RENAVAM');
         throw new Error('Placa, chassi ou RENAVAM já cadastrado');
       }
       throw error;
@@ -136,6 +140,10 @@ export class VehicleService {
         throw new Error('Veículo não encontrado');
       }
       if (error.code === 'P2002') {
+        const target = error.meta?.target as string[] | undefined;
+        if (target?.includes('plate')) throw new Error('Já existe um veículo com esta placa');
+        if (target?.includes('chassis_number')) throw new Error('Já existe um veículo com este chassi');
+        if (target?.includes('renavam')) throw new Error('Já existe um veículo com este RENAVAM');
         throw new Error('Placa, chassi ou RENAVAM já cadastrado');
       }
       const msg = error?.message ?? '';
@@ -395,6 +403,7 @@ export class VehicleService {
    */
   static async getDashboardStats() {
     return withCache(metricsCache, 'vehicle:dashboard-stats', async () => {
+    const start = Date.now();
     try {
       const now = new Date();
       const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -449,7 +458,7 @@ export class VehicleService {
         : 0;
       const monthlyFuelExpense = Number(monthFuelAgg._sum.amount ?? 0);
 
-      return {
+      const result = {
         totalVehicles,
         inMaintenance: inMaintenanceCount,
         criticalMaintenance: overdueScheduled,
@@ -457,6 +466,13 @@ export class VehicleService {
         monthlyFuelExpense,
         expenseVariationPercent: Math.round(expenseVariation * 10) / 10,
       };
+      const durationMs = Date.now() - start;
+      if (durationMs > 1000) {
+        logger.warn('⚠ getDashboardStats lento', { durationMs });
+      } else {
+        logger.info('getDashboardStats concluído', { durationMs });
+      }
+      return result;
     } catch (error: any) {
       logger.error('Erro ao obter estatísticas do dashboard:', error);
       throw error;

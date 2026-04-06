@@ -106,7 +106,7 @@ router.get('/my-day', async (req: AuthRequest, res: Response) => {
     }
 
     const avgScore = tasksByArea.size > 0 ? Math.round(totalScore / tasksByArea.size) : 100;
-    const weekTrend = lastWeekScore ? avgScore - lastWeekScore.score : 0;
+    const weekTrend = lastWeekScore ? avgScore - Number(lastWeekScore.score) : 0;
 
     const todayTasks = tasks.filter(t => {
       if (t.status === 'CONCLUIDA' && t.completedAt && t.completedAt >= today && t.completedAt <= todayEnd) return true;
