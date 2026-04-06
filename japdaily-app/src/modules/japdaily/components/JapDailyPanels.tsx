@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import clsx from 'clsx';
 import { DesignTokens, PageToolbar, getUser } from '@japhub/shared';
 import { useSearchParams } from 'react-router-dom';
@@ -224,9 +224,9 @@ export function JapDailyExecutivePanel() {
       metrics={
         <section className="grid items-stretch gap-3 grid-cols-2 lg:grid-cols-5">
           <MetricCard icon={BarChart3} title="Score médio" value={String(summary.avgScore)} variant={summary.avgScore >= 70 ? 'success' : summary.avgScore >= 50 ? 'warning' : 'danger'} caption={avgCls.text} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('team')} />
-          <MetricCard icon={CheckCircle2} title="Concluídas" value={`${summary.totalCompleted}/${summary.totalTasks}`} variant="success" caption={`${Math.round((summary.totalCompleted / Math.max(summary.totalTasks, 1)) * 100)}% de conclusão`} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('organizer')} />
-          <MetricCard icon={AlertCircle} title="Vencidas" value={String(summary.totalOverdue)} variant="warning" caption={summary.totalOverdue > 0 ? 'Requerem atenção imediata' : 'Tudo em dia'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('organizer')} />
-          <MetricCard icon={Pause} title="Bloqueadas" value={String(summary.totalBlocked)} variant="danger" caption={summary.totalBlocked > 0 ? 'Aguardando desbloqueio' : 'Nenhum impedimento'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('organizer')} />
+          <MetricCard icon={CheckCircle2} title="Concluídas" value={`${summary.totalCompleted}/${summary.totalTasks}`} variant="success" caption={`${Math.round((summary.totalCompleted / Math.max(summary.totalTasks, 1)) * 100)}% de conclusão`} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks', { taskStatus: 'CONCLUIDA' })} />
+          <MetricCard icon={AlertCircle} title="Vencidas" value={String(summary.totalOverdue)} variant="warning" caption={summary.totalOverdue > 0 ? 'Requerem atenção imediata' : 'Tudo em dia'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks', { taskFilter: 'overdue' })} />
+          <MetricCard icon={Pause} title="Bloqueadas" value={String(summary.totalBlocked)} variant="danger" caption={summary.totalBlocked > 0 ? 'Aguardando desbloqueio' : 'Nenhum impedimento'} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('tasks', { taskStatus: 'BLOQUEADA' })} />
           <MetricCard icon={Bell} title="Alertas ativos" value={String(summary.totalAlerts)} variant="info" caption={`${summary.areasAttention} área(s) em atenção`} layout="compact" className={jappayMetricCardClass} onActivate={() => nav('alerts')} />
         </section>
       }
@@ -942,21 +942,54 @@ function TaskDetailModal({ task, onClose, onStatusChange, onDelete }: { task: Da
 }
 
 
+const TASK_STATUS_FILTER_IDS = ['EM_ANDAMENTO', 'ABERTA', 'BLOQUEADA', 'AGUARDANDO_APROVACAO', 'CONCLUIDA'] as const;
+
+function initialTaskAreaFromSearch(sp: URLSearchParams): string | null {
+  const tf = sp.get('taskFilter');
+  const ts = sp.get('taskStatus');
+  if (tf === 'overdue') return '__all__';
+  if (ts && (TASK_STATUS_FILTER_IDS as readonly string[]).includes(ts)) return '__all__';
+  return null;
+}
+
+function initialTaskStatusFromSearch(sp: URLSearchParams): string {
+  if (sp.get('taskFilter') === 'overdue') return 'OVERDUE';
+  const ts = sp.get('taskStatus');
+  if (ts && (TASK_STATUS_FILTER_IDS as readonly string[]).includes(ts)) return ts;
+  return 'ALL';
+}
+
 export function JapDailyTasksPanel() {
   const nav = useNav();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [statusFilter, setStatusFilter] = useState<string>(() => initialTaskStatusFromSearch(searchParams));
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
   const [showNewTask, setShowNewTask] = useState(false);
   const [selectedTask, setSelectedTask] = useState<DailyTaskData | null>(null);
-  const [selectedArea, setSelectedArea] = useState<string | null>(null);
+  const [selectedArea, setSelectedArea] = useState<string | null>(() => initialTaskAreaFromSearch(searchParams));
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
   const [showFilters, setShowFilters] = useState(false);
   const { data: areas } = useAreas();
   const { data: execMetrics } = useExecutiveDashboard();
+
+  useEffect(() => {
+    const tf = searchParams.get('taskFilter');
+    const ts = searchParams.get('taskStatus');
+    if (tf === 'overdue') {
+      setSelectedArea('__all__');
+      setStatusFilter('OVERDUE');
+      return;
+    }
+    if (ts && (TASK_STATUS_FILTER_IDS as readonly string[]).includes(ts)) {
+      setSelectedArea('__all__');
+      setStatusFilter(ts);
+    }
+  }, [searchParams]);
+
   const params = useMemo(() => {
     const p: Record<string, string> = {};
-    if (statusFilter !== 'ALL') p.status = statusFilter;
+    if (statusFilter !== 'ALL' && statusFilter !== 'OVERDUE') p.status = statusFilter;
     if (search) p.search = search;
     return p;
   }, [statusFilter, search]);
@@ -965,10 +998,13 @@ export function JapDailyTasksPanel() {
 
   const tasks = useMemo(() => {
     let arr = allTasks;
-    if (selectedArea) arr = arr.filter(t => t.area?.id === selectedArea || t.area?.label === selectedArea);
+    if (selectedArea && selectedArea !== '__all__') arr = arr.filter(t => t.area?.id === selectedArea || t.area?.label === selectedArea);
     if (priorityFilter !== 'ALL') arr = arr.filter(t => t.priority === priorityFilter);
+    if (statusFilter === 'OVERDUE') {
+      arr = arr.filter(t => t.dueDate && new Date(t.dueDate) < new Date() && !['CONCLUIDA', 'CANCELADA'].includes(t.status));
+    }
     return arr;
-  }, [allTasks, selectedArea, priorityFilter]);
+  }, [allTasks, selectedArea, priorityFilter, statusFilter]);
 
   const taskSectorRows: SectorRow[] = useMemo(() => {
     if (!execMetrics) return [];
@@ -1003,6 +1039,7 @@ export function JapDailyTasksPanel() {
     { id: 'BLOQUEADA', label: 'Bloqueadas' },
     { id: 'AGUARDANDO_APROVACAO', label: 'Aprovação' },
     { id: 'CONCLUIDA', label: 'Concluídas' },
+    { id: 'OVERDUE', label: 'Vencidas' },
   ], [result]);
 
   const taskMetrics = useMemo(() => ({
@@ -1086,7 +1123,20 @@ export function JapDailyTasksPanel() {
     }
   }
 
-  const selectedAreaLabel = useMemo(() => taskSectorRows.find(s => s.id === selectedArea)?.label ?? '', [taskSectorRows, selectedArea]);
+  const selectedAreaLabel = useMemo(() => {
+    if (selectedArea === '__all__') return 'Todas as áreas';
+    return taskSectorRows.find(s => s.id === selectedArea)?.label ?? '';
+  }, [taskSectorRows, selectedArea]);
+
+  function goTasksOverview() {
+    setSelectedArea(null);
+    setSearchParams({ section: 'tasks' }, { replace: true });
+  }
+
+  function handleSelectSector(id: string) {
+    setSelectedArea(id);
+    setSearchParams({ section: 'tasks' }, { replace: true });
+  }
 
   const [memberFilter, setMemberFilter] = useState<string>('all');
 
@@ -1141,7 +1191,7 @@ export function JapDailyTasksPanel() {
         ]}
         chartMetric="total"
         chartLabel="Tarefas"
-        onSelectSector={setSelectedArea}
+        onSelectSector={handleSelectSector}
         showScore
         toolbarRightActions={
           <div className="flex items-center gap-1">
@@ -1195,12 +1245,12 @@ export function JapDailyTasksPanel() {
           <MetricCard icon={Users} title="Membros" value={String(sectorMetrics.members)} variant="info" caption={`${sectorMetrics.total} tarefas no setor`} layout="compact" className={jappayMetricCardClass} />
           <MetricCard icon={Play} title="Em andamento" value={String(sectorMetrics.inProgress)} variant="info" caption="Sendo executadas" layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('EM_ANDAMENTO')} />
           <MetricCard icon={CheckCircle2} title="Concluídas" value={String(sectorMetrics.completed)} variant="success" caption={`${Math.round((sectorMetrics.completed / Math.max(sectorMetrics.total, 1)) * 100)}% do total`} layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('CONCLUIDA')} />
-          <MetricCard icon={AlertCircle} title="Vencidas" value={String(sectorMetrics.overdue)} variant="warning" caption={sectorMetrics.overdue > 0 ? 'Fora do prazo' : 'Tudo no prazo'} layout="compact" className={jappayMetricCardClass} />
+          <MetricCard icon={AlertCircle} title="Vencidas" value={String(sectorMetrics.overdue)} variant="warning" caption={sectorMetrics.overdue > 0 ? 'Fora do prazo' : 'Tudo no prazo'} layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('OVERDUE')} />
           <MetricCard icon={Pause} title="Bloqueadas" value={String(sectorMetrics.blocked)} variant="danger" caption={sectorMetrics.blocked > 0 ? 'Com impedimento' : 'Sem bloqueios'} layout="compact" className={jappayMetricCardClass} onActivate={() => setStatusFilter('BLOQUEADA')} />
         </section>
       }
     >
-      <SectorBackButton label="visão por setores" onClick={() => setSelectedArea(null)} />
+      <SectorBackButton label="visão por setores" onClick={goTasksOverview} />
       <h2 className="text-lg font-bold text-japhub-gray-dark mb-1">{selectedAreaLabel}</h2>
       <p className={clsx(DesignTokens.typography.bodySmall, 'mb-4')}>{sectorMetrics.members} membro(s) · {sectorMetrics.total} tarefa(s) · Visão integrada do time</p>
 
